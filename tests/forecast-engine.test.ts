@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { baselineScenario, scenarioConfigSchema, FORECAST_RESULT_SCHEMA_VERSION, FORECAST_ENGINE_VERSION, type ScenarioConfig } from "@/lib/forecast/config";
-import { runForecast, yearlyView } from "@/lib/forecast/engine";
+import { alignHorizonToYears, runForecast, yearlyView } from "@/lib/forecast/engine";
 import { traceCell, shiftMonth, monthsBetween } from "@/lib/forecast/layers";
 import { compareResults } from "@/lib/forecast/compare";
 import type { ForecastInputs } from "@/lib/forecast/types";
@@ -241,6 +241,50 @@ describe("yearly view", () => {
     expect(y.totals.income).toEqual([5000, 10000]);
     expect(y.lines.find((l) => l.key === "c:3")!.amounts).toEqual([null, null]);
     expect(y.balances.cash).toEqual([r.balances.cash[0], r.balances.cash[2]]);
+  });
+});
+
+describe("rolling and calendar years (GH #476)", () => {
+  const flat = { assumptions: { inflationPct: 0, investmentReturnPct: 0, otherAssetGrowthPct: 0 } };
+
+  it("runs the horizon to whole years so the last year has 12 months", () => {
+    // Rolling: whole years from the first month.
+    expect(alignHorizonToYears("2026-12", 60, "rolling")).toBe(60);
+    expect(alignHorizonToYears("2026-12", 50, "rolling")).toBe(60);
+    // Calendar from December: one more month ends the last year in December.
+    expect(alignHorizonToYears("2026-12", 60, "calendar")).toBe(61);
+    expect(alignHorizonToYears("2027-01", 60, "calendar")).toBe(60);
+    expect(alignHorizonToYears("2027-03", 60, "calendar")).toBe(70);
+    // Under a year (the "next 3 months" view) and at the cap: unchanged.
+    expect(alignHorizonToYears("2026-12", 3, "calendar")).toBe(3);
+    expect(alignHorizonToYears("2026-12", 600, "calendar")).toBe(600);
+  });
+
+  it("rolling: every column is 12 months from the first forecast month", () => {
+    const r = runForecast(inputs(), cfg({ ...flat, horizonMonths: alignHorizonToYears("2026-12", 20, "rolling") }));
+    const y = yearlyView(r, "rolling");
+    expect(y.years).toEqual(["2026-12", "2027-12"]);
+    expect(y.monthCounts).toEqual([12, 12]);
+    expect(y.labels).toEqual(["Dec 26 – Nov 27", "Dec 27 – Nov 28"]);
+    expect(y.endMonths).toEqual(["2027-11", "2028-11"]);
+    expect(y.balances.cash[1]).toBe(r.balances.cash[23]);
+  });
+
+  it("calendar: the last year runs to December and a partial first year is labelled", () => {
+    const r = runForecast(inputs(), cfg({ ...flat, horizonMonths: alignHorizonToYears("2026-12", 24, "calendar") }));
+    const y = yearlyView(r, "calendar");
+    expect(y.years).toEqual(["2026", "2027", "2028"]);
+    expect(y.monthCounts).toEqual([1, 12, 12]);
+    expect(y.labels).toEqual(["2026 · 1 mo", "2027", "2028"]);
+    expect(y.endMonths[2]).toBe("2028-12");
+  });
+
+  it("the page runs the aligned horizon and offers the switch", () => {
+    const page = read("src/app/(app)/forecast/page.tsx");
+    expect(page).toMatch(/alignHorizonToYears\(startMonth, c\.horizonMonths, yearMode\)/);
+    expect(page).toMatch(/yearlyView\(result, yearMode\)/);
+    expect(page).toMatch(/label="Years run"/);
+    expect(page).toMatch(/runForecast\(data\.inputs, runConfig\)/);
   });
 });
 

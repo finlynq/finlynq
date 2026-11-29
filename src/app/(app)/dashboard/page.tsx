@@ -123,6 +123,13 @@ export default function DashboardPage() {
   const { displayCurrency, isLoading: currencyLoading } = useDisplayCurrency();
   const [data, setData] = useState<DashboardData | null>(null);
   const [health, setHealth] = useState<HealthData | null>(null);
+  // Also called after the Emergency Fund picker saves (GH #477).
+  const reloadHealth = useCallback(() => {
+    fetch(`/api/health-score?currency=${encodeURIComponent(displayCurrency)}`)
+      .then((r) => { if (r.ok) return r.json(); })
+      .then((d) => { if (d) setHealth(d); })
+      .catch(() => {});
+  }, [displayCurrency]);
   const [nwPoints, setNwPoints] = useState<MonthEndNetWorthPoint[]>([]);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [userInfo, setUserInfo] = useState<{ email: string; displayName?: string } | null>(null);
@@ -153,9 +160,7 @@ export default function DashboardPage() {
     // Financial-health payload feeds both the Health Score card and the
     // KeyMetrics strip (savings rate + DTI) — fetched once here and passed down
     // so the two consumers don't each hit the (query-heavy) endpoint.
-    fetch(`/api/health-score?currency=${encodeURIComponent(displayCurrency)}`)
-      .then((r) => { if (r.ok) return r.json(); })
-      .then((d) => { if (d) setHealth(d); });
+    reloadHealth();
 
     // Check if onboarding is needed (managed mode only). Username-only users
     // (no email on file) also see the wizard — fall back to username for the
@@ -172,7 +177,7 @@ export default function DashboardPage() {
         }
       })
       .catch(() => {});
-  }, [displayCurrency, currencyLoading]);
+  }, [displayCurrency, currencyLoading, reloadHealth]);
 
   useEffect(() => {
     if (currencyLoading) return;
@@ -459,7 +464,7 @@ export default function DashboardPage() {
         </motion.div>
 
         {/* Health Score */}
-        <HealthScoreCard health={health} />
+        <HealthScoreCard health={health} onReload={reloadHealth} />
       </div>
 
       {/* ============================================

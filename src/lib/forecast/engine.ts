@@ -109,8 +109,40 @@ export function runForecast(
   };
 }
 
+/**
+ * How months are grouped into years in the yearly table and chart (GH #476).
+ *   rolling  → 12 months from the first forecast month ("Dec 26 – Nov 27")
+ *   calendar → January to December
+ */
+export type YearMode = "rolling" | "calendar";
+
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * The horizon to run so the LAST year has 12 months (GH #476): rolling rounds
+ * up to whole years; calendar runs on to the December of the last year. Under
+ * 12 months nothing changes (the "next 3 months" view). Capped at the engine
+ * maximum, which is itself whole years.
+ */
+export function alignHorizonToYears(startMonth: string, horizonMonths: number, mode: YearMode, max = MAX_HORIZON_MONTHS): number {
+  if (horizonMonths < 12) return horizonMonths;
+  const startIdx = Number(startMonth.slice(5, 7)) - 1;
+  const aligned =
+    mode === "rolling"
+      ? Math.ceil(horizonMonths / 12) * 12
+      : horizonMonths + ((12 - ((startIdx + horizonMonths) % 12)) % 12);
+  return Math.min(aligned, max);
+}
+
 export type YearlyView = {
+  /** One key per column: the year ("2027") in calendar mode, the first month ("2026-12") in rolling mode. */
   years: string[];
+  /** Column labels: "2027", "Dec 26 – Nov 27", with "· 1 mo" on a year with fewer than 12 months. */
+  labels: string[];
+  /** Months in each column (12 except a partial first calendar year, or a horizon the engine had to cap). */
+  monthCounts: number[];
+  /** Last month of each column ("2027-11"), for chart dates and ages. */
+  endMonths: string[];
   /** Per line: the year's total (null when every month of that year is blank). */
   lines: Array<{ key: string; label: string; type: string; group: string; amounts: Array<number | null>; total: number }>;
   totals: { income: number[]; expense: number[]; debtPayment: number[]; interest: number[]; net: number[]; toInvestments: number[]; purchases: number[]; borrowed: number[]; withdrawn: number[] };
@@ -120,14 +152,21 @@ export type YearlyView = {
   deflator: number[];
 };
 
-/** Calendar-year roll-up of a result (flows summed, balances at year end). */
-export function yearlyView(result: ForecastResult): YearlyView {
+/** Year roll-up of a result (flows summed, balances at each year's end), calendar or rolling years. */
+export function yearlyView(result: ForecastResult, mode: YearMode = "calendar"): YearlyView {
   const yearIdx = new Map<string, number[]>();
   result.months.forEach((m, i) => {
-    const y = m.slice(0, 4);
+    const y = mode === "rolling" ? result.months[i - (i % 12)] : m.slice(0, 4);
     yearIdx.set(y, [...(yearIdx.get(y) ?? []), i]);
   });
   const years = [...yearIdx.keys()];
+  const short = (ym: string) => `${MONTH_SHORT[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`;
+  const monthCounts = years.map((y) => yearIdx.get(y)!.length);
+  const endMonths = years.map((y) => result.months[yearIdx.get(y)![yearIdx.get(y)!.length - 1]]);
+  const labels = years.map((y, k) => {
+    const base = mode === "rolling" ? `${short(y)} – ${short(endMonths[k])}` : y;
+    return monthCounts[k] < 12 ? `${base} · ${monthCounts[k]} mo` : base;
+  });
   const sumOf = (arr: number[], idx: number[]) => round2(idx.reduce((s, i) => s + arr[i], 0));
   const sumNullable = (arr: Array<number | null>, idx: number[]) =>
     idx.every((i) => arr[i] == null) ? null : round2(idx.reduce((s, i) => s + (arr[i] ?? 0), 0));
@@ -136,6 +175,9 @@ export function yearlyView(result: ForecastResult): YearlyView {
   const b = result.balances;
   return {
     years,
+    labels,
+    monthCounts,
+    endMonths,
     lines: result.lines.map((l) => ({ ...l, amounts: years.map((y) => sumNullable(l.amounts, yearIdx.get(y)!)) })),
     totals: {
       income: years.map((y) => sumOf(t.income, yearIdx.get(y)!)),

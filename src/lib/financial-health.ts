@@ -48,7 +48,7 @@ import { sql } from "drizzle-orm";
 import { calculateAgeOfMoney } from "./age-of-money";
 import { getRate } from "./fx-service";
 import { tagAmount, type TaggedAmount } from "../../mcp-server/currency-tagging";
-import { isCashGroup } from "./accounts/groups";
+import { countsTowardEmergencyFund, emergencyFundAutomatic } from "./accounts/emergency-fund";
 import { applyInvestmentMarketOverlay } from "./accounts/investment-balance-overlay";
 import { getHoldingsValueByAccount, verifyHoldingDecryptHealth } from "./holdings-value";
 import {
@@ -139,6 +139,18 @@ export type HealthTotals = {
   ageOfMoneyTrendDays: number;
 };
 
+/** One asset account as the emergency fund sees it (GH #477), balance in the reporting currency. */
+export type EmergencyFundAccountRow = {
+  accountId: number;
+  balance: number;
+  counted: boolean;
+  /** What "automatic" would do for this account. */
+  automatic: boolean;
+  /** The stored setting: null = automatic. */
+  setting: boolean | null;
+  archived: boolean;
+};
+
 export type HealthPayload = {
   score: number;
   grade: "Excellent" | "Good" | "Fair" | "Needs Work";
@@ -169,6 +181,12 @@ export type HealthPayload = {
    */
   netWorthBasis: "market" | "ledger";
   netWorthNote?: string;
+  /**
+   * GH #477: every asset account with whether it counts toward the emergency
+   * fund, so the dashboard picker can show and change it. No names (they are
+   * encrypted); the page joins them from /api/accounts.
+   */
+  emergencyFund: { accounts: EmergencyFundAccountRow[]; monthlyExpenses: number };
 };
 
 export type CalculateFinancialHealthArgs = {
@@ -484,12 +502,21 @@ export async function calculateFinancialHealth(
   // reading C$589,864 on identical data — a six-figure gap that was entirely
   // unrealized investment gains this calculator could not see.
   const balances = asRows(await db.execute(sql`
-    SELECT a.id, a.type, a."group", a.currency, a.is_investment,
+    SELECT a.id, a.type, a."group", a.currency, a.is_investment, a.emergency_fund, a.archived,
            COALESCE(SUM(t.amount), 0) AS balance
     FROM accounts a LEFT JOIN transactions t ON a.id = t.account_id AND t.user_id = ${userId}
     WHERE a.user_id = ${userId}
-    GROUP BY a.id, a.type, a."group", a.currency, a.is_investment
-  `)) as Array<{ id: number | string; type: string; group: string; currency: string | null; is_investment: boolean | null; balance: number | string }>;
+    GROUP BY a.id, a.type, a."group", a.currency, a.is_investment, a.emergency_fund, a.archived
+  `)) as Array<{
+    id: number | string;
+    type: string;
+    group: string;
+    currency: string | null;
+    is_investment: boolean | null;
+    emergency_fund: boolean | null;
+    archived: boolean | null;
+    balance: number | string;
+  }>;
 
   // The overlay is DEK-gated by construction: with `dek == null` (a `pf_` MCP
   // API key) it never prices — an undecryptable symbol would be valued at
@@ -512,6 +539,7 @@ export async function calculateFinancialHealth(
 
   let totalLiabilities = 0;
   let liquidAssets = 0;
+  const emergencyFundAccounts: EmergencyFundAccountRow[] = [];
   for (let i = 0; i < balances.length; i++) {
     const b = balances[i];
     const fx = await fxFor(String(b.currency ?? reporting));
@@ -522,9 +550,21 @@ export async function calculateFinancialHealth(
     // GH #433: a liability in credit reduces what is owed, never adds to it.
     if (b.type === "L") totalLiabilities += liabilityOwed(converted);
     if (b.type === "A") {
-      if (b.is_investment !== true && isCashGroup(b.group)) {
-        liquidAssets += converted;
-      }
+      // GH #477: the account's own "Counts toward emergency fund" setting
+      // decides; unset = the old rule (non-investment, cash group). An
+      // investment account the user includes counts at market value (the
+      // overlay above already priced it).
+      const ef = { type: b.type, group: b.group, isInvestment: b.is_investment, emergencyFund: b.emergency_fund ?? null };
+      const counted = countsTowardEmergencyFund(ef);
+      if (counted) liquidAssets += converted;
+      emergencyFundAccounts.push({
+        accountId: Number(b.id),
+        balance: Math.round(converted * 100) / 100,
+        counted,
+        automatic: emergencyFundAutomatic(ef),
+        setting: ef.emergencyFund,
+        archived: b.archived === true,
+      });
     }
   }
 
@@ -774,6 +814,7 @@ export async function calculateFinancialHealth(
     dti: { pct: dtiPct, reliable: dtiReliable },
     netWorthBasis,
     netWorthNote: marked.note,
+    emergencyFund: { accounts: emergencyFundAccounts, monthlyExpenses: Math.round(avgMonthlyExpenses * 100) / 100 },
     totals: {
       totalIncome3m: tagAmount(totalIncome, reporting, "reporting"),
       totalExpenses3m: tagAmount(totalExpenses, reporting, "reporting"),

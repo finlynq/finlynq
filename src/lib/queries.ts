@@ -78,7 +78,7 @@ export async function createAccount(userId: string, data: AccountWrite) {
 export async function updateAccount(
   id: number,
   userId: string,
-  data: Partial<AccountWrite & { archived: boolean; isInvestment: boolean }>,
+  data: Partial<AccountWrite & { archived: boolean; isInvestment: boolean; emergencyFund: boolean | null }>,
 ) {
   // Apply the same default when the caller supplies `group` explicitly. We
   // only touch it when `group` is in the payload — leaving an unset group

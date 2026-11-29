@@ -58,6 +58,12 @@ export type HealthTotals = {
   ageOfMoneyTrendDays?: number;
 };
 
+/** GH #477: asset accounts as the emergency fund sees them (balances in the reporting currency). */
+export type EmergencyFundData = {
+  accounts: Array<{ accountId: number; balance: number; counted: boolean; automatic: boolean; setting: boolean | null; archived: boolean }>;
+  monthlyExpenses: number;
+};
+
 export type HealthData = {
   score: number;
   grade: string;
@@ -79,6 +85,8 @@ export type HealthData = {
    */
   netWorthBasis?: "market" | "ledger";
   netWorthNote?: string;
+  /** Optional: an older server omits it, and the Emergency Fund line is then not clickable. */
+  emergencyFund?: EmergencyFundData;
 };
 
 export type SpotlightItem = {

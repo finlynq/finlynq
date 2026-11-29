@@ -49,7 +49,7 @@ const READERS: Array<[string, RegExp, number]> = [
   ["src/lib/spotlight.ts", /\.(from|leftJoin)\(flows[,)]/g, 4],
   ["src/lib/weekly-recap.ts", /\.(from|leftJoin)\(flows[,)]/g, 4],
   ["src/lib/chat-engine.ts", /\.from\(schema\.transactionCategoryFlows\)/g, 3],
-  ["src/lib/age-of-money.ts", /\.from\(flows\)/g, 3],
+  ["src/lib/age-of-money.ts", /\.from\(flows\)/g, 1],
   ["mcp-server/tools/reads.ts", /FROM transaction_category_flows t/g, 7],
 ];
 

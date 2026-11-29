@@ -51,6 +51,8 @@ const putSchema = z.object({
   archived: z.boolean().optional(),
   alias: z.string().max(64).trim().nullable().optional(),
   isInvestment: z.boolean().optional(),
+  // GH #477: counts toward the emergency fund (null = automatic).
+  emergencyFund: z.boolean().nullable().optional(),
 });
 
 export async function GET(request: NextRequest) {

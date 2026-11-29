@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { formatCurrency } from "@/lib/currency";
-import { runForecast, yearlyView } from "@/lib/forecast/engine";
+import { alignHorizonToYears, runForecast, yearlyView, type YearMode } from "@/lib/forecast/engine";
 import { traceCell } from "@/lib/forecast/layers";
 import { HORIZON_CHOICES, scenarioConfigSchema, type ScenarioConfig } from "@/lib/forecast/config";
 import { compareResults, planVsActual } from "@/lib/forecast/compare";
@@ -57,6 +57,7 @@ const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Se
 const monthLabel = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`;
 
 const FIRST_RUN_DISMISSED_KEY = "pf-forecast-first-run-dismissed";
+const YEAR_MODE_KEY = "pf-forecast-year-mode";
 
 /** Months from `startMonth` to the December of the year the user turns `age` (capped at 50 years). */
 function monthsToAge(startMonth: string, birthYear: number, age: number): number {
@@ -75,6 +76,23 @@ export default function ForecastPage() {
   const [loading, setLoading] = useState(true);
   const [config, setConfig] = useState<ScenarioConfig | null>(null);
   const [view, setView] = useState<"monthly" | "yearly">("yearly");
+  // Rolling (12 months from the first forecast month) or calendar years (GH #476), this browser only.
+  const [yearMode, setYearModeState] = useState<YearMode>("rolling");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(YEAR_MODE_KEY) === "calendar") setYearModeState("calendar");
+    } catch {
+      /* storage blocked: rolling */
+    }
+  }, []);
+  const setYearMode = (m: YearMode) => {
+    setYearModeState(m);
+    try {
+      localStorage.setItem(YEAR_MODE_KEY, m);
+    } catch {
+      /* private window: this visit only */
+    }
+  };
   const [real, setReal] = useState(false);
   const [chart, setChart] = useState<"balances" | "flows">("balances");
   const [selected, setSelected] = useState<{ key: string; column: string } | null>(null);
@@ -148,8 +166,15 @@ export default function ForecastPage() {
     void load();
   }, [load]);
 
-  // The engine runs here, on every change (milliseconds).
-  const result = useMemo(() => (data && config ? runForecast(data.inputs, config) : null), [data, config]);
+  // The engine runs here, on every change (milliseconds). The horizon is run to
+  // whole years so the last year in the table always has 12 months (GH #476);
+  // the scenario keeps the horizon the user picked.
+  const alignConfig = useCallback(
+    (c: ScenarioConfig, startMonth: string): ScenarioConfig => ({ ...c, horizonMonths: alignHorizonToYears(startMonth, c.horizonMonths, yearMode) }),
+    [yearMode],
+  );
+  const runConfig = useMemo(() => (data && config ? alignConfig(config, data.inputs.startMonth) : null), [data, config, alignConfig]);
+  const result = useMemo(() => (data && runConfig ? runForecast(data.inputs, runConfig) : null), [data, runConfig]);
 
   const dirty = !!(sc.open && config && JSON.stringify(sc.open.saved) !== JSON.stringify(config));
 
@@ -200,8 +225,8 @@ export default function ForecastPage() {
 
   const otherResult = useMemo(() => {
     if (!compareSource || !data) return null;
-    return compareSource.result ?? (compareSource.config ? runForecast(data.inputs, compareSource.config) : null);
-  }, [compareSource, data]);
+    return compareSource.result ?? (compareSource.config ? runForecast(data.inputs, alignConfig(compareSource.config, data.inputs.startMonth)) : null);
+  }, [compareSource, data, alignConfig]);
 
   const comparison = useMemo(
     () => (otherResult && result ? compareResults(result, otherResult) : null),
@@ -216,9 +241,9 @@ export default function ForecastPage() {
   // First visit: most lines blank → offer to fill them from history, with a preview.
   const mostlyBlank = !!(data && config && result && isMostlyBlank(data.inputs, config, result));
   const fillPreview = useMemo(() => {
-    if (!mostlyBlank || !data || !config || !result) return null;
-    return quickFillPreview(result, runForecast(data.inputs, withHistoryFill(config)));
-  }, [mostlyBlank, data, config, result]);
+    if (!mostlyBlank || !data || !runConfig || !result) return null;
+    return quickFillPreview(result, runForecast(data.inputs, withHistoryFill(runConfig)));
+  }, [mostlyBlank, data, runConfig, result]);
 
   const fillFromHistory = () => {
     if (!config) return;
@@ -321,10 +346,10 @@ export default function ForecastPage() {
     const adj = (arr: number[], defl: number[]) => (real ? arr.map((v, i) => v / defl[i]) : arr);
     const adjN = (arr: Array<number | null>, defl: number[]) => (real ? arr.map((v, i) => (v == null ? v : v / defl[i])) : arr);
     if (view === "yearly") {
-      const y = yearlyView(result);
+      const y = yearlyView(result, yearMode);
       const d = y.deflator;
       // The compared scenario's yearly net worth, matched by year.
-      const other = otherResult ? yearlyView(otherResult) : null;
+      const other = otherResult ? yearlyView(otherResult, yearMode) : null;
       const otherNW = new Map<string, number>();
       if (other) {
         const onw = adj(other.balances.netWorth, other.deflator);
@@ -333,7 +358,7 @@ export default function ForecastPage() {
       return {
         table: {
           columns: y.years,
-          columnLabels: y.years.map((yr) => (result.birthYear ? `${yr} (${Number(yr) - result.birthYear})` : yr)),
+          columnLabels: y.labels.map((label, i) => (result.birthYear ? `${label} (${Number(y.endMonths[i].slice(0, 4)) - result.birthYear})` : label)),
           lines: y.lines.map((l) => ({ ...l, amounts: adjN(l.amounts, d) })),
           totals: {
             income: adj(y.totals.income, d), expense: adj(y.totals.expense, d), debtPayment: adj(y.totals.debtPayment, d), net: adj(y.totals.net, d),
@@ -342,13 +367,13 @@ export default function ForecastPage() {
           balances: { cash: adj(y.balances.cash, d), investments: adj(y.balances.investments, d), loans: adj(y.balances.loans, d), netWorth: adj(y.balances.netWorth, d) },
         },
         balances: y.years.map((yr, i) => ({
-          date: `${yr}-12-01`, label: yr,
+          date: `${y.endMonths[i]}-01`, label: y.labels[i],
           netWorth: adj(y.balances.netWorth, d)[i], cash: adj(y.balances.cash, d)[i],
           investments: adj(y.balances.investments, d)[i], loans: adj(y.balances.loans, d)[i],
           compare: otherNW.get(yr) ?? null,
         })),
         flows: y.years.map((yr, i) => ({
-          label: yr, income: adj(y.totals.income, d)[i], spending: adj(y.totals.expense, d)[i], debt: adj(y.totals.debtPayment, d)[i],
+          label: y.labels[i], income: adj(y.totals.income, d)[i], spending: adj(y.totals.expense, d)[i], debt: adj(y.totals.debtPayment, d)[i],
         })),
       };
     }
@@ -379,7 +404,7 @@ export default function ForecastPage() {
         label: monthLabel(m), income: adj(result.totals.income, d)[i], spending: adj(result.totals.expense, d)[i], debt: adj(result.totals.debtPayment, d)[i],
       })),
     };
-  }, [result, otherResult, view, real]);
+  }, [result, otherResult, view, real, yearMode]);
 
   const trace = useMemo(() => {
     if (!selected || !data || !config || view !== "monthly") return null;
@@ -581,13 +606,24 @@ export default function ForecastPage() {
                   {view === "monthly" ? "Click an income or spending amount to see how it was worked out." : "Switch to months to see how an amount was worked out."}
                 </p>
               </div>
-              <Segmented
-                label="Table period"
-                size="sm"
-                value={view}
-                options={[{ value: "yearly", label: "Years" }, { value: "monthly", label: "Months" }]}
-                onChange={(v) => setView(v)}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                {view === "yearly" && (
+                  <Segmented
+                    label="Years run"
+                    size="sm"
+                    value={yearMode}
+                    options={[{ value: "rolling", label: "Rolling" }, { value: "calendar", label: "Calendar" }]}
+                    onChange={(v) => setYearMode(v)}
+                  />
+                )}
+                <Segmented
+                  label="Table period"
+                  size="sm"
+                  value={view}
+                  options={[{ value: "yearly", label: "Years" }, { value: "monthly", label: "Months" }]}
+                  onChange={(v) => setView(v)}
+                />
+              </div>
             </div>
             <ForecastTable
               model={model.table}

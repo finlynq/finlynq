@@ -133,8 +133,9 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
     currency?: string;
     note?: string;
     alias?: string;
+    emergency_fund?: "auto" | "include" | "exclude";
   }): Promise<ToolResult> {
-    const { accountId, account, name, type, group, currency, note, alias } = args;
+    const { accountId, account, name, type, group, currency, note, alias, emergency_fund } = args;
     if (accountId == null && (account == null || account === "")) {
       return err("Pass `accountId` (numeric) or `account` (name/alias) to identify the account.");
     }
@@ -213,6 +214,10 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
       if (!dek) return err("Cannot update alias without an unlocked DEK (Stream D Phase 4).");
       const a = encryptName(dek, aliasValue);
       updates.push(sql`alias_ct = ${a.ct}`, sql`alias_lookup = ${a.lookup}`);
+    }
+    // GH #477: counts toward the Financial Health emergency fund.
+    if (emergency_fund !== undefined) {
+      updates.push(sql`emergency_fund = ${emergency_fund === "include" ? true : emergency_fund === "exclude" ? false : null}`);
     }
     if (!updates.length) return err("No fields to update");
 
@@ -454,6 +459,7 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
         currency: supportedCurrencyEnum.optional().describe("New ISO 4217 currency code."),
         note: z.string().optional().describe("New note"),
         alias: z.string().max(64).optional().describe("New alias — short shorthand used to match receipts/imports. Pass an empty string to clear."),
+        emergency_fund: z.enum(["auto", "include", "exclude"]).optional().describe("Whether the account counts toward the emergency fund in the financial health score: 'include' (also an investment account, at market value), 'exclude', or 'auto' (bank, cash and savings accounts that are not investment accounts)."),
       }),
       z.object({
         op: z.literal("delete"),
