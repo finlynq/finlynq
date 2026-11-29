@@ -125,7 +125,7 @@ describe("LoanDetailScreen", () => {
     const { getByText, findByText } = render(screen());
     expect(await findByText("Payment schedule")).toBeTruthy();
     expect(getByText("Car loan")).toBeTruthy();
-    expect(getByText("Auto loan · USD")).toBeTruthy();
+    expect(getByText("Car loan · USD")).toBeTruthy();
     expect(getByText("$531.85 · monthly")).toBeTruthy();
     expect(getByText("6%")).toBeTruthy();
     expect(getByText("2028-01-15")).toBeTruthy();

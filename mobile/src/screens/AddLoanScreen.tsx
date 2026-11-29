@@ -1,7 +1,9 @@
 // Add / edit a loan. One screen and one payload builder for both modes, the
-// same fields as the web's Loans dialog: how the interest is worked out (a
-// yearly rate, a fixed amount in every payment, or a total for the whole loan),
-// a term or a payment, and the account the loan is tracked on.
+// same fields as the web's Loans dialog (GH #479 redesign): a free label,
+// Standard or Balloon repayment (a lump sum at the end), how often, a length
+// in years / months / payments or the payment amount, how the interest is
+// worked out, and the account the loan is tracked on. A loan's own schedule
+// is set on its loan page.
 //
 // The server has the last word: it refuses a loan whose payment never pays it
 // off, and its message is shown as is.
@@ -31,7 +33,10 @@ import { DateField } from "../components/DateField";
 import {
   LOAN_FREQUENCY_OPTIONS,
   LOAN_INTEREST_OPTIONS,
-  LOAN_TYPE_OPTIONS,
+  LOAN_LABEL_SUGGESTIONS,
+  LOAN_LENGTH_UNIT_OPTIONS,
+  LOAN_REPAYMENT_OPTIONS,
+  LOAN_SET_BY_OPTIONS,
   buildLoanPayload,
   loanFormInit,
   type LoanFormState,
@@ -245,9 +250,16 @@ export default function AddLoanScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {field("NAME", "name", { placeholder: "e.g. Car loan, mortgage", autoFocus: !isEdit })}
 
-            <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TYPE</Text>
-              {chips(LOAN_TYPE_OPTIONS, form.type, (v) => set("type", v))}
+            {field("LABEL", "label", { placeholder: "e.g. Car loan" })}
+            <View style={[fieldStyles.container, { marginTop: -8 }]}>
+              {chips(
+                LOAN_LABEL_SUGGESTIONS.map((l) => ({ value: l, label: l })),
+                form.label,
+                (v) => set("label", v),
+              )}
+              <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0 }]}>
+                Any name you like. It only labels and groups the loan.
+              </Text>
             </View>
 
             {field("AMOUNT BORROWED", "principal", { placeholder: "0.00", numeric: true })}
@@ -272,23 +284,52 @@ export default function AddLoanScreen() {
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0, marginBottom: 12 }]}>
-              Enter the term or the payment. With one, the other is worked out.
-            </Text>
-            {field("TERM (MONTHS)", "termMonths", { placeholder: "From the payment", integer: true })}
-            {field("PAYMENT", "paymentAmount", { placeholder: "From the term", numeric: true })}
+            <View style={fieldStyles.container}>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>REPAYMENT</Text>
+              {chips(LOAN_REPAYMENT_OPTIONS, form.repayment, (v) => set("repayment", v))}
+              <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0 }]}>
+                {form.repayment === "balloon"
+                  ? "Payments, then a lump sum at the end, like a lease buyout."
+                  : "Payments bring it to 0."}
+              </Text>
+            </View>
+            {form.repayment === "balloon"
+              ? field("END PAYMENT (BUYOUT OR RESIDUAL)", "residualValue", { placeholder: "0.00", numeric: true })
+              : null}
 
             <View style={fieldStyles.container}>
               <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>HOW OFTEN</Text>
               {chips(LOAN_FREQUENCY_OPTIONS, form.paymentFrequency, (v) => set("paymentFrequency", v))}
             </View>
 
+            <View style={fieldStyles.container}>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>SET THE PAYMENTS BY</Text>
+              {chips(LOAN_SET_BY_OPTIONS, form.setBy, (v) => set("setBy", v))}
+              <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0 }]}>
+                {form.setBy === "length" ? "We work out each payment." : "We work out how long."}
+              </Text>
+            </View>
+            {form.setBy === "length" ? (
+              <>
+                {field("LENGTH", "length", { placeholder: "5", numeric: true })}
+                <View style={[fieldStyles.container, { marginTop: -8 }]}>
+                  {chips(LOAN_LENGTH_UNIT_OPTIONS, form.lengthUnit, (v) => set("lengthUnit", v))}
+                </View>
+              </>
+            ) : (
+              field(
+                `EACH ${(LOAN_FREQUENCY_OPTIONS.find((o) => o.value === form.paymentFrequency)?.label ?? "monthly").toUpperCase()} PAYMENT`,
+                "paymentAmount",
+                { placeholder: "0.00", numeric: true },
+              )
+            )}
+
             {field("EXTRA WITH EACH PAYMENT (OPTIONAL)", "extraPayment", { placeholder: "0.00", numeric: true })}
-            {form.type === "lease"
-              ? field("BUYOUT AT THE END (OPTIONAL)", "residualValue", { placeholder: "0.00", numeric: true })
-              : null}
             <View style={[fieldStyles.container, { marginBottom: 0 }]}>
               <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>START DATE</Text>
+              <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0, marginBottom: 6 }]}>
+                The first payment is one period after this.
+              </Text>
               <DateField
                 title="Start date"
                 value={form.startDate}

@@ -132,19 +132,21 @@ describe("AddLoanScreen: a new loan", () => {
     fill(u, "NAME", "Car loan");
     fill(u, "AMOUNT BORROWED", "12000");
     fill(u, "YEARLY RATE (%)", "6");
-    fill(u, "TERM (MONTHS)", "24");
+    fill(u, "LENGTH", "2");
     fireEvent.press(u.getByLabelText("Save"));
 
     await waitFor(() =>
       expect(createLoan).toHaveBeenCalledWith({
         name: "Car loan",
-        type: "loan",
+        label: "Loan",
+        repayment: "standard",
         principal: 12000,
         currency: "USD",
         annualRate: 6,
         interestMethod: "rate",
         interestAmount: null,
         termMonths: 24,
+        paymentCount: null,
         startDate: "2026-10-13",
         paymentAmount: null,
         paymentFrequency: "monthly",
@@ -162,7 +164,7 @@ describe("AddLoanScreen: a new loan", () => {
     fill(u, "NAME", "Car loan");
     fill(u, "AMOUNT BORROWED", "12000");
     fill(u, "YEARLY RATE (%)", "6");
-    fill(u, "TERM (MONTHS)", "24");
+    fill(u, "LENGTH", "2");
     expect(u.getByText("Tue, Oct 13, 2026")).toBeTruthy();
     fireEvent.press(u.getByLabelText("START DATE"));
     fireEvent.press(u.getByTestId("calendar-day-1"));
@@ -185,7 +187,7 @@ describe("AddLoanScreen: a new loan", () => {
     fill(u, "NAME", "Mortgage");
     fill(u, "AMOUNT BORROWED", "200000");
     fill(u, "YEARLY RATE (%)", "3");
-    fill(u, "TERM (MONTHS)", "240");
+    fill(u, "LENGTH", "20");
     fireEvent.press(u.getByLabelText("Linked account"));
     fireEvent.press(u.getByText("Euro mortgage"));
     fireEvent.press(u.getByLabelText("Save"));
@@ -205,7 +207,7 @@ describe("AddLoanScreen: a new loan", () => {
     const u = await renderScreen();
     fill(u, "NAME", "Furniture");
     fill(u, "AMOUNT BORROWED", "30000");
-    fill(u, "TERM (MONTHS)", "60");
+    fill(u, "LENGTH", "5");
     fireEvent.press(u.getByText("Fixed amount each payment"));
     expect(u.queryByLabelText("YEARLY RATE (%)")).toBeNull();
     fill(u, "INTEREST EACH PAYMENT", "87");
@@ -217,11 +219,12 @@ describe("AddLoanScreen: a new loan", () => {
     );
   });
 
-  it("asks for a lease's buyout, and only for a lease", async () => {
+  // GH #479: a balloon loan (e.g. a lease) has an end payment; a standard one never does.
+  it("asks for the end payment of a balloon loan, and only for a balloon", async () => {
     const u = await renderScreen();
-    expect(u.queryByLabelText("BUYOUT AT THE END (OPTIONAL)")).toBeNull();
-    fireEvent.press(u.getByText("Lease"));
-    expect(u.getByLabelText("BUYOUT AT THE END (OPTIONAL)")).toBeTruthy();
+    expect(u.queryByLabelText("END PAYMENT (BUYOUT OR RESIDUAL)")).toBeNull();
+    fireEvent.press(u.getByText("Balloon"));
+    expect(u.getByLabelText("END PAYMENT (BUYOUT OR RESIDUAL)")).toBeTruthy();
   });
 
   // The server refuses a payment that never pays the loan off; its words are shown.
@@ -231,7 +234,8 @@ describe("AddLoanScreen: a new loan", () => {
     fill(u, "NAME", "Car loan");
     fill(u, "AMOUNT BORROWED", "12000");
     fill(u, "YEARLY RATE (%)", "6");
-    fill(u, "PAYMENT", "10");
+    fireEvent.press(u.getByText("Payment amount"));
+    fill(u, "EACH MONTHLY PAYMENT", "10");
     fireEvent.press(u.getByLabelText("Save"));
     await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't save", "The payment does not cover the interest."));
     expect(mockGoBack).not.toHaveBeenCalled();
@@ -243,7 +247,7 @@ describe("AddLoanScreen: a new loan", () => {
     fill(u, "NAME", "Car loan");
     fill(u, "AMOUNT BORROWED", "12000");
     fill(u, "YEARLY RATE (%)", "6");
-    fill(u, "TERM (MONTHS)", "24");
+    fill(u, "LENGTH", "2");
     fireEvent.press(u.getByLabelText("Save"));
     await waitFor(() => expect(alert).toHaveBeenCalledWith("Error", "Cannot connect to server"));
     expect(mockGoBack).not.toHaveBeenCalled();

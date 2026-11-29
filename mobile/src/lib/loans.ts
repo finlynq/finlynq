@@ -33,20 +33,29 @@ export const LOAN_FREQUENCY_LABEL: Record<string, string> = {
   annual: "Yearly",
 };
 
-const LOAN_TYPE_LABEL: Record<string, string> = {
+// GH #479: a loan's `type` is a free LABEL. Mirror of the web's
+// `normalizeLoanLabel` (src/lib/loans/loan-shape.ts): the old fixed keys read
+// as words, anything typed is kept. Keep the two in sync.
+const LEGACY_LABELS: Record<string, string> = {
   mortgage: "Mortgage",
   lease: "Lease",
   loan: "Loan",
-  auto: "Auto loan",
+  studentloan: "Student loan",
   student: "Student loan",
-  student_loan: "Student loan",
+  auto: "Car loan",
+  autoloan: "Car loan",
+  car: "Car loan",
+  carloan: "Car loan",
   personal: "Personal loan",
-  credit_card: "Credit card",
+  personalloan: "Personal loan",
+  financing: "Financing",
+  creditcard: "Credit card",
 };
 
 export function loanTypeLabel(type: string | null | undefined): string {
-  if (!type) return "Loan";
-  return LOAN_TYPE_LABEL[type] ?? type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, " ");
+  const s = (type ?? "").trim().replace(/\s+/g, " ");
+  if (!s) return "Loan";
+  return (LEGACY_LABELS[s.toLowerCase().replace(/[\s_-]+/g, "")] ?? s).slice(0, 60);
 }
 
 /**
@@ -131,13 +140,29 @@ export function loanTotals(loans: LoanSummary[]): { owed: number; monthly: numbe
 // One form state and one payload builder for create and edit, mirroring the
 // web's Loans dialog (a second shape is how the two modes drift apart).
 
-export const LOAN_TYPE_OPTIONS: { value: string; label: string }[] = [
-  { value: "mortgage", label: "Mortgage" },
-  { value: "loan", label: "Loan" },
-  { value: "lease", label: "Lease" },
-  { value: "student_loan", label: "Student loan" },
-  { value: "credit_card", label: "Credit card" },
+/** Suggestions under the Label field; the user may type anything (same list as the web). */
+export const LOAN_LABEL_SUGGESTIONS = ["Mortgage", "Car loan", "Car lease", "Student loan", "Personal loan"];
+
+export type LoanRepayment = "standard" | "balloon";
+export const LOAN_REPAYMENT_OPTIONS: { value: LoanRepayment; label: string }[] = [
+  { value: "standard", label: "Standard" },
+  { value: "balloon", label: "Balloon" },
 ];
+
+export type LoanSetBy = "length" | "amount";
+export const LOAN_SET_BY_OPTIONS: { value: LoanSetBy; label: string }[] = [
+  { value: "length", label: "How long" },
+  { value: "amount", label: "Payment amount" },
+];
+
+export type LoanLengthUnit = "years" | "months" | "payments";
+export const LOAN_LENGTH_UNIT_OPTIONS: { value: LoanLengthUnit; label: string }[] = [
+  { value: "years", label: "years" },
+  { value: "months", label: "months" },
+  { value: "payments", label: "payments" },
+];
+
+const PERIODS_PER_YEAR: Record<string, number> = { weekly: 52, biweekly: 26, semi_monthly: 24, monthly: 12, quarterly: 4, annual: 1 };
 
 export const LOAN_FREQUENCY_OPTIONS: { value: string; label: string }[] = [
   "weekly",
@@ -176,13 +201,19 @@ export const LOAN_INTEREST_OPTIONS: { value: LoanInterestMethod; label: string; 
 
 export interface LoanFormState {
   name: string;
-  type: string;
+  /** Free label (GH #479), e.g. "Car loan". Never changes the maths. */
+  label: string;
   currency: string;
   principal: string;
   interestMethod: LoanInterestMethod;
   annualRate: string;
   interestAmount: string;
-  termMonths: string;
+  /** standard (to 0) or balloon (a lump sum at the end = residualValue). */
+  repayment: LoanRepayment;
+  /** How the payments are set: a length (we work out the payment) or the payment. */
+  setBy: LoanSetBy;
+  length: string;
+  lengthUnit: LoanLengthUnit;
   paymentAmount: string;
   paymentFrequency: string;
   extraPayment: string;
@@ -202,13 +233,16 @@ export function loanFormInit(loan: LoanSummary | null, today: string): LoanFormS
   if (!loan) {
     return {
       name: "",
-      type: "loan",
+      label: "",
       currency: "",
       principal: "",
       interestMethod: "rate",
       annualRate: "",
       interestAmount: "",
-      termMonths: "",
+      repayment: "standard",
+      setBy: "length",
+      length: "",
+      lengthUnit: "years",
       paymentAmount: "",
       paymentFrequency: "monthly",
       extraPayment: "",
@@ -217,16 +251,22 @@ export function loanFormInit(loan: LoanSummary | null, today: string): LoanFormS
       accountId: null,
     };
   }
+  const tm = loan.termMonths;
+  const count = loan.paymentCount ?? null;
+  const byAmount = loan.paymentAmount != null && loan.paymentAmount > 0 && tm == null && count == null;
   return {
     name: loan.name ?? "",
-    type: loan.type || "loan",
+    label: loan.label ?? loan.type ?? "",
     currency: loan.currency ?? "",
     principal: text(loan.principal),
     interestMethod: loan.interestMethod ?? "rate",
     annualRate: text(loan.annualRate),
     interestAmount: text(loan.interestAmount),
-    termMonths: text(loan.termMonths),
-    paymentAmount: text(loan.paymentAmount),
+    repayment: loan.repayment === "balloon" || (loan.residualValue ?? 0) > 0 ? "balloon" : "standard",
+    setBy: byAmount ? "amount" : "length",
+    length: count != null ? String(count) : tm != null && tm > 0 && tm % 12 === 0 ? String(tm / 12) : text(tm),
+    lengthUnit: count != null ? "payments" : tm != null && tm > 0 && tm % 12 === 0 ? "years" : "months",
+    paymentAmount: byAmount ? text(loan.paymentAmount) : "",
     paymentFrequency: LOAN_FREQUENCY_LABEL[loan.paymentFrequency] ? loan.paymentFrequency : "monthly",
     extraPayment: loan.extraPayment ? String(loan.extraPayment) : "",
     residualValue: text(loan.residualValue),
@@ -277,21 +317,25 @@ export function buildLoanPayload(
     if (!Number.isFinite(annualRate) || annualRate < 0) annualRate = 0;
   }
 
-  const termText = f.termMonths.trim();
-  const payText = f.paymentAmount.trim();
-  if (!termText && !payText) return { ok: false, error: "Enter a term in months, or the payment amount" };
+  // The length is in years, months or payments at the chosen frequency; a
+  // count of payments is sent exactly (`paymentCount`), years and months as months.
   let termMonths: number | null = null;
-  if (termText) {
-    termMonths = Number(termText);
-    if (!Number.isInteger(termMonths) || termMonths <= 0) {
-      return { ok: false, error: "The term must be a whole number of months" };
-    }
-  }
+  let paymentCount: number | null = null;
   let paymentAmount: number | null = null;
-  if (payText) {
-    paymentAmount = num(payText);
+  if (f.setBy === "length") {
+    const L = num(f.length);
+    if (!Number.isFinite(L) || L <= 0) return { ok: false, error: "Enter how long the loan runs" };
+    if (f.lengthUnit === "payments") {
+      paymentCount = Math.round(L);
+    } else {
+      const months = f.lengthUnit === "years" ? L * 12 : L;
+      if (Number.isInteger(Math.round(months * 1000) / 1000)) termMonths = Math.round(months);
+      else paymentCount = Math.max(1, Math.round((months / 12) * (PERIODS_PER_YEAR[f.paymentFrequency] ?? 12)));
+    }
+  } else {
+    paymentAmount = num(f.paymentAmount);
     if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
-      return { ok: false, error: "The payment must be greater than 0" };
+      return { ok: false, error: "Enter the payment amount, greater than 0" };
     }
   }
 
@@ -306,27 +350,29 @@ export function buildLoanPayload(
     }
   }
 
-  // A balance left at the end of the term only exists for a lease.
+  // A lump sum at the end only exists for a balloon loan, and it needs one.
   let residualValue: number | null = null;
-  if (f.type === "lease" && f.residualValue.trim()) {
+  if (f.repayment === "balloon") {
     residualValue = num(f.residualValue);
-    if (!Number.isFinite(residualValue) || residualValue < 0) {
-      return { ok: false, error: "The buyout must be 0 or more" };
+    if (!Number.isFinite(residualValue) || residualValue <= 0) {
+      return { ok: false, error: "Enter the end payment (buyout or residual)" };
     }
-    if (residualValue >= principal) return { ok: false, error: "The buyout must be less than the amount borrowed" };
+    if (residualValue >= principal) return { ok: false, error: "The end payment must be less than the amount borrowed" };
   }
 
   return {
     ok: true,
     body: {
       name,
-      type: f.type,
+      label: loanTypeLabel(f.label),
+      repayment: f.repayment,
       principal,
       currency,
       annualRate,
       interestMethod: f.interestMethod,
       interestAmount,
       termMonths,
+      paymentCount,
       startDate,
       paymentAmount,
       paymentFrequency: f.paymentFrequency,

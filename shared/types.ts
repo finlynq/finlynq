@@ -1128,7 +1128,13 @@ export type ReportPeriod = "daily" | "weekly" | "monthly" | "quarterly" | "yearl
 export interface LoanSummary {
   id: number;
   name: string | null;
+  /** A free label since GH #479 (2026-11-29); `label` carries the same value. */
   type: string;
+  label?: string;
+  /** standard (to 0) or balloon (a lump sum at the end = residualValue). */
+  repayment?: "standard" | "balloon";
+  /** Exact number of payments when the length was given that way. */
+  paymentCount?: number | null;
   currency: string;
   principal: number;
   annualRate: number;
@@ -1171,7 +1177,12 @@ export type LoanInterestMethod = "rate" | "flat" | "total";
 // shape for both, so a field added to the form reaches create and edit together.
 export interface LoanFormData {
   name: string;
-  type: string;
+  /** Free label (GH #479); `type` is the older name for the same field. */
+  label?: string;
+  type?: string;
+  repayment?: "standard" | "balloon";
+  /** Exact number of payments; sent instead of termMonths when the length is a count. */
+  paymentCount?: number | null;
   principal: number;
   currency: string;
   annualRate: number;

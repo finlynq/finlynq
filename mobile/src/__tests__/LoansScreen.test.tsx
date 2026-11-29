@@ -151,9 +151,11 @@ describe("loan helpers", () => {
     expect(splitSchedule([], "2026-03-15")).toEqual({ past: [], upcoming: [] });
   });
 
-  it("labels loan types, including ones it has no entry for", () => {
+  it("shows a free label as typed and reads the old type keys as words (GH #479)", () => {
     expect(loanTypeLabel("mortgage")).toBe("Mortgage");
-    expect(loanTypeLabel("home_equity")).toBe("Home equity");
+    expect(loanTypeLabel("auto")).toBe("Car loan");
+    expect(loanTypeLabel("student_loan")).toBe("Student loan");
+    expect(loanTypeLabel("Home equity line")).toBe("Home equity line");
     expect(loanTypeLabel(null)).toBe("Loan");
   });
 });
@@ -162,15 +164,19 @@ describe("the loan form", () => {
   const filled = () => ({
     ...loanFormInit(null, "2026-10-13"),
     name: " Car loan ",
+    label: "Car loan",
     principal: "12000",
     currency: "usd",
     annualRate: "6",
-    termMonths: "24",
+    length: "2",
   });
 
-  it("a new loan starts as a monthly loan on a yearly rate, dated today", () => {
+  it("a new loan starts as a standard monthly loan set by length, dated today", () => {
     expect(loanFormInit(null, "2026-10-13")).toMatchObject({
-      type: "loan",
+      label: "",
+      repayment: "standard",
+      setBy: "length",
+      lengthUnit: "years",
       interestMethod: "rate",
       paymentFrequency: "monthly",
       startDate: "2026-10-13",
@@ -187,6 +193,7 @@ describe("the loan form", () => {
         currency: "RUB",
         principal: 8_116_000,
         remainingBalanceDisplay: 100_000,
+        termMonths: null,
         paymentAmount: 75_000,
         extraPayment: 0,
         accountId: 3,
@@ -198,6 +205,7 @@ describe("the loan form", () => {
     expect(f).toMatchObject({
       currency: "RUB",
       principal: "8116000",
+      setBy: "amount",
       paymentAmount: "75000",
       extraPayment: "",
       accountId: 3,
@@ -207,18 +215,26 @@ describe("the loan form", () => {
     });
   });
 
+  it("an edit reads the length the way it was stored", () => {
+    expect(loanFormInit(loan({ termMonths: 60, paymentAmount: null }), "2026-10-13")).toMatchObject({ setBy: "length", length: "5", lengthUnit: "years" });
+    expect(loanFormInit(loan({ termMonths: 23, paymentCount: 100, paymentAmount: null }), "2026-10-13")).toMatchObject({ length: "100", lengthUnit: "payments" });
+    expect(loanFormInit(loan({ residualValue: 4000 }), "2026-10-13").repayment).toBe("balloon");
+  });
+
   it("builds the request from a filled form", () => {
     expect(buildLoanPayload(filled())).toEqual({
       ok: true,
       body: {
         name: "Car loan",
-        type: "loan",
+        label: "Car loan",
+        repayment: "standard",
         principal: 12000,
         currency: "USD",
         annualRate: 6,
         interestMethod: "rate",
         interestAmount: null,
         termMonths: 24,
+        paymentCount: null,
         startDate: "2026-10-13",
         paymentAmount: null,
         paymentFrequency: "monthly",
@@ -227,6 +243,11 @@ describe("the loan form", () => {
         accountId: null,
       },
     });
+  });
+
+  it("a length in payments is sent exactly", () => {
+    const r = buildLoanPayload({ ...filled(), paymentFrequency: "weekly", length: "101", lengthUnit: "payments" });
+    expect(r.ok && r.body).toMatchObject({ termMonths: null, paymentCount: 101 });
   });
 
   it("says what is missing", () => {
@@ -238,16 +259,15 @@ describe("the loan form", () => {
     expect(err({ principal: "0" })).toMatch(/amount borrowed/);
     expect(err({ currency: "" })).toBe("Please choose a currency");
     expect(err({ annualRate: "" })).toMatch(/yearly rate/);
-    expect(err({ termMonths: "", paymentAmount: "" })).toBe("Enter a term in months, or the payment amount");
-    expect(err({ termMonths: "24.5" })).toBe("The term must be a whole number of months");
-    expect(err({ paymentAmount: "-5" })).toBe("The payment must be greater than 0");
+    expect(err({ length: "" })).toBe("Enter how long the loan runs");
+    expect(err({ setBy: "amount", paymentAmount: "-5" })).toBe("Enter the payment amount, greater than 0");
     expect(err({ startDate: "13/10/2026" })).toMatch(/start date/);
     expect(err({ extraPayment: "-1" })).toBe("The extra payment must be 0 or more");
   });
 
-  it("a payment alone is enough: the term is worked out from it", () => {
-    const r = buildLoanPayload({ ...filled(), termMonths: "", paymentAmount: "531,85" });
-    expect(r.ok && r.body).toMatchObject({ termMonths: null, paymentAmount: 531.85 });
+  it("a payment amount alone is enough: how long is worked out from it", () => {
+    const r = buildLoanPayload({ ...filled(), setBy: "amount", paymentAmount: "531,85" });
+    expect(r.ok && r.body).toMatchObject({ termMonths: null, paymentCount: null, paymentAmount: 531.85 });
   });
 
   // A loan quoted as "587 a payment, 87 of it interest" has no rate to give.
@@ -261,14 +281,16 @@ describe("the loan form", () => {
     expect(total.ok ? null : total.error).toBe("Please enter the loan's total interest, 0 or more");
   });
 
-  it("a buyout only exists for a lease, and must be less than what was borrowed", () => {
-    const withBuyout = { ...filled(), residualValue: "4000" };
-    const asLoan = buildLoanPayload(withBuyout);
-    expect(asLoan.ok && asLoan.body.residualValue).toBeNull();
-    const asLease = buildLoanPayload({ ...withBuyout, type: "lease" });
-    expect(asLease.ok && asLease.body.residualValue).toBe(4000);
-    const tooBig = buildLoanPayload({ ...withBuyout, type: "lease", residualValue: "12000" });
-    expect(tooBig.ok ? null : tooBig.error).toBe("The buyout must be less than the amount borrowed");
+  it("an end payment only exists for a balloon loan, which needs one below what was borrowed", () => {
+    const withEnd = { ...filled(), residualValue: "4000" };
+    const asStandard = buildLoanPayload(withEnd);
+    expect(asStandard.ok && asStandard.body.residualValue).toBeNull();
+    const asBalloon = buildLoanPayload({ ...withEnd, repayment: "balloon" });
+    expect(asBalloon.ok && asBalloon.body).toMatchObject({ repayment: "balloon", residualValue: 4000 });
+    const tooBig = buildLoanPayload({ ...withEnd, repayment: "balloon", residualValue: "12000" });
+    expect(tooBig.ok ? null : tooBig.error).toBe("The end payment must be less than the amount borrowed");
+    const none = buildLoanPayload({ ...filled(), repayment: "balloon", residualValue: "" });
+    expect(none.ok ? null : none.error).toBe("Enter the end payment (buyout or residual)");
   });
 });
 
