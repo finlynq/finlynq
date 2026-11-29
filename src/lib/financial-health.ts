@@ -309,7 +309,7 @@ export async function calculateFinancialHealth(
     SELECT id, account_id, currency, principal, annual_rate, term_months,
            start_date, payment_amount, payment_frequency, extra_payment,
            residual_value, manual_schedule, interest_overrides, payment_overrides,
-           interest_method, interest_amount
+           interest_method, interest_amount, payment_count
     FROM loans
     WHERE user_id = ${userId}
   `)) as Array<Record<string, unknown>>;

@@ -122,6 +122,9 @@ export type LoanScheduleOptions = {
   // Term-driven mode: payment derived from term. Ignored for payment
   // derivation when paymentAmount is provided (payment-driven mode).
   termMonths?: number | null;
+  // The exact number of payments (GH #479): wins over termMonths when set, so
+  // "100 weekly payments" is 100 and never rounded through months.
+  paymentCount?: number | null;
   // Payment-driven mode: the schedule solves for the number of periods.
   paymentAmount?: number | null;
   paymentFrequency?: string | null;
@@ -314,7 +317,7 @@ export function loanScheduleExtras(
   row: object,
 ): Pick<
   LoanScheduleOptions,
-  "manualSchedule" | "interestOverrides" | "paymentOverrides" | "interestMethod" | "interestAmount"
+  "manualSchedule" | "interestOverrides" | "paymentOverrides" | "interestMethod" | "interestAmount" | "paymentCount"
 > {
   const r = row as Record<string, unknown>;
   const parse = (v: unknown): unknown => {
@@ -337,7 +340,23 @@ export function loanScheduleExtras(
     paymentOverrides: isMap(payments) ? payments : null,
     interestMethod: normalizeInterestMethod((r.interestMethod ?? r.interest_method) as string | null),
     interestAmount: toAmount(r.interestAmount ?? r.interest_amount),
+    paymentCount: toCount(r.paymentCount ?? r.payment_count),
   };
+}
+
+function toCount(v: unknown): number | null {
+  const n = toAmount(v);
+  return n != null && n > 0 ? Math.round(n) : null;
+}
+
+/**
+ * How many payments a term-driven schedule has: the exact count when the loan
+ * stores one, else the term in months at this frequency. Null = no term given.
+ */
+export function termPeriods(opts: Pick<LoanScheduleOptions, "termMonths" | "paymentCount">, periodsPerYear: number): number | null {
+  if (opts.paymentCount != null && opts.paymentCount > 0) return Math.max(1, Math.round(opts.paymentCount));
+  if (opts.termMonths != null && opts.termMonths > 0) return Math.max(1, Math.round((opts.termMonths * periodsPerYear) / 12));
+  return null;
 }
 
 function toAmount(v: unknown): number | null {
@@ -495,8 +514,9 @@ export function buildLoanSchedule(opts: LoanScheduleOptions): LoanSummary {
     const total = stated as number;
     const owed = principal - residual + total;
     let n: number;
-    if (opts.termMonths != null && opts.termMonths > 0) {
-      n = Math.max(1, Math.round((opts.termMonths * periodsPerYear) / 12));
+    const fromTerm = termPeriods(opts, periodsPerYear);
+    if (fromTerm != null) {
+      n = fromTerm;
     } else if (opts.paymentAmount != null && opts.paymentAmount > 0) {
       n = Math.max(1, Math.round(owed / opts.paymentAmount));
     } else {
@@ -506,11 +526,10 @@ export function buildLoanSchedule(opts: LoanScheduleOptions): LoanSummary {
     r = solvePeriodRate(principal, payment, n, residual);
   } else if (method === "flat" && !(opts.paymentAmount != null && opts.paymentAmount > 0)) {
     // Term-driven flat loan: equal principal each period plus the fixed interest.
-    const termMonths = opts.termMonths ?? 0;
-    if (termMonths <= 0) {
+    const n = termPeriods(opts, periodsPerYear);
+    if (n == null) {
       throw new LoanValidationError("Either a term or a payment amount is required");
     }
-    const n = Math.max(1, Math.round((termMonths * periodsPerYear) / 12));
     payment = (principal - residual) / n + flat;
   } else if (method === "flat") {
     payment = opts.paymentAmount as number;
@@ -532,11 +551,10 @@ export function buildLoanSchedule(opts: LoanScheduleOptions): LoanSummary {
     }
   } else {
     // Term-driven: derive the payment from the term.
-    const termMonths = opts.termMonths ?? 0;
-    if (termMonths <= 0) {
+    const n = termPeriods(opts, periodsPerYear);
+    if (n == null) {
       throw new LoanValidationError("Either a term or a payment amount is required");
     }
-    const n = Math.max(1, Math.round((termMonths * periodsPerYear) / 12));
     payment = calculatePeriodPayment(principal, r, n, residual);
   }
 

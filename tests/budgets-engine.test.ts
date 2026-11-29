@@ -152,10 +152,12 @@ describe("debt lines", () => {
 });
 
 describe("account roles and keys", () => {
-  it("makes accounts linked to a scheduled loan debt payments; cards count by category", () => {
-    expect(automaticBudgetRole(["mortgage"])).toBe("debt_payment");
-    expect(automaticBudgetRole(["lease"])).toBe("debt_payment");
-    expect(automaticBudgetRole(["credit_card"])).toBe("categories");
+  it("makes any loan-linked account a debt payment, whatever the loan's label (GH #479)", () => {
+    expect(automaticBudgetRole(["Mortgage"])).toBe("debt_payment");
+    expect(automaticBudgetRole(["Lease"])).toBe("debt_payment");
+    // Labels assistants used to send, which the old fixed list budgeted by category.
+    expect(automaticBudgetRole(["auto"])).toBe("debt_payment");
+    expect(automaticBudgetRole(["Dad's loan"])).toBe("debt_payment");
     expect(automaticBudgetRole([])).toBe("categories");
     expect(resolveBudgetRole("excluded", ["mortgage"])).toBe("excluded");
     expect(resolveBudgetRole(null, ["student_loan"])).toBe("debt_payment");

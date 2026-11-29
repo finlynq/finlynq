@@ -47,6 +47,7 @@ import {
 } from "../../src/lib/fx-service";
 import { pickRecordCurrency } from "../../src/lib/fx/record-currency";
 import { loanAccountRefusal } from "../../src/lib/loans/linked-account";
+import { LOAN_REPAYMENTS, resolveLoanShape, type LoanRepayment } from "../../src/lib/loans/loan-shape";
 import {
   ymdDate,
   parseYmdSafe,
@@ -77,7 +78,7 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
       const rawRows = await q(db, sql`
         SELECT l.id, l.name_ct, l.type, l.principal, l.annual_rate, l.term_months,
                l.start_date, l.payment_amount, l.payment_frequency, l.extra_payment,
-               l.residual_value, l.manual_schedule, l.interest_overrides, l.payment_overrides, l.interest_method, l.interest_amount, l.note, l.account_id, l.currency,
+               l.residual_value, l.manual_schedule, l.interest_overrides, l.payment_overrides, l.interest_method, l.interest_amount, l.payment_count, l.repayment, l.note, l.account_id, l.currency,
                a.name_ct AS account_name_ct
         FROM loans l
         LEFT JOIN accounts a ON a.id = l.account_id
@@ -90,6 +91,8 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
         account_name: r.account_name_ct && dek ? decryptField(dek, r.account_name_ct) : null,
         // Free-text note is user-DEK encrypted at rest (2026-06-01).
         note: decNote(r.note as string | null),
+        // GH #479: the free label (same value as `type`).
+        label: r.type,
       }));
       // FINLYNQ-136: account-linked balances — outstanding = |SUM(amount)| of
       // the linked account's ledger when it has activity (liability accounts
@@ -223,7 +226,10 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
   // ── op: add — lifted VERBATIM from add_loan ────────────────────────────────
   async function opAdd(args: {
     name: string;
-    type: string;
+    label?: string;
+    type?: string;
+    repayment?: LoanRepayment;
+    payment_count?: number;
     principal: number;
     annual_rate: number;
     term_months?: number;
@@ -240,7 +246,15 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
     currency?: string;
     note?: string;
   }): Promise<ToolResult> {
-      const { name, type, principal, annual_rate, term_months, start_date, account, account_id, payment_amount, payment_frequency, extra_payment, residual_value, min_payment, currency, note, interest_method, interest_amount } = args;
+      const { name, label, type, repayment, payment_count, principal, annual_rate, term_months, start_date, account, account_id, payment_amount, payment_frequency, extra_payment, residual_value, min_payment, currency, note, interest_method, interest_amount } = args;
+      if (term_months == null && payment_count == null && payment_amount == null && min_payment == null) {
+        return err("Give a length (term_months or payment_count) or a payment_amount.");
+      }
+      // GH #479: one rule with REST for the label, repayment, end payment and count.
+      const shaped = resolveLoanShape({ label, type, repayment, residualValue: residual_value, paymentCount: payment_count, termMonths: term_months, paymentFrequency: payment_frequency });
+      if (!shaped.ok) return err(shaped.error);
+      const shape = shaped.shape;
+      const termMonthsToStore = (shape.termMonths ?? term_months) ?? null;
       // FINLYNQ-267: resolve the optional linked account via the shared envelope
       // — a mistyped/unmatched name is REFUSED (not silently unlinked) and a 2+
       // match returns an ambiguous list; `account_id` is the FK fast-path.
@@ -268,12 +282,13 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
         buildLoanSchedule({
           principal,
           annualRate: annual_rate,
-          termMonths: term_months ?? null,
+          termMonths: termMonthsToStore,
+          paymentCount: shape.paymentCount ?? null,
           startDate: start_date,
           paymentAmount: pmt,
           paymentFrequency: payment_frequency ?? "monthly",
           extraPayment: extra_payment ?? 0,
-          residualValue: residual_value ?? null,
+          residualValue: shape.residualValue,
           interestMethod: interest_method,
           interestAmount: interest_amount,
         });
@@ -299,20 +314,25 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
       const n = dek ? encryptName(dek, name) : { ct: null, lookup: null };
       // Stream D Phase 4 — plaintext name dropped.
       const result = await q(db, sql`
-        INSERT INTO loans (user_id, type, account_id, currency, principal, annual_rate, term_months, start_date, payment_amount, payment_frequency, extra_payment, residual_value, interest_method, interest_amount, note, name_ct, name_lookup)
-        VALUES (${userId}, ${type}, ${accountId}, ${loanCurrency}, ${principal}, ${annual_rate}, ${term_months ?? null}, ${start_date}, ${pmt}, ${payment_frequency ?? "monthly"}, ${extra_payment ?? 0}, ${residual_value ?? null}, ${interest_method ?? "rate"}, ${interest_method && interest_method !== "rate" ? interest_amount ?? null : null}, ${encNote(note)}, ${n.ct}, ${n.lookup})
+        INSERT INTO loans (user_id, type, repayment, payment_count, account_id, currency, principal, annual_rate, term_months, start_date, payment_amount, payment_frequency, extra_payment, residual_value, interest_method, interest_amount, note, name_ct, name_lookup)
+        VALUES (${userId}, ${shape.label ?? "Loan"}, ${shape.repayment}, ${shape.paymentCount ?? null}, ${accountId}, ${loanCurrency}, ${principal}, ${annual_rate}, ${termMonthsToStore}, ${start_date}, ${pmt}, ${payment_frequency ?? "monthly"}, ${extra_payment ?? 0}, ${shape.residualValue}, ${interest_method ?? "rate"}, ${interest_method && interest_method !== "rate" ? interest_amount ?? null : null}, ${encNote(note)}, ${n.ct}, ${n.lookup})
         RETURNING id
       `);
-      const termDesc = term_months != null ? `over ${term_months} months` : `at ${pmt}/${payment_frequency ?? "monthly"} (payment-driven)`;
+      const termDesc = shape.paymentCount != null
+        ? `over ${shape.paymentCount} ${payment_frequency ?? "monthly"} payments`
+        : termMonthsToStore != null ? `over ${termMonthsToStore} months` : `at ${pmt}/${payment_frequency ?? "monthly"} (payment-driven)`;
       // Report the currency rather than a bare `$` — the amount is not USD.
-      return text({ success: true, data: { id: result[0]?.id, currency: loanCurrency, message: `Loan "${name}" created — ${principal} ${loanCurrency} at ${annual_rate}% ${termDesc}` } });
+      return text({ success: true, data: { id: result[0]?.id, currency: loanCurrency, label: shape.label ?? "Loan", repayment: shape.repayment, message: `Loan "${name}" created — ${principal} ${loanCurrency} at ${annual_rate}% ${termDesc}` } });
   }
 
   // ── op: update — lifted VERBATIM from update_loan ──────────────────────────
   async function opUpdate(args: {
     id: number;
     name?: string;
+    label?: string;
     type?: string;
+    repayment?: LoanRepayment;
+    payment_count?: number;
     principal?: number;
     annual_rate?: number;
     term_months?: number;
@@ -328,27 +348,42 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
     currency?: string;
     note?: string;
   }): Promise<ToolResult> {
-      const { id, name, type, principal, annual_rate, term_months, start_date, payment_amount, payment_frequency, extra_payment, residual_value, account, account_id, currency, note, interest_method, interest_amount } = args;
+      const { id, name, label, type, repayment, payment_count, principal, annual_rate, term_months, start_date, payment_amount, payment_frequency, extra_payment, residual_value, account, account_id, currency, note, interest_method, interest_amount } = args;
       const existing = await q(db, sql`
-        SELECT id, principal, annual_rate, term_months, start_date, payment_amount,
+        SELECT id, type, repayment, principal, annual_rate, term_months, payment_count, start_date, payment_amount,
                payment_frequency, extra_payment, residual_value, manual_schedule, interest_overrides, payment_overrides, interest_method, interest_amount,
                account_id
         FROM loans WHERE id = ${id} AND user_id = ${userId}
       `);
       if (!existing.length) return err(`Loan #${id} not found`);
+      const ex = existing[0];
+      const shaped = resolveLoanShape(
+        { label, type, repayment, residualValue: residual_value, paymentCount: payment_count, termMonths: term_months, paymentFrequency: payment_frequency },
+        {
+          type: String(ex.type ?? ""),
+          repayment: ex.repayment == null ? null : String(ex.repayment),
+          residualValue: ex.residual_value == null ? null : Number(ex.residual_value),
+          paymentCount: ex.payment_count == null ? null : Number(ex.payment_count),
+          termMonths: ex.term_months == null ? null : Number(ex.term_months),
+          paymentFrequency: ex.payment_frequency == null ? null : String(ex.payment_frequency),
+        },
+      );
+      if (!shaped.ok) return err(shaped.error);
+      const shape = shaped.shape;
       // FINLYNQ-136: validate the MERGED row still amortizes (e.g. lowering the
       // payment below the period interest, or raising residual past principal).
       const cur = existing[0];
       const merged = {
         principal: principal ?? Number(cur.principal),
         annualRate: annual_rate ?? Number(cur.annual_rate),
-        termMonths: term_months ?? (cur.term_months == null ? null : Number(cur.term_months)),
+        termMonths: shape.termMonths !== undefined ? shape.termMonths : term_months ?? (cur.term_months == null ? null : Number(cur.term_months)),
         startDate: start_date ?? String(cur.start_date),
         paymentAmount: payment_amount ?? (cur.payment_amount == null ? null : Number(cur.payment_amount)),
         paymentFrequency: payment_frequency ?? String(cur.payment_frequency ?? "monthly"),
         extraPayment: extra_payment ?? Number(cur.extra_payment ?? 0),
-        residualValue: residual_value ?? (cur.residual_value == null ? null : Number(cur.residual_value)),
+        residualValue: shape.residualValue,
         ...loanScheduleExtras(cur),
+        ...(shape.paymentCount !== undefined ? { paymentCount: shape.paymentCount } : {}),
         // After the stored extras: this call may be changing the method.
         ...(interest_method !== undefined ? { interestMethod: interest_method } : {}),
         ...(interest_amount !== undefined ? { interestAmount: interest_amount } : {}),
@@ -403,15 +438,16 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
         const n = encryptName(dek, name);
         updates.push(sql`name_ct = ${n.ct}`, sql`name_lookup = ${n.lookup}`);
       }
-      if (type !== undefined) updates.push(sql`type = ${type}`);
+      if (shape.label !== undefined) updates.push(sql`type = ${shape.label}`);
+      if (repayment !== undefined || residual_value !== undefined) updates.push(sql`repayment = ${shape.repayment}`, sql`residual_value = ${shape.residualValue}`);
+      if (shape.paymentCount !== undefined) updates.push(sql`payment_count = ${shape.paymentCount}`);
       if (principal !== undefined) updates.push(sql`principal = ${principal}`);
       if (annual_rate !== undefined) updates.push(sql`annual_rate = ${annual_rate}`);
-      if (term_months !== undefined) updates.push(sql`term_months = ${term_months}`);
+      if (shape.termMonths !== undefined) updates.push(sql`term_months = ${shape.termMonths}`);
       if (start_date !== undefined) updates.push(sql`start_date = ${start_date}`);
       if (payment_amount !== undefined) updates.push(sql`payment_amount = ${payment_amount}`);
       if (payment_frequency !== undefined) updates.push(sql`payment_frequency = ${payment_frequency}`);
       if (extra_payment !== undefined) updates.push(sql`extra_payment = ${extra_payment}`);
-      if (residual_value !== undefined) updates.push(sql`residual_value = ${residual_value}`);
       if (interest_method !== undefined) updates.push(sql`interest_method = ${interest_method}`);
       if (interest_amount !== undefined) updates.push(sql`interest_amount = ${interest_amount}`);
       if (accountIdUpdate !== undefined) updates.push(sql`account_id = ${accountIdUpdate}`);
@@ -463,7 +499,7 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
 
     const rows = await q(db, sql`
       SELECT id, principal, annual_rate, term_months, start_date, payment_amount,
-             payment_frequency, extra_payment, residual_value, manual_schedule, interest_overrides, payment_overrides, interest_method, interest_amount, currency, interest_category_id
+             payment_frequency, extra_payment, residual_value, manual_schedule, interest_overrides, payment_overrides, interest_method, interest_amount, payment_count, currency, interest_category_id
       FROM loans WHERE id = ${loan_id} AND user_id = ${userId}
     `);
     if (!rows.length) return err(`Loan #${loan_id} not found`);
@@ -601,12 +637,15 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
   registerManageTool(
     server,
     "manage_loans",
-    "Manage loans; `op`: add, update, delete, list, post_interest, set_schedule, set_interest, set_payment, reset_schedule. add: a loan or lease (principal + term_months OR payment_amount; annual_rate, or `interest_method` flat / total with `interest_amount`; residual_value for leases; `currency` defaults to the linked account's). update / delete: by id. list: balance/payment/payoff per loan in its `currency`, plus `*Reporting` totals. post_interest: book one period's interest as an expense on the linked account (refused if unlinked or booked); the payment itself is a transfer (manage_transfers). set_schedule: your rows replace the calculated ones (`merge` changes a few). set_interest: the interest of calculated rows. set_payment: a different payment on calculated rows; interest stays calculated, later rows follow. reset_schedule: back to calculated. Rows: get_loan_amortization.",
+    "Manage loans; `op`: add, update, delete, list, post_interest, set_schedule, set_interest, set_payment, reset_schedule. add: `label` is any text; `repayment` standard or balloon (`residual_value` = end payment); length by term_months, payment_count OR payment_amount; annual_rate, or `interest_method` flat / total with `interest_amount`. update / delete: by id. list: balance/payment/payoff per loan in its `currency`, plus `*Reporting` totals. post_interest: book one period's interest as an expense on the linked account (refused if unlinked or booked); the payment itself is a transfer (manage_transfers). set_schedule: your rows replace the calculated ones (`merge` changes a few). set_interest: the interest of calculated rows. set_payment: a different payment on calculated rows; interest stays calculated, later rows follow. reset_schedule: back to calculated. Rows: get_loan_amortization.",
     z.discriminatedUnion("op", [
       z.object({
         op: z.literal("add"),
         name: z.string().describe("Loan name"),
-        type: z.string().describe("Loan type (e.g. 'mortgage', 'lease', 'auto', 'student', 'personal')"),
+        label: z.string().max(200).optional().describe("Free label shown and grouped by, e.g. 'Mortgage', 'Car loan', 'Car lease'. Never changes the maths. Default 'Loan'."),
+        type: z.string().max(200).optional().describe("Older name for `label` (also accepts the old keys, e.g. 'auto' becomes 'Car loan')."),
+        repayment: z.enum(LOAN_REPAYMENTS).optional().describe("standard (payments bring it to 0, default) or balloon (a lump sum at the end: give residual_value)."),
+        payment_count: z.number().int().positive().max(5200).optional().describe("Exact number of payments at payment_frequency, e.g. 100 weekly payments. Use instead of term_months when the length is a count."),
         principal: z.number().positive().describe("Original loan principal (must be > 0)"),
         annual_rate: z.number().nonnegative().describe("Annual interest rate, e.g. 5.5 for 5.5% (must be >= 0; zero allowed for 0% promo)"),
         term_months: z.number().int().positive().optional().describe("Loan term in months (optional when payment_amount is given — the term is solved from the payment)"),
@@ -616,7 +655,7 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
         payment_amount: z.number().positive().optional().describe("Payment per period (must be > 0). Must exceed the period interest or the call is refused."),
         payment_frequency: z.enum(PAYMENT_FREQUENCIES).optional().describe("weekly | biweekly | semi_monthly | monthly | quarterly | annual (default monthly)"),
         extra_payment: z.number().nonnegative().optional().describe("Extra principal per payment (must be >= 0; default 0)"),
-        residual_value: z.number().nonnegative().optional().describe("Lease residual/buyout — the schedule amortizes down to this instead of 0 (must be < principal)"),
+        residual_value: z.number().nonnegative().optional().describe("Balloon end payment (lease buyout or residual): the schedule amortizes down to this, paid at the end (must be < principal). Implies repayment balloon."),
         interest_method: z.enum(INTEREST_METHODS).optional().describe("How interest is worked out. rate (default): annual_rate on the balance owed. flat: `interest_amount` with EVERY payment (how such loans are advertised). total: `interest_amount` is the interest over the whole loan, spread the standard way (level payment, more interest early)."),
         interest_amount: z.number().nonnegative().optional().describe("For interest_method flat: interest per payment. For total: interest over the whole loan. Unused for rate."),
         min_payment: z.number().positive().optional().describe("Alias for payment_amount — minimum required payment (must be > 0)"),
@@ -627,7 +666,10 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
         op: z.literal("update"),
         id: z.number().describe("Loan id"),
         name: z.string().optional(),
-        type: z.string().optional(),
+        label: z.string().max(200).optional().describe("Free label, e.g. 'Car loan'. Never changes the maths."),
+        type: z.string().max(200).optional().describe("Older name for `label`."),
+        repayment: z.enum(LOAN_REPAYMENTS).optional().describe("standard (no end payment; clears residual_value) or balloon (needs residual_value above 0)."),
+        payment_count: z.number().int().positive().max(5200).optional().describe("Exact number of payments; replaces term_months as the length."),
         principal: z.number().positive().optional().describe("Original loan principal (must be > 0)"),
         annual_rate: z.number().nonnegative().optional().describe("Annual interest rate, e.g. 5.5 for 5.5% (must be >= 0)"),
         term_months: z.number().int().positive().optional(),
@@ -635,7 +677,7 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
         payment_amount: z.number().positive().optional().describe("Payment per period (must be > 0; must exceed the period interest)"),
         payment_frequency: z.enum(PAYMENT_FREQUENCIES).optional().describe("weekly | biweekly | semi_monthly | monthly | quarterly | annual"),
         extra_payment: z.number().nonnegative().optional().describe("Extra principal per payment (must be >= 0)"),
-        residual_value: z.number().nonnegative().optional().describe("Lease residual/buyout — balance remaining at term end (must be < principal)"),
+        residual_value: z.number().nonnegative().optional().describe("Balloon end payment (lease buyout or residual), paid at the end (must be < principal). Above 0 makes the loan balloon, 0 makes it standard."),
         interest_method: z.enum(INTEREST_METHODS).optional().describe("How interest is worked out. rate (default): annual_rate on the balance owed. flat: `interest_amount` with EVERY payment (how such loans are advertised). total: `interest_amount` is the interest over the whole loan, spread the standard way (level payment, more interest early)."),
         interest_amount: z.number().nonnegative().optional().describe("For interest_method flat: interest per payment. For total: interest over the whole loan. Unused for rate."),
         account: z.string().optional().describe("Linked account — name or alias (fuzzy matched — mistyped/unmatched is REFUSED; 2+ → ambiguous). Pass empty string to clear. PREFER `account_id`."),
@@ -763,7 +805,7 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
       // Stream D Phase 4: l.name dropped — read l.name_ct only.
       const rows = await q(db, sql`
         SELECT id, name_ct, principal, annual_rate, term_months, start_date,
-               payment_amount, payment_frequency, extra_payment, residual_value, manual_schedule, interest_overrides, payment_overrides, interest_method, interest_amount, currency
+               payment_amount, payment_frequency, extra_payment, residual_value, manual_schedule, interest_overrides, payment_overrides, interest_method, interest_amount, payment_count, currency
         FROM loans WHERE id = ${loan_id} AND user_id = ${userId}
       `);
       if (!rows.length) return err(`Loan #${loan_id} not found`);
@@ -860,7 +902,7 @@ export function registerLoansTools(server: McpServer, ctx: PgToolContext) {
       const loansRaw = await q(db, sql`
         SELECT id, name_ct, principal, annual_rate, term_months, start_date,
                payment_amount, payment_frequency, extra_payment, residual_value,
-               manual_schedule, interest_overrides, payment_overrides, interest_method, interest_amount, currency
+               manual_schedule, interest_overrides, payment_overrides, interest_method, interest_amount, payment_count, currency
         FROM loans WHERE user_id = ${userId}
       `);
       if (!loansRaw.length) return text({ success: true, data: { message: "No loans found", strategies: {} } });

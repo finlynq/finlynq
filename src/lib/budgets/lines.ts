@@ -64,12 +64,16 @@ export const BUDGET_ROLE_LABELS: Record<BudgetRole, string> = {
   excluded: "Not counted",
 };
 
-/** Loans you repay on a schedule. A credit card (revolving) is budgeted by its purchases. */
-export const NON_REVOLVING_LOAN_TYPES: ReadonlySet<string> = new Set(["mortgage", "lease", "loan", "student_loan"]);
-
-/** The role an account gets when the user has not chosen one. */
-export function automaticBudgetRole(linkedLoanTypes: readonly string[]): BudgetRole {
-  return linkedLoanTypes.some((t) => NON_REVOLVING_LOAN_TYPES.has(t)) ? "debt_payment" : "categories";
+/**
+ * The role an account gets when the user has not chosen one: linked to any
+ * loan = a debt payment (every loan is repaid on a schedule, standard or
+ * balloon), else by category. The loan's label never decides it (GH #479: it
+ * used to be a fixed type list, so a loan an assistant saved as "auto" or
+ * "student" was budgeted by category). `linkedLoans` = the labels of the
+ * loans linked to the account; only how many there are matters.
+ */
+export function automaticBudgetRole(linkedLoans: readonly string[]): BudgetRole {
+  return linkedLoans.length > 0 ? "debt_payment" : "categories";
 }
 
 export function isBudgetRole(v: unknown): v is BudgetRole {

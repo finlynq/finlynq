@@ -3,6 +3,8 @@
 // The list replaced the page's loan cards after in-app feedback (2026-10-15):
 // with 17 loans, the cards fitted about three to a screen.
 
+import { normalizeLoanLabel } from "@/lib/loans/loan-shape";
+
 /**
  * Share of the principal paid off, 0 to 100.
  *
@@ -40,16 +42,10 @@ export const PAYMENT_FREQUENCY_SHORT: Record<string, string> = {
   annual: "/yr",
 };
 
-const LOAN_TYPE_LABELS: Record<string, string> = {
-  mortgage: "Mortgage",
-  lease: "Lease",
-  loan: "Loan",
-  student_loan: "Student loan",
-  credit_card: "Credit card",
-};
-
-/** "student_loan" → "Student loan"; unknown types are tidied, not hidden. */
+/**
+ * The label to show (GH #479: `type` is a free label now). Old fixed keys
+ * ("student_loan", "auto") read as words; anything the user typed is kept.
+ */
 export function loanTypeLabel(type: string | null | undefined): string {
-  if (!type) return "Loan";
-  return LOAN_TYPE_LABELS[type] ?? type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, " ");
+  return normalizeLoanLabel(type);
 }

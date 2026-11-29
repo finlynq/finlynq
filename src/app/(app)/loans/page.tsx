@@ -4,10 +4,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
+import type { ComboboxItemShape } from "@/components/ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,7 +13,7 @@ import { formatCurrency } from "@/lib/currency";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, Legend } from "recharts";
-import { Plus, Landmark, CreditCard, FileText, Calendar, CheckCircle2, ChevronDown } from "lucide-react";
+import { Plus, Landmark, FileText, Calendar, CheckCircle2, ChevronDown } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -25,11 +22,23 @@ import { isLoanCompleted } from "@/lib/loan-status";
 import { LoanInterestEntries } from "./_components/interest-entries";
 import { LoanScheduleEditor } from "./_components/schedule-editor";
 import { LoansList } from "./_components/loans-list";
+import { LoanForm, labelSuggestionsFor } from "./_components/loan-form";
+import {
+  blankLoanForm,
+  buildLoanPayload,
+  loanFormFromLoan,
+  validateLoanForm,
+  type LoanFormState,
+} from "@/lib/loans/form-model";
+import type { ManualScheduleRow } from "@/lib/loan-calculator";
 
 type Loan = {
   id: number; name: string; type: string; principal: number; annualRate: number;
   termMonths: number | null; startDate: string; paymentFrequency: string; extraPayment: number;
   paymentAmount: number | null; residualValue: number | null;
+  // GH #479: the free label (same as `type`), how it is repaid, an exact payment count.
+  label?: string; repayment?: "standard" | "balloon"; paymentCount?: number | null;
+  interestCategoryId?: number | null; note?: string | null;
   monthlyPayment: number; paymentPerPeriod: number; monthlyEquivalentPayment: number;
   totalInterest: number; payoffDate: string;
   remainingBalance: number; balanceSource: "account" | "projection" | null;
@@ -54,22 +63,6 @@ type Loan = {
 type AmortRow = { period: number; date: string; payment: number; principal: number; interest: number; balance: number; interestOverridden?: boolean; paymentOverridden?: boolean };
 type AccrualRow = { month: string; interest: number };
 type AmortResult = { monthlyPayment: number; totalPayments: number; totalInterest: number; payoffDate: string; residualValue: number; schedule: AmortRow[]; monthlyAccrual: AccrualRow[]; scheduleMode?: "calculated" | "manual" };
-
-const FREQUENCY_OPTIONS = [
-  { value: "weekly", label: "Weekly" },
-  { value: "biweekly", label: "Biweekly" },
-  { value: "semi_monthly", label: "Semi-monthly" },
-  { value: "monthly", label: "Monthly" },
-  { value: "quarterly", label: "Quarterly" },
-  { value: "annual", label: "Annual" },
-] as const;
-
-// How a loan's interest is entered. Mirrors INTEREST_METHODS in loan-calculator.ts.
-const INTEREST_METHOD_OPTIONS = [
-  { value: "rate", label: "Yearly rate" },
-  { value: "flat", label: "Fixed amount each payment" },
-  { value: "total", label: "Total for the whole loan" },
-];
 
 // Tabs of the schedule panel, in display order. A `?tab=` deep link must name one.
 const PANEL_TABS = ["chart", "table", "monthly", "entries", "whatif"];
@@ -142,68 +135,33 @@ function LoansPageContent() {
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
   const [amort, setAmort] = useState<AmortResult | null>(null);
   const [whatIf, setWhatIf] = useState<WhatIf[]>([]);
-  const [form, setForm] = useState({ name: "", type: "mortgage", principal: "", currency: displayCurrency, annualRate: "", termMonths: "", startDate: "", paymentAmount: "", paymentFrequency: "monthly", extraPayment: "0", residualValue: "", accountId: "", interestMethod: "rate", interestAmount: "" });
+  const [form, setForm] = useState<LoanFormState>(() => blankLoanForm(displayCurrency));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // "My own schedule": rows read from the uploaded CSV, saved right after the loan.
+  const [ownRows, setOwnRows] = useState<ManualScheduleRow[] | null>(null);
+  const [ownError, setOwnError] = useState("");
+  const [expenseCategories, setExpenseCategories] = useState<Array<{ id: number; name: string }>>([]);
+  const clearError = (key: string) => setErrors((prev) => (prev[key] ? { ...prev, [key]: "" } : prev));
   // Built-in fiat UNION the user's active currencies (#291).
   const currencyOptions = useActiveCurrencies(form.currency);
-
-  function validateForm() {
-    const e: Record<string, string> = {};
-    if (!form.name.trim()) e.name = "Name is required";
-    if (!form.principal || parseFloat(form.principal) <= 0) e.principal = "Principal must be greater than 0";
-    if (form.interestMethod === "rate") {
-      if (!form.annualRate || parseFloat(form.annualRate) < 0) e.annualRate = "Rate must be 0 or more";
-      if (form.annualRate && parseFloat(form.annualRate) > 100) e.annualRate = "Rate must be 100 or less";
-    } else if (form.interestAmount === "" || !(parseFloat(form.interestAmount) >= 0)) {
-      e.annualRate = "Enter the interest amount (0 or more)";
-    }
-    // FINLYNQ-136: term OR payment — payment-driven loans solve for the term.
-    if (!form.termMonths && !form.paymentAmount) e.termMonths = "Enter a term or a payment amount";
-    if (form.termMonths && parseInt(form.termMonths) <= 0) e.termMonths = "Term must be greater than 0";
-    if (form.paymentAmount && parseFloat(form.paymentAmount) <= 0) e.paymentAmount = "Payment must be greater than 0";
-    if (form.residualValue && form.principal && parseFloat(form.residualValue) >= parseFloat(form.principal)) e.residualValue = "Residual must be less than principal";
-    if (!form.startDate) e.startDate = "Start date is required";
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  }
-
-  const isFormValid = form.name.trim() !== "" && form.principal !== "" && parseFloat(form.principal) > 0 && (form.interestMethod === "rate" ? form.annualRate !== "" && parseFloat(form.annualRate) >= 0 && parseFloat(form.annualRate) <= 100 : form.interestAmount !== "" && parseFloat(form.interestAmount) >= 0) && (form.termMonths !== "" ? parseInt(form.termMonths) > 0 : form.paymentAmount !== "" && parseFloat(form.paymentAmount) > 0) && form.startDate !== "";
-
-  const BLANK_FORM = {
-    name: "", type: "mortgage", principal: "", currency: displayCurrency, annualRate: "",
-    termMonths: "", startDate: "", paymentAmount: "", paymentFrequency: "monthly",
-    extraPayment: "0", residualValue: "", accountId: "",
-    interestMethod: "rate", interestAmount: "",
-  };
 
   function openCreate() {
     setEditingLoan(null);
     setErrors({});
-    setForm({ ...BLANK_FORM, currency: displayCurrency });
+    setOwnRows(null);
+    setOwnError("");
+    setForm(blankLoanForm(displayCurrency));
     setDialogOpen(true);
   }
 
   function openEdit(loan: Loan) {
     setEditingLoan(loan);
     setErrors({});
-    // Seed from the loan's NATIVE fields — never the converted companions, or
+    setOwnRows(null);
+    setOwnError("");
+    // Seed from the loan's NATIVE fields: never the converted companions, or
     // saving would silently rewrite the principal in the display currency.
-    setForm({
-      name: loan.name ?? "",
-      type: loan.type,
-      principal: String(loan.principal),
-      currency: loan.currency,
-      annualRate: String(loan.annualRate),
-      interestMethod: loan.interestMethod ?? "rate",
-      interestAmount: loan.interestAmount == null ? "" : String(loan.interestAmount),
-      termMonths: loan.termMonths == null ? "" : String(loan.termMonths),
-      startDate: loan.startDate,
-      paymentAmount: loan.paymentAmount == null ? "" : String(loan.paymentAmount),
-      paymentFrequency: loan.paymentFrequency,
-      extraPayment: String(loan.extraPayment ?? 0),
-      residualValue: loan.residualValue == null ? "" : String(loan.residualValue),
-      accountId: loan.accountId == null ? "" : String(loan.accountId),
-    });
+    setForm(loanFormFromLoan(loan));
     setDialogOpen(true);
   }
 
@@ -220,6 +178,18 @@ function LoansPageContent() {
     fetch("/api/accounts")
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => setAccounts(Array.isArray(data) ? data : []))
+      .catch(() => {});
+    // Expense categories for the form's "Interest category".
+    fetch("/api/categories")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) =>
+        setExpenseCategories(
+          (Array.isArray(data) ? data : [])
+            .filter((c: { type?: string }) => c.type === "E")
+            .map((c: { id: number; name: string }) => ({ id: c.id, name: c.name ?? "" }))
+            .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)),
+        ),
+      )
       .catch(() => {});
   }, [load]);
 
@@ -271,29 +241,6 @@ function LoansPageContent() {
     void viewAmortization(loan);
   }
 
-  // ONE payload shape for both verbs, so a field added to the form reaches
-  // create and edit together rather than silently working in only one.
-  function buildPayload() {
-    return {
-      name: form.name,
-      type: form.type,
-      principal: parseFloat(form.principal),
-      currency: form.currency || displayCurrency,
-      // For a fixed-amount or total-interest loan the rate is not what
-      // produces the interest; keep whatever was typed, or 0.
-      annualRate: form.interestMethod === "rate" ? parseFloat(form.annualRate) : parseFloat(form.annualRate) || 0,
-      interestMethod: form.interestMethod,
-      interestAmount: form.interestMethod === "rate" ? null : parseFloat(form.interestAmount),
-      termMonths: form.termMonths ? parseInt(form.termMonths) : null,
-      startDate: form.startDate,
-      paymentAmount: form.paymentAmount ? parseFloat(form.paymentAmount) : null,
-      paymentFrequency: form.paymentFrequency,
-      extraPayment: parseFloat(form.extraPayment) || 0,
-      residualValue: form.type === "lease" && form.residualValue ? parseFloat(form.residualValue) : null,
-      accountId: form.accountId ? parseInt(form.accountId) : null,
-    };
-  }
-
   async function doSave() {
     // `saving` gates re-entry — /api/loans has no idempotency key, so a
     // double-submit would book the loan twice.
@@ -302,10 +249,20 @@ function LoansPageContent() {
     setPendingRedenominate(null);
     const editing = editingLoan;
     try {
+      // ONE payload for both verbs (buildLoanPayload), so a field added to the
+      // form reaches create and edit together.
+      const payload: Record<string, unknown> = buildLoanPayload(form, ownRows);
+      const keepOwnSchedule = !!editing && editing.scheduleMode === "manual" && form.setBy === "own" && !ownRows;
+      if (keepOwnSchedule) {
+        // An own schedule left as it is: leave the stored length fields alone too.
+        delete payload.termMonths;
+        delete payload.paymentCount;
+        delete payload.paymentAmount;
+      }
       const res = await fetch("/api/loans", {
         method: editing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editing ? { id: editing.id, ...buildPayload() } : buildPayload()),
+        body: JSON.stringify(editing ? { id: editing.id, ...payload } : payload),
       });
       if (!res.ok) {
         // e.g. payment below the period interest, or 423 with no DEK. Keep the
@@ -314,9 +271,36 @@ function LoansPageContent() {
         setErrors((prev) => ({ ...prev, form: message }));
         return;
       }
+      const saved = (await res.json().catch(() => null)) as { id?: number } | null;
+      const loanId = editing?.id ?? saved?.id;
+      // The loan's own schedule: the uploaded rows replace the calculation;
+      // leaving "My own schedule" goes back to calculated.
+      let scheduleChange: Record<string, unknown> | null = null;
+      if (form.setBy === "own" && ownRows?.length) scheduleChange = { manualSchedule: ownRows };
+      else if (editing?.scheduleMode === "manual" && form.setBy !== "own") scheduleChange = { manualSchedule: null };
+      if (scheduleChange && loanId) {
+        const sres = await fetch("/api/loans/schedule", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ loanId, ...scheduleChange }),
+        });
+        if (!sres.ok) {
+          // The loan itself is saved; keep the dialog open on edit so the schedule can be retried.
+          load();
+          const message = await parseSaveError(sres, "The loan was saved, but its schedule wasn't");
+          if (editing) {
+            setErrors((prev) => ({ ...prev, form: message }));
+            return;
+          }
+          setEditingLoan({ ...(saved as Loan) });
+          setErrors((prev) => ({ ...prev, form: message }));
+          return;
+        }
+      }
       setDialogOpen(false);
       setEditingLoan(null);
-      setForm({ ...BLANK_FORM, currency: displayCurrency });
+      setForm(blankLoanForm(displayCurrency));
+      setOwnRows(null);
       setErrors({});
       load();
     } catch {
@@ -330,7 +314,10 @@ function LoansPageContent() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (saving || !validateForm()) return;
+    if (saving) return;
+    const found = validateLoanForm(form, ownRows, editingLoan?.scheduleMode === "manual");
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     const from = editingLoan?.currency;
     const to = form.currency || displayCurrency;
     // Changing the currency of an EXISTING loan reinterprets its stored
@@ -388,146 +375,41 @@ function LoansPageContent() {
             that value, persisting the wrong currency rather than displaying it. */}
         <Button id="add-loan-btn" onClick={openCreate}><Plus className="h-4 w-4 mr-1" /> Add Loan</Button>
         <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingLoan(null); }}>
-          <DialogContent>
-            <DialogHeader><DialogTitle>{editingLoan ? "Edit Loan" : "Add Loan"}</DialogTitle></DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Name</Label>
-                  <Input value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); setErrors({ ...errors, name: "" }); }} />
-                  {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
-                </div>
-                <div><Label>Type</Label>
-                  <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v ?? "mortgage" })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="mortgage">Mortgage</SelectItem>
-                      <SelectItem value="lease">Lease</SelectItem>
-                      <SelectItem value="loan">Loan</SelectItem>
-                      <SelectItem value="student_loan">Student Loan</SelectItem>
-                      <SelectItem value="credit_card">Credit Card</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <Label>Currency</Label>
-                  <Select value={form.currency} onValueChange={(v) => setForm({ ...form, currency: v ?? displayCurrency })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {currencyOptions.map(c => (<SelectItem key={c} value={c}>{c}</SelectItem>))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Principal</Label>
-                  <Input type="number" step="0.01" value={form.principal} onChange={(e) => { setForm({ ...form, principal: e.target.value }); setErrors({ ...errors, principal: "" }); }} />
-                  {errors.principal && <p className="text-xs text-destructive mt-1">{errors.principal}</p>}
-                </div>
-                <div>
-                  <Label>Interest</Label>
-                  <Select value={form.interestMethod} onValueChange={(v) => { setForm({ ...form, interestMethod: v ?? "rate" }); setErrors({ ...errors, annualRate: "" }); }}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    {/* Wider than its narrow trigger, so the longer labels are not clipped. */}
-                    <SelectContent className="min-w-60">
-                      {INTEREST_METHOD_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  {form.interestMethod === "rate" ? (
-                    <>
-                      <Label>Annual Rate (%)</Label>
-                      <Input type="number" step="0.01" value={form.annualRate} onChange={(e) => { setForm({ ...form, annualRate: e.target.value }); setErrors({ ...errors, annualRate: "" }); }} />
-                    </>
-                  ) : (
-                    <>
-                      <Label>{form.interestMethod === "flat" ? "Interest each payment" : "Total interest"}</Label>
-                      <Input type="number" step="0.01" min="0" value={form.interestAmount} onChange={(e) => { setForm({ ...form, interestAmount: e.target.value }); setErrors({ ...errors, annualRate: "" }); }} />
-                    </>
-                  )}
-                  {errors.annualRate && <p className="text-xs text-destructive mt-1">{errors.annualRate}</p>}
-                </div>
-                {form.interestMethod !== "rate" && (
-                  <p className="col-span-2 text-xs text-muted-foreground">
-                    {form.interestMethod === "flat"
-                      ? "Every payment carries this same interest, the way such loans are advertised. Interest really accrues on what is still owed, so the loan card also shows the yearly rate this works out to."
-                      : "The whole loan's interest, spread the standard way: the payment stays level, with more interest in the early payments and less in the later ones."}
-                  </p>
-                )}
-                <div>
-                  <Label>Term (months)</Label>
-                  <Input type="number" placeholder="From payment" value={form.termMonths} onChange={(e) => { setForm({ ...form, termMonths: e.target.value }); setErrors({ ...errors, termMonths: "" }); }} />
-                  {errors.termMonths && <p className="text-xs text-destructive mt-1">{errors.termMonths}</p>}
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <Label>Payment</Label>
-                  <Input type="number" step="0.01" placeholder="From term" value={form.paymentAmount} onChange={(e) => { setForm({ ...form, paymentAmount: e.target.value }); setErrors({ ...errors, paymentAmount: "", termMonths: "" }); }} />
-                  {errors.paymentAmount && <p className="text-xs text-destructive mt-1">{errors.paymentAmount}</p>}
-                </div>
-                <div><Label>Frequency</Label>
-                  <Select value={form.paymentFrequency} onValueChange={(v) => setForm({ ...form, paymentFrequency: v ?? "monthly" })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {FREQUENCY_OPTIONS.map((f) => (<SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div><Label>Extra/Payment</Label><Input type="number" step="0.01" value={form.extraPayment} onChange={(e) => setForm({ ...form, extraPayment: e.target.value })} /></div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Start Date</Label>
-                  <Input type="date" value={form.startDate} onChange={(e) => { setForm({ ...form, startDate: e.target.value }); setErrors({ ...errors, startDate: "" }); }} />
-                  {errors.startDate && <p className="text-xs text-destructive mt-1">{errors.startDate}</p>}
-                </div>
-                {form.type === "lease" && (
-                  <div>
-                    <Label>Residual / Buyout</Label>
-                    <Input type="number" step="0.01" placeholder="Balance at term end" value={form.residualValue} onChange={(e) => { setForm({ ...form, residualValue: e.target.value }); setErrors({ ...errors, residualValue: "" }); }} />
-                    {errors.residualValue && <p className="text-xs text-destructive mt-1">{errors.residualValue}</p>}
-                  </div>
-                )}
-              </div>
-              <div><Label>Linked Account</Label>
-                <Combobox
-                  value={form.accountId}
-                  // Mirror the server's precedence (explicit > linked account >
-                  // display currency): picking an account moves the currency
-                  // with it, so the form can't imply one and store another.
-                  onValueChange={(v) => {
-                    const acct = accounts.find((a) => String(a.id) === v);
-                    setForm((f) => ({ ...f, accountId: v, currency: acct?.currency || f.currency }));
-                  }}
-                  items={sortAccount(
-                    accounts
-                      // Interest is booked on the linked account and its balance becomes the
-                      // loan's, which an investment account can't do (the server refuses it too).
-                      // A loan already on one keeps it listed so the form still shows it.
-                      .filter((a) => a.isInvestment !== true || a.id === editingLoan?.accountId)
-                      .map((a): ComboboxItemShape => ({ value: String(a.id), label: a.name })),
-                    (a) => Number(a.value),
-                    (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
-                  )}
-                  placeholder="None"
-                  searchPlaceholder="Search accounts…"
-                  emptyMessage="No matches"
-                  className="w-full"
-                />
-              </div>
-              {editingLoan && form.currency !== editingLoan.currency && (
-                <p className="text-xs text-amber-600 dark:text-amber-500">
-                  Changing the currency re-labels the amounts above as {form.currency}. It does not convert them.
-                </p>
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{editingLoan ? "Edit loan" : "Add loan"}</DialogTitle>
+              <p className="text-sm text-muted-foreground">Track what you owe and see every payment ahead.</p>
+            </DialogHeader>
+            <LoanForm
+              form={form}
+              setForm={setForm}
+              errors={errors}
+              clearError={clearError}
+              accountItems={sortAccount(
+                accounts
+                  // Interest is booked on the linked account and its balance becomes the
+                  // loan's, which an investment account can't do (the server refuses it too).
+                  // A loan already on one keeps it listed so the form still shows it.
+                  .filter((a) => a.isInvestment !== true || a.id === editingLoan?.accountId)
+                  .map((a): ComboboxItemShape => ({ value: String(a.id), label: a.name })),
+                (a) => Number(a.value),
+                (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
               )}
-              {errors.form && <p className="text-xs text-destructive">{errors.form}</p>}
-              <Button type="submit" className="w-full" disabled={!isFormValid || saving}>
-                {saving ? "Saving…" : editingLoan ? "Save changes" : "Add Loan"}
-              </Button>
-            </form>
+              accountCurrency={(id) => accounts.find((a) => String(a.id) === id)?.currency ?? null}
+              currencyOptions={currencyOptions}
+              labelSuggestions={labelSuggestionsFor(loans.map((l) => l.label ?? l.type))}
+              expenseCategories={expenseCategories}
+              ownRows={ownRows}
+              setOwnRows={setOwnRows}
+              ownError={ownError}
+              setOwnError={setOwnError}
+              editingManual={editingLoan?.scheduleMode === "manual"}
+              editing={!!editingLoan}
+              currencyChangedFrom={editingLoan && form.currency !== editingLoan.currency ? editingLoan.currency : null}
+              saving={saving}
+              onCancel={() => { setDialogOpen(false); setEditingLoan(null); }}
+              onSubmit={handleSubmit}
+            />
           </DialogContent>
         </Dialog>
       </div>
