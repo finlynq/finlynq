@@ -26,6 +26,7 @@ import {
 import { Settings2, Shield, Database, Loader2 } from "lucide-react";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import { useFont, FONT_OPTIONS, type FontKey } from "@/components/font-provider";
+import { useDarkStyle, DARK_STYLE_OPTIONS, type DarkStyle } from "@/components/dark-style";
 import { Combobox } from "@/components/ui/combobox";
 import { useDisplayCurrencyOptions } from "@/lib/hooks/useDisplayCurrencyOptions";
 import { FxOverridesSection } from "@/components/fx-overrides-section";
@@ -37,6 +38,7 @@ export default function GeneralSettingsPage() {
   const { displayCurrency, setDisplayCurrency, fxRatesInverted, setFxRatesInverted } = useDisplayCurrency();
   const currencyOptions = useDisplayCurrencyOptions(displayCurrency);
   const { font, setFont } = useFont();
+  const { darkStyle, setDarkStyle } = useDarkStyle();
   const [currencyError, setCurrencyError] = useState("");
   // Pending currency awaiting confirmation (Phase 3: switching re-derives every
   // transaction's stored reporting amount at historical rates).
@@ -147,6 +149,25 @@ export default function GeneralSettingsPage() {
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {FONT_OPTIONS.map((o) => (
+                  <SelectItem key={o.key} value={o.key}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Dark style</Label>
+              <p className="text-xs text-muted-foreground">
+                The colours used when the theme is dark: near-black, a softer gray, or deep blue. Applies to this browser only.
+              </p>
+            </div>
+            <Select items={Object.fromEntries(DARK_STYLE_OPTIONS.map((o) => [o.key, o.label]))} value={darkStyle} onValueChange={(v) => setDarkStyle((v as DarkStyle) || "black")}>
+              <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {DARK_STYLE_OPTIONS.map((o) => (
                   <SelectItem key={o.key} value={o.key}>
                     {o.label}
                   </SelectItem>

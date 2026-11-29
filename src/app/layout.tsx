@@ -10,6 +10,8 @@ import "./globals.css";
  *  Mirrors next-themes FOUC pattern — nonce carried by the <script> tag.
  *  storageKey must match FONT_STORAGE_KEY in font-provider.tsx. */
 const FONT_FOUC_SCRIPT = `(function(){try{var k=localStorage.getItem("pf-font");var v=["geist","inter","ibm-plex-sans","atkinson","system"];if(k&&v.indexOf(k)!==-1&&k!=="geist"){document.documentElement.setAttribute("data-font",k)}}catch(e){}})();`;
+// GH #478: the dark style (src/components/dark-style.ts), set before first paint like the font.
+const THEME_FOUC_SCRIPT = `(function(){try{var k=localStorage.getItem("pf-dark-style");if(k==="dim"||k==="midnight"){document.documentElement.setAttribute("data-dark-style",k)}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -82,7 +84,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script
           suppressHydrationWarning
           nonce={typeof window === "undefined" ? nonce : ""}
-          dangerouslySetInnerHTML={{ __html: FONT_FOUC_SCRIPT }}
+          dangerouslySetInnerHTML={{ __html: FONT_FOUC_SCRIPT + THEME_FOUC_SCRIPT }}
         />
       </head>
       <body className="antialiased noise-bg">

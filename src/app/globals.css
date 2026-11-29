@@ -123,6 +123,57 @@
   --sidebar-ring: oklch(0.75 0.165 70);
 }
 
+/* ═══════════════════════════════════════════════
+   DARK STYLES (GH #478)
+   Dark mode stays ONE mode (the `.dark` class, so every `dark:` utility keeps
+   working); `data-dark-style` on <html> swaps only the surface tokens. Set
+   before first paint by the FOUC script in layout.tsx, chosen in
+   Settings → General (src/components/dark-style.ts). No attribute = Black.
+   ═══════════════════════════════════════════════ */
+
+/* Dim: a neutral dark gray (~#1e1f22 page, ~#2b2d31 cards). */
+.dark[data-dark-style="dim"] {
+  --background: oklch(0.235 0.004 270);
+  --card: oklch(0.285 0.006 270);
+  --popover: oklch(0.315 0.007 270);
+  --secondary: oklch(0.315 0.007 270);
+  --muted: oklch(0.315 0.007 270);
+  --muted-foreground: oklch(0.73 0.008 260);
+  --accent: oklch(0.345 0.008 270);
+  --border: oklch(0.36 0.008 270);
+  --input: oklch(0.36 0.008 270);
+  --sidebar: oklch(0.235 0.004 270);
+  --sidebar-accent: oklch(0.315 0.007 270);
+  --sidebar-border: oklch(0.36 0.008 270);
+}
+
+/* Midnight: a deep navy (~#0f172a page, ~#162033 cards). */
+.dark[data-dark-style="midnight"] {
+  --background: oklch(0.208 0.042 265.8);
+  --card: oklch(0.24 0.044 265);
+  --popover: oklch(0.279 0.041 260);
+  --secondary: oklch(0.279 0.041 260);
+  --muted: oklch(0.279 0.041 260);
+  --muted-foreground: oklch(0.72 0.035 257);
+  --accent: oklch(0.31 0.042 262);
+  --border: oklch(0.32 0.04 260);
+  --input: oklch(0.32 0.04 260);
+  --sidebar: oklch(0.208 0.042 265.8);
+  --sidebar-accent: oklch(0.279 0.041 260);
+  --sidebar-border: oklch(0.32 0.04 260);
+}
+
+/* Surfaces below hardcode near-black for the Black style; follow the tokens on the others. */
+.dark[data-dark-style] .glass {
+  background: color-mix(in oklch, var(--card) 70%, transparent);
+}
+.dark[data-dark-style] .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: color-mix(in oklch, var(--popover) 92%, transparent) !important;
+}
+.dark[data-dark-style] ::-webkit-scrollbar-thumb {
+  background: oklch(0.42 0.015 265);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

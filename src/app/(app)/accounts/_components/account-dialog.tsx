@@ -9,6 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  emergencyFundAutomatic,
+  emergencyFundChoice,
+  emergencyFundSettingFor,
+  type EmergencyFundChoice,
+} from "@/lib/accounts/emergency-fund";
+
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
@@ -22,6 +29,12 @@ import {
   type OpeningBalance,
 } from "@/lib/accounts/opening-balance-client";
 import { GroupField } from "./group-field";
+
+const EMERGENCY_FUND_LABELS: Record<EmergencyFundChoice, string> = {
+  auto: "Automatic",
+  include: "Yes, count it",
+  exclude: "No, never",
+};
 
 const ACCOUNT_TYPES = [
   { value: "A", label: "Asset" },
@@ -41,6 +54,8 @@ export type AccountDialogAccount = {
   alias?: string | null;
   isInvestment?: boolean;
   archived?: boolean;
+  /** GH #477: counts toward the emergency fund; null/absent = automatic. */
+  emergencyFund?: boolean | null;
 };
 
 /** An extra (edit-only) tab — Reconciliation / Import / Cash sleeves. Rendered
@@ -55,6 +70,7 @@ type FormState = {
   currency: string;
   note: string;
   isInvestment: boolean;
+  emergencyFund: EmergencyFundChoice;
   obAmount: string;
   obDate: string;
 };
@@ -68,6 +84,7 @@ function blankForm(defaultCurrency: string): FormState {
     currency: defaultCurrency,
     note: "",
     isInvestment: false,
+    emergencyFund: "auto",
     obAmount: "",
     obDate: todayISO(),
   };
@@ -82,6 +99,7 @@ function formFromAccount(a: AccountDialogAccount): FormState {
     currency: a.currency,
     note: a.note ?? "",
     isInvestment: a.isInvestment === true,
+    emergencyFund: emergencyFundChoice(a.emergencyFund),
     obAmount: "",
     obDate: todayISO(),
   };
@@ -220,7 +238,12 @@ export function AccountDialog({
         const res = await fetch("/api/accounts", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: account.id, ...payload }),
+          body: JSON.stringify({
+          id: account.id,
+          ...payload,
+          // GH #477: only asset accounts can count toward the emergency fund.
+          ...(form.type === "A" ? { emergencyFund: emergencyFundSettingFor(form.emergencyFund) } : {}),
+        }),
         });
         if (!res.ok) {
           // 409 (duplicate name) / 423 (locked) / 500: show the server's message
@@ -479,6 +502,31 @@ export function AccountDialog({
           transactions to this account&apos;s Cash holding.
         </p>
       </div>
+
+      {isEdit && form.type === "A" && (
+        <div className="space-y-1.5">
+          <Label>Counts toward emergency fund</Label>
+          <Select
+            items={EMERGENCY_FUND_LABELS}
+            value={form.emergencyFund}
+            onValueChange={(v) => setForm({ ...form, emergencyFund: (v as EmergencyFundChoice) || "auto" })}
+          >
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(Object.keys(EMERGENCY_FUND_LABELS) as EmergencyFundChoice[]).map((k) => (
+                <SelectItem key={k} value={k}>{EMERGENCY_FUND_LABELS[k]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            Used by the Emergency Fund part of Financial Health on the dashboard. Automatic counts bank, cash and
+            savings accounts that aren&apos;t investment accounts; choose Yes to count this one anyway (an
+            investment account counts at market value).
+            {form.emergencyFund === "auto" &&
+              ` Right now: ${emergencyFundAutomatic({ type: form.type, group: form.group, isInvestment: form.isInvestment }) ? "counted" : "not counted"}.`}
+          </p>
+        </div>
+      )}
 
       {saveError && <p className="text-sm text-destructive">{saveError}</p>}
 

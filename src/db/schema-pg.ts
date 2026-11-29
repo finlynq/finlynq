@@ -82,6 +82,11 @@ export const accounts = pgTable("accounts", {
   budgetRole: text("budget_role").$type<"categories" | "debt_payment" | "excluded" | null>(),
   // Monthly payment planned for a debt-payment account with no loan schedule.
   budgetPaymentAmount: doublePrecision("budget_payment_amount"),
+  // GH #477 (2026-11-28) — counts toward the Financial Health emergency fund.
+  // NULL = automatic (a non-investment account in a cash group), true =
+  // always (an investment account such as a money market counts at market
+  // value), false = never. Rule: src/lib/accounts/emergency-fund.ts.
+  emergencyFund: boolean("emergency_fund"),
 }, (t) => [
   uniqueIndex("accounts_user_name_lookup_uniq").on(t.userId, t.nameLookup),
   index("idx_accounts_user_id").on(t.userId),
