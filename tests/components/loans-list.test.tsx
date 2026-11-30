@@ -99,9 +99,9 @@ describe("LoansList", () => {
     expect(names()).toEqual(["Rouble loan", "Dollar loan"]);
   });
 
-  it("shows a lease's residual under its term end", () => {
-    renderList([loan({ id: 1, name: "Car lease", type: "lease", residualValue: 4_000 })]);
-    expect(screen.getByText("residual $4,000.00")).toBeTruthy();
+  it("shows a balloon loan's end payment under its term end (GH #479)", () => {
+    renderList([loan({ id: 1, name: "Car lease", type: "Car lease", repayment: "balloon", residualValue: 4_000 })]);
+    expect(screen.getByText("then $4,000.00 at the end")).toBeTruthy();
   });
 
   it("flags a loan the server could not schedule; its name opens the form, not a schedule", () => {

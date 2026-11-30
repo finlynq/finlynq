@@ -184,12 +184,15 @@ describe("wiring: every loan surface carries the currency", () => {
     // One dialog, one payload builder, keyed off a single `editingLoan` flag:
     // that is what makes a newly added field editable without extra work. Two
     // DialogContent blocks (or a second payload shape) would break that.
-    expect(code.match(/<DialogContent>/g) ?? []).toHaveLength(1);
-    expect(code.match(/function buildPayload\(/g) ?? []).toHaveLength(1);
+    expect(code.match(/<DialogContent[\s>]/g) ?? []).toHaveLength(1);
+    // GH #479: the one payload builder moved to the pure form model.
+    expect(code.match(/buildLoanPayload\(form, ownRows\)/g) ?? []).toHaveLength(1);
+    expect(code).toContain("setForm(loanFormFromLoan(loan))");
     // Edit must seed from the NATIVE fields — seeding from the converted
     // companions would rewrite the principal in the display currency on save.
-    expect(code).toContain("principal: String(loan.principal)");
-    expect(code).not.toContain("String(loan.remainingBalanceDisplay)");
+    const model = codeOnly(readFileSync(path.join(process.cwd(), "src/lib/loans/form-model.ts"), "utf8"));
+    expect(model).toContain("principal: String(loan.principal)");
+    expect(model).not.toContain("remainingBalanceDisplay");
     // Re-denomination is confirmed, not silent.
     expect(code).toContain("pendingRedenominate");
   });

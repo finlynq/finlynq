@@ -46,8 +46,11 @@ describe("loanTypeLabel", () => {
     expect(loanTypeLabel("mortgage")).toBe("Mortgage");
   });
 
-  it("tidies an unknown type instead of hiding it", () => {
-    expect(loanTypeLabel("line_of_credit")).toBe("Line of credit");
+  it("shows a free label as typed and reads the old keys as words (GH #479)", () => {
+    expect(loanTypeLabel("Line of credit")).toBe("Line of credit");
+    expect(loanTypeLabel("Dad's loan")).toBe("Dad's loan");
+    expect(loanTypeLabel("auto")).toBe("Car loan");
+    expect(loanTypeLabel("student")).toBe("Student loan");
     expect(loanTypeLabel(null)).toBe("Loan");
   });
 });

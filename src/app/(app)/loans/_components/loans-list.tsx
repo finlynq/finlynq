@@ -18,19 +18,28 @@ import { CspSafeBar } from "@/components/csp-safe-bar";
 import { formatCurrency } from "@/lib/currency";
 import { loanPaidPct, loanShownRate, loanTypeLabel, PAYMENT_FREQUENCY_SHORT } from "@/lib/loans/list-view";
 
+// Colours for the common labels (GH #479: labels are free text, so any other
+// label gets the plain badge). Keyed by the label in lower case.
 const LOAN_TYPE_BADGE_COLORS: Record<string, string> = {
   mortgage: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300",
   lease: "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
+  "car lease": "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
   loan: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300",
-  student_loan: "bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300",
-  credit_card: "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300",
+  "car loan": "bg-teal-100 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300",
+  "personal loan": "bg-cyan-100 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300",
+  "student loan": "bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300",
+  "credit card": "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300",
 };
+const badgeClass = (type: string) => LOAN_TYPE_BADGE_COLORS[loanTypeLabel(type).toLowerCase()] ?? "";
+const isBalloon = (l: { repayment?: string | null; residualValue?: number | null }) =>
+  l.repayment === "balloon" || (l.residualValue ?? 0) > 0;
 
 /** The fields the list reads. The page's own Loan type satisfies it. */
 export type LoanListRow = {
   id: number;
   name: string;
   type: string;
+  repayment?: string | null;
   principal: number;
   annualRate: number;
   interestMethod?: string | null;
@@ -116,7 +125,7 @@ export function LoansList<T extends LoanListRow>({
       header: "Type",
       accessor: (l) => loanTypeLabel(l.type),
       render: (l) => (
-        <Badge variant="secondary" className={LOAN_TYPE_BADGE_COLORS[l.type] ?? ""}>
+        <Badge variant="secondary" className={badgeClass(l.type)}>
           {loanTypeLabel(l.type)}
         </Badge>
       ),
@@ -205,11 +214,11 @@ export function LoansList<T extends LoanListRow>({
       header: "Payoff",
       accessor: (l) => l.payoffDate,
       render: (l) => (
-        <div title={l.type === "lease" ? "Term end" : undefined}>
+        <div title={isBalloon(l) ? "Term end" : undefined}>
           <span className="whitespace-nowrap font-mono text-sm">{l.payoffDate ?? "—"}</span>
-          {l.type === "lease" && l.residualValue != null && l.residualValue > 0 && (
+          {isBalloon(l) && l.residualValue != null && l.residualValue > 0 && (
             <div className="whitespace-nowrap text-xs text-muted-foreground">
-              residual {formatCurrency(l.residualValue, l.currency)}
+              then {formatCurrency(l.residualValue, l.currency)} at the end
             </div>
           )}
         </div>

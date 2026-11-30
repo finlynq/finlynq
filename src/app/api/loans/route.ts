@@ -22,15 +22,27 @@ import { todayISO } from "@/lib/utils/date";
 import { getDisplayCurrency, getRateMap, convertWithRateMap } from "@/lib/fx-service";
 import { pickRecordCurrency } from "@/lib/fx/record-currency";
 import { loanAccountRefusal } from "@/lib/loans/linked-account";
+import { LOAN_REPAYMENTS, resolveLoanShape } from "@/lib/loans/loan-shape";
 // Issue #213 — shared YYYY-MM-DD validator (regex + leap-year/Feb-30 round-trip).
 import { ymdDate, parseYmdSafe } from "../../../../mcp-server/lib/date-validators";
 
 const paymentFrequencyEnum = z.enum(PAYMENT_FREQUENCIES);
 const interestMethodEnum = z.enum(INTEREST_METHODS);
 
+// GH #479: `label` is free text (display only); `type` is the same field for
+// older clients. `repayment` + the interest/payment fields decide the maths.
+const loanLabel = z.string().max(200);
+const repaymentEnum = z.enum(LOAN_REPAYMENTS);
+const paymentCountField = z.number().int().positive().max(5200).nullable().optional();
+
 const createLoanSchema = z.object({
   name: z.string(),
-  type: z.string(),
+  label: loanLabel.optional(),
+  type: loanLabel.optional(),
+  repayment: repaymentEnum.optional(),
+  paymentCount: paymentCountField,
+  // The expense category the loan's interest is booked under (null clears it).
+  interestCategoryId: z.number().int().positive().nullable().optional(),
   principal: z.number().positive(),
   annualRate: z.number().nonnegative(),
   // FINLYNQ-136: term OR payment — payment-driven loans solve for the term.
@@ -46,14 +58,19 @@ const createLoanSchema = z.object({
   interestMethod: interestMethodEnum.optional(),
   interestAmount: z.number().nonnegative().nullable().optional(),
   note: z.string().optional(),
-}).refine((d) => d.termMonths != null || d.paymentAmount != null, {
-  message: "Either termMonths or paymentAmount is required",
+}).refine((d) => d.termMonths != null || d.paymentAmount != null || d.paymentCount != null, {
+  message: "Give a length (termMonths or paymentCount) or a payment amount",
 });
 
 const updateLoanSchema = z.object({
   id: z.number(),
   name: z.string().optional(),
-  type: z.string().optional(),
+  label: loanLabel.optional(),
+  type: loanLabel.optional(),
+  repayment: repaymentEnum.optional(),
+  paymentCount: paymentCountField,
+  // The expense category the loan's interest is booked under (null clears it).
+  interestCategoryId: z.number().int().positive().nullable().optional(),
   principal: z.number().positive().optional(),
   annualRate: z.number().nonnegative().optional(),
   termMonths: z.number().int().positive().nullable().optional(),
@@ -99,6 +116,9 @@ export async function GET(request: NextRequest) {
       paymentOverrides: schema.loans.paymentOverrides,
       interestMethod: schema.loans.interestMethod,
       interestAmount: schema.loans.interestAmount,
+      repayment: schema.loans.repayment,
+      paymentCount: schema.loans.paymentCount,
+      interestCategoryId: schema.loans.interestCategoryId,
     })
     .from(schema.loans)
     .leftJoin(schema.accounts, eq(schema.loans.accountId, schema.accounts.id))
@@ -111,6 +131,8 @@ export async function GET(request: NextRequest) {
     ...l,
     // Free-text note is user-DEK encrypted at rest (2026-06-01).
     note: decryptOptional(auth.context.dek, l.note),
+    // GH #479: the free label; `type` stays the same value for older clients.
+    label: l.type,
   }));
 
   // FINLYNQ-136: account-linked balances — one query for all linked accounts.
@@ -252,6 +274,7 @@ export async function POST(request: NextRequest) {
             paymentOverrides: schema.loans.paymentOverrides,
             interestMethod: schema.loans.interestMethod,
             interestAmount: schema.loans.interestAmount,
+            paymentCount: schema.loans.paymentCount,
           })
           .from(schema.loans)
           .where(and(eq(schema.loans.id, loanId), eq(schema.loans.userId, userId)))
@@ -267,6 +290,7 @@ export async function POST(request: NextRequest) {
         principal: body.principal,
         annualRate: body.annualRate,
         termMonths: body.termMonths,
+        ...(body.paymentCount !== undefined ? { paymentCount: body.paymentCount } : {}),
         startDate: body.startDate,
         paymentAmount: body.paymentAmount,
         paymentFrequency: body.paymentFrequency ?? "monthly",
@@ -296,24 +320,36 @@ export async function POST(request: NextRequest) {
     const d = parsed.data;
     // Cross-tenant FK guard (H-1) — verify the optional accountId belongs
     // to the caller before INSERT. `null`/undefined skipped by the helper.
-    if (d.accountId != null) {
-      await verifyOwnership(userId, { accountIds: [d.accountId] });
+    if (d.accountId != null || d.interestCategoryId != null) {
+      await verifyOwnership(userId, { accountIds: [d.accountId], categoryIds: [d.interestCategoryId] });
     }
     // Interest is booked on the linked account, and its balance becomes the
     // loan's: an investment account can do neither.
     const accountRefusal = await loanAccountRefusal(db, userId, d.accountId);
     if (accountRefusal) return NextResponse.json({ error: accountRefusal }, { status: 400 });
+    const shaped = resolveLoanShape({
+      label: d.label,
+      type: d.type,
+      repayment: d.repayment,
+      residualValue: d.residualValue,
+      paymentCount: d.paymentCount,
+      termMonths: d.termMonths,
+      paymentFrequency: d.paymentFrequency,
+    });
+    if (!shaped.ok) return NextResponse.json({ error: shaped.error }, { status: 400 });
+    const shape = shaped.shape;
     // FINLYNQ-136: reject non-amortizing inputs (payment below first period's
     // interest, residual >= principal) at create time with a clear 400.
     buildLoanSchedule({
       principal: d.principal,
       annualRate: d.annualRate,
-      termMonths: d.termMonths,
+      termMonths: shape.termMonths ?? d.termMonths,
+      paymentCount: shape.paymentCount ?? null,
       startDate: d.startDate,
       paymentAmount: d.paymentAmount,
       paymentFrequency: d.paymentFrequency ?? "monthly",
       extraPayment: d.extraPayment ?? 0,
-      residualValue: d.residualValue,
+      residualValue: shape.residualValue,
       interestMethod: d.interestMethod,
       interestAmount: d.interestAmount,
     });
@@ -338,17 +374,20 @@ export async function POST(request: NextRequest) {
     // Stream D Phase 4 — plaintext name dropped.
     const loan = await db.insert(schema.loans).values({
       userId,
-      type: d.type,
+      type: shape.label ?? "Loan",
+      repayment: shape.repayment,
+      paymentCount: shape.paymentCount ?? null,
       accountId: d.accountId || null,
       currency,
       principal: d.principal,
       annualRate: d.annualRate,
-      termMonths: d.termMonths ?? null,
+      termMonths: (shape.termMonths ?? d.termMonths) ?? null,
       startDate: d.startDate,
       paymentAmount: d.paymentAmount,
       paymentFrequency: d.paymentFrequency ?? "monthly",
       extraPayment: d.extraPayment ?? 0,
-      residualValue: d.residualValue ?? null,
+      residualValue: shape.residualValue,
+      interestCategoryId: d.interestCategoryId ?? null,
       interestMethod: d.interestMethod ?? "rate",
       interestAmount: d.interestMethod && d.interestMethod !== "rate" ? d.interestAmount ?? null : null,
       note: encryptOptional(dek, d.note) ?? "",
@@ -377,11 +416,11 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const parsed = validateBody(body, updateLoanSchema);
     if (parsed.error) return parsed.error;
-    const { id, name, ...data } = parsed.data;
+    const { id, name, label, type, repayment, paymentCount, ...data } = parsed.data;
     // Cross-tenant FK guard (H-1) — `accountId` may be re-pointed to another
     // user's account on update. `null` is an explicit unlink; skip it.
-    if (data.accountId != null && data.accountId > 0) {
-      await verifyOwnership(userId, { accountIds: [data.accountId] });
+    if ((data.accountId != null && data.accountId > 0) || data.interestCategoryId != null) {
+      await verifyOwnership(userId, { accountIds: [data.accountId], categoryIds: [data.interestCategoryId] });
     }
     // FINLYNQ-136: validate the MERGED row still amortizes (e.g. lowering the
     // payment below the period interest, or raising residual past principal).
@@ -394,7 +433,17 @@ export async function PUT(request: NextRequest) {
     // Only a NEW link is checked, so a loan already on such an account stays editable.
     const accountRefusal = await loanAccountRefusal(db, userId, data.accountId, existing[0].accountId);
     if (accountRefusal) return NextResponse.json({ error: accountRefusal }, { status: 400 });
-    const merged = { ...existing[0], ...data };
+    const shaped = resolveLoanShape(
+      { label, type, repayment, residualValue: data.residualValue, paymentCount, termMonths: data.termMonths, paymentFrequency: data.paymentFrequency },
+      existing[0],
+    );
+    if (!shaped.ok) return NextResponse.json({ error: shaped.error }, { status: 400 });
+    const shape = shaped.shape;
+    const shapeFields: Record<string, unknown> = { repayment: shape.repayment, residualValue: shape.residualValue };
+    if (shape.label !== undefined) shapeFields.type = shape.label;
+    if (shape.paymentCount !== undefined) shapeFields.paymentCount = shape.paymentCount;
+    if (shape.termMonths !== undefined) shapeFields.termMonths = shape.termMonths;
+    const merged = { ...existing[0], ...data, ...shapeFields } as typeof existing[0];
     if (parseYmdSafe(merged.startDate) !== null) {
       buildLoanSchedule({
         principal: merged.principal,
@@ -406,16 +455,17 @@ export async function PUT(request: NextRequest) {
         extraPayment: merged.extraPayment ?? 0,
         residualValue: merged.residualValue,
         ...loanScheduleExtras(existing[0]),
-        // After the stored extras: this request may be changing the method.
+        // After the stored extras: this request may be changing the method or the count.
         interestMethod: merged.interestMethod,
         interestAmount: merged.interestAmount,
+        paymentCount: merged.paymentCount,
       });
     }
     const toEncrypt: Record<string, string | null | undefined> = {};
     if (name !== undefined) toEncrypt.name = name;
     const enc = buildNameFields(dek, toEncrypt);
     if (data.currency) data.currency = data.currency.toUpperCase();
-    const updatePayload: Record<string, unknown> = { ...data, ...enc };
+    const updatePayload: Record<string, unknown> = { ...data, ...shapeFields, ...enc };
     // Encrypt the free-text note when present (2026-06-01 plaintext-gap closure).
     if (data.note !== undefined) {
       updatePayload.note = encryptOptional(dek, data.note);

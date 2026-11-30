@@ -605,6 +605,9 @@ export const loans = pgTable("loans", {
   userId: text("user_id").notNull(),
   // Stream D Phase 4 (2026-05-03) — plaintext `name` column physically
   // dropped. Reads via `name_ct` + DEK; exact-match queries via `name_lookup`.
+  // 2026-11-29 (GH #479): a free LABEL ("Mortgage", "Car loan", anything),
+  // display and grouping only; nothing calculates from it. Stored through
+  // `normalizeLoanLabel` (src/lib/loans/loan-shape.ts).
   type: text("type").notNull(),
   accountId: integer("account_id").references(() => accounts.id),
   // FINLYNQ-183/284: USD, not CAD. Every write path resolves the currency
@@ -649,6 +652,12 @@ export const loans = pgTable("loans", {
   // balance). Also read through `loanScheduleExtras`.
   interestMethod: text("interest_method").notNull().default("rate"),
   interestAmount: doublePrecision("interest_amount"),
+  // 2026-11-29 (GH #479): how it is repaid, 'standard' (to 0) or 'balloon'
+  // (a lump sum at the end = residual_value; a standard loan stores none).
+  repayment: text("repayment").notNull().default("standard").$type<"standard" | "balloon">(),
+  // 2026-11-29: the exact number of payments when given that way (100 weekly
+  // payments); NULL = worked out from term_months. Read through `loanScheduleExtras`.
+  paymentCount: integer("payment_count"),
   // Stream D (2026-04-24) — dual-write.
   nameCt: text("name_ct"),
   nameLookup: text("name_lookup"),
@@ -656,6 +665,8 @@ export const loans = pgTable("loans", {
   index("idx_loans_user_id").on(t.userId),
   uniqueIndex("loans_user_name_lookup_uniq").on(t.userId, t.nameLookup),
   check("loans_interest_method_check", sql`${t.interestMethod} IN ('rate','flat','total')`),
+  check("loans_repayment_check", sql`${t.repayment} IN ('standard','balloon')`),
+  check("loans_payment_count_check", sql`${t.paymentCount} IS NULL OR ${t.paymentCount} > 0`),
 ]);
 
 
