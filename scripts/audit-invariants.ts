@@ -161,6 +161,12 @@ const EXCLUDE_PREFIXES = [
  * a pass.
  */
 const BASELINE_EXCEPTIONS: Record<string, string> = {
+  // GH #474 — review-store.ts only sets transactions.reviewed_at (view state:
+  // "the user has looked at this synced row"). Bumping updated_at there would
+  // move the cash net-worth staleness fingerprint (getCashTxFingerprint reads
+  // MAX(updated_at)) and rebuild balance history on every "Mark reviewed".
+  "src/lib/transactions/review-store.ts:transactions-updated_at":
+    "only sets reviewed_at (view state); an updated_at bump would trigger cash snapshot rebuilds",
   // tools-import-templates.ts ALWAYS inserts with `category_id = NULL` (the
   // INSERT literal hard-codes `NULL` in the column position). Per the
   // validator, uncategorized rows are exempt from sign-vs-category. Adding a

@@ -16,7 +16,8 @@ import { EmptyState } from "@/components/empty-state";
 import { formatCurrency, formatDate } from "@/lib/currency";
 import { formatAccountLabel } from "@/lib/account-label";
 import { labelForSource } from "@/lib/tx-source";
-import { Trash2, Pencil, Copy, Receipt, Scissors, Link2, ArrowUp, ArrowDown } from "lucide-react";
+import { Trash2, Pencil, Copy, Receipt, Scissors, Link2, ArrowUp, ArrowDown, Check, Inbox } from "lucide-react";
+import { isBackdated } from "@/lib/transactions/review-inbox";
 import {
   COLUMN_LABELS as SHARED_COLUMN_LABELS,
   TOGGLEABLE_COLUMN_IDS as SHARED_TOGGLEABLE_COLUMN_IDS,
@@ -88,6 +89,7 @@ export function TransactionTable({
   duplicateTransaction,
   openSplitDialog,
   confirmDelete,
+  review,
 }: {
   loading: boolean;
   txns: Transaction[];
@@ -113,11 +115,23 @@ export function TransactionTable({
   duplicateTransaction: (t: Transaction) => void;
   openSplitDialog: (t: Transaction) => void;
   confirmDelete: (t: Transaction) => void;
+  // GH #474 — set in the New review list: dates show when each row arrived
+  // (and a Backdated badge), and each row gets a Reviewed button.
+  review?: { onReviewed: (t: Transaction) => void };
 }) {
   // GH #455: the same icon as the Accounts page, next to each row's account.
   // One fetch per table; no logo (or no key to read it) = the letter avatar.
   const { versions: logoVersions } = useAccountLogos();
   if (loading) return <TableSkeleton />;
+  if (txns.length === 0 && review) {
+    return (
+      <EmptyState
+        icon={Inbox}
+        title="Nothing new to review"
+        description="Rows that arrive by bank feed, statement import or an Auto-pilot rule show up here until you mark them reviewed."
+      />
+    );
+  }
   if (txns.length === 0) {
     return (
       <EmptyState
@@ -215,7 +229,19 @@ export function TransactionTable({
                   );
                 case "date":
                   return (
-                    <TableCell key={c.id} className="text-sm">{formatDate(t.date)}</TableCell>
+                    <TableCell key={c.id} className="text-sm">
+                      {formatDate(t.date)}
+                      {review && t.createdAt && (
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                          Arrived {formatDate(t.createdAt.split("T")[0])}
+                          {isBackdated(t.date, t.createdAt) && (
+                            <Badge variant="outline" className="h-4 border-amber-500/50 px-1 text-[10px] text-amber-600 dark:text-amber-400">
+                              Backdated
+                            </Badge>
+                          )}
+                        </span>
+                      )}
+                    </TableCell>
                   );
                 case "account":
                   return (
@@ -490,6 +516,18 @@ export function TransactionTable({
                   return (
                     <TableCell key={c.id}>
                       <div className="flex gap-0.5">
+                        {review && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-emerald-600 dark:text-emerald-400"
+                            onClick={() => review.onReviewed(t)}
+                            title="Mark reviewed"
+                            aria-label="Mark reviewed"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(t)} title="Edit">
                           <Pencil className="h-3 w-3" />
                         </Button>

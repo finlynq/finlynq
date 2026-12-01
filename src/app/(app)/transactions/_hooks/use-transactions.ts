@@ -50,7 +50,9 @@ export function useTransactions(
   page: number,
   // GH #465 — the "By day" view also asks the same request for each day's
   // whole-day totals (`dayTotals=1`); the rows and their paging are unchanged.
-  opts: { dayTotals?: boolean } = {},
+  // GH #474 — the New review list asks the same request narrowed to rows
+  // still waiting for review (`review=new`).
+  opts: { dayTotals?: boolean; review?: boolean } = {},
 ) {
   // Issue #59 — the top-bar quick filters are URL-driven (deep links from
   // /portfolio etc. must keep working); per-column filters + sort are persisted
@@ -59,6 +61,7 @@ export function useTransactions(
   // the SWR cache key (FINLYNQ-115) — deterministic per filter/sort/page combo.
   const params = buildTransactionQuery(filters, sortPref, colFilters, accounts, { page, limit });
   if (opts.dayTotals) params.set("dayTotals", "1");
+  if (opts.review) params.set("review", "new");
   const key = `/api/transactions?${params}`;
 
   const { data, isLoading, isValidating, mutate } = useSWR<TxListResponse>(

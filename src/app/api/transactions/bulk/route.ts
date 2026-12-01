@@ -24,7 +24,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
+import { z } from "zod";
+
 import { isoDateSchema } from "@/lib/schemas/iso-date";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { requireEncryption } from "@/lib/auth/require-encryption";
@@ -41,7 +42,12 @@ const { transactions } = schema;
 // Issue #28: every UPDATE site bumps updated_at = NOW() so the audit
 // timestamp reflects the row's last mutation. Hoisted into a constant so
 // re-using it in each switch arm reads as one chokepoint.
-const AUDIT_BUMP = { updatedAt: sql`NOW()` } as const;
+// GH #474 — a bulk edit also counts as reviewing those rows (the New list on
+// the Transactions page); a row already marked keeps its first time.
+const AUDIT_BUMP = {
+  updatedAt: sql`NOW()`,
+  reviewedAt: sql`COALESCE(${transactions.reviewedAt}, NOW())`,
+} as const;
 
 const bulkSchema = z.discriminatedUnion("action", [
   z.object({

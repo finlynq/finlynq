@@ -6,6 +6,7 @@ import type { TransactionSource } from "@/lib/tx-source";
 import type { SortableColumnId } from "@/lib/transactions/columns";
 import { computeReportingFields } from "@/lib/fx/reporting-amount";
 import { getDisplayCurrency } from "@/lib/fx-service";
+import { newRowConditions } from "@/lib/transactions/review-store";
 
 const { accounts, categories, transactions, portfolioHoldings, securities, budgets, budgetTemplates } = schema;
 /** Category-level money flows: split rows count under their own category (see schema-pg TRANSACTION_CATEGORY_FLOWS_SELECT). */
@@ -196,6 +197,9 @@ export type TxSortFilter = {
   quantityEq?: number;
   // Source filter (small-cardinality enum). Multi-select.
   sources?: TransactionSource[];
+  // GH #474 — the "New" review list: only rows that are still new for this
+  // reviewed-through time (src/lib/transactions/review-inbox.ts).
+  reviewNewSince?: string;
   search?: string;
   // Sort whitelist — see SORTABLE_COLUMN_IDS in
   // `@/lib/transactions/columns`. Default = `date DESC`.
@@ -271,6 +275,7 @@ function buildTxFilterConditions(userId: string, filters?: TxSortFilter) {
   if (filters?.sources && filters.sources.length > 0) {
     conditions.push(inArray(transactions.source, filters.sources));
   }
+  if (filters?.reviewNewSince) conditions.push(...newRowConditions(filters.reviewNewSince));
   if (filters?.search) {
     conditions.push(
       sql`(${transactions.payee} LIKE ${'%' + filters.search + '%'} OR ${transactions.note} LIKE ${'%' + filters.search + '%'} OR ${transactions.tags} LIKE ${'%' + filters.search + '%'})`
