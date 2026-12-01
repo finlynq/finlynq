@@ -38,11 +38,87 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.8.0",
+    slug: "v3.8.0",
+    name: "Finlynq v3.8.0",
+    date: "2026-12-01",
+    current: true,
+    tagline:
+      "Finlynq v3.8.0 adds Forecast, a long-range planning page with scenarios and retirement, a loans redesign, a New list for synced transactions and goals that count part of an account.",
+    summary: [
+      "Finlynq v3.8.0 collects everything shipped since v3.7.0. The headline is Forecast, a new planning page, together with a redesign of how loans work.",
+      "Finlynq is an open-source (AGPL v3) personal finance app with a first-party Model Context Protocol (MCP) server, so you can track your money in the app and analyze it from Claude, ChatGPT, Gemini, Cursor, or any MCP-compatible assistant.",
+    ],
+    sections: [
+      {
+        heading: "Forecast",
+        items: [
+          "A new Forecast page projects your budget, loans and investments month by month for up to 50 years, starting from today's balances.",
+          "Fill blank budget lines from your own history, add inflation, and switch between rolling and calendar years.",
+          "Add events: a one-off expense, an income change, a new loan, a refinance, buying a home, extra debt payments, or a debt payoff strategy.",
+          "Save scenarios, make variants of them, freeze a snapshot, and compare two side by side.",
+          "Retirement: set your birth year and a retirement age to see how long your money lasts.",
+        ],
+      },
+      {
+        heading: "Loans",
+        items: [
+          "A loan's type is now a free label, such as Mortgage, Car loan or Car lease, and nothing is calculated from it.",
+          "Choose Standard or Balloon repayment (a lump sum at the end, such as a lease buyout).",
+          "Set the payments by how long (years, months or an exact number of payments), by the payment amount, or with your own schedule from a CSV. A live summary shows the payoff date and the total interest.",
+          "Every account linked to a loan counts as a debt payment in Budgets, and a paid-off loan stops planning payments.",
+        ],
+      },
+      {
+        heading: "Transactions and rules",
+        items: [
+          "New tab: rows your bank feed, imports or Auto-pilot rules brought in since you last looked, with the day each arrived and a Backdated badge, so a late charge never hides weeks back in the list.",
+          "By day view: transactions grouped under each date with that day's totals.",
+          "Filter for transactions with no category, see account logos in the list, and keep the merchant category code from bank feeds in its own field.",
+          "One-click catch-all rule that files anything no other rule matches into Uncategorized. Rule amounts take cents.",
+        ],
+      },
+      {
+        heading: "Dashboard, goals and health",
+        items: [
+          "Insights are available to everyone, with a period picker for top merchants and category trends.",
+          "The Budgets card shows your actual budget, and refunds lower spending instead of counting as spending.",
+          "Goals can count a fixed amount or a percentage of an account, and the checkmark asks before completing a goal.",
+          "Age of Money is fixed: it now tracks the age of the money behind your recent spending, first in first out.",
+          "Choose which accounts count toward your emergency fund, including a money market or stablecoin account.",
+          "Performance figures have a short explanation behind an info icon.",
+        ],
+      },
+      {
+        heading: "Look and setup",
+        items: [
+          "Dark style: Black, Dim gray or Midnight blue.",
+          "New-account setup offers starter categories, the real ways to bring in transactions, and how to connect your AI assistant. Sample data is gone; the one-click demo shows the app instead.",
+        ],
+      },
+      {
+        heading: "Mobile apps",
+        items: [
+          "Version 1.0.36 is live on Google Play and the App Store, with account logos and the new loan form. iPhone users also get everything from 1.0.35, including payee and tag suggestions and the Payees & tags screen.",
+        ],
+      },
+      {
+        heading: "Self-hosting and security",
+        items: [
+          "Security update: Next.js and other dependencies were updated to fix critical advisories. Pull the new Docker image.",
+          "What's New on a self-hosted server shows the release notes and tells you when a newer version is out.",
+          "European bank feeds are on the roadmap.",
+        ],
+      },
+    ],
+    githubUrl: "https://github.com/finlynq/finlynq/releases/tag/v3.8.0",
+  },
+  {
     version: "3.7.0",
     slug: "v3.7.0",
     name: "Finlynq v3.7.0",
     date: "2026-11-24",
-    current: true,
+    current: false,
     tagline:
       "Finlynq v3.7.0 adds payee and tag suggestions with a cleanup page, saved reports and views, AI guidance notes, growth goals, account logos and Gemini support.",
     summary: [
