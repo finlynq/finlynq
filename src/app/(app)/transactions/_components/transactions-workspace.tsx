@@ -14,7 +14,7 @@ import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OnboardingTips } from "@/components/onboarding-tips";
 import { Badge } from "@/components/ui/badge";
-import { Plus, SlidersHorizontal, ChevronDown, Receipt, Search, X, AlertTriangle, ArrowRightLeft, Columns3, TrendingUp, Download, List, CalendarDays, Rows3 } from "lucide-react";
+import { Plus, SlidersHorizontal, ChevronDown, Receipt, Search, X, AlertTriangle, ArrowRightLeft, Columns3, TrendingUp, Download, List, CalendarDays, Rows3, Inbox, CheckCheck } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { periodRange, shiftAnchor, type CalendarMode } from "@/lib/transactions/calendar";
 import { Pagination } from "@/components/ui/pagination";
@@ -32,6 +32,7 @@ import type {
   Transaction,
   LinkedSibling,
   ColFilterShape,
+  SortPref,
 } from "../_types";
 import { useLookups, useTxColumnPrefs, useTxSortPref, useTxFilterPrefs, mergeColPrefs } from "../_hooks/use-tx-prefs";
 import { SavedViewsMenu, type SavedViewDateChoice } from "@/components/saved-views/saved-views-menu";
@@ -41,6 +42,7 @@ import {
   type TransactionsViewConfig,
 } from "@/lib/saved-views/config";
 import { useTransactions } from "../_hooks/use-transactions";
+import { useReviewInbox, refreshReviewCount } from "../_hooks/use-review-inbox";
 import { TransactionTable } from "./transaction-table";
 import { TransactionsCalendar, describeCalendarSelection, refreshTransactionsCalendar } from "./transactions-calendar";
 import { TransactionsByDay } from "./transactions-by-day";
@@ -165,9 +167,11 @@ export function TransactionsWorkspace({
   // itself (and so the URL-driven state) is left untouched.
   // GH #465 adds a third view, "By day" (`?view=day`): the list's own rows
   // and paging, grouped under one header per day with that day's totals.
-  const [view, setView] = useState<"list" | "calendar" | "day">(() => {
+  // GH #474 adds "New" (`?view=new`): rows that arrived by sync or import and
+  // haven't been reviewed, newest arrival first. Not on the account embed.
+  const [view, setView] = useState<"list" | "calendar" | "day" | "new">(() => {
     const v = locked ? null : urlParams.get("view");
-    return v === "calendar" || v === "day" ? v : "list";
+    return v === "calendar" || v === "day" || v === "new" ? v : "list";
   });
   // Week / month / year (in-app feedback asked for all three); `calAnchor` is
   // any date inside the visible period, `calDay` the selected day if any.
@@ -265,7 +269,8 @@ export function TransactionsWorkspace({
       sort: sortPref,
       colFilters,
       columns: columnPrefs,
-      view,
+      // The New review list isn't a saved-view layout; it saves as List.
+      view: view === "new" ? "list" : view,
       calMode,
     };
   }
@@ -298,15 +303,21 @@ export function TransactionsWorkspace({
   // The By day view needs rows in date order: a non-date column sort is set
   // aside there (and the view says so); a date sort is kept either way.
   const dayView = byDaySort(sortPref);
-  const listSort = view === "day" ? dayView.sort : sortPref;
+  const listSort: SortPref =
+    view === "day"
+      ? dayView.sort
+      : view === "new"
+        ? { columnId: "createdAt", direction: "desc" }
+        : sortPref;
   const { txns, total, loading, limit, loadTxns, dayTotals } = useTransactions(
     listFilters,
     listSort,
     colFilters,
     accounts,
     page,
-    { dayTotals: view === "day" },
+    { dayTotals: view === "day", review: view === "new" },
   );
+  const reviewInbox = useReviewInbox(!locked);
 
   // Post-mutation refresh: reload the list AND notify the embedding page so it
   // can refresh sibling data (e.g. the account balance header). Used after
@@ -314,6 +325,7 @@ export function TransactionsWorkspace({
   const afterMutate = useCallback(() => {
     loadTxns();
     refreshTransactionsCalendar();
+    refreshReviewCount();
     onDataChange?.();
   }, [loadTxns, onDataChange]);
 
@@ -893,7 +905,7 @@ export function TransactionsWorkspace({
         <Tabs
           value={view}
           onValueChange={(v) => {
-            setView(v === "calendar" || v === "day" ? v : "list");
+            setView(v === "calendar" || v === "day" || v === "new" ? v : "list");
             setPage(0);
           }}
         >
@@ -901,6 +913,16 @@ export function TransactionsWorkspace({
             <TabsTrigger value="list" className="px-3"><List className="h-4 w-4" /> List</TabsTrigger>
             <TabsTrigger value="calendar" className="px-3"><CalendarDays className="h-4 w-4" /> Calendar</TabsTrigger>
             <TabsTrigger value="day" className="px-3"><Rows3 className="h-4 w-4" /> By day</TabsTrigger>
+            {!locked && (
+              <TabsTrigger value="new" className="px-3">
+                <Inbox className="h-4 w-4" /> New
+                {reviewInbox.count > 0 && (
+                  <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground">
+                    {reviewInbox.count > 999 ? "999+" : reviewInbox.count}
+                  </span>
+                )}
+              </TabsTrigger>
+            )}
           </TabsList>
         </Tabs>
         {/* Saved views (GH #427). Not on the account-scoped embed, whose
@@ -1279,6 +1301,32 @@ export function TransactionsWorkspace({
         />
       ) : (
       /* Table — extracted to <TransactionTable> (FINLYNQ-111 Phase 2). */
+      <>
+      {view === "new" && txns.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-4 py-2.5 text-sm">
+          <span className="text-muted-foreground">
+            {/* `total` can arrive as a string from the route. */}
+            {Number(total) === 1 ? "1 row" : `${Number(total).toLocaleString()} rows`} arrived by bank feed, import or an
+            Auto-pilot rule since you last reviewed, newest first. Editing a row also marks it reviewed.
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              // The newest arrival on screen: rows that arrive after the click stay new.
+              const upTo = txns.reduce<string | null>(
+                (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
+                null,
+              );
+              await reviewInbox.markAllReviewed(upTo);
+              setPage(0);
+              loadTxns();
+            }}
+          >
+            <CheckCheck className="h-4 w-4" /> Mark all reviewed
+          </Button>
+        </div>
+      )}
       <Card>
         <CardContent className="p-0">
           <TransactionTable
@@ -1290,7 +1338,7 @@ export function TransactionsWorkspace({
             selected={selected}
             allSelected={allSelected}
             draggingCol={draggingCol}
-            sortPref={sortPref}
+            sortPref={view === "new" ? listSort : sortPref}
             filters={filters}
             setFilters={(f) => setFilters(f as typeof filters)}
             setPage={setPage}
@@ -1306,9 +1354,20 @@ export function TransactionsWorkspace({
             duplicateTransaction={duplicateTransaction}
             openSplitDialog={openSplitDialog}
             confirmDelete={confirmDelete}
+            review={
+              view === "new"
+                ? {
+                    onReviewed: async (t) => {
+                      await reviewInbox.markReviewed([t.id]);
+                      loadTxns();
+                    },
+                  }
+                : undefined
+            }
           />
         </CardContent>
       </Card>
+      </>
       )}
 
       {/* Pagination */}

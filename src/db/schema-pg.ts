@@ -164,6 +164,11 @@ export const transactions = pgTable("transactions", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   source: text("source").notNull().default("manual"),
+  // GH #474 — set when the user marks a synced/imported row reviewed (or
+  // edits it). NULL = not marked one by one; whether the row is still "new"
+  // also depends on the user's reviewed-through time
+  // (src/lib/transactions/review-inbox.ts).
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   quantity: doublePrecision("quantity"),
   // FK introduced 2026-04-26. Nullable. The legacy encrypted text column
   // `portfolio_holding` was dropped in Phase 6 (2026-04-29) — the FK is

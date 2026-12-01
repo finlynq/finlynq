@@ -36,6 +36,7 @@ import { isTransactionSource, type TransactionSource } from "@/lib/tx-source";
 import { verifyOwnership, OwnershipError } from "@/lib/verify-ownership";
 import { securitiesReadEnabledForUser } from "@/lib/securities/flag";
 import { transferLegChanges } from "@/lib/transactions/transfer-leg-guard";
+import { getReviewedThrough, markTransactionsReviewed } from "@/lib/transactions/review-store";
 
 const postSchema = z.object({
   date: isoDateSchema,
@@ -303,6 +304,8 @@ export async function GET(request: NextRequest) {
     quantityMax: parseNum("quantityMax"),
     quantityEq: parseNum("quantityEq"),
     sources: parseSourcesList(),
+    // GH #474 — the New review list (`review=new`).
+    reviewNewSince: params.get("review") === "new" ? await getReviewedThrough(userId) : undefined,
     sortColumnId,
     sortDirection,
     limit,
@@ -914,6 +917,9 @@ export async function PUT(request: NextRequest) {
     if (preEditCash) {
       await markCashSnapshotsDirty(auth.userId, preEditCash.accountId, preEditCash.date);
     }
+    // GH #474 — editing a synced row counts as reviewing it. Best effort: a
+    // failure here must not fail a saved edit.
+    await markTransactionsReviewed(auth.userId, [id]).catch(() => 0);
     return NextResponse.json(
       signWarn ? { ...tx, warning: signWarn.message } : tx,
     );
