@@ -1305,7 +1305,8 @@ export function TransactionsWorkspace({
       {view === "new" && txns.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-4 py-2.5 text-sm">
           <span className="text-muted-foreground">
-            {total === 1 ? "1 row" : `${total.toLocaleString()} rows`} arrived by bank feed, import or an
+            {/* `total` can arrive as a string from the route. */}
+            {Number(total) === 1 ? "1 row" : `${Number(total).toLocaleString()} rows`} arrived by bank feed, import or an
             Auto-pilot rule since you last reviewed, newest first. Editing a row also marks it reviewed.
           </span>
           <Button
