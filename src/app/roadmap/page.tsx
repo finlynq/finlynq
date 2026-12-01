@@ -133,6 +133,10 @@ const SECTIONS: Section[] = [
     badge: "bg-sky-500/15 text-sky-500",
     items: [
       {
+        title: "European bank feeds",
+        desc: "Automatic sync for European banks through Enable Banking (open banking, 29 countries), plus FinTS for German banks, which can also read investment depots. You keep the connection, not us.",
+      },
+      {
         title: "Snap a receipt, skip the typing",
         desc: "OCR for receipts and statements, plus one-click migration from YNAB, Mint, and Monarch.",
       },
