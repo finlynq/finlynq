@@ -181,14 +181,29 @@ else
   echo "==> Backup complete (plaintext): ${BACKUP_BASE}.sql"
 fi
 
-# Retention. Default 14 days; override via BACKUP_RETENTION_DAYS in the
-# deploy environment. Now matches encrypted (.sql.gpg), legacy plaintext
-# (.sql), gzipped legacy (.sql.gz), and the older .sql.enc filename.
-BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
-if [[ "$BACKUP_RETENTION_DAYS" =~ ^[0-9]+$ ]] && [ "$BACKUP_RETENTION_DAYS" -gt 0 ]; then
-  echo "==> Pruning backups older than ${BACKUP_RETENTION_DAYS} day(s)..."
-  find /opt/finlynq-backups -type f -mtime +"$BACKUP_RETENTION_DAYS" \
-    \( -name "*.sql" -o -name "*.sql.gz" -o -name "*.sql.enc" -o -name "*.sql.gpg" \) -delete || true
+# Retention. Default 7 days (owner decision 2026-12-01; was 14 and the
+# directory had grown to 4 GB); override via BACKUP_RETENTION_DAYS in the
+# deploy environment. Matches encrypted (.sql.gpg), legacy plaintext (.sql),
+# gzipped legacy (.sql.gz), and the older .sql.enc filename.
+#
+# Backups are only written by a deploy, so after a quiet week every backup is
+# older than the window. The newest BACKUP_KEEP_MIN per service (pf, pf-dev,
+# ...) are therefore never pruned, whatever their age.
+BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
+BACKUP_KEEP_MIN="${BACKUP_KEEP_MIN:-3}"
+if [[ "$BACKUP_RETENTION_DAYS" =~ ^[0-9]+$ ]] && [ "$BACKUP_RETENTION_DAYS" -gt 0 ] \
+   && [[ "$BACKUP_KEEP_MIN" =~ ^[0-9]+$ ]]; then
+  echo "==> Pruning backups older than ${BACKUP_RETENTION_DAYS} day(s), keeping the newest ${BACKUP_KEEP_MIN} per service..."
+  for backup_prefix in $(ls -1 /opt/finlynq-backups 2>/dev/null \
+      | sed -nE 's/^(.+)_[0-9]{8}_[0-9]{6}\.sql(\.gz|\.enc|\.gpg)?$/\1/p' | sort -u); do
+    ls -1t /opt/finlynq-backups/"${backup_prefix}"_*.sql* 2>/dev/null \
+      | tail -n +"$((BACKUP_KEEP_MIN + 1))" \
+      | while read -r old_backup; do
+          if [ -n "$(find "$old_backup" -maxdepth 0 -mtime +"$BACKUP_RETENTION_DAYS" 2>/dev/null)" ]; then
+            rm -f "$old_backup" || true
+          fi
+        done || true
+  done
 fi
 
 # 2.7. Schema migrations — automated, tracked, idempotent.
