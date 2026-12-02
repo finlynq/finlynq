@@ -45,8 +45,8 @@ export function CreditUsageBar({
       role="img"
       aria-label={`${usedLabel} of the ${limit} credit limit used`}
       className={cn(
-        "block overflow-hidden rounded-full bg-muted",
-        variant === "row" ? "h-1 w-12 shrink-0" : "h-1.5 w-full",
+        "overflow-hidden rounded-full bg-muted",
+        variant === "row" ? "hidden h-1 w-12 shrink-0 sm:block" : "block h-1.5 w-full",
       )}
     >
       <span
@@ -64,8 +64,11 @@ export function CreditUsageBar({
         {bar}
         <span className="truncate">
           <span className={cn("font-medium", TEXT[usage.level])}>{usedLabel} used</span>
-          {" · "}
-          {left}
+          {/* A phone row has room for the share only. */}
+          <span className="hidden sm:inline">
+            {" · "}
+            {left}
+          </span>
         </span>
       </span>
     );
