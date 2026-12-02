@@ -221,7 +221,7 @@ export function TransactionTable({
             onClick={(e) => {
               if (opensRow(e)) startEdit(t);
             }}
-            className={`group cursor-pointer hover:bg-muted/50 active:bg-muted/70 ${selected.has(t.id) ? "bg-primary/5" : ""}`}
+            className={`group cursor-pointer hover:bg-accent/70 active:bg-accent ${selected.has(t.id) ? "bg-primary/5" : ""}`}
           >
             {columnPrefs.filter((c) => c.visible).map((c) => {
               switch (c.id) {
