@@ -52,7 +52,7 @@ import {
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { Badge } from "@/components/ui/badge";
 import { useDropdownOrder } from "@/components/dropdown-order-provider";
-import { formatCurrency, formatDate } from "@/lib/currency";
+import { amountInputValue, formatCurrency, formatDate } from "@/lib/currency";
 import { formatFxRate } from "@/lib/fx/rate-view";
 import { useFxRatesInverted } from "@/components/currency-provider";
 import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
@@ -415,7 +415,7 @@ export function TransactionDialog({
         accountId: String(t.accountId),
         categoryId: String(t.categoryId),
         currency: t.enteredCurrency ?? t.currency,
-        amount: String(t.enteredAmount ?? t.amount),
+        amount: amountInputValue(t.enteredAmount ?? t.amount, t.enteredCurrency ?? t.currency),
         payee: t.payee || "",
         note: t.note || "",
         tags: t.tags || "",
@@ -440,7 +440,7 @@ export function TransactionDialog({
                 // rows carry the sign and the account currency, so show the
                 // entered amount without its sign, or the "left" badge counts
                 // a -63.85 purchase's -63.85 of splits as 127.70 short.
-                amount: String(Math.abs(r.enteredAmount ?? r.amount)),
+                amount: amountInputValue(Math.abs(r.enteredAmount ?? r.amount), t.enteredCurrency ?? t.currency),
                 note: r.note ?? "",
               })),
             );
@@ -488,8 +488,8 @@ export function TransactionDialog({
         date: debit.date,
         fromAccountId: String(debit.accountId),
         toAccountId: String(credit.accountId),
-        amount: String(sourceLegAmount),
-        receivedAmount: isCrossCcy ? String(destLegAmount) : "",
+        amount: amountInputValue(sourceLegAmount, debit.enteredCurrency ?? debit.currency),
+        receivedAmount: isCrossCcy ? amountInputValue(destLegAmount, credit.currency) : "",
         holdingName: isInKind ? inKindHolding : "",
         destHoldingName: destHoldingDiffers ? (destLegHolding ?? "") : "",
         quantity: isInKind ? String(sourceLegQty || inKindQty) : "",
@@ -1294,6 +1294,7 @@ export function TransactionDialog({
                   step="0.01"
                   value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                  onBlur={() => setForm((f) => ({ ...f, amount: amountInputValue(f.amount, f.currency) }))}
                   placeholder="-50.00"
                   required
                 />
@@ -1549,6 +1550,11 @@ export function TransactionDialog({
                         next[i] = { ...next[i], amount: e.target.value };
                         setSplitRows(next);
                       }}
+                      onBlur={() =>
+                        setSplitRows((rows) =>
+                          rows.map((r, j) => (j === i ? { ...r, amount: amountInputValue(r.amount, form.currency) } : r)),
+                        )
+                      }
                     />
                     <Input
                       className="h-7 text-xs w-24"
@@ -1821,6 +1827,10 @@ export function TransactionDialog({
                   onChange={(e) => {
                     setTransferReceivedTouched(false);
                     setTransferForm({ ...transferForm, amount: e.target.value });
+                  }}
+                  onBlur={() => {
+                    const ccy = accounts.find((a) => String(a.id) === transferForm.fromAccountId)?.currency;
+                    if (ccy) setTransferForm((f) => ({ ...f, amount: amountInputValue(f.amount, ccy) }));
                   }}
                   placeholder="100.00"
                   required
@@ -2204,6 +2214,9 @@ export function TransactionDialog({
                       setTransferReceivedTouched(true);
                       setTransferForm({ ...transferForm, receivedAmount: e.target.value });
                     }}
+                    onBlur={() =>
+                      setTransferForm((f) => ({ ...f, receivedAmount: amountInputValue(f.receivedAmount, toAcct!.currency) }))
+                    }
                     placeholder={
                       transferFxPreview.state === "ok" ? transferFxPreview.converted.toFixed(2) : "0.00"
                     }

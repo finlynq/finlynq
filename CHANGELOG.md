@@ -6,6 +6,11 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **Credit limit on cards and credit lines** (GH #493). Edit a liability account and type its credit limit; the Accounts list and the account page then show what you have left and how much of the limit is used, amber from 30% and red from 90%. A card you overpaid shows more available than its limit. Assistants can set it (`manage_accounts` `credit_limit`) and `get_account_balances` returns the available credit and % used.
+- **Click a transaction row to edit it** (GH #490). Anywhere on the row opens it; the checkbox, tag chips and action buttons work as before, a near miss around them does nothing, and you can still select text to copy.
+- **Amounts in forms keep their decimals** (GH #491). Editing a $6.00 transaction now shows `-6.00`, not `-6` (whole numbers for yen, three decimals for dinars), including splits, transfers, duplicates and rows created from Reconcile. The field tidies itself when you leave it.
+- **Import: "Keep for now" closes the banner** (GH #489) and keeps the temporary view; it comes back when you pick another view or account.
+
 - **New review list on Transactions** (GH #474). A **New** tab next to List, Calendar and By day lists rows that arrived by bank feed, statement import or an Auto-pilot rule since you last looked, newest arrival first, with an unread count on the tab. Each row shows when it arrived and a **Backdated** badge when its date is more than a week earlier, so a late charge that lands a month back in date order is still seen. Mark rows reviewed one by one, or **Mark all reviewed**; editing a row also marks it reviewed. Rows you typed yourself or recorded through an assistant never appear. The list starts empty. Migration `20261201_transactions_reviewed_at.sql`. Pinned by `tests/transactions-review-inbox.test.ts`.
 - Self-hosting: `deploy.sh` keeps 7 days of pre-deploy database backups (was 14), and always the newest 3 per service (`BACKUP_RETENTION_DAYS`, `BACKUP_KEEP_MIN`).
 

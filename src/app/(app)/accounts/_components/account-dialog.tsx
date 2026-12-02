@@ -22,6 +22,8 @@ import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
 import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { ACCOUNT_GROUP_DEFAULTS } from "@/lib/accounts/groups";
 import { todayISO } from "@/lib/utils/date";
+import { amountInputValue } from "@/lib/currency";
+import { parseCreditLimit } from "@/lib/accounts/credit-limit";
 import { parseSaveError } from "@/lib/save-error";
 import {
   loadOpeningBalance,
@@ -56,6 +58,8 @@ export type AccountDialogAccount = {
   archived?: boolean;
   /** GH #477: counts toward the emergency fund; null/absent = automatic. */
   emergencyFund?: boolean | null;
+  /** GH #493: credit limit in the account's currency (liability accounts). */
+  creditLimit?: number | null;
 };
 
 /** An extra (edit-only) tab — Reconciliation / Import / Cash sleeves. Rendered
@@ -71,6 +75,7 @@ type FormState = {
   note: string;
   isInvestment: boolean;
   emergencyFund: EmergencyFundChoice;
+  creditLimit: string;
   obAmount: string;
   obDate: string;
 };
@@ -85,6 +90,7 @@ function blankForm(defaultCurrency: string): FormState {
     note: "",
     isInvestment: false,
     emergencyFund: "auto",
+    creditLimit: "",
     obAmount: "",
     obDate: todayISO(),
   };
@@ -100,6 +106,7 @@ function formFromAccount(a: AccountDialogAccount): FormState {
     note: a.note ?? "",
     isInvestment: a.isInvestment === true,
     emergencyFund: emergencyFundChoice(a.emergencyFund),
+    creditLimit: a.creditLimit != null ? amountInputValue(a.creditLimit, a.currency) : "",
     obAmount: "",
     obDate: todayISO(),
   };
@@ -190,7 +197,7 @@ export function AccountDialog({
           setObOriginal(ob);
           setForm((f) => ({
             ...f,
-            obAmount: ob ? String(ob.amount) : "",
+            obAmount: ob ? amountInputValue(ob.amount, account.currency) : "",
             obDate: ob ? ob.date : todayISO(),
           }));
         });
@@ -214,6 +221,8 @@ export function AccountDialog({
     if (!form.name.trim()) errs.name = "Name is required";
     if (!isEdit && !form.type) errs.type = "Type is required";
     if (!isEdit && !form.group.trim()) errs.group = "Group is required";
+    const creditLimit = parseCreditLimit(form.creditLimit);
+    if (form.type === "L" && "error" in creditLimit) errs.creditLimit = creditLimit.error;
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
@@ -228,6 +237,8 @@ export function AccountDialog({
         note: form.note.trim(),
         alias: form.alias.trim() || (isEdit ? null : undefined),
         isInvestment: form.isInvestment,
+        // An account turned into an asset drops its limit.
+        creditLimit: form.type === "L" && "value" in creditLimit ? creditLimit.value : null,
       };
 
       let accountId: number;
@@ -448,6 +459,32 @@ export function AccountDialog({
         <Label>Note <span className="text-muted-foreground text-xs">(optional)</span></Label>
         <Input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="e.g. Joint account" />
       </div>
+
+      {/* GH #493: typed in by hand; gives available credit and % used. */}
+      {form.type === "L" && (
+        <div className="space-y-1.5">
+          <Label htmlFor="account-dialog-credit-limit">
+            Credit limit ({form.currency}) <span className="text-muted-foreground text-xs">(optional)</span>
+          </Label>
+          <Input
+            id="account-dialog-credit-limit"
+            type="number"
+            step="any"
+            min="0"
+            value={form.creditLimit}
+            onChange={(e) => setForm({ ...form, creditLimit: e.target.value })}
+            onBlur={() => setForm((f) => ({ ...f, creditLimit: amountInputValue(f.creditLimit, f.currency) }))}
+            placeholder="e.g. 5000"
+          />
+          {errors.creditLimit ? (
+            <p className="text-xs text-destructive">{errors.creditLimit}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              For credit cards and credit lines. Shows what you have left to spend and how much of the limit is used.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Opening balance (FINLYNQ-206) — cash accounts only. Backed by ONE
           kind='opening_balance' transaction; clearing zeroes it (never

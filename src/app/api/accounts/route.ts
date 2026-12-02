@@ -6,6 +6,7 @@ import { z } from "zod";
 import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
 import { buildNameFields, decryptNamedRows } from "@/lib/crypto/encrypted-columns";
 import { backfillInvestmentAccount } from "@/lib/investment-account";
+import { MAX_REASONABLE_AMOUNT } from "@/lib/utils/number";
 import { isPgErrorCode, pgErrorConstraint } from "@/lib/db-utils";
 import { db } from "@/db";
 import {
@@ -31,6 +32,9 @@ function duplicateNameResponse(error: unknown): NextResponse | null {
   );
 }
 
+// GH #493: in the account's currency; null = no limit. Same bounds as the form.
+const creditLimitSchema = z.number().positive().max(MAX_REASONABLE_AMOUNT).nullable().optional();
+
 const postSchema = z.object({
   name: z.string(),
   type: z.string(),
@@ -39,6 +43,7 @@ const postSchema = z.object({
   note: z.string().optional(),
   alias: z.string().max(64).trim().optional(),
   isInvestment: z.boolean().optional(),
+  creditLimit: creditLimitSchema,
 });
 
 const putSchema = z.object({
@@ -53,6 +58,7 @@ const putSchema = z.object({
   isInvestment: z.boolean().optional(),
   // GH #477: counts toward the emergency fund (null = automatic).
   emergencyFund: z.boolean().nullable().optional(),
+  creditLimit: creditLimitSchema,
 });
 
 export async function GET(request: NextRequest) {

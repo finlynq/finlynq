@@ -46,6 +46,7 @@ import {
   accountDeleteBlockedMessage,
 } from "../../src/lib/accounts/delete-blockers";
 import { isPgErrorCode, pgErrorConstraint } from "../../src/lib/db-utils";
+import { MAX_REASONABLE_AMOUNT } from "../../src/lib/utils/number";
 
 /**
  * Account names are unique per user (`accounts_user_name_lookup_uniq` over the
@@ -62,6 +63,8 @@ function duplicateAccountNameError(error: unknown, name: string): string | null 
   return `Account "${name}" already exists. Pick a different name.`;
 }
 
+const CREDIT_LIMIT_LIABILITY_ONLY = "A credit limit only applies to a liability account (type 'L').";
+
 type ToolResult = { content: Array<{ type: "text"; text: string }> };
 
 export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
@@ -75,8 +78,10 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
     currency?: string;
     note?: string;
     alias?: string;
+    credit_limit?: number;
   }): Promise<ToolResult> {
-    const { name, type, group, currency, note, alias } = args;
+    const { name, type, group, currency, note, alias, credit_limit } = args;
+    if (credit_limit != null && type !== "L") return err(CREDIT_LIMIT_LIABILITY_ONLY);
     // Stream D Phase 4 — plaintext name dropped; lookup-only collision check.
     const lookup = dek ? nameLookup(dek, name) : null;
     if (!lookup) return err("Cannot create account without an unlocked DEK (Stream D Phase 4).");
@@ -105,11 +110,11 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
       result = await q(db, sql`
         INSERT INTO accounts (
           user_id, type, "group", currency, note,
-          name_ct, name_lookup, alias_ct, alias_lookup
+          name_ct, name_lookup, alias_ct, alias_lookup, credit_limit
         )
         VALUES (
           ${userId}, ${type}, ${resolvedGroup}, ${resolvedCurrency}, ${encNote(note)},
-          ${nameEnc.ct}, ${nameEnc.lookup}, ${aliasEnc.ct}, ${aliasEnc.lookup}
+          ${nameEnc.ct}, ${nameEnc.lookup}, ${aliasEnc.ct}, ${aliasEnc.lookup}, ${credit_limit ?? null}
         )
         RETURNING id
       `);
@@ -134,8 +139,9 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
     note?: string;
     alias?: string;
     emergency_fund?: "auto" | "include" | "exclude";
+    credit_limit?: number | null;
   }): Promise<ToolResult> {
-    const { accountId, account, name, type, group, currency, note, alias, emergency_fund } = args;
+    const { accountId, account, name, type, group, currency, note, alias, emergency_fund, credit_limit } = args;
     if (accountId == null && (account == null || account === "")) {
       return err("Pass `accountId` (numeric) or `account` (name/alias) to identify the account.");
     }
@@ -218,6 +224,14 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
     // GH #477: counts toward the Financial Health emergency fund.
     if (emergency_fund !== undefined) {
       updates.push(sql`emergency_fund = ${emergency_fund === "include" ? true : emergency_fund === "exclude" ? false : null}`);
+    }
+    // GH #493: in the account's currency; null clears it.
+    if (credit_limit !== undefined) {
+      if (credit_limit != null) {
+        const current = type ?? (await q(db, sql`SELECT type FROM accounts WHERE id = ${acct.id} AND user_id = ${userId}`))[0]?.type;
+        if (current !== "L") return err(CREDIT_LIMIT_LIABILITY_ONLY);
+      }
+      updates.push(sql`credit_limit = ${credit_limit}`);
     }
     if (!updates.length) return err("No fields to update");
 
@@ -448,6 +462,7 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
         currency: supportedCurrencyEnum.optional().describe("ISO 4217 currency code (defaults to your display currency). Any currency you can report in is accepted."),
         note: z.string().optional().describe("Optional note"),
         alias: z.string().max(64).optional().describe("Optional short alias used to match the account when receipts or imports reference it by a non-canonical name (e.g. last 4 digits of a card, or a receipt label)."),
+        credit_limit: z.number().positive().max(MAX_REASONABLE_AMOUNT).optional().describe("Credit limit of a card or credit line, in the account's currency. Liability accounts only."),
       }),
       z.object({
         op: z.literal("update"),
@@ -460,6 +475,7 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
         note: z.string().optional().describe("New note"),
         alias: z.string().max(64).optional().describe("New alias — short shorthand used to match receipts/imports. Pass an empty string to clear."),
         emergency_fund: z.enum(["auto", "include", "exclude"]).optional().describe("Whether the account counts toward the emergency fund in the financial health score: 'include' (also an investment account, at market value), 'exclude', or 'auto' (bank, cash and savings accounts that are not investment accounts)."),
+        credit_limit: z.number().positive().max(MAX_REASONABLE_AMOUNT).nullable().optional().describe("Credit limit of a card or credit line, in the account's currency; null removes it. Liability accounts only. get_account_balances then returns available credit and % used."),
       }),
       z.object({
         op: z.literal("delete"),

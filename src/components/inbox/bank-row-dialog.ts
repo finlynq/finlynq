@@ -16,6 +16,7 @@
  * transfer was saved and the row stayed where it was.
  */
 
+import { amountInputValue } from "@/lib/currency";
 import type {
   TransactionDialogInitialState,
   TransactionSavedContext,
@@ -49,14 +50,14 @@ export function bankRowDialogState(
       categoryId: row.suggestedCategoryId != null ? String(row.suggestedCategoryId) : "",
       date: row.date,
       currency: row.currency,
-      amount: String(row.amount),
+      amount: amountInputValue(row.amount, row.currency),
       payee: row.payee ?? "",
     },
     transferSeed: {
       fromAccountId: moneyLeaves ? rowAccount : other,
       toAccountId: moneyLeaves ? other : rowAccount,
       date: row.date,
-      amount: String(Math.abs(row.amount)),
+      amount: amountInputValue(Math.abs(row.amount), row.currency),
       note: row.payee ?? "",
       openInTransfer: other != null,
     },

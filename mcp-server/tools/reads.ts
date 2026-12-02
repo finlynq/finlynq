@@ -9,6 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { loadBudgetMonth } from "../../src/lib/budgets/load-month";
 import type { BudgetLine, LinePlan } from "../../src/lib/budgets/month";
 import { GUIDE_MODULES, GUIDE_MODULE_IDS, findGuideModule, guideModuleSummary } from "../../src/lib/guides/registry";
+import { creditUsage } from "../../src/lib/accounts/credit-limit";
 import {
   q,
   err,
@@ -84,7 +85,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
   // ── get_account_balances ───────────────────────────────────────────────────
   server.tool(
     "get_account_balances",
-    "Get current balances for all accounts. Each account's balance is in its own (account) currency. INVESTMENT accounts are valued at MARKET (current `holdings.value`, cash sleeve included), matching the web dashboard — but only on OAuth/built-in-chat connections that carry a decryption key; over a `pf_` API key (no key) investment accounts fall back to ledger (net contributions = SUM(transactions.amount)) and a top-level `note` explains the fallback. Each account row carries `isInvestment` and `basis` ('market'|'ledger'; `balanceBasis` kept as a deprecated alias through v4.1); market-valued rows also carry `asOf`, `costBasis`, and `cashFlowBasis` (the underlying tx-sum). Pass `basis:'ledger'` to force ledger (net-contribution) valuation for every account. When reportingCurrency is set, also returns a unified total converted to that currency. Default reporting = user's display currency.",
+    "Get current balances for all accounts. Each account's balance is in its own (account) currency. INVESTMENT accounts are valued at MARKET (current `holdings.value`, cash sleeve included), matching the web dashboard — but only on OAuth/built-in-chat connections that carry a decryption key; over a `pf_` API key (no key) investment accounts fall back to ledger (net contributions = SUM(transactions.amount)) and a top-level `note` explains the fallback. Each account row carries `isInvestment` and `basis` ('market'|'ledger'; `balanceBasis` = deprecated alias); market-valued rows also carry `asOf`, `costBasis`, and `cashFlowBasis` (the underlying tx-sum). A card with a limit carries `credit` (limit, available, usedPct). Pass `basis:'ledger'` to force ledger (net-contribution) valuation everywhere. Also returns a unified total in `reportingCurrency` (default: the user's display currency).",
     {
       currency: z.string().optional().describe("Filter rows by currency (ISO code, e.g. USD/CAD/EUR; omit or 'all' for every currency)"),
       reportingCurrency: z.string().optional().describe("ISO code (USD/CAD/EUR/...) — if set, response includes per-account converted balance + a grand total in this currency. Defaults to user's display currency."),
@@ -93,21 +94,21 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
     async ({ currency, reportingCurrency, basis }) => {
       const raw = await q(db, sql`
         SELECT a.id, a.name_ct, a.alias_ct, a.type, a."group", a.currency,
-               a.is_investment,
+               a.is_investment, a.credit_limit,
                COALESCE(SUM(t.amount), 0) AS balance
         FROM accounts a
         LEFT JOIN transactions t ON a.id = t.account_id AND t.user_id = ${userId}
         WHERE a.user_id = ${userId}
           ${currency && currency !== "all" ? sql`AND a.currency = ${currency}` : sql``}
-        GROUP BY a.id, a.name_ct, a.alias_ct, a.type, a."group", a.currency, a.is_investment
+        GROUP BY a.id, a.name_ct, a.alias_ct, a.type, a."group", a.currency, a.is_investment, a.credit_limit
         ORDER BY a.type, a."group", a.id
       `);
       // Stream D: decrypt name + alias before returning. Drop the internal
       // _ct columns AND the raw is_investment flag from the response (the
       // overlay re-surfaces a typed `isInvestment` instead).
       const decrypted = decryptNameish(raw, dek).map((r) => {
-        const { name_ct, alias_ct, is_investment, ...rest } = r;
-        void name_ct; void alias_ct; void is_investment;
+        const { name_ct, alias_ct, is_investment, credit_limit, ...rest } = r;
+        void name_ct; void alias_ct; void is_investment; void credit_limit;
         return rest;
       });
 
@@ -180,6 +181,19 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
           basis: ov.balanceBasis,
           balanceBasis: ov.balanceBasis,
         };
+        // GH #493: cards and credit lines with a limit set.
+        const credit = creditUsage({
+          type: String(r.type),
+          balance: rawBalance,
+          creditLimit: raw[i].credit_limit == null ? null : Number(raw[i].credit_limit),
+        });
+        if (credit) {
+          out.credit = {
+            limit: tagAmount(credit.limit, ccy, "account"),
+            available: tagAmount(credit.available, ccy, "account"),
+            usedPct: Math.round(credit.used * 1000) / 10,
+          };
+        }
         if (ov.balanceBasis === "market") {
           // Market-valued investment rows: surface `asOf` (basis === 'market'),
           // the remaining cost basis, and the net-contribution figure (the

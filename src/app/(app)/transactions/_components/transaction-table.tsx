@@ -29,6 +29,7 @@ import {
 import { AccountAvatar, useAccountLogos } from "@/components/accounts/account-logo";
 import { ColumnFilterPopover } from "./column-filter-popover";
 import { SplitBadge } from "./split-badge";
+import { opensRow } from "@/lib/utils/row-click";
 import type { Transaction, Account, Category, ColFilterShape, SortPref, ColumnPref } from "../_types";
 
 const COLUMN_LABELS = SHARED_COLUMN_LABELS;
@@ -213,18 +214,30 @@ export function TransactionTable({
       </TableHeader>
       <TableBody>
         {txns.map((t) => (
-          <TableRow key={t.id} className={`hover:bg-muted/30 ${selected.has(t.id) ? "bg-primary/5" : ""}`}>
+          // GH #490: a click anywhere on the row opens it for editing. The
+          // pencil stays as the keyboard way in.
+          <TableRow
+            key={t.id}
+            onClick={(e) => {
+              if (opensRow(e)) startEdit(t);
+            }}
+            className={`group cursor-pointer hover:bg-accent/70 active:bg-accent ${selected.has(t.id) ? "bg-primary/5" : ""}`}
+          >
             {columnPrefs.filter((c) => c.visible).map((c) => {
               switch (c.id) {
                 case "select":
                   return (
-                    <TableCell key={c.id}>
-                      <input
-                        type="checkbox"
-                        checked={selected.has(t.id)}
-                        onChange={() => toggleOne(t.id)}
-                        className="h-4 w-4 rounded border-input cursor-pointer"
-                      />
+                    <TableCell key={c.id} data-no-row-click className="p-0">
+                      {/* The whole cell ticks the box, so a near miss never opens the row. */}
+                      <label className="flex cursor-pointer items-center p-2">
+                        <input
+                          type="checkbox"
+                          checked={selected.has(t.id)}
+                          onChange={() => toggleOne(t.id)}
+                          aria-label={`Select ${t.payee || "transaction"}`}
+                          className="h-4 w-4 rounded border-input cursor-pointer"
+                        />
+                      </label>
                     </TableCell>
                   );
                 case "date":
@@ -514,7 +527,7 @@ export function TransactionTable({
                 }
                 case "actions":
                   return (
-                    <TableCell key={c.id}>
+                    <TableCell key={c.id} data-no-row-click className="cursor-default">
                       <div className="flex gap-0.5">
                         {review && (
                           <Button
@@ -528,7 +541,7 @@ export function TransactionTable({
                             <Check className="h-3.5 w-3.5" />
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(t)} title="Edit">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 group-hover:text-primary" onClick={() => startEdit(t)} title="Edit" aria-label="Edit">
                           <Pencil className="h-3 w-3" />
                         </Button>
                         {!t.linkId && !t.kind && t.quantity == null && !t.portfolioHolding && (

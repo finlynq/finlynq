@@ -274,7 +274,12 @@ function ImportPageInner() {
   const activeLens: Mode = lens ?? policy;
   const isLensActive = activeLens !== policy;
 
+  // "Keep for now" on the lens banner (GH #489): the banner stays closed while
+  // this lens is in use and comes back for a newly picked lens or account.
+  const [lensBannerClosed, setLensBannerClosed] = useState(false);
+
   const switchAccount = (id: number) => {
+    setLensBannerClosed(false);
     setView("account");
     setAccountId(id);
     setReconcileData(null);
@@ -285,6 +290,7 @@ function ImportPageInner() {
   };
 
   const onLensChange = (m: Mode) => {
+    if (m !== activeLens) setLensBannerClosed(false);
     setLens(m);
     setTab(defaultTabFor(m));
   };
@@ -336,11 +342,9 @@ function ImportPageInner() {
     setTab(defaultTabFor(policy));
   };
 
-  const onKeepLens = () => {
-    // Lens stays as-is — the toast just disappears. The chip's active
-    // ring is the only persisted UI cue that the lens is still flipped.
-    // We don't store anything beyond the in-memory `lens` state.
-  };
+  // Lens stays as-is; only the banner goes. The chip's active ring still shows
+  // that the lens is flipped. Nothing is stored beyond this page's state.
+  const onKeepLens = () => setLensBannerClosed(true);
 
   if (accountsLoading) {
     return (
@@ -449,9 +453,10 @@ function ImportPageInner() {
     );
   }
 
-  // Toast is visible whenever the lens differs from the account's policy.
+  // Toast is visible whenever the lens differs from the account's policy,
+  // until the user keeps the lens.
   // Save-as-default in the toast is what flips the policy server-side.
-  const showLensToast = isLensActive && !savingPolicy;
+  const showLensToast = isLensActive && !savingPolicy && !lensBannerClosed;
 
   return (
     <div className="container mx-auto p-4 space-y-4">

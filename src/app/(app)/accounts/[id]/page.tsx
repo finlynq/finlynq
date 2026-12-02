@@ -42,6 +42,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/error-state";
 import { AccountPendingChargesCard } from "@/components/pending-charges";
 import { AccountAvatar, useAccountLogos } from "@/components/accounts/account-logo";
+import { CreditUsageBar } from "@/components/accounts/credit-usage";
 import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
 import { ModePicker } from "@/components/inbox/mode-picker";
 import { ImportPrefsPicker } from "@/components/inbox/import-prefs-picker";
@@ -65,6 +66,7 @@ type Account = {
   note?: string | null;
   archived?: boolean;
   isInvestment?: boolean;
+  creditLimit?: number | null;
   mode?: Mode;
   /** Statement-upload field-mapping prefs (2026-06-04). */
   csvMappingMode?: "confirm" | "auto";
@@ -537,6 +539,15 @@ export default function AccountDetailPage() {
                 <Wallet className="h-5 w-5" />
               </div>
             </div>
+            {balance != null && (
+              <CreditUsageBar
+                variant="card"
+                type={account.type}
+                balance={balance}
+                creditLimit={account.creditLimit}
+                currency={account.currency}
+              />
+            )}
           </CardContent>
         </Card>
         <Card>
