@@ -1,6 +1,6 @@
 import React from "react";
 import { render, waitFor, fireEvent } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { endpoints } from "../api/client";
 import {
   parseLogoVersions,
@@ -100,6 +100,15 @@ describe("AccountLogo", () => {
     expect(queryByText("icon")).toBeNull();
     const img = UNSAFE_getByType("Image" as unknown as React.ComponentType);
     expect(img.props.source.uri).toBe("https://finlynq.test/api/accounts/5/logo?v=42");
+  });
+
+  it("crops the logo to fill the circle, with no tile showing around it (GH #486)", () => {
+    const { UNSAFE_getByType } = render(
+      <AccountLogo accountId={5} version={42} size={36} fallback={<Text>icon</Text>} />,
+    );
+    const img = UNSAFE_getByType("Image" as unknown as React.ComponentType);
+    expect(img.props.resizeMode).toBe("cover");
+    expect(StyleSheet.flatten(img.props.style)).toMatchObject({ width: 36, height: 36, borderRadius: 18 });
   });
 
   it("keeps the usual icon when there is no logo", () => {

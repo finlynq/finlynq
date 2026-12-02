@@ -20,9 +20,11 @@ export function useAccountLogoVersions(): LogoVersions {
 }
 
 /**
- * An account's logo on a white tile, or `fallback` (the screen's usual icon)
- * when there is none or it fails to load. The white tile matches the web's
- * default framing and keeps a dark mark visible in dark mode.
+ * An account's logo cropped to fill a circle, or `fallback` (the screen's usual
+ * icon) when there is none or it fails to load. The image covers the whole
+ * circle: inset on a white tile, a square logo left white around its sides in
+ * dark mode (GH #486). White stays behind it only for a logo with transparent
+ * parts, so a dark mark is still visible in dark mode.
  */
 export function AccountLogo({
   accountId,
@@ -50,10 +52,13 @@ export function AccountLogo({
       <Image
         source={source}
         accessibilityIgnoresInvertColors
-        resizeMode="contain"
-        style={{ width: size - 6, height: size - 6 }}
+        resizeMode="cover"
+        style={{ width: size, height: size, borderRadius: size / 2 }}
         onError={() => setFailedFor(key)}
       />
+      {/* The outline lies over the image: as the tile's own border it would
+          inset the image and show a light ring around it. */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.outline, { borderRadius: size / 2 }]} />
     </View>
   );
 }
@@ -61,9 +66,9 @@ export function AccountLogo({
 const styles = StyleSheet.create({
   tile: {
     backgroundColor: "#ffffff",
-    alignItems: "center",
-    justifyContent: "center",
     overflow: "hidden",
+  },
+  outline: {
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "rgba(0,0,0,0.12)",
   },
