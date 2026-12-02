@@ -45,6 +45,7 @@ type AccountWrite = {
   currency: string;
   note?: string;
   isInvestment?: boolean;
+  creditLimit?: number | null;
   nameCt?: string | null;
   nameLookup?: string | null;
   aliasCt?: string | null;
@@ -913,6 +914,7 @@ export async function getAccountBalances(userId: string, opts?: { includeArchive
       currency: accounts.currency,
       archived: accounts.archived,
       isInvestment: accounts.isInvestment,
+      creditLimit: accounts.creditLimit,
       aliasCt: accounts.aliasCt,
       balance: sql<number>`COALESCE(SUM(${transactions.amount}), 0)`,
     })
@@ -927,6 +929,7 @@ export async function getAccountBalances(userId: string, opts?: { includeArchive
       accounts.currency,
       accounts.archived,
       accounts.isInvestment,
+      accounts.creditLimit,
       accounts.aliasCt,
     )
     .orderBy(accounts.type, accounts.group)

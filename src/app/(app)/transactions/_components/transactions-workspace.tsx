@@ -21,6 +21,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { SplitDialog } from "./split-dialog";
 import { TransactionDialog, type TransactionDialogInitialState, type DialogLinkedSibling } from "@/components/transactions/transaction-dialog";
+import { amountInputValue } from "@/lib/currency";
 import { formatAccountLabel } from "@/lib/account-label";
 import { type TransactionSource, labelForSource } from "@/lib/tx-source";
 import {
@@ -473,7 +474,7 @@ export function TransactionsWorkspace({
         accountId: String(t.accountId),
         categoryId: String(t.categoryId),
         currency: t.enteredCurrency ?? t.currency,
-        amount: String(t.enteredAmount ?? t.amount),
+        amount: amountInputValue(t.enteredAmount ?? t.amount, t.enteredCurrency ?? t.currency),
         payee: t.payee || "",
         note: t.note || "",
         tags: t.tags || "",

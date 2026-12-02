@@ -40,6 +40,21 @@ export function currencyDecimals(currency: string): number {
   return decimals;
 }
 
+/**
+ * An amount as the text of a form field (GH #491): padded to the currency's
+ * usual decimals, so -6 reads "-6.00" in USD, "-6" in JPY and "-6.000" in KWD.
+ * Extra decimals are never cut (a saved 1.2345 stays 1.2345) and text that is
+ * not a plain number, or empty, comes back unchanged. No symbol or separators:
+ * number fields accept neither.
+ */
+export function amountInputValue(amount: number | string, currency: string): string {
+  const raw = String(amount).trim();
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(raw)) return raw;
+  const typedDecimals = raw.split(".")[1]?.length ?? 0;
+  const decimals = currencyDecimals(currency);
+  return typedDecimals >= decimals ? raw : Number(raw).toFixed(decimals);
+}
+
 export function formatCurrency(
   amount: number,
   currency: string = "USD",

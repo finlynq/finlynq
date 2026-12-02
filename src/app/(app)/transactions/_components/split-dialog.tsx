@@ -15,7 +15,7 @@ import { TagInput } from "@/components/ui/tag-input";
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/currency";
+import { amountInputValue, formatCurrency } from "@/lib/currency";
 import { Plus, Trash2, Scissors } from "lucide-react";
 
 type Category = { id: number; name: string; type: string; group: string };
@@ -52,7 +52,7 @@ export function SplitDialog({
   onSaved,
 }: Props) {
   const [rows, setRows] = useState<SplitRow[]>([
-    { categoryId: "", accountId: "", amount: String(Math.abs(totalAmount)), note: "", description: "", tags: "" },
+    { categoryId: "", accountId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" },
   ]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -73,7 +73,7 @@ export function SplitDialog({
             data.map((s) => ({
               categoryId: s.categoryId ? String(s.categoryId) : "",
               accountId: s.accountId ? String(s.accountId) : "",
-              amount: String(s.amount),
+              amount: amountInputValue(s.amount, currency),
               note: s.note ?? "",
               description: s.description ?? "",
               tags: s.tags ?? "",
@@ -81,11 +81,11 @@ export function SplitDialog({
           );
         } else {
           setHasSplits(false);
-          setRows([{ categoryId: "", accountId: "", amount: String(Math.abs(totalAmount)), note: "", description: "", tags: "" }]);
+          setRows([{ categoryId: "", accountId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" }]);
         }
       })
       .catch(() => {});
-  }, [open, transactionId, totalAmount]);
+  }, [open, transactionId, totalAmount, currency]);
 
   function addRow() {
     setRows([...rows, { categoryId: "", accountId: "", amount: "", note: "", description: "", tags: "" }]);
@@ -151,7 +151,7 @@ export function SplitDialog({
     try {
       await fetch(`/api/transactions/splits?transactionId=${transactionId}`, { method: "DELETE" });
       setHasSplits(false);
-      setRows([{ categoryId: "", accountId: "", amount: String(Math.abs(totalAmount)), note: "", description: "", tags: "" }]);
+      setRows([{ categoryId: "", accountId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" }]);
       onSaved();
       onOpenChange(false);
     } catch {

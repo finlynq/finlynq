@@ -22,6 +22,7 @@ import {
 import { ManageGroupsDialog } from "./_components/manage-groups-dialog";
 import { AccountDialog } from "./_components/account-dialog";
 import { AccountAvatar, useAccountLogos } from "@/components/accounts/account-logo";
+import { CreditUsageBar } from "@/components/accounts/credit-usage";
 import {
   TrendingUp,
   TrendingDown,
@@ -45,6 +46,7 @@ type AccountBalance = {
   archived?: boolean;
   isInvestment?: boolean;
   alias?: string | null;
+  creditLimit?: number | null;
 };
 
 const ACCOUNT_TYPES = [
@@ -287,13 +289,22 @@ export default function AccountsPage() {
                       className="h-7 w-7 rounded-lg text-xs"
                       letterClassName={avatarClasses}
                     />
-                    <div className="flex items-center gap-2 min-w-0">
-                      <p className="font-medium text-sm truncate">
-                        {a.accountName}
-                        {a.alias && <span className="ml-1.5 text-xs text-muted-foreground font-normal">({a.alias})</span>}
-                      </p>
-                      <Badge variant="outline" className="text-[10px] shrink-0">{a.currency}</Badge>
-                      {a.archived && <Badge variant="secondary" className="text-[10px] shrink-0">Archived</Badge>}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <p className="font-medium text-sm truncate">
+                          {a.accountName}
+                          {a.alias && <span className="ml-1.5 text-xs text-muted-foreground font-normal">({a.alias})</span>}
+                        </p>
+                        <Badge variant="outline" className="text-[10px] shrink-0">{a.currency}</Badge>
+                        {a.archived && <Badge variant="secondary" className="text-[10px] shrink-0">Archived</Badge>}
+                      </div>
+                      <CreditUsageBar
+                        variant="row"
+                        type={a.accountType}
+                        balance={a.balance}
+                        creditLimit={a.creditLimit}
+                        currency={a.currency}
+                      />
                     </div>
                   </div>
                   {/* FINLYNQ-303 — both bases per row: the account's own

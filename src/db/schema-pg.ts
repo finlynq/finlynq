@@ -87,6 +87,9 @@ export const accounts = pgTable("accounts", {
   // always (an investment account such as a money market counts at market
   // value), false = never. Rule: src/lib/accounts/emergency-fund.ts.
   emergencyFund: boolean("emergency_fund"),
+  // GH #493 (2026-12-02) — credit limit of a card or credit line, in the
+  // account's currency. NULL = none. Rule: src/lib/accounts/credit-limit.ts.
+  creditLimit: doublePrecision("credit_limit"),
 }, (t) => [
   uniqueIndex("accounts_user_name_lookup_uniq").on(t.userId, t.nameLookup),
   index("idx_accounts_user_id").on(t.userId),
@@ -94,6 +97,7 @@ export const accounts = pgTable("accounts", {
   // Adding one in a migration means declaring it here in the SAME commit;
   // tests/schema-check-parity.test.ts fails the build otherwise.
   check("accounts_budget_role_check", sql`${t.budgetRole} IN ('categories','debt_payment','excluded')`),
+  check("accounts_credit_limit_check", sql`${t.creditLimit} > 0`),
   check("accounts_csv_mapping_mode_check", sql`${t.csvMappingMode} IN ('confirm','auto')`),
   check("accounts_mode_check", sql`${t.mode} IN ('auto','approve','manual')`),
   check("accounts_ofx_payee_source_check", sql`${t.ofxPayeeSource} IN ('name','memo')`),
