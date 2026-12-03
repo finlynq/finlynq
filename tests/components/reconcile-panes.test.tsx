@@ -68,6 +68,36 @@ describe("reconcile page", () => {
   });
 });
 
+describe("a suggested match", () => {
+  it("takes one row on each side, so the rows below stay level", () => {
+    const onAccept = vi.fn();
+    const suggestion = {
+      transactionId: 7, bankTransactionId: "b1", strategy: "fuzzy" as const, score: 0.7, reason: "±1d", daysOff: 1,
+      amountDeltaAbs: 0, bankDate: "2026-11-17", bankAmount: -2000, bankCurrency: "USD", bankPayee: "Payment",
+    };
+    const bank = {
+      id: "b1", date: "2026-11-17", amount: -2000, currency: "USD", payee: "Payment", status: "suggested_fuzzy",
+      linkedTransactionId: null, suggestedTransactionId: 7, seenCount: 1, suggestedCategoryId: null, accountId: 1,
+    } as BankRow;
+    const { container } = render(
+      <>
+        <TransactionsPane
+          rows={[{ ...txRow, status: "suggested_fuzzy", suggestion }]} loading={false} onAccept={onAccept}
+          onReject={vi.fn()} busySuggestionKey={null} onEdit={vi.fn()} editingTxId={null}
+        />
+        <BankPane
+          rows={[bank]} loading={false} onMaterialize={vi.fn()} onUnlink={vi.fn()} onDelete={vi.fn()} busyBankId={null}
+        />
+      </>,
+    );
+    const bodies = [...container.querySelectorAll("tbody")].map((b) => [...b.rows]);
+    expect(bodies.map((rows) => rows.length)).toEqual([2, 2]);
+    for (const row of bodies.flat()) expect(hasAll(row.className, PANE_ROW)).toBe(true);
+    fireEvent.click(screen.getByText("Accept"));
+    expect(onAccept).toHaveBeenCalledWith(suggestion);
+  });
+});
+
 describe("staging review", () => {
   it("shows type and status under the payee, at the same height on both sides", () => {
     const ledger = {

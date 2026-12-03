@@ -25,7 +25,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { Fragment } from "react";
 import { Plus, Unlink, Trash2 } from "lucide-react";
+import { SUGGESTION_ROW_TINT } from "./suggestion-card";
 import { formatCurrency } from "@/lib/currency";
 import { PANE_FLEX_CELL, PANE_ROW } from "@/components/import/reconcile/pane-table";
 import { MatchPill, type ReconcileBadgeVariant } from "./match-pill";
@@ -186,8 +188,8 @@ export function BankPane({
                 : "";
               const checked = selectedBankIds?.has(r.id) ?? false;
               return (
+                <Fragment key={r.id}>
                 <TableRow
-                  key={r.id}
                   className={`${PANE_ROW} ${dimmed} ${highlightClass} cursor-pointer`}
                   onClick={(e) => {
                     // Don't fire the row click when the user is clicking
@@ -319,6 +321,14 @@ export function BankPane({
                     </div>
                   </TableCell>
                 </TableRow>
+                {/* Beside the accept/reject line under the matching
+                    transaction, so the rows below stay level. */}
+                {(r.status === "suggested_exact" || r.status === "suggested_fuzzy") && (
+                  <TableRow aria-hidden className={`${PANE_ROW} ${SUGGESTION_ROW_TINT}`}>
+                    <TableCell colSpan={5 + (selectionEnabled ? 1 : 0) + (isInvestment ? 3 : 0)} />
+                  </TableRow>
+                )}
+                </Fragment>
               );
             })}
           </TableBody>

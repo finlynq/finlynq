@@ -36,6 +36,7 @@ import { formatCurrency } from "@/lib/currency";
 import { MatchPill, type ReconcileBadgeVariant } from "./match-pill";
 import {
   SuggestionCard,
+  SUGGESTION_ROW_TINT,
   type SuggestionDisplay,
 } from "./suggestion-card";
 
@@ -221,10 +222,10 @@ export function TransactionsPane({
                     </TableCell>
                   </TableRow>
                   {r.suggestion && (
-                    <TableRow>
+                    <TableRow className={`${PANE_ROW} ${SUGGESTION_ROW_TINT}`}>
                       <TableCell
                         colSpan={selectionEnabled ? 6 : 5}
-                        className="p-0"
+                        className="max-w-0 px-0"
                       >
                         <SuggestionCard
                           suggestion={r.suggestion}

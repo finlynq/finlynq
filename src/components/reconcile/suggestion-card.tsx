@@ -1,21 +1,15 @@
 "use client";
 
 /**
- * SuggestionCard — single accept/reject card for a (transaction, bank row)
- * pair surfaced by the reconcile match engine.
+ * SuggestionCard — accept/reject line for a (transaction, bank row) pair
+ * surfaced by the reconcile match engine, shown under its transaction.
  *
- * Visual style intentionally mirrors `pf-app/src/components/import/reconcile/
- * suggestions-group.tsx` (sky-tinted panel, dual-column comparison, Check/X
- * buttons) so the two surfaces feel of-a-piece. The shape diverges enough
- * that wrapping the existing component would be uglier than copying the
- * 60 lines of layout:
- *
- *   - Existing surface: staged-row → tx, confidence is `exact|fuzzy` only.
- *   - Reconcile surface: tx → bank, strategy is `exact_hash|fuzzy`, carries
- *     a numeric score + reason string for the fuzzy case.
+ * One pane row tall (`PANE_ROW`): BankPane leaves a gap of the same height
+ * under the suggested bank row, so the rows below stay level on both sides.
+ * The transaction is the row above, so only the bank side is spelled out.
  *
  * Accept persists the link via POST /api/reconcile/links; reject is local-only
- * (per-page Set of rejected pairs), matching the existing surface's
+ * (per-page Set of rejected pairs), matching the staging surface's
  * non-persistence pattern.
  */
 
@@ -31,15 +25,14 @@ export interface SuggestionDisplay {
   reason: string;
   daysOff: number;
   amountDeltaAbs: number;
-  txDate: string;
-  txAmount: number;
-  txCurrency: string;
-  txPayee: string | null;
   bankDate: string;
   bankAmount: number;
   bankCurrency: string;
   bankPayee: string | null;
 }
+
+/** Tint of the suggestion line and of the gap beside it on the bank side. */
+export const SUGGESTION_ROW_TINT = "bg-sky-500/10 hover:bg-sky-500/10";
 
 export function SuggestionCard({
   suggestion,
@@ -53,70 +46,42 @@ export function SuggestionCard({
   busy: boolean;
 }) {
   const isExact = suggestion.strategy === "exact_hash";
+  const bank = [
+    suggestion.bankPayee || "—",
+    suggestion.bankDate,
+    formatCurrency(suggestion.bankAmount, suggestion.bankCurrency),
+  ].join(" · ");
   return (
-    <div className="border-b bg-sky-50/40 p-3 space-y-2">
-      <div className="flex items-center gap-2 text-xs">
-        <span className="font-semibold uppercase tracking-wide text-sky-900">
-          {isExact ? "Exact match" : "Fuzzy match"}
-        </span>
-        <span className="text-sky-700/80">
-          {isExact
-            ? "import_hash match"
-            : `score ${suggestion.score.toFixed(2)} · ${suggestion.reason}`}
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-3 text-xs">
-        <div className="space-y-0.5">
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Transaction
-          </div>
-          <div className="font-mono">{suggestion.txDate}</div>
-          <div className="truncate">
-            {suggestion.txPayee || (
-              <span className="text-muted-foreground">—</span>
-            )}
-          </div>
-          <div className="font-mono">
-            {formatCurrency(suggestion.txAmount, suggestion.txCurrency)}
-          </div>
-        </div>
-        <div className="space-y-0.5">
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Bank row
-          </div>
-          <div className="font-mono">{suggestion.bankDate}</div>
-          <div className="truncate">
-            {suggestion.bankPayee || (
-              <span className="text-muted-foreground">—</span>
-            )}
-          </div>
-          <div className="font-mono">
-            {formatCurrency(suggestion.bankAmount, suggestion.bankCurrency)}
-          </div>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 justify-end">
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          onClick={() => onReject(suggestion)}
-          className="h-7 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <X className="h-3 w-3 mr-1" />
-          Reject
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={() => onAccept(suggestion)}
-          className="h-7 text-xs bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-        >
-          <Check className="h-3 w-3 mr-1" />
-          Accept
-        </Button>
-      </div>
+    <div className="flex items-center gap-2 px-2 text-xs">
+      <span
+        className="min-w-0 flex-1 truncate"
+        title={isExact ? bank : `${bank} (score ${suggestion.score.toFixed(2)}: ${suggestion.reason})`}
+      >
+        <span className="font-semibold text-sky-700 dark:text-sky-300">
+          {isExact ? "Exact match" : "Possible match"}
+        </span>{" "}
+        {bank}
+      </span>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={busy}
+        onClick={() => onReject(suggestion)}
+        className="h-7 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <X className="h-3 w-3 mr-1" />
+        Reject
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={() => onAccept(suggestion)}
+        className="h-7 text-xs text-emerald-700 dark:text-emerald-400"
+      >
+        <Check className="h-3 w-3 mr-1" />
+        Accept
+      </Button>
     </div>
   );
 }
