@@ -27,6 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Plus, Unlink, Trash2 } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
+import { PANE_FLEX_CELL, PANE_ROW } from "@/components/import/reconcile/pane-table";
 import { MatchPill, type ReconcileBadgeVariant } from "./match-pill";
 
 export interface BankRow {
@@ -143,7 +144,7 @@ export function BankPane({
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-auto">
-        <Table>
+        <Table className={isInvestment ? "min-w-[48rem]" : "min-w-[29rem]"}>
           <TableHeader>
             <TableRow>
               {selectionEnabled && (
@@ -187,7 +188,7 @@ export function BankPane({
               return (
                 <TableRow
                   key={r.id}
-                  className={`${dimmed} ${highlightClass} cursor-pointer`}
+                  className={`${PANE_ROW} ${dimmed} ${highlightClass} cursor-pointer`}
                   onClick={(e) => {
                     // Don't fire the row click when the user is clicking
                     // the action buttons (Create / Unlink / Delete) or the
@@ -212,7 +213,10 @@ export function BankPane({
                     </TableCell>
                   )}
                   <TableCell className="font-mono text-xs">{r.date}</TableCell>
-                  <TableCell className="text-xs truncate max-w-[150px]">
+                  <TableCell
+                    className={`text-xs ${PANE_FLEX_CELL}`}
+                    title={r.payee ?? undefined}
+                  >
                     {r.payee || (
                       <span className="text-muted-foreground">—</span>
                     )}
@@ -232,7 +236,7 @@ export function BankPane({
                     </TableCell>
                   )}
                   <TableCell className="text-xs">
-                    <div className="flex items-center gap-1 flex-wrap">
+                    <div className="flex items-center gap-1">
                       <MatchPill
                         variant={r.status}
                         title={

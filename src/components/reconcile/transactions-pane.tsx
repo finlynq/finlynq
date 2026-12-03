@@ -29,6 +29,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Fragment } from "react";
+import { Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PANE_FLEX_CELL, PANE_ROW } from "@/components/import/reconcile/pane-table";
 import { formatCurrency } from "@/lib/currency";
 import { MatchPill, type ReconcileBadgeVariant } from "./match-pill";
 import {
@@ -42,6 +45,7 @@ export interface TxRow {
   date: string;
   amount: number;
   currency: string;
+  /** Payee as shown: a transfer names its other account (`reconcilePayee`). */
   payee: string | null;
   category: string | null;
   status: ReconcileBadgeVariant;
@@ -57,6 +61,8 @@ export function TransactionsPane({
   onAccept,
   onReject,
   onRowClick,
+  onEdit,
+  editingTxId,
   highlightedTxIds,
   busySuggestionKey,
   selectedTxIds,
@@ -69,6 +75,10 @@ export function TransactionsPane({
   onReject: (s: SuggestionDisplay) => void;
   /** Click on the row body — drives cross-pane highlight (plan #5). */
   onRowClick?: (txId: number) => void;
+  /** Pencil button: edit the transaction without leaving the page. */
+  onEdit: (txId: number) => void;
+  /** The transaction being loaded for editing; the pencils wait for it. */
+  editingTxId: number | null;
   /** Transaction ids currently highlighted by a click-through. */
   highlightedTxIds?: ReadonlySet<number>;
   /** Composite "txId:bankId" key for the suggestion in flight. */
@@ -106,7 +116,7 @@ export function TransactionsPane({
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-auto">
-        <Table>
+        <Table className="min-w-[26rem]">
           <TableHeader>
             <TableRow>
               {selectionEnabled && (
@@ -127,6 +137,9 @@ export function TransactionsPane({
               <TableHead>Payee</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="w-11">
+                <span className="sr-only">Edit</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -144,7 +157,7 @@ export function TransactionsPane({
               return (
                 <Fragment key={r.id}>
                   <TableRow
-                    className={`${highlightClass} cursor-pointer`}
+                    className={`${PANE_ROW} ${highlightClass} cursor-pointer`}
                     onClick={(e) => {
                       const t = e.target as HTMLElement;
                       if (t.closest("button")) return;
@@ -166,7 +179,10 @@ export function TransactionsPane({
                     <TableCell className="font-mono text-xs">
                       {r.date}
                     </TableCell>
-                    <TableCell className="text-xs truncate max-w-[220px]">
+                    <TableCell
+                      className={`text-xs ${PANE_FLEX_CELL}`}
+                      title={[r.payee, r.category].filter(Boolean).join(" · ")}
+                    >
                       {r.payee || (
                         <span className="text-muted-foreground">—</span>
                       )}
@@ -190,11 +206,24 @@ export function TransactionsPane({
                     <TableCell className="text-right font-mono text-xs">
                       {formatCurrency(r.amount, r.currency || "CAD")}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={editingTxId != null}
+                        onClick={() => onEdit(r.id)}
+                        title="Edit transaction"
+                        aria-label={`Edit transaction ${r.date} ${r.payee ?? ""}`.trim()}
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                   {r.suggestion && (
                     <TableRow>
                       <TableCell
-                        colSpan={selectionEnabled ? 5 : 4}
+                        colSpan={selectionEnabled ? 6 : 5}
                         className="p-0"
                       >
                         <SuggestionCard

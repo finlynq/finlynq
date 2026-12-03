@@ -6,6 +6,9 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **Reconcile: easier to read side by side.** A transfer names the account on the other side ("To Savings", "From Chequing") instead of an empty payee. Rows on both sides have exactly the same height, and within a day the bank rows follow the order of the transactions they are matched to. A pencil on each transaction opens the same edit window as the Transactions page, without leaving Reconcile (portfolio entries still open their own form).
+- **Staging: whole rows fit on both sides.** Type and status moved under the payee, in a narrow pane the balances stack, and suggested matches sit above the two lists at full width. When there isn't room for two readable panes they stack. Pinned by `tests/reconcile-pane-rows.test.ts` and `tests/components/reconcile-panes.test.tsx`.
+
 - **Credit limit on cards and credit lines** (GH #493). Edit a liability account and type its credit limit; the Accounts list and the account page then show what you have left and how much of the limit is used, amber from 30% and red from 90%. A card you overpaid shows more available than its limit. Assistants can set it (`manage_accounts` `credit_limit`) and `get_account_balances` returns the available credit and % used.
 - **Click a transaction row to edit it** (GH #490). Anywhere on the row opens it; the checkbox, tag chips and action buttons work as before, a near miss around them does nothing, and you can still select text to copy.
 - **Amounts in forms keep their decimals** (GH #491). Editing a $6.00 transaction now shows `-6.00`, not `-6` (whole numbers for yen, three decimals for dinars), including splits, transfers, duplicates and rows created from Reconcile. The field tidies itself when you leave it.

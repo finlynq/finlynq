@@ -3,7 +3,7 @@
 /**
  * StagedPane — the right "From the file (staged)" pane (FINLYNQ-118 Phase 4).
  *
- * Wraps <FilePane> with its suggestions header + `rowActions` render-prop
+ * Wraps <FilePane> with its `rowActions` render-prop
  * (Link / Skip / Unlink / Un-skip), extracted verbatim from
  * import/pending/page.tsx. All state + callbacks are owned by the page and
  * threaded in.
@@ -18,10 +18,6 @@ import {
   type AccountOption as EditorAccountOption,
   type HoldingOption,
 } from "@/components/staging/staged-row-editor";
-import {
-  SuggestionsGroup,
-  type SuggestionDisplay,
-} from "@/components/import/reconcile/suggestions-group";
 import { type PaneMatchStatus } from "@/components/import/reconcile/match-status";
 
 export function StagedPane({
@@ -38,9 +34,6 @@ export function StagedPane({
   highlightedStagedIds,
   matchStatus,
   anchorsByDate,
-  displaySuggestions,
-  acceptSuggestion,
-  rejectSuggestion,
   busyKey,
   linkMode,
   beginLink,
@@ -61,9 +54,6 @@ export function StagedPane({
   highlightedStagedIds: ReadonlySet<string>;
   matchStatus?: ReadonlyMap<string, PaneMatchStatus>;
   anchorsByDate: Map<string, number>;
-  displaySuggestions: SuggestionDisplay[];
-  acceptSuggestion: (s: SuggestionDisplay) => void;
-  rejectSuggestion: (s: SuggestionDisplay) => void;
   busyKey: string | null;
   linkMode: { stagedRowId: string } | null;
   beginLink: (stagedRowId: string) => void;
@@ -86,20 +76,6 @@ export function StagedPane({
       highlightedStagedIds={highlightedStagedIds}
       matchStatus={matchStatus}
       anchorsByDate={anchorsByDate}
-      header={
-        displaySuggestions.length > 0 && (
-          <SuggestionsGroup
-            suggestions={displaySuggestions}
-            onAccept={acceptSuggestion}
-            onReject={rejectSuggestion}
-            busyId={
-              busyKey?.startsWith("accept:")
-                ? busyKey.replace(/^accept:/, "")
-                : null
-            }
-          />
-        )
-      }
       rowActions={(r) => {
         const linkBusy = busyKey === `link:${r.id}`;
         const skipBusy =

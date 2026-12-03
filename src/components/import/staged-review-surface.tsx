@@ -54,6 +54,7 @@ import { type DbTransactionRow } from "@/components/import/reconcile/db-pane";
 import { computePanePairing } from "@/lib/reconcile/pane-pairing";
 import { MatchStatusLegend } from "@/components/import/reconcile/match-status";
 import {
+  SuggestionsGroup,
   type SuggestionDisplay,
 } from "@/components/import/reconcile/suggestions-group";
 import { ConfirmDeleteBankRow } from "@/components/reconcile/confirm-delete-bank-row";
@@ -1310,6 +1311,19 @@ export function StagedReviewSurface({
                 </Button>
               </div>
             </div>
+            {/* Above both panes, not inside the file pane: at half width its
+                text was cut off, and it pushed the file's rows out of line
+                with the ledger's. */}
+            <SuggestionsGroup
+              suggestions={displaySuggestions}
+              onAccept={acceptSuggestion}
+              onReject={rejectSuggestion}
+              busyId={
+                busyKey?.startsWith("accept:")
+                  ? busyKey.replace(/^accept:/, "")
+                  : null
+              }
+            />
             <TwoPaneLayout
               leftLabel="Bank ledger (continuous)"
             left={
@@ -1343,9 +1357,6 @@ export function StagedReviewSurface({
                 highlightedStagedIds={highlightedStagedIds}
                 matchStatus={panePairing.stagedStatus}
                 anchorsByDate={stagedAnchorsByDate}
-                displaySuggestions={displaySuggestions}
-                acceptSuggestion={acceptSuggestion}
-                rejectSuggestion={rejectSuggestion}
                 busyKey={busyKey}
                 linkMode={linkMode}
                 beginLink={beginLink}

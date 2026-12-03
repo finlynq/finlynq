@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * SuggestionsGroup — pinned at the top of the FilePane (right pane of
- * /import/pending two-pane UI, FINLYNQ-56). Renders one card per
+ * SuggestionsGroup — sits above the two panes of the staging review, at full
+ * width (FINLYNQ-56). Renders one card per
  * (staged, db) candidate pair the server-side auto-matcher surfaced on
  * the GET staged-detail response.
  *
@@ -52,8 +52,8 @@ export function SuggestionsGroup({
 }) {
   if (suggestions.length === 0) return null;
   return (
-    <div className="border-b bg-sky-50/40 p-3 space-y-2">
-      <div className="text-xs font-semibold uppercase tracking-wide text-sky-900">
+    <div className="mb-3 rounded-lg border border-sky-200 bg-sky-50/40 p-3 space-y-2 dark:border-sky-900 dark:bg-sky-950/30">
+      <div className="text-xs font-semibold uppercase tracking-wide text-sky-900 dark:text-sky-300">
         Suggested matches ({suggestions.length})
       </div>
       <div className="space-y-1.5">
@@ -75,7 +75,7 @@ export function SuggestionsGroup({
               >
                 {s.confidence}
               </Badge>
-              <div className="flex-1 min-w-0 truncate">
+              <div className="flex-1 min-w-0">
                 <span className="font-medium">
                   {s.stagedPayee || "—"}
                 </span>
