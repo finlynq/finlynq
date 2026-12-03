@@ -13,3 +13,7 @@ export const PANE_ROW = "h-11 [&>td]:h-11 [&>td]:py-0";
 export const PANE_ROW_TWO_LINE = "h-12 [&>td]:h-12 [&>td]:py-0";
 /** The cell that takes whatever width the other columns leave, and shortens. */
 export const PANE_FLEX_CELL = "w-full max-w-0 truncate";
+/** Reconcile: a column of its own in a wide pane; in a narrow one (a laptop
+ *  showing both) the same content goes under the payee instead. */
+export const PANE_WIDE_ONLY = "hidden @[36rem]/pane:table-cell";
+export const PANE_NARROW_ONLY = "@[36rem]/pane:hidden";

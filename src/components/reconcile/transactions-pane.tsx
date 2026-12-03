@@ -31,7 +31,12 @@ import {
 import { Fragment } from "react";
 import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PANE_FLEX_CELL, PANE_ROW } from "@/components/import/reconcile/pane-table";
+import {
+  PANE_FLEX_CELL,
+  PANE_NARROW_ONLY,
+  PANE_ROW,
+  PANE_WIDE_ONLY,
+} from "@/components/import/reconcile/pane-table";
 import { formatCurrency } from "@/lib/currency";
 import { MatchPill, type ReconcileBadgeVariant } from "./match-pill";
 import {
@@ -117,7 +122,7 @@ export function TransactionsPane({
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-auto">
-        <Table className="min-w-[26rem]">
+        <Table className="min-w-[24rem] [&_td]:px-1.5 [&_th]:px-1.5">
           <TableHeader>
             <TableRow>
               {selectionEnabled && (
@@ -136,7 +141,7 @@ export function TransactionsPane({
               )}
               <TableHead>Date</TableHead>
               <TableHead>Payee</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead className={PANE_WIDE_ONLY}>Status</TableHead>
               <TableHead className="text-right">Amount</TableHead>
               <TableHead className="w-11">
                 <span className="sr-only">Edit</span>
@@ -155,6 +160,16 @@ export function TransactionsPane({
                 ? "bg-sky-500/10 outline outline-2 outline-sky-500/40"
                 : "";
               const checked = selectedTxIds?.has(r.id) ?? false;
+              const pill = (
+                <MatchPill
+                  variant={r.status}
+                  title={
+                    r.linkedBankTransactionId != null
+                      ? "Linked to a bank-ledger row"
+                      : undefined
+                  }
+                />
+              );
               return (
                 <Fragment key={r.id}>
                   <TableRow
@@ -184,26 +199,15 @@ export function TransactionsPane({
                       className={`text-xs ${PANE_FLEX_CELL}`}
                       title={[r.payee, r.category].filter(Boolean).join(" · ")}
                     >
-                      {r.payee || (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                      {r.category && (
-                        <span className="text-muted-foreground">
-                          {" "}
-                          · {r.category}
-                        </span>
-                      )}
+                      <div className="truncate">
+                        {r.payee || <span className="text-muted-foreground">—</span>}
+                        {r.category && (
+                          <span className="text-muted-foreground"> · {r.category}</span>
+                        )}
+                      </div>
+                      <div className={PANE_NARROW_ONLY}>{pill}</div>
                     </TableCell>
-                    <TableCell className="text-xs">
-                      <MatchPill
-                        variant={r.status}
-                        title={
-                          r.linkedBankTransactionId != null
-                            ? "Linked to a bank-ledger row"
-                            : undefined
-                        }
-                      />
-                    </TableCell>
+                    <TableCell className={`text-xs ${PANE_WIDE_ONLY}`}>{pill}</TableCell>
                     <TableCell className="text-right font-mono text-xs">
                       {formatCurrency(r.amount, r.currency || "CAD")}
                     </TableCell>
