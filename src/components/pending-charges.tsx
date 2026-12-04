@@ -15,6 +15,7 @@ import { Clock } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/currency";
 import { safeName } from "@/lib/safe-name";
+import { balanceAfterPending, pendingSummary } from "@/lib/accounts/pending-summary";
 
 export interface PendingCharge {
   accountId: number | null;
@@ -76,7 +77,16 @@ export function PendingChargesList({
  * The account page's card: renders nothing until the account has at least one
  * pending charge (most accounts have no bank feed), and nothing on a failure.
  */
-export function AccountPendingChargesCard({ accountId }: { accountId: number }) {
+export function AccountPendingChargesCard({
+  accountId,
+  balance,
+  currency,
+}: {
+  accountId: number;
+  /** The account's current balance in its own currency, for "after pending". */
+  balance?: number | null;
+  currency?: string | null;
+}) {
   const [rows, setRows] = useState<PendingCharge[]>([]);
 
   useEffect(() => {
@@ -91,6 +101,10 @@ export function AccountPendingChargesCard({ accountId }: { accountId: number }) 
 
   if (rows.length === 0) return null;
 
+  // GH #497: how many and how much, and where the balance lands once they post.
+  const { count, totals } = pendingSummary(rows);
+  const after = balanceAfterPending(balance, currency, totals);
+
   return (
     <Card>
       <CardHeader>
@@ -99,7 +113,12 @@ export function AccountPendingChargesCard({ accountId }: { accountId: number }) 
             <Clock className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <CardTitle className="text-base">Pending charges</CardTitle>
+            <CardTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-base">
+              <span>Pending charges ({count})</span>
+              <span className="font-mono text-sm font-semibold tabular-nums">
+                Total {totals.map((t) => formatCurrency(t.total, t.currency)).join(" + ")}
+              </span>
+            </CardTitle>
             <CardDescription>
               Not posted by your bank yet, so they aren&apos;t in your transactions or this
               balance. A charge appears there once it posts; a reversed hold just disappears.
@@ -109,6 +128,12 @@ export function AccountPendingChargesCard({ accountId }: { accountId: number }) 
       </CardHeader>
       <CardContent>
         <PendingChargesList rows={rows} showAccount={false} />
+        {after != null && currency && (
+          <p className="mt-3 flex items-baseline justify-between gap-3 px-4 text-sm text-muted-foreground">
+            <span>Balance after pending</span>
+            <span className="font-mono tabular-nums">{formatCurrency(after, currency)}</span>
+          </p>
+        )}
       </CardContent>
     </Card>
   );

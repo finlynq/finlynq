@@ -116,7 +116,7 @@ export type ColFilterShape =
   | { type: "date"; columnId: SharedColumnId; from?: string; to?: string }
   | { type: "text"; columnId: SharedColumnId; value: string }
   | { type: "numeric"; columnId: SharedColumnId; op: "eq" | "gt" | "lt" | "between"; value: number; value2?: number }
-  | { type: "enum"; columnId: SharedColumnId; values: string[] };
+  | { type: "enum"; columnId: SharedColumnId; values: string[]; exclude?: boolean };
 
 // Per-user header sort (issue #59). `null` direction = unsorted (default
 // `date DESC` server-side). Persisted via /api/settings/tx-sort.

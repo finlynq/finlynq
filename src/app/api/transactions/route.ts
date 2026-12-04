@@ -276,6 +276,8 @@ export async function GET(request: NextRequest) {
   // GH #454 — category filters accept `none` ("(Blank)": no category).
   const topCategory = parseCategoryFilter(params.get("categoryId"));
   const columnCategories = parseCategoryFilter(params.get("categoryIds"));
+  // GH #441 — "is not": the same list format, hidden instead of shown.
+  const excludedCategories = parseCategoryFilter(params.get("excludeCategoryIds"));
 
   // FK filter is SQL-side, so it's NOT a postDecryptFilter — paginate normally.
   const postDecryptFilter = search || tag || hasEncryptedSubstringFilter;
@@ -297,6 +299,8 @@ export async function GET(request: NextRequest) {
     accountIds: parseIdList("accountIds"),
     categoryIds: columnCategories?.ids,
     categoryIdsIncludeNone: columnCategories?.includeNone ?? false,
+    excludeCategoryIds: excludedCategories?.ids,
+    excludeCategoryNone: excludedCategories?.includeNone ?? false,
     amountMin: parseNum("amountMin"),
     amountMax: parseNum("amountMax"),
     amountEq: parseNum("amountEq"),

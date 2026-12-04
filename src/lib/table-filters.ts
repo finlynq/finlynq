@@ -28,7 +28,8 @@ export type TableColFilter =
       value: number;
       value2?: number;
     }
-  | { type: "enum"; columnId: string; values: string[] };
+  // `exclude` (GH #441): "is not" — hide the ticked values, show the rest.
+  | { type: "enum"; columnId: string; values: string[]; exclude?: boolean };
 
 /** An enum filter's choices. Supplied by the consumer — NOT hardcoded here. */
 export interface FilterOption {

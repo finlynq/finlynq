@@ -51,6 +51,7 @@ import { RecentUploadsPanel } from "@/components/reconcile/recent-uploads-panel"
 import { ConfirmDeleteBankRow } from "@/components/reconcile/confirm-delete-bank-row";
 import { BulkLinkActionBar } from "@/components/reconcile/bulk-link-action-bar";
 import { safeAccountName } from "@/lib/safe-name";
+import { bankRowCreateHref, stashBankRowPrefill } from "@/lib/reconcile/bank-row-prefill";
 import { orderBankRows, reconcilePayee } from "@/lib/reconcile/pane-rows";
 import { fetchEditableTransaction, loadEditTarget } from "@/lib/transactions/edit-target";
 
@@ -864,9 +865,17 @@ export function InboxReconcileTab({
           });
           return;
         }
-        router.push(
-          `/portfolio/new?fromBankTransactionId=${encodeURIComponent(snap.id)}`,
-        );
+        // GH #488: the form opens with this row's account, date, amount and
+        // payee, and links what it saves back to the row.
+        stashBankRowPrefill({
+          bankId: snap.id,
+          accountId: snap.accountId,
+          date: snap.date,
+          amount: snap.amount,
+          currency: snap.currency,
+          payee: snap.payee,
+        });
+        router.push(bankRowCreateHref(snap.id, snap.accountId));
         return;
       }
       // Issue A + B (2026-06-04): the Transfer tab is always seeded too (see

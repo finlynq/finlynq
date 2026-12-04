@@ -6,6 +6,11 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **Accounts: a card with a credit balance shows green** (GH #499). A liability you overpaid or got a refund on is money in your favour, so its balance and its group total are green instead of red.
+- **Pending charges show a count and a total** (GH #497). The account page's Pending charges card now reads "Pending charges (3)" with the total beside it, and a "Balance after pending" line underneath.
+- **Reconcile: Create on an investment account's bank row starts from that row** (GH #488). The portfolio form opens with the account, date, amount and payee filled in (money out opens as an expense), and the entry you save is linked to the bank row, so it leaves the bank-only list. You land back on that account's Reconcile tab. Works for income / expense, buy, sell, deposit and withdrawal.
+- **Transactions: "Is not" on the Category filter** (GH #441). Switch the Category column filter to Is not to hide the ticked categories and show everything else, including uncategorized rows and categories added later. Saved with the other column filters and in saved views; the API takes `excludeCategoryIds` and `search_transactions` takes `exclude_category_ids`. Pinned by `tests/issues-499-497-488-441.test.ts`.
+
 - **Signing in with two-factor works again** (GH #502). After entering the authenticator code, the session was left with an empty data key: account names came up blank and investments showed at cost. The session now gets its own copy of the key. Pinned by `tests/auth-fixes-502-498.test.ts`.
 - **Self-hosted: "Try the demo" and the email-verification link no longer send you to the server's internal address** (GH #498). Both redirects are now a plain path, so they work behind any reverse proxy, whether or not it forwards the host.
 - **Two-factor authentication in Settings → Account** (GH #500). Set it up by scanning a QR code (or typing the setup key), and save ten one-time recovery codes. A recovery code signs you in if you lose your authenticator, and also works to turn two-factor off or make new codes. Pinned by `tests/mfa-recovery-codes.test.ts`.

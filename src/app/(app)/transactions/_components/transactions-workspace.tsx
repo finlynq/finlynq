@@ -998,6 +998,7 @@ export function TransactionsWorkspace({
                     return v;
                   });
                   summary = labels.length <= 2 ? labels.join(", ") : `${labels[0]} + ${labels.length - 1} more`;
+                  if (f.exclude) summary = `not ${summary}`;
                 }
                 return (
                   <Badge key={f.columnId} variant="outline" className="h-7 gap-1.5 pr-1">

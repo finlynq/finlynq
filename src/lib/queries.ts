@@ -1,5 +1,5 @@
 import { db, schema, getDialect } from "@/db";
-import { eq, and, gte, lte, desc, sql, asc, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { eq, and, gte, lte, desc, sql, asc, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import type { SQL, AnyColumn } from "drizzle-orm";
 import { requireHoldingForInvestmentAccount } from "@/lib/investment-account";
 import type { TransactionSource } from "@/lib/tx-source";
@@ -179,6 +179,10 @@ export type TxSortFilter = {
   // `categoryIdsIncludeNone` adds them to the Category column's id list.
   categoryNone?: boolean;
   categoryIdsIncludeNone?: boolean;
+  // GH #441 — "is not": hide these categories and show everything else.
+  // Rows with no category stay unless `excludeCategoryNone` is also set.
+  excludeCategoryIds?: number[];
+  excludeCategoryNone?: boolean;
   // Ticker (portfolio symbol) substring filter, resolved to holding ids at
   // the route boundary. Symbols are Stream-D encrypted so SQL can't LIKE on
   // them; the route decrypts the user's (small) holdings/securities symbol set,
@@ -249,6 +253,19 @@ function buildTxFilterConditions(userId: string, filters?: TxSortFilter) {
       );
     } else if (ids.length > 0) {
       conditions.push(inArray(transactions.categoryId, ids));
+    }
+  }
+  {
+    // GH #441. `NOT IN` alone would drop uncategorized rows (NULL NOT IN is
+    // NULL), so they are kept explicitly unless "(Blank)" is excluded too.
+    const excluded = filters?.excludeCategoryIds ?? [];
+    if (filters?.excludeCategoryNone) conditions.push(isNotNull(transactions.categoryId));
+    if (excluded.length > 0) {
+      conditions.push(
+        filters?.excludeCategoryNone
+          ? notInArray(transactions.categoryId, excluded)
+          : (or(isNull(transactions.categoryId), notInArray(transactions.categoryId, excluded)) as SQL),
+      );
     }
   }
   // Ticker filter resolved to holding ids (see TxSortFilter doc). An empty

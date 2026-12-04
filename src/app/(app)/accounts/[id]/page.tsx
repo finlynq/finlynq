@@ -602,7 +602,7 @@ export default function AccountDetailPage() {
       {/* SimpleFIN holds not yet posted (GH #421): shown above the transactions,
           never counted in them or in the balance. Renders nothing for an
           account without pending charges. */}
-      <AccountPendingChargesCard accountId={account.id} />
+      <AccountPendingChargesCard accountId={account.id} balance={balance} currency={account.currency} />
 
       <Suspense fallback={<div className="h-40 bg-muted animate-pulse rounded-xl" />}>
         <TransactionsWorkspace

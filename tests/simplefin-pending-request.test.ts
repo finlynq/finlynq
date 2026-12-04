@@ -66,6 +66,6 @@ describe("SimpleFIN pending charges (GH #421)", () => {
 
   it("the account page shows the account's pending charges", () => {
     const page = read("src/app/(app)/accounts/[id]/page.tsx");
-    expect(page).toMatch(/<AccountPendingChargesCard accountId=\{account\.id\} \/>/);
+    expect(page).toMatch(/<AccountPendingChargesCard accountId=\{account\.id\}/);
   });
 });

@@ -39,6 +39,8 @@ import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
 import { usePortfolioFormData } from "@/lib/hooks/usePortfolioFormData";
 import { useAccountHoldingSelection } from "@/lib/hooks/useAccountHoldingSelection";
 import { useSeedAccountFromParam } from "@/lib/hooks/useSeedAccountFromParam";
+import { useBankRowPrefill } from "@/lib/hooks/useBankRowPrefill";
+import { amountInputValue } from "@/lib/currency";
 
 type Direction = "income" | "expense";
 
@@ -115,6 +117,20 @@ export default function IncomeExpenseForm() {
 
   const { investmentAccounts, selectedAccount, accountHoldings } =
     useAccountHoldingSelection(accounts, holdings, accountId);
+
+  // GH #488 — opened from Reconcile → Create on a bank row: start from that
+  // row's date, amount and payee, and link the saved entry back to it.
+  const bankRow = useBankRowPrefill({
+    isEdit,
+    apply: (row) => {
+      setDate(row.date);
+      if (row.payee) setPayee(row.payee);
+      setAmount(amountInputValue(Math.abs(row.amount), row.currency));
+      // Money out is an expense (a fee); money in is income.
+      setDirection(row.amount < 0 ? "expense" : "income");
+      setIncomeType(row.amount < 0 ? "fee" : "dividend");
+    },
+  });
 
   // FINLYNQ-227 — pre-select the investment account from `?account=<id>`.
   useSeedAccountFromParam({
@@ -308,7 +324,8 @@ export default function IncomeExpenseForm() {
         }
         return;
       }
-      router.push("/transactions");
+      // GH #488: opened from a bank row → link the new entry to it and go back.
+      router.push(await bankRow.finish(res));
     } catch (err: unknown) {
       setSubmitError(err instanceof Error ? err.message : "Save failed");
     } finally {

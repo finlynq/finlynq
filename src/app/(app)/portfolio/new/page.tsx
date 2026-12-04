@@ -32,6 +32,7 @@ import {
   ArrowUpFromLine,
   type LucideIcon,
 } from "lucide-react";
+import { opHrefKeepingBankRow } from "@/lib/reconcile/bank-row-prefill";
 import BuyForm from "@/components/portfolio/forms/BuyForm";
 import SellForm from "@/components/portfolio/forms/SellForm";
 import SwapForm from "@/components/portfolio/forms/SwapForm";
@@ -175,7 +176,8 @@ function PortfolioNewInner() {
           return (
             <Link
               key={o.key}
-              href={`/portfolio/new?op=${o.key}`}
+              // GH #488: keep the bank row and account a Reconcile "Create" sent.
+              href={opHrefKeepingBankRow(o.key, new URLSearchParams(params.toString()))}
               className="group"
             >
               <Card className="h-full transition-colors hover:border-primary/40 hover:bg-muted/30">

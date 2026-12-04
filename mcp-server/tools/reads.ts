@@ -227,6 +227,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
       start_date: ymdDate.optional().describe("Start date (YYYY-MM-DD)"),
       end_date: ymdDate.optional().describe("End date (YYYY-MM-DD)"),
       category: z.string().optional().describe("Category name (exact)"),
+      exclude_category_ids: z.array(z.number().int().positive()).max(100).optional().describe("Leave out transactions in these category ids; uncategorized rows stay. Ids from get_categories."),
       tags: z.string().optional().describe("Tag to search for (partial match)"),
       account_id: z.number().int().optional().describe("Filter to transactions in this accounts.id (FK fast-path; useful for dedup against blank-payee bank-imported transfers where text search misses)."),
       portfolio_holding_id: z.number().int().optional().describe("Filter to transactions bound to this portfolio_holdings.id (FK fast-path; cheaper than substring search)"),
@@ -235,7 +236,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
       limit: z.number().optional().describe("Max results (default 50)"),
       reportingCurrency: z.string().optional().describe("ISO code; if set, each row gets a reportingAmount converted to this currency. Defaults to user's display currency."),
     },
-    async ({ payee, min_amount, max_amount, start_date, end_date, category, tags, account_id, portfolio_holding_id, external_id, merchant_category_code, limit, reportingCurrency }) => {
+    async ({ payee, min_amount, max_amount, start_date, end_date, category, exclude_category_ids, tags, account_id, portfolio_holding_id, external_id, merchant_category_code, limit, reportingCurrency }) => {
       const lim = limit ?? 50;
       // Push amount/date/category to SQL; payee/tags filter must happen in memory
       // after decryption when the data is encrypted. Fetch a larger window then
@@ -263,6 +264,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
         LEFT JOIN categories c ON t.category_id = c.id
         WHERE t.user_id = ${userId}
           ${external_id ? sql`AND t.external_id = ${external_id.trim()}` : sql``}
+          ${exclude_category_ids && exclude_category_ids.length > 0 ? sql`AND (t.category_id IS NULL OR t.category_id NOT IN (${sql.join(exclude_category_ids.map((id) => sql`${id}`), sql`, `)}))` : sql``}
           ${merchant_category_code ? sql`AND t.merchant_category_code = ${merchant_category_code}` : sql``}
           ${min_amount !== undefined ? sql`AND t.amount >= ${min_amount}` : sql``}
           ${max_amount !== undefined ? sql`AND t.amount <= ${max_amount}` : sql``}
