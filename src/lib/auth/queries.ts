@@ -990,6 +990,10 @@ async function deleteAllUserDataTx(tx: TxClient, userId: string) {
     await tx.delete(s.incomingEmails).where(eq(s.incomingEmails.toAddress, userImportEmail));
   }
 
+  // GH #500 — MFA recovery codes. Wipe clears MFA (new data key), so the
+  // codes that stood in for it go too.
+  await tx.delete(s.mfaRecoveryCodes).where(eq(s.mfaRecoveryCodes.userId, userId));
+
   // FINLYNQ-301 — per-user prompt completion acks (generic decision surface).
   await tx.delete(s.userPromptAcks).where(eq(s.userPromptAcks.userId, userId));
   // Per-user read/dismiss state for global admin announcements. Its only FK is

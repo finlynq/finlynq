@@ -2475,6 +2475,21 @@ export const adminAudit = pgTable("admin_audit", {
   index("admin_audit_target_user_id_idx").on(t.targetUserId, t.createdAt.desc().nullsFirst()),
 ]);
 
+// ─── MFA recovery codes (GH #500) ──────────────────────────────────────────
+//
+// One-time codes that stand in for an authenticator code. Only a SHA-256 hash
+// is stored (src/lib/auth/recovery-codes.ts); `used_at` marks a spent code.
+// Read and written only through src/lib/auth/recovery-codes-store.ts.
+export const mfaRecoveryCodes = pgTable("mfa_recovery_codes", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  codeHash: text("code_hash").notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("mfa_recovery_codes_user_hash_uq").on(t.userId, t.codeHash),
+]);
+
 // ─── Revoked JWT jtis ───────────────────────────────────────────────────────
 //
 // Server-side JWT denylist (B7, 2026-05-07). A jti is INSERTed here when a

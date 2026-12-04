@@ -6,6 +6,10 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **Signing in with two-factor works again** (GH #502). After entering the authenticator code, the session was left with an empty data key: account names came up blank and investments showed at cost. The session now gets its own copy of the key. Pinned by `tests/auth-fixes-502-498.test.ts`.
+- **Self-hosted: "Try the demo" and the email-verification link no longer send you to the server's internal address** (GH #498). Both redirects are now a plain path, so they work behind any reverse proxy, whether or not it forwards the host.
+- **Two-factor authentication in Settings → Account** (GH #500). Set it up by scanning a QR code (or typing the setup key), and save ten one-time recovery codes. A recovery code signs you in if you lose your authenticator, and also works to turn two-factor off or make new codes. Pinned by `tests/mfa-recovery-codes.test.ts`.
+
 - **Reconcile: easier to read side by side.** A transfer names the account on the other side ("To Savings", "From Chequing") instead of an empty payee. Rows on both sides have exactly the same height, and within a day the bank rows follow the order of the transactions they are matched to. A suggested match is one line with Accept and Reject, with the same gap left on the bank side. A pencil on each transaction opens the same edit window as the Transactions page, without leaving Reconcile (portfolio entries still open their own form).
 - **Staging: whole rows fit on both sides.** Type and status moved under the payee, in a narrow pane the balances stack, and suggested matches sit above the two lists at full width. When there isn't room for two readable panes they stack. Pinned by `tests/reconcile-pane-rows.test.ts` and `tests/components/reconcile-panes.test.tsx`.
 

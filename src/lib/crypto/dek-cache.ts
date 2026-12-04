@@ -138,6 +138,31 @@ export function getDEK(sessionId: string, userId: string): Buffer | null {
 }
 
 /**
+ * Move a session's DEK to a new session id (MFA verify: pending token -> real
+ * session). The new entry gets its OWN copy of the key, then the old entry is
+ * zeroed and dropped. Returns the new entry's buffer, or null when the old
+ * session has no usable key.
+ *
+ * GH #502: the verify route used to `putDEK(newJti, getDEK(pendingJti))` and
+ * then `deleteDEK(pendingJti)`. getDEK hands back the cached Buffer by
+ * reference, so both entries shared one Buffer and the delete zeroed the key
+ * the new session had just been given. Never re-key by put + delete.
+ */
+export function promoteDEK(
+  fromSessionId: string,
+  toSessionId: string,
+  ttlMs: number,
+  userId: string
+): Buffer | null {
+  const current = getDEK(fromSessionId, userId);
+  if (!current) return null;
+  const copy = Buffer.from(current);
+  putDEK(toSessionId, copy, ttlMs, userId);
+  if (fromSessionId !== toSessionId) deleteDEK(fromSessionId);
+  return copy;
+}
+
+/**
  * Explicit logout — wipes the DEK from the cache. Buffer is zeroed before
  * the Map entry is deleted (M-7).
  */

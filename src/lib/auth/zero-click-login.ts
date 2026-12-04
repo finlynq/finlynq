@@ -26,6 +26,7 @@ import { getUserByIdentifier, recordSuccessfulLogin } from "@/lib/auth/queries";
 import { logApiError } from "@/lib/validate";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isSafeNext } from "@/lib/auth/safe-redirect";
+import { relativeRedirect } from "@/lib/auth/relative-redirect";
 import { deriveKEK, unwrapDEK } from "@/lib/crypto/envelope";
 import { putDEK } from "@/lib/crypto/dek-cache";
 import { enqueueBackfillSecurities } from "@/lib/securities/backfill";
@@ -75,7 +76,7 @@ export async function zeroClickLogin(
   // GH #435: a server with sign-up turned off offers no public demo login
   // either; send the visitor to the sign-in page instead.
   if (!isRegistrationOpen()) {
-    return NextResponse.redirect(new URL("/cloud", request.url));
+    return relativeRedirect("/cloud");
   }
 
   const nextRaw = request.nextUrl.searchParams.get("next");
@@ -159,16 +160,8 @@ export async function zeroClickLogin(
       enqueueProcessPendingInbox(user.id, dek);
     }
 
-    // Build the absolute redirect URL from the X-Forwarded-* headers Caddy
-    // sets, NOT from request.url. Behind the reverse proxy the upstream URL is
-    // the systemd-bound 0.0.0.0:3456 form, so `new URL(next, request.url)`
-    // produces a Location header that breaks in the browser
-    // ("ERR_ADDRESS_INVALID").
-    const forwardedHost = request.headers.get("x-forwarded-host");
-    const forwardedProto = request.headers.get("x-forwarded-proto");
-    const host = forwardedHost ?? request.nextUrl.host;
-    const proto = forwardedProto ?? request.nextUrl.protocol.replace(/:$/, "");
-    const response = NextResponse.redirect(`${proto}://${host}${next}`);
+    // `next` passed isSafeNext, so it is a same-site path.
+    const response = relativeRedirect(next);
     response.cookies.set(AUTH_COOKIE, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
