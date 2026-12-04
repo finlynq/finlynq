@@ -46,6 +46,8 @@ describe("Middleware — CSRF gate bypass list", () => {
     "/api/auth/password-reset/request",
     "/api/auth/password-reset/confirm",
     "/api/auth/verify-email",
+    // GH #506: body-token authenticated, called by the phone app with no Origin.
+    "/api/auth/mfa/verify",
   ];
 
   for (const path of PRE_AUTH_PATHS) {

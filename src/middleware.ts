@@ -109,6 +109,12 @@ const CSRF_BYPASS_PATHS = new Set([
   "/api/auth/password-reset/request",
   "/api/auth/password-reset/confirm",
   "/api/auth/verify-email",
+  // GH #506 — the second step of a two-factor sign-in. It authenticates with
+  // the pending token in the BODY (issued only after a correct password), not
+  // the session cookie, exactly like login. Without this the phone app, which
+  // sends no Origin, was refused whenever its cookie jar still held an old
+  // session cookie.
+  "/api/auth/mfa/verify",
 ]);
 
 /**

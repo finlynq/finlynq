@@ -6,6 +6,8 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **Two-factor sign-in from the phone app: server side** (GH #506). The code step of a two-factor sign-in is no longer refused when the app still holds an old session cookie. The app itself asks for the code from its next build.
+
 - **Accounts: a card with a credit balance shows green** (GH #499). A liability you overpaid or got a refund on is money in your favour, so its balance and its group total are green instead of red.
 - **Pending charges show a count and a total** (GH #497). The account page's Pending charges card now reads "Pending charges (3)" with the total beside it, and a "Balance after pending" line underneath.
 - **Reconcile: Create on an investment account's bank row starts from that row** (GH #488). The portfolio form opens with the account, date, amount and payee filled in (money out opens as an expense), and the entry you save is linked to the bank row, so it leaves the bank-only list. You land back on that account's Reconcile tab. Works for income / expense, buy, sell, deposit and withdrawal.
