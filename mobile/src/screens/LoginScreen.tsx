@@ -14,6 +14,7 @@ import { useTheme } from "../theme";
 import { getServerUrl } from "../api/client";
 import { FinlynqLogo } from "../components/FinlynqLogo";
 import type { RegisterPayload } from "../../../shared/types";
+import { canSubmitMfaCode } from "../lib/mfa";
 
 interface Props {
   onLogin: (
@@ -27,6 +28,10 @@ interface Props {
   isLoading: boolean;
   /** Device has biometric hardware — gates the "Enable biometric sign-in" opt-in. */
   biometricAvailable?: boolean;
+  /** GH #506 — the password was accepted; ask for the two-factor code. */
+  mfaRequired?: boolean;
+  onVerifyMfa?: (code: string) => Promise<boolean>;
+  onCancelMfa?: () => void;
 }
 
 export default function LoginScreen({
@@ -36,6 +41,9 @@ export default function LoginScreen({
   error,
   isLoading,
   biometricAvailable,
+  mfaRequired,
+  onVerifyMfa,
+  onCancelMfa,
 }: Props) {
   const theme = useTheme();
   const colors = theme.colors;
@@ -53,6 +61,10 @@ export default function LoginScreen({
   // it captures the password during login, so the feature can never be "enabled
   // but nothing stored", and it's discoverable instead of buried in Settings.
   const [enableBiometric, setEnableBiometric] = useState(false);
+
+  // GH #506 — the two-factor step.
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaUseRecovery, setMfaUseRecovery] = useState(false);
 
   const [serverUrl, setServerUrl] = useState(getServerUrl());
   const [showServer, setShowServer] = useState(false);
@@ -82,6 +94,98 @@ export default function LoginScreen({
       onLogin(identifier.trim(), password, { enableBiometric });
     }
   };
+
+  if (mfaRequired) {
+    const canVerify = !isLoading && canSubmitMfaCode(mfaCode, mfaUseRecovery);
+    const submitCode = async () => {
+      if (!canVerify) return;
+      const ok = await onVerifyMfa?.(mfaCode);
+      if (!ok) setMfaCode("");
+    };
+    return (
+      <KeyboardAvoidingView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          <View style={styles.content}>
+            <View style={[styles.logoBadge, { backgroundColor: colors.sidebar }]}>
+              <FinlynqLogo size={38} color={colors.primary} />
+            </View>
+            <Text style={[styles.title, { color: colors.foreground }]}>Two-factor code</Text>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+              {mfaUseRecovery
+                ? "Enter one of your recovery codes. Each code works once."
+                : "Enter the 6-digit code from your authenticator app."}
+            </Text>
+            <View style={styles.inputRow}>
+              <TextInput
+                testID="mfa-code-input"
+                style={[
+                  styles.input,
+                  styles.mfaInput,
+                  {
+                    backgroundColor: colors.card,
+                    color: colors.foreground,
+                    borderColor: error ? colors.destructive : colors.border,
+                  },
+                ]}
+                value={mfaCode}
+                onChangeText={(t) => setMfaCode(mfaUseRecovery ? t : t.replace(/\D/g, "").slice(0, 6))}
+                placeholder={mfaUseRecovery ? "abcd-efgh-jkmn" : "000000"}
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType={mfaUseRecovery ? "default" : "number-pad"}
+                textContentType={mfaUseRecovery ? "none" : "oneTimeCode"}
+                autoComplete={mfaUseRecovery ? "off" : "one-time-code"}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoFocus
+                maxLength={mfaUseRecovery ? 40 : 6}
+                onSubmitEditing={submitCode}
+                returnKeyType="done"
+              />
+            </View>
+            {error && (
+              <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text>
+            )}
+            <TouchableOpacity
+              testID="mfa-verify"
+              style={[styles.button, { backgroundColor: colors.primary, opacity: canVerify ? 1 : 0.6 }]}
+              onPress={canVerify ? submitCode : undefined}
+              disabled={!canVerify}
+            >
+              {isLoading ? (
+                <ActivityIndicator color={colors.primaryForeground} />
+              ) : (
+                <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Verify</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.switchRow}
+              onPress={() => {
+                setMfaUseRecovery((v) => !v);
+                setMfaCode("");
+              }}
+            >
+              <Text style={[styles.switchText, { color: colors.primary }]}>
+                {mfaUseRecovery ? "Use an authenticator code" : "Use a recovery code instead"}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.switchRow}
+              onPress={() => {
+                setMfaCode("");
+                setMfaUseRecovery(false);
+                onCancelMfa?.();
+              }}
+            >
+              <Text style={[styles.switchText, { color: colors.mutedForeground }]}>Back to sign in</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -456,6 +560,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: 1,
+  },
+  mfaInput: {
+    textAlign: "center",
+    fontSize: 20,
+    letterSpacing: 2,
   },
   ackText: {
     flex: 1,

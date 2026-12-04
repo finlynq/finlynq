@@ -21,6 +21,7 @@ import {
   setAuthToken,
   setServerUrl,
 } from "../api/client";
+import { mfaPendingToken, mfaVerifyOutcome } from "../lib/mfa";
 import { logger } from "../lib/logger";
 import { clearSnapshot as clearWidgetSnapshot } from "../../modules/finlynq-widgets";
 import { BUDGET_COLLAPSED_KEY } from "../lib/budgets";
@@ -110,10 +111,19 @@ async function readAtStartup<T>(what: string, read: Promise<T>, fallback: T): Pr
   }
 }
 
+/** GH #506 — a sign-in whose password was accepted and now waits for a code. */
+interface PendingMfa {
+  token: string;
+  creds: StoredCredentials;
+  enableBiometric?: boolean;
+}
+
 interface SilentReloginResult {
   /** True when the session was restored (token re-issued + stored). */
   restored: boolean;
   isAdmin: boolean;
+  /** Set when two-factor is on: the login screen must ask for a code. */
+  mfa?: PendingMfa;
 }
 
 /**
@@ -161,6 +171,14 @@ async function attemptSilentRelogin(opts: {
       logger.warn("auth", "silent re-login: stored credentials rejected", { status: res.status });
       return noRestore;
     }
+    // GH #506 — two-factor is on: the password was right but there is no
+    // session yet (the reply is a 200). Hand the pending token back so the
+    // login screen asks for the code; this step can never be silent.
+    const pendingToken = mfaPendingToken(res.data);
+    if (pendingToken) {
+      logger.info("auth", "silent re-login: two-factor code needed");
+      return { ...noRestore, mfa: { token: pendingToken, creds } };
+    }
     if (res.token) {
       setAuthToken(res.token);
       await SecureStore.setItemAsync(SESSION_TOKEN_KEY, res.token);
@@ -195,6 +213,8 @@ interface AuthState {
   autoLockMinutes: number; // 0 = disabled
   /** Admin flag from GET /api/auth/session — gates the Diagnostics panel. */
   isAdmin: boolean;
+  /** GH #506 — the password was accepted and a two-factor code is needed. */
+  mfaRequired: boolean;
 }
 
 export type { RegisterPayload };
@@ -209,7 +229,10 @@ function useAuthEngine() {
     biometricEnabled: false,
     autoLockMinutes: 5,
     isAdmin: false,
+    mfaRequired: false,
   });
+  // GH #506 — the pending sign-in a code will complete. Memory only.
+  const mfaPending = useRef<PendingMfa | null>(null);
 
   const backgroundedAt = useRef<number | null>(null);
 
@@ -308,6 +331,8 @@ function useAuthEngine() {
           hasSession = true;
           isUnlocked = true;
           isAdmin = relogin.isAdmin;
+        } else if (relogin.mfa) {
+          mfaPending.current = relogin.mfa;
         }
       }
 
@@ -316,6 +341,7 @@ function useAuthEngine() {
         isUnlocked,
         hasSession,
         isAdmin,
+        mfaRequired: mfaPending.current != null,
         isLoading: false,
         biometricAvailable: biometricHw,
         biometricEnabled,
@@ -388,6 +414,63 @@ function useAuthEngine() {
       .catch(() => {});
   }, []);
 
+  /**
+   * The shared end of a sign-in, once the server has issued a session: after
+   * the password alone, or after the two-factor code (GH #506).
+   */
+  const finishLogin = useCallback(
+    async (token: string | undefined, creds: StoredCredentials, enableBiometric?: boolean) => {
+      // RN's fetch can't read the httpOnly session cookie, but its native
+      // cookie jar auto-resends it on subsequent requests (cookie-based
+      // account auth + DEK keyed on the JWT jti). Store the token only if the
+      // platform happened to expose it (best-effort Bearer fallback).
+      if (token) {
+        setAuthToken(token);
+        await SecureStore.setItemAsync(SESSION_TOKEN_KEY, token);
+      }
+      lastCredentials.current = creds;
+      // FINLYNQ-134 — opt into biometric sign-in straight from the login
+      // screen. The password is in hand HERE, so capture is reliable — this is
+      // the structural fix for the "enabled in Settings but nothing stored"
+      // footgun. Enable + persist when requested AND a biometric is enrolled;
+      // otherwise keep the existing "persist if already enabled" behavior.
+      let enabledBiometricNow = false;
+      if (enableBiometric && !biometricEnabledRef.current) {
+        enabledBiometricNow = await LocalAuthentication.isEnrolledAsync().catch(() => false);
+      }
+      if (enabledBiometricNow || biometricEnabledRef.current) {
+        // Best-effort: a secure-store write failure must never block login —
+        // it just means silent re-login won't be available.
+        try {
+          await persistCredentials(creds);
+        } catch (e) {
+          const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+          logger.warn("auth", "could not persist biometric credentials at login", { detail });
+        }
+      }
+      if (enabledBiometricNow) {
+        await AsyncStorage.setItem(BIOMETRIC_KEY, "true");
+        biometricEnabledRef.current = true;
+      }
+      logger.info("auth", "sign-in succeeded", {
+        bearerStored: !!token,
+        biometricEnabled: enabledBiometricNow || biometricEnabledRef.current,
+      });
+      setState((s) => ({
+        ...s,
+        isUnlocked: true,
+        hasSession: true,
+        isLoading: false,
+        mfaRequired: false,
+        biometricEnabled: enabledBiometricNow ? true : s.biometricEnabled,
+      }));
+      // The login response doesn't carry the admin flag; refresh it from the
+      // session (rides the cookie jar). Non-blocking so login stays instant.
+      refreshSessionMeta();
+    },
+    [refreshSessionMeta]
+  );
+
   /** Account login — `identifier` is a username OR email. */
   const signIn = useCallback(async (
     identifier: string,
@@ -398,65 +481,23 @@ function useAuthEngine() {
     setState((s) => ({ ...s, isLoading: true, error: null }));
     try {
       const res = await endpoints.login(trimmedId, password);
-      if (res.ok) {
-        // RN's fetch can't read the httpOnly session cookie, but its native
-        // cookie jar auto-resends it on subsequent requests (cookie-based
-        // account auth + DEK keyed on the JWT jti). Store the token only if the
-        // platform happened to expose it (best-effort Bearer fallback).
-        if (res.token) {
-          setAuthToken(res.token);
-          await SecureStore.setItemAsync(SESSION_TOKEN_KEY, res.token);
-        }
-        const creds: StoredCredentials = { identifier: trimmedId, password };
-        lastCredentials.current = creds;
-        // FINLYNQ-134 — opt into biometric sign-in straight from the login
-        // screen. The password is in hand HERE, so capture is reliable — this is
-        // the structural fix for the "enabled in Settings but nothing stored"
-        // footgun. Enable + persist when requested AND a biometric is enrolled;
-        // otherwise keep the existing "persist if already enabled" behavior.
-        let enabledBiometricNow = false;
-        if (opts?.enableBiometric && !biometricEnabledRef.current) {
-          enabledBiometricNow = await LocalAuthentication.isEnrolledAsync().catch(() => false);
-        }
-        if (enabledBiometricNow || biometricEnabledRef.current) {
-          // Best-effort: a secure-store write failure must never block login —
-          // it just means silent re-login won't be available.
-          try {
-            await persistCredentials(creds);
-          } catch (e) {
-            const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
-            logger.warn("auth", "could not persist biometric credentials at login", { detail });
-          }
-        }
-        if (enabledBiometricNow) {
-          await AsyncStorage.setItem(BIOMETRIC_KEY, "true");
-          biometricEnabledRef.current = true;
-        }
-        logger.info("auth", "sign-in succeeded", {
-          bearerStored: !!res.token,
-          biometricEnabled: enabledBiometricNow || biometricEnabledRef.current,
-        });
-        setState((s) => ({
-          ...s,
-          isUnlocked: true,
-          hasSession: true,
-          isLoading: false,
-          biometricEnabled: enabledBiometricNow ? true : s.biometricEnabled,
-        }));
-        // The login response doesn't carry the admin flag; refresh it from the
-        // session (rides the cookie jar). Non-blocking so login stays instant.
-        refreshSessionMeta();
-        return true;
-      }
-      if (res.data?.mfaRequired) {
-        logger.warn("auth", "sign-in blocked: MFA required (unsupported on mobile)");
-        setState((s) => ({
-          ...s,
-          isLoading: false,
-          error:
-            "Two-factor authentication isn't supported in the mobile app yet. Sign in on the web.",
-        }));
+      // GH #506 — two-factor: a 200 with NO session. Must be checked before
+      // `res.ok`, or the app "signs in" without a session and every request
+      // then fails back to this screen.
+      const pendingToken = mfaPendingToken(res.data);
+      if (res.ok && pendingToken) {
+        mfaPending.current = {
+          token: pendingToken,
+          creds: { identifier: trimmedId, password },
+          enableBiometric: opts?.enableBiometric,
+        };
+        logger.info("auth", "sign-in: two-factor code needed");
+        setState((s) => ({ ...s, isLoading: false, error: null, mfaRequired: true }));
         return false;
+      }
+      if (res.ok) {
+        await finishLogin(res.token, { identifier: trimmedId, password }, opts?.enableBiometric);
+        return true;
       }
       const errorMsg = (res.data?.error as string) || "Sign in failed";
       logger.warn("auth", "sign-in rejected", { status: res.status, error: errorMsg });
@@ -476,6 +517,57 @@ function useAuthEngine() {
       }));
       return false;
     }
+  }, [finishLogin]);
+
+  /**
+   * GH #506 — finish a two-factor sign-in with an authenticator code or a
+   * recovery code. A wrong code keeps the code screen; a dead pending sign-in
+   * (expired after 5 minutes, or 5 wrong codes) goes back to the password.
+   */
+  const verifyMfa = useCallback(
+    async (code: string): Promise<boolean> => {
+      const pending = mfaPending.current;
+      if (!pending) {
+        setState((s) => ({ ...s, mfaRequired: false }));
+        return false;
+      }
+      setState((s) => ({ ...s, isLoading: true, error: null }));
+      try {
+        const res = await endpoints.mfaVerify(pending.token, code.trim());
+        if (res.ok) {
+          mfaPending.current = null;
+          await finishLogin(res.token, pending.creds, pending.enableBiometric);
+          setState((s) => ({ ...s, mfaRequired: false }));
+          return true;
+        }
+        const outcome = mfaVerifyOutcome(res.status, res.data?.error);
+        logger.warn("auth", "two-factor verify rejected", { status: res.status, outcome: outcome.kind });
+        if (outcome.kind === "restart") mfaPending.current = null;
+        setState((s) => ({
+          ...s,
+          isLoading: false,
+          error: outcome.message,
+          mfaRequired: outcome.kind === "retry",
+        }));
+        return false;
+      } catch (e) {
+        const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+        logger.error("auth", "two-factor verify threw (network/JS error)", { detail });
+        setState((s) => ({
+          ...s,
+          isLoading: false,
+          error: "Can't reach the server. Check your connection and try again.",
+        }));
+        return false;
+      }
+    },
+    [finishLogin]
+  );
+
+  /** Leave the code screen and go back to the password. */
+  const cancelMfa = useCallback(() => {
+    mfaPending.current = null;
+    setState((s) => ({ ...s, mfaRequired: false, error: null, isLoading: false }));
   }, []);
 
   /** Create a new account. Username is required; email is optional recovery. */
@@ -583,11 +675,13 @@ function useAuthEngine() {
     }
     logger.warn("auth", "silent re-login unavailable — clearing session, redirecting to login");
     void clearSessionToken();
+    if (relogin.mfa) mfaPending.current = relogin.mfa;
     setState((s) => ({
       ...s,
       isUnlocked: false,
       hasSession: false,
       isAdmin: false,
+      mfaRequired: mfaPending.current != null,
     }));
     return false;
   }, [clearSessionToken]);
@@ -631,12 +725,14 @@ function useAuthEngine() {
       await clearWidgetSnapshot();
       await AsyncStorage.removeItem(BUDGET_COLLAPSED_KEY).catch(() => {});
     }
+    mfaPending.current = null;
     setState((s) => ({
       ...s,
       isUnlocked: false,
       hasSession: false,
       isAdmin: false,
       error: null,
+      mfaRequired: false,
     }));
   }, []);
 
@@ -689,11 +785,13 @@ function useAuthEngine() {
       return "recovered";
     }
     void clearSessionToken();
+    if (relogin.mfa) mfaPending.current = relogin.mfa;
     setState((s) => ({
       ...s,
       hasSession: false,
       isUnlocked: false,
       isAdmin: false,
+      mfaRequired: mfaPending.current != null,
     }));
     return "logged_out";
   }, [clearSessionToken]);
@@ -827,6 +925,8 @@ function useAuthEngine() {
   return {
     ...state,
     signIn,
+    verifyMfa,
+    cancelMfa,
     register,
     signOut,
     // FINLYNQ-135 seam: clears the session token WITHOUT purging the biometric

@@ -573,6 +573,10 @@ export const endpoints = {
   // removed — GET /api/auth/session is the single identity source).
   login: (identifier: string, password: string) =>
     authRequest("/api/auth/login", { identifier, password }),
+  // GH #506 — finish a two-factor sign-in: the pending token from login plus
+  // an authenticator code or a recovery code. Issues the session like login.
+  mfaVerify: (mfaPendingToken: string, code: string) =>
+    authRequest("/api/auth/mfa/verify", { mfaPendingToken, code }),
   register: (payload: RegisterPayload) =>
     authRequest("/api/auth/register", payload),
 

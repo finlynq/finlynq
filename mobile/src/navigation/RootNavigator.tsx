@@ -74,6 +74,9 @@ export default function RootNavigator() {
           error={auth.error}
           isLoading={auth.isLoading}
           biometricAvailable={auth.biometricAvailable}
+          mfaRequired={auth.mfaRequired}
+          onVerifyMfa={auth.verifyMfa}
+          onCancelMfa={auth.cancelMfa}
         />
       );
     }
