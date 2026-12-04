@@ -68,6 +68,8 @@ export function ColumnFilterPopover({
       columnId={columnId}
       filterType={filterType}
       options={options}
+      // GH #441: "everything except these" on the Category column.
+      allowExclude={columnId === "category"}
       activeFilter={activeFilter}
       // The shared component is typed against the generic TableColFilter, whose
       // columnId is a plain string. Transactions' ColFilterShape is the same

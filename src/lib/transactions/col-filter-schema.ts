@@ -40,6 +40,8 @@ export const txColumnFilterSchema = z.discriminatedUnion("type", [
     // Bounded so the blob stays small; 100 covers every realistic enum
     // (sources, account types, categories).
     values: z.array(z.string().max(200)).min(1).max(100),
+    // GH #441: "is not". Only the Category column offers it.
+    exclude: z.boolean().optional(),
   }),
 ]);
 

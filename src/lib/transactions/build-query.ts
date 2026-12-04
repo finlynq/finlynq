@@ -49,7 +49,7 @@ export type TxColFilter =
   | { type: "date"; columnId: ColumnId; from?: string; to?: string }
   | { type: "text"; columnId: ColumnId; value: string }
   | { type: "numeric"; columnId: ColumnId; op: "eq" | "gt" | "lt" | "between"; value: number; value2?: number }
-  | { type: "enum"; columnId: ColumnId; values: string[] };
+  | { type: "enum"; columnId: ColumnId; values: string[]; exclude?: boolean };
 
 /**
  * Minimal account shape needed to resolve the `accountType` enum filter into
@@ -130,7 +130,8 @@ export function buildTransactionQuery(
       if (f.columnId === "source") {
         params.set("sources", f.values.join(","));
       } else if (f.columnId === "category") {
-        params.set("categoryIds", f.values.join(","));
+        // GH #441: "is not" hides the ticked categories and shows the rest.
+        params.set(f.exclude ? "excludeCategoryIds" : "categoryIds", f.values.join(","));
       } else if (f.columnId === "account" || f.columnId === "accountType") {
         // accountType doesn't have a SQL pushdown — it's part of the
         // account JOIN. Push the ids of accounts of that type instead.

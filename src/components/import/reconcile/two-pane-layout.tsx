@@ -4,10 +4,12 @@
  * TwoPaneLayout — side-by-side container for the FilePane (right) +
  * DbPane (left) on /import/pending (FINLYNQ-56).
  *
- * On wide viewports (lg+), both panes sit side-by-side with the DB pane
+ * When there is room for both, the panes sit side-by-side with the DB pane
  * (existing transactions) on the left and the File pane (staged rows) on
  * the right — matching the user's mental model of "what I had → what
- * the bank sent." On narrow viewports the layout stacks (DB on top).
+ * the bank sent." Otherwise the layout stacks (DB on top). "Room" is the
+ * width of this container, not of the window: the sidebar takes a share, and
+ * two panes squeezed in next to it cut their rows off.
  *
  * The panes are equal-width columns; the parent owns each pane's
  * internal scroll. No content-clipping happens here — long lists scroll
@@ -33,31 +35,35 @@ export function TwoPaneLayout({
   rightWide?: boolean;
 }) {
   return (
-    <div
-      className={`grid grid-cols-1 gap-4 ${
-        rightWide ? "lg:grid-cols-[2fr_3fr]" : "lg:grid-cols-2"
-      }`}
-    >
-      <section className="flex flex-col min-h-0">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {leftLabel}
-          </h2>
-        </div>
-        <div className="flex-1 min-h-0 border rounded-lg bg-card overflow-hidden">
-          {left}
-        </div>
-      </section>
-      <section className="flex flex-col min-h-0">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {rightLabel}
-          </h2>
-        </div>
-        <div className="flex-1 min-h-0 border rounded-lg bg-card overflow-hidden">
-          {right}
-        </div>
-      </section>
+    <div className="@container">
+      <div
+        className={`grid grid-cols-1 gap-4 ${
+          rightWide
+            ? "@[58rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+            : "@[58rem]:grid-cols-2"
+        }`}
+      >
+        <section className="flex flex-col min-h-0 min-w-0">
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              {leftLabel}
+            </h2>
+          </div>
+          <div className="flex-1 min-h-0 border rounded-lg bg-card overflow-hidden @container/pane">
+            {left}
+          </div>
+        </section>
+        <section className="flex flex-col min-h-0 min-w-0">
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              {rightLabel}
+            </h2>
+          </div>
+          <div className="flex-1 min-h-0 border rounded-lg bg-card overflow-hidden @container/pane">
+            {right}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

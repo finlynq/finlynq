@@ -25,8 +25,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { Fragment } from "react";
 import { Plus, Unlink, Trash2 } from "lucide-react";
+import { SUGGESTION_ROW_TINT } from "./suggestion-card";
 import { formatCurrency } from "@/lib/currency";
+import {
+  PANE_FLEX_CELL,
+  PANE_NARROW_ONLY,
+  PANE_ROW,
+  PANE_WIDE_ONLY,
+} from "@/components/import/reconcile/pane-table";
 import { MatchPill, type ReconcileBadgeVariant } from "./match-pill";
 
 export interface BankRow {
@@ -143,7 +151,7 @@ export function BankPane({
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-auto">
-        <Table>
+        <Table className={`[&_td]:px-1.5 [&_th]:px-1.5 ${isInvestment ? "min-w-[44rem]" : "min-w-[26rem]"}`}>
           <TableHeader>
             <TableRow>
               {selectionEnabled && (
@@ -164,12 +172,12 @@ export function BankPane({
               <TableHead>Payee</TableHead>
               {isInvestment && <TableHead>Ticker</TableHead>}
               {isInvestment && <TableHead>Security</TableHead>}
-              <TableHead>Status</TableHead>
+              <TableHead className={PANE_WIDE_ONLY}>Status</TableHead>
               {isInvestment && (
                 <TableHead className="text-right">Qty</TableHead>
               )}
               <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="w-28 text-right">Actions</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -184,10 +192,34 @@ export function BankPane({
                 ? "bg-sky-500/10 outline outline-2 outline-sky-500/40"
                 : "";
               const checked = selectedBankIds?.has(r.id) ?? false;
+              const status = (
+                <div className="flex items-center gap-1">
+                  <MatchPill
+                    variant={r.status}
+                    title={
+                      r.linkedTransactionId != null
+                        ? `Linked to tx #${r.linkedTransactionId}`
+                        : r.suggestedTransactionId != null
+                          ? `Suggested match: tx #${r.suggestedTransactionId}`
+                          : r.status === "bank_only" && r.seenCount > 1
+                            ? `Seen in ${r.seenCount} statements`
+                            : undefined
+                    }
+                  />
+                  {r.suggestedInvestmentOp && (
+                    <span
+                      className="rounded bg-violet-500/10 text-violet-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                      title={`A rule will record this as a ${r.suggestedInvestmentOp} when you create it`}
+                    >
+                      → {r.suggestedInvestmentOp}
+                    </span>
+                  )}
+                </div>
+              );
               return (
+                <Fragment key={r.id}>
                 <TableRow
-                  key={r.id}
-                  className={`${dimmed} ${highlightClass} cursor-pointer`}
+                  className={`${PANE_ROW} ${dimmed} ${highlightClass} cursor-pointer`}
                   onClick={(e) => {
                     // Don't fire the row click when the user is clicking
                     // the action buttons (Create / Unlink / Delete) or the
@@ -212,10 +244,14 @@ export function BankPane({
                     </TableCell>
                   )}
                   <TableCell className="font-mono text-xs">{r.date}</TableCell>
-                  <TableCell className="text-xs truncate max-w-[150px]">
-                    {r.payee || (
-                      <span className="text-muted-foreground">—</span>
-                    )}
+                  <TableCell
+                    className={`text-xs ${PANE_FLEX_CELL}`}
+                    title={r.payee ?? undefined}
+                  >
+                    <div className="truncate">
+                      {r.payee || <span className="text-muted-foreground">—</span>}
+                    </div>
+                    <div className={PANE_NARROW_ONLY}>{status}</div>
                   </TableCell>
                   {isInvestment && (
                     <TableCell className="font-mono text-xs uppercase">
@@ -231,30 +267,7 @@ export function BankPane({
                       )}
                     </TableCell>
                   )}
-                  <TableCell className="text-xs">
-                    <div className="flex items-center gap-1 flex-wrap">
-                      <MatchPill
-                        variant={r.status}
-                        title={
-                          r.linkedTransactionId != null
-                            ? `Linked to tx #${r.linkedTransactionId}`
-                            : r.suggestedTransactionId != null
-                              ? `Suggested match: tx #${r.suggestedTransactionId}`
-                              : r.status === "bank_only" && r.seenCount > 1
-                                ? `Seen in ${r.seenCount} statements`
-                                : undefined
-                        }
-                      />
-                      {r.suggestedInvestmentOp && (
-                        <span
-                          className="rounded bg-violet-500/10 text-violet-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                          title={`A rule will record this as a ${r.suggestedInvestmentOp} when you create it`}
-                        >
-                          → {r.suggestedInvestmentOp}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
+                  <TableCell className={`text-xs ${PANE_WIDE_ONLY}`}>{status}</TableCell>
                   {isInvestment && (
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       {r.quantity != null ? (
@@ -290,10 +303,11 @@ export function BankPane({
                           onClick={() =>
                             onUnlink(r.id, r.linkedTransactionId!)
                           }
-                          className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                          title="Unlink from its transaction"
+                          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
                         >
-                          <Unlink className="h-3 w-3 mr-1" />
-                          Unlink
+                          <Unlink className="h-3 w-3" />
+                          <span className="sr-only @[36rem]/pane:not-sr-only">Unlink</span>
                         </Button>
                       ) : null}
                       {/* Per-row delete (2026-05-27). Always available so
@@ -315,6 +329,14 @@ export function BankPane({
                     </div>
                   </TableCell>
                 </TableRow>
+                {/* Beside the accept/reject line under the matching
+                    transaction, so the rows below stay level. */}
+                {(r.status === "suggested_exact" || r.status === "suggested_fuzzy") && (
+                  <TableRow aria-hidden className={`${PANE_ROW} ${SUGGESTION_ROW_TINT}`}>
+                    <TableCell colSpan={5 + (selectionEnabled ? 1 : 0) + (isInvestment ? 3 : 0)} />
+                  </TableRow>
+                )}
+                </Fragment>
               );
             })}
           </TableBody>

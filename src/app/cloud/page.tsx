@@ -70,6 +70,7 @@ function CloudAuthPageInner() {
   const [mfaRequired, setMfaRequired] = useState(false);
   const [mfaPendingToken, setMfaPendingToken] = useState("");
   const [mfaCode, setMfaCode] = useState("");
+  const [mfaUseRecovery, setMfaUseRecovery] = useState(false);
 
   const [availability, setAvailability] = useState<AvailabilityState>({
     status: "idle",
@@ -262,26 +263,57 @@ function CloudAuthPageInner() {
                 Two-Factor Authentication
               </h2>
               <p className="mb-4 text-sm text-muted-foreground">
-                Enter the 6-digit code from your authenticator app.
+                {mfaUseRecovery
+                  ? "Enter one of your recovery codes. Each code works once."
+                  : "Enter the 6-digit code from your authenticator app."}
               </p>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength={6}
-                value={mfaCode}
-                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
-                placeholder="000000"
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 text-center text-2xl font-mono tracking-[0.5em] text-foreground placeholder:text-muted-foreground/40 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                autoFocus
-              />
+              {mfaUseRecovery ? (
+                <input
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={40}
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  placeholder="abcd-efgh-jkmn"
+                  aria-label="Recovery code"
+                  className="w-full rounded-lg border border-border bg-background px-4 py-3 text-center text-lg font-mono text-foreground placeholder:text-muted-foreground/40 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  autoFocus
+                />
+              ) : (
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="000000"
+                  aria-label="Authenticator code"
+                  className="w-full rounded-lg border border-border bg-background px-4 py-3 text-center text-2xl font-mono tracking-[0.5em] text-foreground placeholder:text-muted-foreground/40 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  autoFocus
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaUseRecovery((v) => !v);
+                  setMfaCode("");
+                  setError("");
+                }}
+                className="mt-3 text-xs text-muted-foreground underline hover:text-foreground"
+              >
+                {mfaUseRecovery ? "Use an authenticator code" : "Use a recovery code instead"}
+              </button>
             </div>
             {error && (
               <p className="text-sm text-destructive">{error}</p>
             )}
             <button
               type="submit"
-              disabled={loading || mfaCode.length !== 6}
+              disabled={loading || (mfaUseRecovery ? mfaCode.replace(/[\s-]/g, "").length !== 12 : mfaCode.length !== 6)}
               className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {loading ? "Verifying..." : "Verify"}

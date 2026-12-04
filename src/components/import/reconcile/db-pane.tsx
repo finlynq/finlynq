@@ -33,6 +33,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/currency";
 import { matchRowClass, type PaneMatchStatus } from "./match-status";
+import { PANE_FLEX_CELL, PANE_ROW_TWO_LINE } from "./pane-table";
 
 export interface DbTransactionRow {
   /**
@@ -145,26 +146,29 @@ export function DbPane({
     <div className="flex flex-col h-full">
       {header}
       <div className="flex-1 overflow-auto">
-        <Table>
+        <Table className="min-w-[27rem] [&_td]:px-1.5 [&_th]:px-1.5">
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Payee</TableHead>
-              <TableHead>Type</TableHead>
               <TableHead className="text-right">Amount</TableHead>
               <TableHead
                 className="text-right"
                 title="System's running balance — derived by walking bank rows from the latest loaded anchor"
               >
                 Calculated
+                {/* In a narrow pane the bank's own figure goes under ours. */}
+                <span className="block text-[10px] leading-none font-normal text-muted-foreground @[36rem]/pane:hidden">
+                  Loaded
+                </span>
               </TableHead>
               <TableHead
-                className="text-right"
+                className="hidden text-right @[36rem]/pane:table-cell"
                 title="Bank's reported balance — the actual value loaded from a statement anchor for that exact date"
               >
                 Loaded
               </TableHead>
-              {rowActions && <TableHead className="w-32 text-right">Actions</TableHead>}
+              {rowActions && <TableHead className="text-right">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -197,7 +201,7 @@ export function DbPane({
               return (
                 <TableRow
                   key={r.id}
-                  className={`h-11 ${dimmed} ${matchRowClass(ms)} ${highlightClass} ${clickable ? "cursor-pointer" : ""}`}
+                  className={`${PANE_ROW_TWO_LINE} ${dimmed} ${matchRowClass(ms)} ${highlightClass} ${clickable ? "cursor-pointer" : ""}`}
                   onClick={
                     clickable
                       ? (e) => {
@@ -213,16 +217,16 @@ export function DbPane({
                   }
                 >
                   <TableCell className="font-mono text-xs">{r.date}</TableCell>
-                  <TableCell className="text-xs truncate max-w-[220px]">
-                    {r.payee || (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                    {r.category && (
-                      <span className="text-muted-foreground"> · {r.category}</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-xs">
-                    <div className="flex items-center gap-1 flex-nowrap">
+                  {/* Type and status sit under the payee, not in a column of
+                      their own, so the whole row fits in half the page. */}
+                  <TableCell
+                    className={`text-xs ${PANE_FLEX_CELL}`}
+                    title={[r.payee, r.category].filter(Boolean).join(" · ")}
+                  >
+                    <div className="truncate">
+                      {r.payee || <span className="text-muted-foreground">—</span>}
+                    </div>
+                    <div className="flex items-center gap-1">
                       {r.txType === "R" ? (
                         <Badge variant="outline" className="text-[10px]">
                           Transfer
@@ -261,6 +265,11 @@ export function DbPane({
                           missing from statement
                         </Badge>
                       )}
+                      {r.category && (
+                        <span className="min-w-0 truncate text-[11px] text-muted-foreground">
+                          {r.category}
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs">
@@ -281,9 +290,17 @@ export function DbPane({
                       : isFirstOfDayCalcEmpty
                         ? <span className="text-muted-foreground">—</span>
                         : ""}
+                    {showLoaded && r.anchorBalance != null && (
+                      <span
+                        className="block text-muted-foreground @[36rem]/pane:hidden"
+                        title={`Bank-reported balance for ${r.date}`}
+                      >
+                        {formatCurrency(r.anchorBalance, r.currency || "CAD")}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell
-                    className="text-right font-mono text-xs"
+                    className="hidden text-right font-mono text-xs @[36rem]/pane:table-cell"
                     title={
                       showLoaded && r.anchorBalance != null
                         ? `Bank-reported balance for ${r.date}${r.anchorSource ? ` (${r.anchorSource})` : ""}`

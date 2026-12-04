@@ -29,10 +29,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Fragment } from "react";
+import { Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  PANE_FLEX_CELL,
+  PANE_NARROW_ONLY,
+  PANE_ROW,
+  PANE_WIDE_ONLY,
+} from "@/components/import/reconcile/pane-table";
 import { formatCurrency } from "@/lib/currency";
 import { MatchPill, type ReconcileBadgeVariant } from "./match-pill";
 import {
   SuggestionCard,
+  SUGGESTION_ROW_TINT,
   type SuggestionDisplay,
 } from "./suggestion-card";
 
@@ -42,6 +51,7 @@ export interface TxRow {
   date: string;
   amount: number;
   currency: string;
+  /** Payee as shown: a transfer names its other account (`reconcilePayee`). */
   payee: string | null;
   category: string | null;
   status: ReconcileBadgeVariant;
@@ -57,6 +67,8 @@ export function TransactionsPane({
   onAccept,
   onReject,
   onRowClick,
+  onEdit,
+  editingTxId,
   highlightedTxIds,
   busySuggestionKey,
   selectedTxIds,
@@ -69,6 +81,10 @@ export function TransactionsPane({
   onReject: (s: SuggestionDisplay) => void;
   /** Click on the row body — drives cross-pane highlight (plan #5). */
   onRowClick?: (txId: number) => void;
+  /** Pencil button: edit the transaction without leaving the page. */
+  onEdit: (txId: number) => void;
+  /** The transaction being loaded for editing; the pencils wait for it. */
+  editingTxId: number | null;
   /** Transaction ids currently highlighted by a click-through. */
   highlightedTxIds?: ReadonlySet<number>;
   /** Composite "txId:bankId" key for the suggestion in flight. */
@@ -106,7 +122,7 @@ export function TransactionsPane({
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-auto">
-        <Table>
+        <Table className="min-w-[24rem] [&_td]:px-1.5 [&_th]:px-1.5">
           <TableHeader>
             <TableRow>
               {selectionEnabled && (
@@ -125,8 +141,11 @@ export function TransactionsPane({
               )}
               <TableHead>Date</TableHead>
               <TableHead>Payee</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead className={PANE_WIDE_ONLY}>Status</TableHead>
               <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="w-11">
+                <span className="sr-only">Edit</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -141,10 +160,20 @@ export function TransactionsPane({
                 ? "bg-sky-500/10 outline outline-2 outline-sky-500/40"
                 : "";
               const checked = selectedTxIds?.has(r.id) ?? false;
+              const pill = (
+                <MatchPill
+                  variant={r.status}
+                  title={
+                    r.linkedBankTransactionId != null
+                      ? "Linked to a bank-ledger row"
+                      : undefined
+                  }
+                />
+              );
               return (
                 <Fragment key={r.id}>
                   <TableRow
-                    className={`${highlightClass} cursor-pointer`}
+                    className={`${PANE_ROW} ${highlightClass} cursor-pointer`}
                     onClick={(e) => {
                       const t = e.target as HTMLElement;
                       if (t.closest("button")) return;
@@ -166,36 +195,41 @@ export function TransactionsPane({
                     <TableCell className="font-mono text-xs">
                       {r.date}
                     </TableCell>
-                    <TableCell className="text-xs truncate max-w-[220px]">
-                      {r.payee || (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                      {r.category && (
-                        <span className="text-muted-foreground">
-                          {" "}
-                          · {r.category}
-                        </span>
-                      )}
+                    <TableCell
+                      className={`text-xs ${PANE_FLEX_CELL}`}
+                      title={[r.payee, r.category].filter(Boolean).join(" · ")}
+                    >
+                      <div className="truncate">
+                        {r.payee || <span className="text-muted-foreground">—</span>}
+                        {r.category && (
+                          <span className="text-muted-foreground"> · {r.category}</span>
+                        )}
+                      </div>
+                      <div className={PANE_NARROW_ONLY}>{pill}</div>
                     </TableCell>
-                    <TableCell className="text-xs">
-                      <MatchPill
-                        variant={r.status}
-                        title={
-                          r.linkedBankTransactionId != null
-                            ? "Linked to a bank-ledger row"
-                            : undefined
-                        }
-                      />
-                    </TableCell>
+                    <TableCell className={`text-xs ${PANE_WIDE_ONLY}`}>{pill}</TableCell>
                     <TableCell className="text-right font-mono text-xs">
                       {formatCurrency(r.amount, r.currency || "CAD")}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={editingTxId != null}
+                        onClick={() => onEdit(r.id)}
+                        title="Edit transaction"
+                        aria-label={`Edit transaction ${r.date} ${r.payee ?? ""}`.trim()}
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                   {r.suggestion && (
-                    <TableRow>
+                    <TableRow className={`${PANE_ROW} ${SUGGESTION_ROW_TINT}`}>
                       <TableCell
-                        colSpan={selectionEnabled ? 5 : 4}
-                        className="p-0"
+                        colSpan={selectionEnabled ? 6 : 5}
+                        className="max-w-0 px-0"
                       >
                         <SuggestionCard
                           suggestion={r.suggestion}

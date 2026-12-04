@@ -30,6 +30,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireEncryption } from "@/lib/auth/require-encryption";
 import { withOp } from "@/lib/diagnostics/op-context";
+import { loadTransferAccountNames } from "@/lib/reconcile/transfer-accounts";
 import { runReconcileCompute } from "@/lib/reconcile/compute-limiter";
 import {
   computeReconcileForAccount,
@@ -116,10 +117,26 @@ async function handleGet(request: NextRequest) {
       dateMax,
     });
 
+    // Name the account on the other side of each transfer, so a row says
+    // where the money went instead of showing an empty payee.
+    const transferAccounts = await loadTransferAccountNames(
+      userId,
+      dek,
+      accountId,
+      Object.values(result.transactions).flatMap((t) => (t.linkId ? [t.linkId] : [])),
+    );
+    const transactions = Object.fromEntries(
+      Object.values(result.transactions).map((t) => [
+        t.id,
+        { ...t, transferAccountName: (t.linkId && transferAccounts.get(t.linkId)) || null },
+      ]),
+    );
+
     return NextResponse.json({
       success: true,
       data: {
         ...result,
+        transactions,
         thresholds,
         lookbackDays: lookbackDays && lookbackDays > 0 ? lookbackDays : null,
         dateMin,

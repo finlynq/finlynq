@@ -23,6 +23,7 @@ import { ManageGroupsDialog } from "./_components/manage-groups-dialog";
 import { AccountDialog } from "./_components/account-dialog";
 import { AccountAvatar, useAccountLogos } from "@/components/accounts/account-logo";
 import { CreditUsageBar } from "@/components/accounts/credit-usage";
+import { balanceTone } from "@/lib/accounts/balance-tone";
 import {
   TrendingUp,
   TrendingDown,
@@ -268,7 +269,7 @@ export default function AccountsPage() {
             {(() => {
               const total = Math.round(accts.reduce((s, a) => s + (a.convertedBalance ?? a.balance), 0) * 100) / 100;
               return (
-                <span className={`font-mono text-sm font-bold mr-2 ${total >= 0 ? color : "text-rose-600"}`}>
+                <span className={`font-mono text-sm font-bold mr-2 ${balanceTone(total, title === "Liabilities")}`}>
                   {formatCurrency(total, displayCurrency)}
                 </span>
               );
@@ -313,7 +314,7 @@ export default function AccountsPage() {
                       remain reporting-only (a cross-currency sum has no native
                       basis). */}
                   <span className="shrink-0 mr-2 text-right">
-                    <span className={`font-mono text-sm font-semibold block ${a.balance >= 0 ? color : "text-rose-600"}`}>
+                    <span className={`font-mono text-sm font-semibold block ${balanceTone(a.balance, title === "Liabilities")}`}>
                       {formatCurrency(a.balance, a.currency)}
                     </span>
                     {a.convertedBalance != null &&

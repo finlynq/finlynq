@@ -49,6 +49,8 @@ export interface ColumnFilterPopoverProps {
   onChange: (f: TableColFilter | null) => void;
   /** Choices for `filterType: "enum"`. Ignored for other types. */
   options?: FilterOption[];
+  /** Offer an "Is / Is not" switch on an enum filter (GH #441). */
+  allowExclude?: boolean;
 }
 
 export function ColumnFilterPopover({
@@ -57,6 +59,7 @@ export function ColumnFilterPopover({
   activeFilter,
   onChange,
   options = [],
+  allowExclude = false,
 }: ColumnFilterPopoverProps) {
   const isActive = !!activeFilter;
   // Local draft so the user can type without firing one request per keystroke.
@@ -208,7 +211,35 @@ export function ColumnFilterPopover({
         )}
         {filterType === "enum" && (
           <>
-            <Label className="text-xs">Match any of</Label>
+            {allowExclude && (
+              <div className="flex gap-1" role="group" aria-label="Filter mode">
+                {([false, true] as const).map((ex) => {
+                  const on = (draft?.type === "enum" && draft.exclude === true) === ex;
+                  return (
+                    <Button
+                      key={String(ex)}
+                      type="button"
+                      size="sm"
+                      variant={on ? "default" : "outline"}
+                      aria-pressed={on}
+                      className="h-7 flex-1 text-xs"
+                      onClick={() => {
+                        const cur =
+                          draft && draft.type === "enum"
+                            ? draft
+                            : { type: "enum" as const, columnId, values: [] };
+                        setDraft({ ...cur, exclude: ex ? true : undefined });
+                      }}
+                    >
+                      {ex ? "Is not" : "Is"}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
+            <Label className="text-xs">
+              {draft?.type === "enum" && draft.exclude ? "Hide any of" : "Match any of"}
+            </Label>
             <div className="max-h-48 overflow-y-auto space-y-1 border rounded p-2">
               {options.length === 0 && (
                 <p className="text-xs text-muted-foreground">No options.</p>

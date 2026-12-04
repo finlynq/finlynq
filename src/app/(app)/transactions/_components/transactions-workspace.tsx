@@ -21,6 +21,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { SplitDialog } from "./split-dialog";
 import { TransactionDialog, type TransactionDialogInitialState, type DialogLinkedSibling } from "@/components/transactions/transaction-dialog";
+import { loadEditTarget } from "@/lib/transactions/edit-target";
 import { amountInputValue } from "@/lib/currency";
 import { formatAccountLabel } from "@/lib/account-label";
 import { type TransactionSource, labelForSource } from "@/lib/tx-source";
@@ -484,130 +485,16 @@ export function TransactionsWorkspace({
     setDialogOpen(true);
   }
 
-  /** Edit-row entry point. Runs the four-check transfer detection by
-   *  fetching siblings off `linkId` and decides which TransactionDialog
-   *  initialState shape to seed. Async to keep the dialog from flickering
-   *  open in transaction mode before flipping to transfer mode. */
+  /** Edit-row entry point: the dialog, or the portfolio form for paired
+   *  portfolio entries (`loadEditTarget` decides). */
   async function startEdit(t: Transaction) {
-    // Phase 2 portfolio-ops refactor: portfolio-kind rows go to /portfolio/new
-    // — the generic dialog can't safely edit paired rows because it would
-    // leave the cash-leg sibling stale. `*_cash_leg` rows resolve back via
-    // trade_link_id on the form's load path.
-    if (t.kind) {
-      const portfolioKinds = new Set([
-        "buy",
-        "sell",
-        "buy_cash_leg",
-        "sell_cash_leg",
-        "in_kind_transfer_in",
-        "in_kind_transfer_out",
-        "fx_from",
-        "fx_to",
-        "fx_fee",
-        "portfolio_income",
-        "portfolio_expense",
-        "brokerage_deposit_in",
-        "brokerage_deposit_out",
-        "brokerage_withdrawal_in",
-        "brokerage_withdrawal_out",
-      ]);
-      if (portfolioKinds.has(t.kind)) {
-        const opForKind: Record<string, string> = {
-          buy: "buy",
-          buy_cash_leg: "buy",
-          sell: "sell",
-          sell_cash_leg: "sell",
-          in_kind_transfer_in: "transfer",
-          in_kind_transfer_out: "transfer",
-          fx_from: "fx-conversion",
-          fx_to: "fx-conversion",
-          fx_fee: "fx-conversion",
-          portfolio_income: "income-expense",
-          portfolio_expense: "income-expense",
-          brokerage_deposit_in: "deposit",
-          brokerage_deposit_out: "deposit",
-          brokerage_withdrawal_in: "withdrawal",
-          brokerage_withdrawal_out: "withdrawal",
-        };
-        const op = opForKind[t.kind] ?? "buy";
-        router.push(`/portfolio/new?op=${op}&editId=${t.id}`);
-        return;
-      }
+    const target = await loadEditTarget(t);
+    if (target.kind === "page") {
+      router.push(target.href);
+      return;
     }
-
-    // Four-check rule for "open this in unified Transfer mode":
-    //   1. row has link_id
-    //   2. exactly one sibling shares the link_id (so N≤2 legs)
-    //   3. the two rows reference DIFFERENT accounts
-    // The legacy `category_type === 'R'` check was intentionally relaxed
-    // (#8): transfer-shaped pairs whose category was renamed by the user
-    // (e.g. `Non-Cash - Transfers`) still open here. Anything that fails
-    // the rule (WP liquidations with N>2 legs, same-account conversions)
-    // falls back to the standard transaction-mode edit + linked-siblings.
-    let siblings: LinkedSibling[] = [];
-    if (t.linkId) {
-      try {
-        const r = await fetch(
-          `/api/transactions/linked?linkId=${encodeURIComponent(t.linkId)}&excludeId=${t.id}`,
-        );
-        const d = r.ok ? ((await r.json()) as { data?: LinkedSibling[] }) : { data: [] };
-        siblings = Array.isArray(d.data) ? d.data : [];
-      } catch {
-        siblings = [];
-      }
-      const isCleanPair =
-        siblings.length === 1 &&
-        siblings[0].accountId != null &&
-        siblings[0].accountId !== t.accountId;
-      if (isCleanPair) {
-        const sibling = siblings[0];
-        // Direction: the negative-amount leg is the source.
-        const debit: Transaction = t.amount < 0 ? t : ({ ...siblingToTransaction(sibling) });
-        const credit: Transaction = t.amount < 0 ? siblingToTransaction(sibling) : t;
-        setDialogInitial({
-          kind: "transfer-edit",
-          debit: debit as never,
-          credit: credit as never,
-          linkId: t.linkId!,
-        });
-        setDialogOpen(true);
-        return;
-      }
-    }
-
-    setDialogInitial({
-      kind: "transaction-edit",
-      tx: t as never,
-      linkedSiblings: siblings as unknown as DialogLinkedSibling[],
-    });
+    setDialogInitial(target.state);
     setDialogOpen(true);
-  }
-
-  /** Convert a /api/transactions/linked sibling row into the Transaction
-   *  shape the dialog expects. Sibling responses are partial — we coerce
-   *  defaults where the table-row shape is wider. */
-  function siblingToTransaction(s: LinkedSibling): Transaction {
-    return {
-      id: s.id,
-      date: s.date,
-      accountId: s.accountId ?? 0,
-      accountName: s.accountName ?? "",
-      categoryId: s.categoryId ?? 0,
-      categoryName: s.categoryName ?? "",
-      categoryType: s.categoryType ?? "",
-      currency: s.currency,
-      amount: s.amount,
-      enteredAmount: s.enteredAmount,
-      enteredCurrency: s.enteredCurrency,
-      enteredFxRate: s.enteredFxRate,
-      quantity: s.quantity,
-      portfolioHolding: s.portfolioHolding,
-      note: s.note ?? "",
-      payee: s.payee ?? "",
-      tags: s.tags ?? "",
-      isBusiness: null,
-      linkId: null,
-    };
   }
 
   function openLinkedSibling(sibling: LinkedSibling) {
@@ -1111,6 +998,7 @@ export function TransactionsWorkspace({
                     return v;
                   });
                   summary = labels.length <= 2 ? labels.join(", ") : `${labels[0]} + ${labels.length - 1} more`;
+                  if (f.exclude) summary = `not ${summary}`;
                 }
                 return (
                   <Badge key={f.columnId} variant="outline" className="h-7 gap-1.5 pr-1">

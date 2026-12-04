@@ -33,6 +33,7 @@ import {
 } from "@/components/staging/staged-row-editor";
 import { RowBadge, type ReconcileState } from "./row-badge";
 import { matchRowClass, type PaneMatchStatus } from "./match-status";
+import { PANE_FLEX_CELL, PANE_ROW_TWO_LINE } from "./pane-table";
 
 const RowFragment = Fragment;
 
@@ -48,9 +49,6 @@ export interface FilePaneProps {
   onRowUpdated: (updated: StagedEditableRow) => void;
   /** Phase 3 — optional right-side action column per row. */
   rowActions?: (row: StagedEditableRow) => React.ReactNode;
-  /** Phase 3 — optional pinned content rendered above the table (the
-   *  auto-match SuggestionsGroup). Composes cleanly with empty state. */
-  header?: React.ReactNode;
   /**
    * 2026-05-24 — bank balance anchors parsed from the uploaded file's
    * Balance column. Map of YYYY-MM-DD → balance value. When non-empty,
@@ -81,7 +79,6 @@ export function FilePane({
   onToggleExpand,
   onRowUpdated,
   rowActions,
-  header,
   anchorsByDate,
   onRowClick,
   highlightedStagedIds,
@@ -89,12 +86,9 @@ export function FilePane({
 }: FilePaneProps) {
   if (rows.length === 0) {
     return (
-      <>
-        {header}
-        <p className="p-6 text-sm text-muted-foreground text-center">
-          No staged rows for this account.
-        </p>
-      </>
+      <p className="p-6 text-sm text-muted-foreground text-center">
+        No staged rows for this account.
+      </p>
     );
   }
 
@@ -120,18 +114,17 @@ export function FilePane({
       r.reconcileState !== "skipped_duplicate",
   );
   // colSpan for the expanded editor row must cover every header column.
-  // Columns: checkbox (1) + chevron (2) + Date (3) + Payee (4) + Type (5)
-  //          + Amount (6) [+ Balance (7)] [+ Actions (last)]
-  const editorColSpan = 6 + (hasAnyAnchor ? 1 : 0) + (rowActions ? 1 : 0);
+  // Columns: checkbox (1) + chevron (2) + Date (3) + Payee (4)
+  //          + Amount (5) [+ Balance (6)] [+ Actions (last)]
+  const editorColSpan = 5 + (hasAnyAnchor ? 1 : 0) + (rowActions ? 1 : 0);
 
   return (
     <div className="flex flex-col h-full">
-      {header}
       <div className="flex-1 overflow-auto">
-        <Table>
+        <Table className="min-w-[27rem] [&_td]:px-1.5 [&_th]:px-1.5">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-10">
+              <TableHead>
                 <input
                   type="checkbox"
                   // Already-imported rows (row_status='approved') aren't
@@ -154,15 +147,22 @@ export function FilePane({
                   aria-label="Select all sendable rows"
                 />
               </TableHead>
-              <TableHead className="w-8" />
+              <TableHead />
               <TableHead>Date</TableHead>
               <TableHead>Payee</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-right">
+                Amount
+                {/* In a narrow pane the balance goes under the amount. */}
+                {hasAnyAnchor && (
+                  <span className="block text-[10px] leading-none font-normal text-muted-foreground @[36rem]/pane:hidden">
+                    Balance
+                  </span>
+                )}
+              </TableHead>
               {hasAnyAnchor && (
-                <TableHead className="text-right">Balance</TableHead>
+                <TableHead className="hidden text-right @[36rem]/pane:table-cell">Balance</TableHead>
               )}
-              {rowActions && <TableHead className="w-32 text-right">Actions</TableHead>}
+              {rowActions && <TableHead className="text-right">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -197,7 +197,7 @@ export function FilePane({
               return (
                 <RowFragment key={r.id}>
                   <TableRow
-                    className={`h-11 ${dimmed} ${importedClass} ${matchRowClass(ms)} ${highlightClass} ${clickable ? "cursor-pointer" : ""}`}
+                    className={`${PANE_ROW_TWO_LINE} ${dimmed} ${importedClass} ${matchRowClass(ms)} ${highlightClass} ${clickable ? "cursor-pointer" : ""}`}
                     onClick={
                       clickable
                         ? (e) => {
@@ -239,16 +239,16 @@ export function FilePane({
                       </button>
                     </TableCell>
                     <TableCell className="font-mono text-xs">{r.date}</TableCell>
-                    <TableCell className="text-xs truncate max-w-[220px]">
-                      {r.payee || (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                      {r.category && (
-                        <span className="text-muted-foreground"> · {r.category}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      <div className="flex items-center gap-1 flex-nowrap">
+                    {/* Type and status sit under the payee, not in a column of
+                        their own, so the whole row fits in half the page. */}
+                    <TableCell
+                      className={`text-xs ${PANE_FLEX_CELL}`}
+                      title={[r.payee, r.category].filter(Boolean).join(" · ")}
+                    >
+                      <div className="truncate">
+                        {r.payee || <span className="text-muted-foreground">—</span>}
+                      </div>
+                      <div className="flex items-center gap-1">
                         {r.txType === "R" ? (
                           <Badge variant="outline" className="text-[10px]">
                             Transfer
@@ -282,14 +282,27 @@ export function FilePane({
                           state={r.reconcileState as ReconcileState}
                           linkedTransactionId={r.linkedTransactionId ?? null}
                         />
+                        {r.category && (
+                          <span className="min-w-0 truncate text-[11px] text-muted-foreground">
+                            {r.category}
+                          </span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs">
                       {formatCurrency(r.amount, r.currency || "CAD")}
+                      {showBalance && dayBalance !== undefined && (
+                        <span
+                          className="block text-muted-foreground @[36rem]/pane:hidden"
+                          title={`Bank-stated balance from file on ${r.date}`}
+                        >
+                          {formatCurrency(dayBalance, r.currency || "CAD")}
+                        </span>
+                      )}
                     </TableCell>
                     {hasAnyAnchor && (
                       <TableCell
-                        className="text-right font-mono text-xs"
+                        className="hidden text-right font-mono text-xs @[36rem]/pane:table-cell"
                         title={
                           showBalance
                             ? `Bank-stated balance from file on ${r.date}`

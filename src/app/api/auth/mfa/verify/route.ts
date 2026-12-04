@@ -29,8 +29,10 @@ import { SESSION_TTL_MS } from "@/lib/auth/jwt";
 import { getUserById, recordSuccessfulLogin } from "@/lib/auth/queries";
 import { validateBody, safeErrorMessage } from "@/lib/validate";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getDEK, putDEK, deleteDEK } from "@/lib/crypto/dek-cache";
+import { getDEK, promoteDEK, deleteDEK } from "@/lib/crypto/dek-cache";
 import { decryptField } from "@/lib/crypto/envelope";
+import { isTotpCode } from "@/lib/auth/recovery-codes";
+import { consumeRecoveryCode } from "@/lib/auth/recovery-codes-store";
 // Stream D Phase 4 (2026-05-03): plaintext display-name columns dropped;
 // stream-d-backfill + stream-d-phase3-null helpers deleted. FINLYNQ-198
 // (2026-06-18) retired the canonicalize login pass too.
@@ -41,7 +43,8 @@ import { enqueueUpgradeUserFieldEncryption } from "@/lib/crypto/upgrade-user-fie
 
 const verifySchema = z.object({
   mfaPendingToken: z.string().min(1, "Pending token is required"),
-  code: z.string().length(6, "Code must be 6 digits"),
+  // A 6-digit authenticator code, or a one-time recovery code (GH #500).
+  code: z.string().min(6, "Enter a code").max(40),
 });
 
 /**
@@ -188,17 +191,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let decryptedSecret: string | null;
-    try {
-      decryptedSecret = decryptField(pendingDek, user.mfaSecret);
-    } catch {
-      return NextResponse.json(
-        { error: "MFA secret could not be decrypted. Please contact support." },
-        { status: 500 }
-      );
+    let codeOk = false;
+    if (isTotpCode(code)) {
+      let decryptedSecret: string | null;
+      try {
+        decryptedSecret = decryptField(pendingDek, user.mfaSecret);
+      } catch {
+        return NextResponse.json(
+          { error: "MFA secret could not be decrypted. Please contact support." },
+          { status: 500 }
+        );
+      }
+      codeOk = !!decryptedSecret && verifyMfaCode(decryptedSecret, code.trim());
+    } else {
+      // Recovery code: used up by this call. Wrong guesses count against the
+      // same 5-attempt cap as authenticator codes (recordAttempt above).
+      codeOk = await consumeRecoveryCode(user.id, code);
     }
 
-    if (!decryptedSecret || !verifyMfaCode(decryptedSecret, code)) {
+    if (!codeOk) {
       return NextResponse.json(
         { error: "Invalid verification code." },
         { status: 401 }
@@ -210,19 +221,27 @@ export async function POST(request: NextRequest) {
     // probe whether the code we just verified is still good).
     await recordSuccessfulLogin(user.id);
     const { token, jti } = await createSessionToken(user.id, true);
-    putDEK(jti, pendingDek, SESSION_TTL_MS, user.id);
-    deleteDEK(pendingJti);
+    // GH #502: the session gets its OWN copy of the key. `pendingDek` is the
+    // pending entry's Buffer, which promoteDEK zeroes, so nothing below may
+    // use it.
+    const sessionDek = promoteDEK(pendingJti, jti, SESSION_TTL_MS, user.id);
+    if (!sessionDek) {
+      return NextResponse.json(
+        { error: "Pending session has no DEK. Please sign in again." },
+        { status: 401 }
+      );
+    }
     const exp = expSec > 0 ? new Date(expSec * 1000) : new Date(Date.now() + 5 * 60_000);
     await revokeJti(pendingJti, exp);
     attemptCounter.delete(pendingJti);
     // Securities master (Phase C) — cluster positions under securities. See login route.
-    enqueueBackfillSecurities(user.id, pendingDek);
+    enqueueBackfillSecurities(user.id, sessionDek);
     // Staging encryption upgrade — see login route for rationale.
-    enqueueUpgradeStagingEncryption(user.id, pendingDek);
+    enqueueUpgradeStagingEncryption(user.id, sessionDek);
     // Plaintext-gap closure backstop (2026-06-01) — see login route.
-    enqueueUpgradeUserFieldEncryption(user.id, pendingDek);
+    enqueueUpgradeUserFieldEncryption(user.id, sessionDek);
     // Email-inbox sweep (Epic B5) — see login route.
-    enqueueProcessPendingInbox(user.id, pendingDek);
+    enqueueProcessPendingInbox(user.id, sessionDek);
 
     const response = NextResponse.json({ success: true });
 
