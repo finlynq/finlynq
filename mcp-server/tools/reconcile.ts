@@ -61,6 +61,7 @@ import {
   bucketSuggestions,
 } from "../../src/lib/reconcile/bucket-suggestions";
 import { runReconcileCompute } from "../../src/lib/reconcile/compute-limiter";
+import { setBankRowsAside } from "../../src/lib/reconcile/set-aside-bank-rows";
 import {
   materializeBankRowAsTransaction,
 } from "../../src/lib/reconcile/materialize-transaction";
@@ -601,6 +602,7 @@ export function registerReconcileTools(server: McpServer, ctx: PgToolContext) {
   }
 
   // ── manage_bank_ledger op: delete_row — from delete_bank_transaction ────────
+  // GH #492: the row is SET ASIDE (kept as a tombstone), see below.
   // Destructive. Remove a single bank-ledger row by id (the canonical companion
   // to find_duplicates: surface the dupes, then delete the extras). Cascade is
   // wired at the DB level — transaction_bank_links.bank_transaction_id is ON
@@ -649,11 +651,11 @@ export function registerReconcileTools(server: McpServer, ctx: PgToolContext) {
       });
     }
 
-    // Single owner-scoped delete. DB cascade removes the link rows and nulls
-    // the transactions FK; no manual cleanup needed.
-    await db.execute(
-      sql`DELETE FROM bank_transactions WHERE id = ${bankTransactionId} AND user_id = ${userId}`,
-    );
+    // GH #492 — set the row aside instead of erasing it: unlinked, out of
+    // Reconcile and every count, but still found by the import dedup so a bank
+    // feed re-sending it can't create it again (the same rule as the web's
+    // DELETE /api/bank-transactions/[bankId]).
+    await setBankRowsAside(db, userId, [bankTransactionId], "deleted", { unlink: true });
 
     // The lineage FK on `transactions` changed (cleared) — invalidate the
     // per-user tx cache so reads don't serve stale linkage. Per CLAUDE.md:

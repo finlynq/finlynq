@@ -2015,6 +2015,13 @@ export const bankTransactions = pgTable("bank_transactions", {
   uploadBatchId: uuid("upload_batch_id").references(() => bankUploadBatches.id, {
     onDelete: "set null",
   }),
+  // GH #492 — set aside: never recorded, never counted as waiting, never
+  // matched in Reconcile. The ROW stays, so the import dedup (hash / fit_id)
+  // still finds it and a later sync can't bring it back. 'rule' = a rule with
+  // the skip_row action matched it; 'deleted' = the user deleted it (or the
+  // Auto-pilot transaction recorded from it). NULL = a normal row.
+  ignoredAt: timestamp("ignored_at", { withTimezone: true }),
+  ignoredReason: text("ignored_reason"),
 }, (table) => ({
   // upsertBankTransaction (src/lib/bank-ledger.ts) does `ON CONFLICT (user_id,
   // account_id, import_hash, occurrence_index)` and a separate manual
@@ -2054,6 +2061,7 @@ export const bankTransactions = pgTable("bank_transactions", {
   // tests/schema-check-parity.test.ts fails the build otherwise.
   bankTransactionsEncryptionTierCheck: check("bank_transactions_encryption_tier_check", sql`${table.encryptionTier} IN ('service','user')`),
   bankTransactionsSourceCheck: check("bank_transactions_source_check", sql`${table.source} IN ('import','connector','backup_restore')`),
+  bankTransactionsIgnoredReasonCheck: check("bank_transactions_ignored_reason_check", sql`${table.ignoredReason} IN ('rule','deleted')`),
 }));
 
 // ─── simplefin_pending_transactions — refreshed snapshot of PENDING feed rows ──

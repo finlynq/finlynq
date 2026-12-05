@@ -20,7 +20,7 @@
  * account scope.
  */
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { tryDecryptField } from "@/lib/crypto/envelope";
 import { decryptStaged } from "@/lib/crypto/staging-envelope";
@@ -107,6 +107,8 @@ export async function buildBankLedgerCandidatePool(
         // `inArray` requires a non-empty array; guarded by the early-return
         // above when `accountIds.length === 0`.
         inArray(schema.bankTransactions.accountId, input.accountIds),
+        // GH #492 — rows set aside (skip rule / deleted) are out of Reconcile.
+        isNull(schema.bankTransactions.ignoredAt),
       ),
     )
     .all();

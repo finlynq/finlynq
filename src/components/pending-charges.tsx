@@ -112,10 +112,12 @@ export function AccountPendingChargesCard({
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <Clock className="h-5 w-5" />
           </div>
-          <div className="min-w-0">
+          {/* GH #504: flex-1 so the title row spans the header and the total
+              sits at the right edge, lined up with the amounts below. */}
+          <div className="min-w-0 flex-1">
             <CardTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-base">
               <span>Pending charges ({count})</span>
-              <span className="font-mono text-sm font-semibold tabular-nums">
+              <span className="ml-auto font-mono text-sm font-semibold tabular-nums">
                 Total {totals.map((t) => formatCurrency(t.total, t.currency)).join(" + ")}
               </span>
             </CardTitle>

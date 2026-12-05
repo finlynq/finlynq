@@ -124,6 +124,8 @@ function describeAction(a: Action, fkNames?: RuleRow["actionFKNames"]): string {
       const name = fkNames?.accounts?.[String(a.destAccountId)] ?? `#${a.destAccountId}`;
       return `create transfer → ${name}`;
     }
+    case "skip_row":
+      return "skip the row (don't record it)";
     case "record_investment_op": {
       const acct = fkNames?.accounts?.[String(a.investmentAccountId)] ?? `#${a.investmentAccountId}`;
       const target = a.useRowTicker
