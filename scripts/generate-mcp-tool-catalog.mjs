@@ -136,6 +136,7 @@ const HTTP_GROUP_FILES = [
   "reconcile",
   "guidance",
   "saved-views",
+  "category-attributes",
 ].map((g) => join(REPO_ROOT, "mcp-server", "tools", `${g}.ts`));
 const STDIO_FILES = [
   join(REPO_ROOT, "mcp-server", "register-core-tools.ts"),

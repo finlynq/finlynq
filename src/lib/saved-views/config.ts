@@ -127,7 +127,8 @@ export const reportViewConfigSchema = z.object({
   tab: z.enum(REPORT_TABS),
   date: reportDateRangeSchema,
   period: z.enum(REPORT_PERIODS),
-  groupBy: z.enum(["category", "group"]),
+  /** "category", "group", or a category attribute as "attr:<id>" (GH #496). */
+  groupBy: z.union([z.enum(["category", "group"]), z.string().regex(/^attr:\d+$/) as z.ZodType<`attr:${number}`>]),
   /** Empty = every account. */
   accountIds: z.array(z.number().int().positive()).max(500).default([]),
   /** One tag (exact match), or null for no tag filter. */

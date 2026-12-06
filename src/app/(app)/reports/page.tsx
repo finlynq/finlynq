@@ -40,6 +40,8 @@ import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SankeyChart } from "@/components/sankey-chart";
+import { AttributeTreeCard } from "./_components/attribute-tree-card";
+import { parseAttributeGroupKey, type Assignment, type Attribute } from "@/lib/category-attributes/tree";
 import {
   Download,
   FileText,
@@ -71,7 +73,7 @@ import {
 
 // ── Types ──
 
-type GroupByOption = "category" | "group";
+type GroupByOption = "category" | "group" | `attr:${number}`;
 
 type TimeseriesPoint = {
   period: string;
@@ -227,6 +229,28 @@ export default function ReportsPage() {
     };
   }, []);
 
+  // GH #496 category attributes: extra Group by choices, reports only.
+  const [attributeData, setAttributeData] = useState<{ attributes: Attribute[]; assignments: Assignment[] } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/category-attributes")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d?.data) setAttributeData({ attributes: d.data.attributes ?? [], assignments: d.data.assignments ?? [] });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const groupAttributeId = parseAttributeGroupKey(groupBy);
+  const groupAttribute = groupAttributeId != null
+    ? attributeData?.attributes.find((a) => a.id === groupAttributeId) ?? null
+    : null;
+  // The API only knows category / group; an attribute view rolls up the
+  // category breakdown client-side.
+  const apiGroupBy: "category" | "group" = groupBy === "group" ? "group" : "category";
+
   // A saved report linked as /reports?savedView=<id> opens on load.
   // undefined until the URL has been read (it isn't available on the server).
   const [linkedViewId, setLinkedViewId] = useState<number | null | undefined>(undefined);
@@ -285,7 +309,7 @@ export default function ReportsPage() {
   useEffect(() => {
     let cancelled = false;
     const biz = isBusiness ? "&business=true" : "";
-    fetch(`/api/reports/trends?startDate=${startDate}&endDate=${endDate}&period=${period}&groupBy=${groupBy}${biz}${acctParam}${tagParam}&currency=${encodeURIComponent(displayCurrency)}`)
+    fetch(`/api/reports/trends?startDate=${startDate}&endDate=${endDate}&period=${period}&groupBy=${apiGroupBy}${biz}${acctParam}${tagParam}&currency=${encodeURIComponent(displayCurrency)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!cancelled) setTrendsData(d && typeof d === "object" ? (d as TrendsData) : null);
@@ -299,7 +323,7 @@ export default function ReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [startDate, endDate, period, groupBy, isBusiness, displayCurrency, acctParam, tagParam]);
+  }, [startDate, endDate, period, apiGroupBy, isBusiness, displayCurrency, acctParam, tagParam]);
 
   // Fetch balance sheet
   useEffect(() => {
@@ -351,7 +375,7 @@ export default function ReportsPage() {
   // it used to keep only the 10 largest expenses and drop the rest.
   const [cashflowCategories, setCashflowCategories] = useState<TrendsData | null>(null);
   useEffect(() => {
-    if (groupBy === "category") {
+    if (apiGroupBy === "category") {
       setCashflowCategories(null);
       return;
     }
@@ -368,9 +392,9 @@ export default function ReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [groupBy, startDate, endDate, period, isBusiness, displayCurrency, acctParam, tagParam]);
+  }, [apiGroupBy, startDate, endDate, period, isBusiness, displayCurrency, acctParam, tagParam]);
 
-  const sankeySource = groupBy === "category" ? trendsData : cashflowCategories;
+  const sankeySource = apiGroupBy === "category" ? trendsData : cashflowCategories;
   const sankeyIncome = useMemo(() => {
     if (!sankeySource) return [];
     return sankeySource.income.map((r) => ({ name: r.name, value: r.total, group: r.group }));
@@ -537,13 +561,16 @@ export default function ReportsPage() {
                 <Layers className="inline h-3 w-3 mr-1" />
                 Group By
               </Label>
-              <Select value={groupBy} onValueChange={(v) => setGroupBy((v ?? "category") as GroupByOption)}>
+              <Select value={groupAttributeId != null && !groupAttribute && attributeData ? "category" : groupBy} onValueChange={(v) => setGroupBy((v ?? "category") as GroupByOption)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="category">Category</SelectItem>
                   <SelectItem value="group">Category Group</SelectItem>
+                  {(attributeData?.attributes ?? []).map((a) => (
+                    <SelectItem key={a.id} value={`attr:${a.id}`}>{a.name ?? "(locked attribute)"}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -816,6 +843,16 @@ export default function ReportsPage() {
                 </Card>
               )}
 
+              {groupAttribute && (
+                <AttributeTreeCard
+                  attribute={groupAttribute}
+                  assignments={attributeData?.assignments ?? []}
+                  income={trendsData.income}
+                  expenses={trendsData.expenses}
+                  currency={displayCurrency}
+                />
+              )}
+              {!groupAttribute && (<>
               {/* Income table with grouping */}
               <Card>
                 <CardHeader>
@@ -915,6 +952,8 @@ export default function ReportsPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              </>)}
 
               {/* Net summary */}
               <Card className="bg-muted/30">
@@ -1164,7 +1203,7 @@ export default function ReportsPage() {
             </CardHeader>
             <CardContent>
               <SankeyChart
-                key={groupBy}
+                key={apiGroupBy}
                 incomeData={sankeyIncome}
                 expenseData={sankeyExpenses}
                 currency={displayCurrency}

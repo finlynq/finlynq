@@ -1,0 +1,585 @@
+"use client";
+
+/**
+ * /settings/category-attributes (GH #496): named trees over categories, used
+ * only to group reports ("Life area", "Need vs want"). A category can have
+ * many attributes but one value in each, so every report grouped by an
+ * attribute adds up to the real total. Store: lib/category-attributes/store.ts.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { ErrorState } from "@/components/error-state";
+import {
+  orderedValues,
+  valuePaths,
+  type Assignment,
+  type Attribute,
+  type AttributeValue,
+} from "@/lib/category-attributes/tree";
+import { ListTree, Pencil, Plus, Trash2 } from "lucide-react";
+
+interface CategoryRow {
+  id: number;
+  name: string | null;
+  type: string;
+  group: string;
+}
+
+interface Snapshot {
+  attributes: Attribute[];
+  assignments: Assignment[];
+  locked: boolean;
+}
+
+const NOT_SET = "__not_set__";
+const TOP = "__top__";
+
+const STARTERS: { name: string; values: string[] }[] = [
+  { name: "Need vs want", values: ["Essential", "Discretionary"] },
+  { name: "Fixed vs variable", values: ["Fixed", "Variable"] },
+];
+
+async function post(body: Record<string, unknown>): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
+  try {
+    const res = await fetch("/api/category-attributes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 423) return { ok: false, error: "Your session is locked. Sign in again to make changes." };
+      return { ok: false, error: (json as { error?: string }).error ?? "That didn't save. Try again." };
+    }
+    return { ok: true, data: ((json as { data?: Record<string, unknown> }).data ?? {}) };
+  } catch {
+    return { ok: false, error: "Couldn't reach the server. Try again." };
+  }
+}
+
+type ValueDialog =
+  | { mode: "add"; attributeId: number; parentId: number | null; name: string }
+  | { mode: "edit"; attributeId: number; valueId: number; parentId: number | null; name: string };
+
+export default function CategoryAttributesPage() {
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [loadError, setLoadError] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
+  const [valueDialog, setValueDialog] = useState<ValueDialog | null>(null);
+  const [dialogError, setDialogError] = useState("");
+  const [confirm, setConfirm] = useState<
+    | { kind: "attribute"; id: number; name: string }
+    | { kind: "value"; id: number; name: string; children: number; categories: number }
+    | null
+  >(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [a, c] = await Promise.all([fetch("/api/category-attributes"), fetch("/api/categories")]);
+      if (!a.ok || !c.ok) throw new Error("load failed");
+      const aj = (await a.json()) as { data: Snapshot };
+      const cj = (await c.json()) as CategoryRow[];
+      setSnap(aj.data);
+      setCategories(cj.filter((r) => r.type === "I" || r.type === "E"));
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const run = useCallback(async (body: Record<string, unknown>) => {
+    setBusy(true);
+    setError("");
+    const r = await post(body);
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error);
+      return null;
+    }
+    await load();
+    return r.data;
+  }, [load]);
+
+  const assignmentMap = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of snap?.assignments ?? []) m.set(`${s.categoryId}:${s.attributeId}`, s.valueId);
+    return m;
+  }, [snap]);
+
+  async function addAttribute(name: string, values: string[] = []) {
+    const data = await run({ op: "create_attribute", name });
+    if (!data) return;
+    const id = Number(data.id);
+    for (const v of values) {
+      const r = await post({ op: "add_value", attributeId: id, name: v });
+      if (!r.ok) {
+        setError(r.error);
+        break;
+      }
+    }
+    if (values.length > 0) await load();
+    setNewName("");
+  }
+
+  async function saveValueDialog() {
+    if (!valueDialog) return;
+    setDialogError("");
+    setBusy(true);
+    const body =
+      valueDialog.mode === "add"
+        ? { op: "add_value", attributeId: valueDialog.attributeId, name: valueDialog.name, parentId: valueDialog.parentId }
+        : { op: "update_value", valueId: valueDialog.valueId, name: valueDialog.name, parentId: valueDialog.parentId };
+    const r = await post(body);
+    setBusy(false);
+    if (!r.ok) {
+      setDialogError(r.error);
+      return;
+    }
+    setValueDialog(null);
+    await load();
+  }
+
+  async function confirmDelete() {
+    if (!confirm) return;
+    const body =
+      confirm.kind === "attribute"
+        ? { op: "delete_attribute", attributeId: confirm.id }
+        : { op: "delete_value", valueId: confirm.id };
+    const done = await run(body);
+    if (done) setConfirm(null);
+  }
+
+  if (loadError) return <ErrorState onRetry={() => void load()} />;
+  if (!snap) return <PageSkeleton rows={6} />;
+
+  const attributes = snap.attributes;
+  const unusedStarters = STARTERS.filter(
+    (s) => !attributes.some((a) => (a.name ?? "").toLowerCase() === s.name.toLowerCase()),
+  );
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted">
+              <ListTree className="h-5 w-5" />
+            </div>
+            <div>
+              <CardTitle className="text-base">Category attributes</CardTitle>
+              <CardDescription>
+                Group your categories in your own ways, for reports only. A category can have many attributes,
+                and one value in each. Pick an attribute under Group by on the{" "}
+                <Link href="/reports" className="underline">Reports</Link> page.
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {snap.locked && (
+            <p className="text-sm text-amber-600 dark:text-amber-400">
+              Your session is locked, so names can&apos;t be shown. Sign in again to see and change them.
+            </p>
+          )}
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newName.trim()) {
+                setError("Give the attribute a name.");
+                return;
+              }
+              void addAttribute(newName);
+            }}
+          >
+            <div className="flex-1 min-w-[200px]">
+              <Label htmlFor="new-attribute" className="text-xs text-muted-foreground mb-1 block">New attribute</Label>
+              <Input
+                id="new-attribute"
+                value={newName}
+                placeholder="Life area"
+                onChange={(e) => {
+                  setNewName(e.target.value);
+                  setError("");
+                }}
+              />
+            </div>
+            <Button type="submit" disabled={busy}>
+              <Plus className="h-4 w-4 mr-1" /> Add attribute
+            </Button>
+          </form>
+          {unusedStarters.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Or start from:</span>
+              {unusedStarters.map((s) => (
+                <Button key={s.name} variant="outline" size="sm" disabled={busy} onClick={() => void addAttribute(s.name, s.values)}>
+                  {s.name}
+                </Button>
+              ))}
+            </div>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </CardContent>
+      </Card>
+
+      {attributes.map((attr) => (
+        <AttributeCard
+          key={attr.id}
+          attr={attr}
+          busy={busy}
+          renaming={renaming?.id === attr.id ? renaming.name : null}
+          onStartRename={() => setRenaming({ id: attr.id, name: attr.name ?? "" })}
+          onRenameChange={(name) => setRenaming({ id: attr.id, name })}
+          onRenameCancel={() => setRenaming(null)}
+          onRenameSave={async () => {
+            if (!renaming) return;
+            const ok = await run({ op: "rename_attribute", attributeId: attr.id, name: renaming.name });
+            if (ok) setRenaming(null);
+          }}
+          onDelete={() => setConfirm({ kind: "attribute", id: attr.id, name: attr.name ?? "this attribute" })}
+          onAddValue={(parentId) => {
+            setDialogError("");
+            setValueDialog({ mode: "add", attributeId: attr.id, parentId, name: "" });
+          }}
+          onEditValue={(v) => {
+            setDialogError("");
+            setValueDialog({ mode: "edit", attributeId: attr.id, valueId: v.id, parentId: v.parentId, name: v.name ?? "" });
+          }}
+          onDeleteValue={(v) =>
+            setConfirm({
+              kind: "value",
+              id: v.id,
+              name: v.name ?? "this value",
+              children: attr.values.filter((c) => c.parentId === v.id).length,
+              categories: (snap.assignments ?? []).filter((s) => s.valueId === v.id).length,
+            })
+          }
+        />
+      ))}
+
+      {attributes.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Assign categories</CardTitle>
+            <CardDescription>Pick each category&apos;s value in each attribute. Changes save as you pick.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AssignmentMatrix
+              categories={categories}
+              attributes={attributes}
+              assignmentMap={assignmentMap}
+              disabled={busy || snap.locked}
+              onAssign={(categoryId, attributeId, valueId) =>
+                void run({ op: "assign", attributeId, pairs: [{ categoryId, valueId }] })
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      <Dialog open={valueDialog !== null} onOpenChange={(o) => !o && !busy && setValueDialog(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{valueDialog?.mode === "edit" ? "Edit value" : "Add value"}</DialogTitle>
+            <DialogDescription>A value can hold categories and other values under it.</DialogDescription>
+          </DialogHeader>
+          {valueDialog && (
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!valueDialog.name.trim()) {
+                  setDialogError("Give the value a name.");
+                  return;
+                }
+                void saveValueDialog();
+              }}
+            >
+              <div>
+                <Label htmlFor="value-name" className="text-xs text-muted-foreground mb-1 block">Name</Label>
+                <Input
+                  id="value-name"
+                  value={valueDialog.name}
+                  placeholder="Utilities"
+                  onChange={(e) => {
+                    setValueDialog({ ...valueDialog, name: e.target.value });
+                    setDialogError("");
+                  }}
+                />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Under</Label>
+                <ParentSelect
+                  values={attributes.find((a) => a.id === valueDialog.attributeId)?.values ?? []}
+                  excludeSubtreeOf={valueDialog.mode === "edit" ? valueDialog.valueId : null}
+                  value={valueDialog.parentId}
+                  onChange={(parentId) => setValueDialog({ ...valueDialog, parentId })}
+                />
+              </div>
+              {dialogError && <p className="text-sm text-destructive">{dialogError}</p>}
+              <DialogFooter>
+                <Button type="button" variant="outline" disabled={busy} onClick={() => setValueDialog(null)}>Cancel</Button>
+                <Button type="submit" disabled={busy}>{valueDialog.mode === "edit" ? "Save" : "Add value"}</Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirm !== null}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={confirm?.kind === "attribute" ? `Delete "${confirm.name}"?` : `Delete "${confirm?.name ?? ""}"?`}
+        description={
+          confirm?.kind === "attribute"
+            ? "This deletes the attribute and all its values. Your categories and transactions are not changed."
+            : confirm
+              ? [
+                  confirm.children > 0 ? `${confirm.children} value${confirm.children === 1 ? "" : "s"} under it move up one level.` : "",
+                  confirm.categories > 0 ? `${confirm.categories} categor${confirm.categories === 1 ? "y goes" : "ies go"} back to Not set.` : "",
+                  "Your categories and transactions are not changed.",
+                ].filter(Boolean).join(" ")
+              : ""
+        }
+        busy={busy}
+        onConfirm={() => void confirmDelete()}
+      />
+    </div>
+  );
+}
+
+function AttributeCard(props: {
+  attr: Attribute;
+  busy: boolean;
+  renaming: string | null;
+  onStartRename: () => void;
+  onRenameChange: (name: string) => void;
+  onRenameCancel: () => void;
+  onRenameSave: () => void;
+  onDelete: () => void;
+  onAddValue: (parentId: number | null) => void;
+  onEditValue: (v: AttributeValue) => void;
+  onDeleteValue: (v: AttributeValue) => void;
+}) {
+  const { attr, busy, renaming } = props;
+  const rows = useMemo(() => orderedValues(attr.values), [attr.values]);
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {renaming !== null ? (
+            <form
+              className="flex flex-1 flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                props.onRenameSave();
+              }}
+            >
+              <Input
+                aria-label="Attribute name"
+                className="max-w-xs"
+                value={renaming}
+                onChange={(e) => props.onRenameChange(e.target.value)}
+              />
+              <Button type="submit" size="sm" disabled={busy}>Save</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={props.onRenameCancel}>Cancel</Button>
+            </form>
+          ) : (
+            <>
+              <CardTitle className="text-base flex-1">{attr.name ?? "(locked)"}</CardTitle>
+              <Badge variant="secondary">{attr.values.length} value{attr.values.length === 1 ? "" : "s"}</Badge>
+              <Button size="sm" variant="ghost" aria-label="Rename attribute" onClick={props.onStartRename}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button size="sm" variant="ghost" aria-label="Delete attribute" onClick={props.onDelete}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-1">
+        {rows.length === 0 && <p className="text-sm text-muted-foreground">No values yet. Add the first one.</p>}
+        {rows.map(({ value, depth }) => (
+          <div key={value.id} className="group flex items-center gap-1 rounded-md px-2 py-1 hover:bg-muted/60">
+            <span className="flex-1 truncate text-sm" style={{ paddingLeft: depth * 20 }}>
+              {depth > 0 && <span className="text-muted-foreground mr-1">└</span>}
+              {value.name ?? "(locked)"}
+            </span>
+            <Button size="sm" variant="ghost" aria-label={`Add a value under ${value.name ?? ""}`} onClick={() => props.onAddValue(value.id)}>
+              <Plus className="h-4 w-4" />
+            </Button>
+            <Button size="sm" variant="ghost" aria-label={`Edit ${value.name ?? ""}`} onClick={() => props.onEditValue(value)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button size="sm" variant="ghost" aria-label={`Delete ${value.name ?? ""}`} onClick={() => props.onDeleteValue(value)}>
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        ))}
+        <Button size="sm" variant="outline" className="mt-2" disabled={busy} onClick={() => props.onAddValue(null)}>
+          <Plus className="h-4 w-4 mr-1" /> Add value
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ParentSelect({
+  values,
+  excludeSubtreeOf,
+  value,
+  onChange,
+}: {
+  values: AttributeValue[];
+  excludeSubtreeOf: number | null;
+  value: number | null;
+  onChange: (parentId: number | null) => void;
+}) {
+  const paths = useMemo(() => valuePaths(values), [values]);
+  const excluded = useMemo(() => {
+    const out = new Set<number>();
+    if (excludeSubtreeOf == null) return out;
+    out.add(excludeSubtreeOf);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const v of values) {
+        if (v.parentId != null && out.has(v.parentId) && !out.has(v.id)) {
+          out.add(v.id);
+          grew = true;
+        }
+      }
+    }
+    return out;
+  }, [values, excludeSubtreeOf]);
+  const options = orderedValues(values).filter(({ value: v }) => !excluded.has(v.id));
+  return (
+    <Select value={value == null ? TOP : String(value)} onValueChange={(v) => onChange(!v || v === TOP ? null : Number(v))}>
+      <SelectTrigger>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={TOP}>Top level</SelectItem>
+        {options.map(({ value: v }) => (
+          <SelectItem key={v.id} value={String(v.id)}>{paths.get(v.id) ?? ""}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function AssignmentMatrix({
+  categories,
+  attributes,
+  assignmentMap,
+  disabled,
+  onAssign,
+}: {
+  categories: CategoryRow[];
+  attributes: Attribute[];
+  assignmentMap: Map<string, number>;
+  disabled: boolean;
+  onAssign: (categoryId: number, attributeId: number, valueId: number | null) => void;
+}) {
+  const [filter, setFilter] = useState("");
+  const pathsByAttr = useMemo(() => new Map(attributes.map((a) => [a.id, valuePaths(a.values)])), [attributes]);
+  const orderByAttr = useMemo(() => new Map(attributes.map((a) => [a.id, orderedValues(a.values)])), [attributes]);
+  const sorted = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    return [...categories]
+      .filter((c) => !q || (c.name ?? "").toLowerCase().includes(q) || (c.group ?? "").toLowerCase().includes(q))
+      .sort((a, b) =>
+        a.type === b.type
+          ? (a.group ?? "").localeCompare(b.group ?? "") || (a.name ?? "").localeCompare(b.name ?? "")
+          : a.type === "I" ? -1 : 1,
+      );
+  }, [categories, filter]);
+
+  return (
+    <div className="space-y-3">
+      <Input
+        aria-label="Filter categories"
+        placeholder="Filter categories"
+        className="max-w-xs"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      />
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-left text-xs text-muted-foreground">
+              <th className="py-2 pr-3 font-medium">Category</th>
+              {attributes.map((a) => (
+                <th key={a.id} className="py-2 pr-3 font-medium min-w-[180px]">{a.name ?? "(locked)"}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((c) => (
+              <tr key={c.id} className="border-b last:border-0">
+                <td className="py-1.5 pr-3">
+                  <div className="font-medium">{c.name ?? "(locked)"}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {c.type === "I" ? "Income" : "Expense"}{c.group ? ` · ${c.group}` : ""}
+                  </div>
+                </td>
+                {attributes.map((a) => {
+                  const current = assignmentMap.get(`${c.id}:${a.id}`);
+                  const paths = pathsByAttr.get(a.id) ?? new Map<number, string>();
+                  return (
+                    <td key={a.id} className="py-1.5 pr-3">
+                      <Select
+                        value={current == null ? NOT_SET : String(current)}
+                        disabled={disabled || a.values.length === 0}
+                        onValueChange={(v) => {
+                          const next = !v || v === NOT_SET ? null : Number(v);
+                          if (next !== (current ?? null)) onAssign(c.id, a.id, next);
+                        }}
+                      >
+                        <SelectTrigger aria-label={`${a.name ?? "Attribute"} for ${c.name ?? "category"}`} className="h-8">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NOT_SET}>Not set</SelectItem>
+                          {(orderByAttr.get(a.id) ?? []).map(({ value: v }) => (
+                            <SelectItem key={v.id} value={String(v.id)}>{paths.get(v.id) ?? ""}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

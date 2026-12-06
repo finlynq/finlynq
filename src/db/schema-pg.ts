@@ -755,6 +755,46 @@ export const subscriptionDismissals = pgTable("subscription_dismissals", {
   uniqueIndex("subscription_dismissals_user_lookup_uq").on(t.userId, t.payeeLookup),
 ]);
 
+// GH #496 (2026-12-05): category attributes, a reporting-only grouping.
+// An attribute is a named tree the user makes ("Life area"); its values nest
+// freely; a category has at most ONE value per attribute (the assignments PK),
+// so every report grouped by an attribute adds up to the real total. Names are
+// DEK-encrypted like category names. Store: lib/category-attributes/store.ts.
+export const categoryAttributes = pgTable("category_attributes", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  nameCt: text("name_ct").notNull(),
+  nameLookup: text("name_lookup").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("category_attributes_user_lookup_uq").on(t.userId, t.nameLookup),
+]);
+
+export const categoryAttributeValues = pgTable("category_attribute_values", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  attributeId: integer("attribute_id").notNull().references(() => categoryAttributes.id, { onDelete: "cascade" }),
+  parentId: integer("parent_id").references((): AnyPgColumn => categoryAttributeValues.id, { onDelete: "cascade" }),
+  nameCt: text("name_ct").notNull(),
+  nameLookup: text("name_lookup").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+}, (t) => [
+  index("category_attribute_values_attribute_idx").on(t.attributeId),
+  index("category_attribute_values_user_idx").on(t.userId),
+]);
+
+export const categoryAttributeAssignments = pgTable("category_attribute_assignments", {
+  userId: text("user_id").notNull(),
+  categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+  attributeId: integer("attribute_id").notNull().references(() => categoryAttributes.id, { onDelete: "cascade" }),
+  valueId: integer("value_id").notNull().references(() => categoryAttributeValues.id, { onDelete: "cascade" }),
+}, (t) => [
+  primaryKey({ columns: [t.categoryId, t.attributeId] }),
+  index("category_attribute_assignments_user_idx").on(t.userId),
+  index("category_attribute_assignments_value_idx").on(t.valueId),
+]);
+
 // 2026-11-24: the payees a user typed or an assistant recorded, behind the
 // Payee field's suggestions (imports are left out). name_ct is DEK-encrypted;
 // name_lookup is the nameLookup HMAC of the normalized name. An index for

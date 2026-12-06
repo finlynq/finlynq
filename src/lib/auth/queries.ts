@@ -878,6 +878,11 @@ async function deleteAllUserDataTx(tx: TxClient, userId: string) {
   // security identities SURVIVED an account deletion. The table has NO FK to
   // `users` at all — neither delete path reached it.
   await tx.delete(s.securities).where(eq(s.securities.userId, userId));
+  // GH #496 category attributes (encrypted names): assignments, then values,
+  // then the attributes, all before categories.
+  await tx.delete(s.categoryAttributeAssignments).where(eq(s.categoryAttributeAssignments.userId, userId));
+  await tx.delete(s.categoryAttributeValues).where(eq(s.categoryAttributeValues.userId, userId));
+  await tx.delete(s.categoryAttributes).where(eq(s.categoryAttributes.userId, userId));
   await tx.delete(s.categories).where(eq(s.categories.userId, userId));
   // Staged import pipeline — MUST precede `accounts`. Both reference it with
   // ON DELETE NO ACTION (`staged_imports.bound_account_id`,
