@@ -69,6 +69,8 @@ import {
   BarChart,
   Bar,
   AreaChart,
+  LineChart,
+  Line,
   Area,
   XAxis,
   YAxis,
@@ -81,6 +83,13 @@ import {
 // ── Types ──
 
 type GroupByOption = "category" | "group" | `attr:${number}`;
+type AttrChartType = "stacked" | "columns" | "line";
+const ATTR_CHART_KEY = "pf-reports-attribute-chart";
+const ATTR_CHART_TYPES: { value: AttrChartType; label: string }[] = [
+  { value: "stacked", label: "Stacked" },
+  { value: "columns", label: "Columns" },
+  { value: "line", label: "Line" },
+];
 
 type TimeseriesPoint = {
   period: string;
@@ -238,6 +247,19 @@ export default function ReportsPage() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Breakdown chart style when grouped by an attribute, remembered per browser.
+  const [attrChartType, setAttrChartType] = useState<AttrChartType>("stacked");
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(ATTR_CHART_KEY);
+      if (v === "stacked" || v === "columns" || v === "line") setAttrChartType(v);
+    } catch {}
+  }, []);
+  const chooseAttrChartType = useCallback((t: AttrChartType) => {
+    setAttrChartType(t);
+    try { localStorage.setItem(ATTR_CHART_KEY, t); } catch {}
   }, []);
 
   // GH #496 category attributes: extra Group by choices, reports only.
@@ -726,8 +748,9 @@ export default function ReportsPage() {
         </div>
       )}
 
-      {/* ── Trend Chart ── */}
-      {trendsData && trendsData.timeseries.length > 0 && (
+      {/* ── Trend Chart ── (hidden when grouping by an attribute, whose own
+          Breakdown chart shows the same months by value; GH #496) */}
+      {trendsData && trendsData.timeseries.length > 0 && !groupAttribute && (
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
@@ -855,54 +878,100 @@ export default function ReportsPage() {
                             : `Stacked income and expenses per ${period === "daily" ? "day" : period === "weekly" ? "week" : period === "monthly" ? "month" : "quarter"}`}
                         </CardDescription>
                       </div>
+                      {groupAttribute && (
+                        <div className="flex gap-1" role="group" aria-label="Chart style">
+                          {ATTR_CHART_TYPES.map((t) => (
+                            <Button
+                              key={t.value}
+                              size="sm"
+                              variant={attrChartType === t.value ? "secondary" : "ghost"}
+                              aria-pressed={attrChartType === t.value}
+                              onClick={() => chooseAttrChartType(t.value)}
+                            >
+                              {t.label}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </CardHeader>
                   <CardContent>
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                          data={groupAttribute ? attributeChartData : trendsData.timeseries}
-                          stackOffset={groupAttribute ? "sign" : undefined}
-                          margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
-                        >
-                          <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                          <XAxis
-                            dataKey="label"
-                            className="text-xs fill-muted-foreground"
-                            tick={{ fontSize: 11 }}
-                            interval={period === "daily" ? Math.max(0, Math.floor(trendsData.timeseries.length / 12)) : 0}
-                            angle={period === "daily" ? -45 : 0}
-                            textAnchor={period === "daily" ? "end" : "middle"}
-                            height={period === "daily" ? 60 : 30}
-                          />
-                          <YAxis
-                            className="text-xs fill-muted-foreground"
-                            tick={{ fontSize: 11 }}
-                            tickFormatter={(v) => formatCompactNumber(Number(v))}
-                            width={90}
-                          />
-                          <Tooltip
-                            formatter={(v) => formatCurrency(Number(v), displayCurrency)}
-                            contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
-                          />
-                          <Legend wrapperStyle={{ fontSize: "12px" }} />
-                          {groupAttribute ? (
-                            attributeNodes.map((n, i) => (
-                              <Bar
-                                key={n.key}
-                                dataKey={n.key}
-                                name={n.name}
-                                stackId="attr"
-                                fill={n.valueId == null ? "#9ca3af" : CHART_COLORS.categories[i % CHART_COLORS.categories.length]}
-                              />
-                            ))
-                          ) : (
-                            <>
-                              <Bar dataKey="income" name="Income" fill={CHART_COLORS.positive} radius={[3, 3, 0, 0]} />
-                              <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.negative} radius={[3, 3, 0, 0]} />
-                            </>
-                          )}
-                        </BarChart>
+                        {(() => {
+                          // Axes, grid, tooltip and legend are the same for every style.
+                          const frame = [
+                            <CartesianGrid key="grid" strokeDasharray="3 3" className="stroke-border" />,
+                            <XAxis
+                              key="x"
+                              dataKey="label"
+                              className="text-xs fill-muted-foreground"
+                              tick={{ fontSize: 11 }}
+                              interval={period === "daily" ? Math.max(0, Math.floor(trendsData.timeseries.length / 12)) : 0}
+                              angle={period === "daily" ? -45 : 0}
+                              textAnchor={period === "daily" ? "end" : "middle"}
+                              height={period === "daily" ? 60 : 30}
+                            />,
+                            <YAxis
+                              key="y"
+                              className="text-xs fill-muted-foreground"
+                              tick={{ fontSize: 11 }}
+                              tickFormatter={(v) => formatCompactNumber(Number(v))}
+                              width={90}
+                            />,
+                            <Tooltip
+                              key="tip"
+                              formatter={(v) => formatCurrency(Number(v), displayCurrency)}
+                              contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
+                            />,
+                            <Legend key="legend" wrapperStyle={{ fontSize: "12px" }} />,
+                          ];
+                          const margin = { top: 5, right: 10, left: 10, bottom: 5 };
+                          const colorOf = (n: AttributeGroupNode<BreakdownItem>, i: number) =>
+                            n.valueId == null ? "#9ca3af" : CHART_COLORS.categories[i % CHART_COLORS.categories.length];
+                          if (!groupAttribute) {
+                            return (
+                              <BarChart data={trendsData.timeseries} margin={margin}>
+                                {frame}
+                                <Bar dataKey="income" name="Income" fill={CHART_COLORS.positive} radius={[3, 3, 0, 0]} />
+                                <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.negative} radius={[3, 3, 0, 0]} />
+                              </BarChart>
+                            );
+                          }
+                          if (attrChartType === "line") {
+                            return (
+                              <LineChart data={attributeChartData} margin={margin}>
+                                {frame}
+                                {attributeNodes.map((n, i) => (
+                                  <Line
+                                    key={n.key}
+                                    type="monotone"
+                                    dataKey={n.key}
+                                    name={n.name}
+                                    stroke={colorOf(n, i)}
+                                    strokeWidth={2}
+                                    dot={{ r: 2 }}
+                                  />
+                                ))}
+                              </LineChart>
+                            );
+                          }
+                          const stacked = attrChartType === "stacked";
+                          return (
+                            <BarChart data={attributeChartData} stackOffset={stacked ? "sign" : undefined} margin={margin}>
+                              {frame}
+                              {attributeNodes.map((n, i) => (
+                                <Bar
+                                  key={n.key}
+                                  dataKey={n.key}
+                                  name={n.name}
+                                  stackId={stacked ? "attr" : undefined}
+                                  fill={colorOf(n, i)}
+                                />
+                              ))}
+                            </BarChart>
+                          );
+                        })()}
                       </ResponsiveContainer>
                     </div>
                   </CardContent>

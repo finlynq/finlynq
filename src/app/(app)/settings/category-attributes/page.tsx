@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -487,14 +487,18 @@ function ParentSelect({
   }, [values, excludeSubtreeOf]);
   const options = orderedValues(values).filter(({ value: v }) => !excluded.has(v.id));
   return (
-    <Select value={value == null ? TOP : String(value)} onValueChange={(v) => onChange(!v || v === TOP ? null : Number(v))}>
-      <SelectTrigger>
+    <Select
+      value={value == null ? TOP : String(value)}
+      items={{ [TOP]: "Top level", ...Object.fromEntries(options.map(({ value: v }) => [String(v.id), paths.get(v.id) ?? ""])) }}
+      onValueChange={(v) => onChange(!v || v === TOP ? null : Number(v))}
+    >
+      <SelectTrigger className="w-full">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="w-auto min-w-(--anchor-width) max-w-[24rem]">
         <SelectItem value={TOP}>Top level</SelectItem>
-        {options.map(({ value: v }) => (
-          <SelectItem key={v.id} value={String(v.id)}>{paths.get(v.id) ?? ""}</SelectItem>
+        {options.map(({ value: v, depth }) => (
+          <ValueOption key={v.id} value={v} depth={depth} />
         ))}
       </SelectContent>
     </Select>
@@ -517,6 +521,20 @@ function AssignmentMatrix({
   const [filter, setFilter] = useState("");
   const pathsByAttr = useMemo(() => new Map(attributes.map((a) => [a.id, valuePaths(a.values)])), [attributes]);
   const orderByAttr = useMemo(() => new Map(attributes.map((a) => [a.id, orderedValues(a.values)])), [attributes]);
+  // Closed-box labels: the full path ("Home › Utilities") for each value.
+  const labelsByAttr = useMemo(
+    () =>
+      new Map(attributes.map((a) => {
+        const paths = pathsByAttr.get(a.id) ?? new Map<number, string>();
+        const labels: Record<string, string> = {
+          [NOT_SET]: "Not set",
+          [HIDDEN]: "Hide from reports",
+          ...Object.fromEntries(a.values.map((v) => [String(v.id), paths.get(v.id) ?? ""])),
+        };
+        return [a.id, labels] as const;
+      })),
+    [attributes, pathsByAttr],
+  );
   const sorted = useMemo(() => {
     const q = filter.trim().toLowerCase();
     return [...categories]
@@ -558,11 +576,11 @@ function AssignmentMatrix({
                 </td>
                 {attributes.map((a) => {
                   const current = assignmentMap.get(`${c.id}:${a.id}`);
-                  const paths = pathsByAttr.get(a.id) ?? new Map<number, string>();
                   return (
                     <td key={a.id} className="py-1.5 pr-3">
                       <Select
                         value={current ?? NOT_SET}
+                        items={labelsByAttr.get(a.id)}
                         disabled={disabled}
                         onValueChange={(v) => {
                           const choice = v ?? NOT_SET;
@@ -570,14 +588,15 @@ function AssignmentMatrix({
                           onAssign(c.id, a.id, choice === NOT_SET ? null : choice === HIDDEN ? "hidden" : Number(choice));
                         }}
                       >
-                        <SelectTrigger aria-label={`${a.name ?? "Attribute"} for ${c.name ?? "category"}`} className="h-8">
+                        <SelectTrigger aria-label={`${a.name ?? "Attribute"} for ${c.name ?? "category"}`} className="h-8 w-full max-w-[16rem]" title={labelsByAttr.get(a.id)?.[current ?? NOT_SET] ?? undefined}>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent alignItemWithTrigger={false} className="w-auto min-w-(--anchor-width) max-w-[24rem]">
                           <SelectItem value={NOT_SET}>Not set</SelectItem>
                           <SelectItem value={HIDDEN}>Hide from reports</SelectItem>
-                          {(orderByAttr.get(a.id) ?? []).map(({ value: v }) => (
-                            <SelectItem key={v.id} value={String(v.id)}>{paths.get(v.id) ?? ""}</SelectItem>
+                          {(orderByAttr.get(a.id) ?? []).length > 0 && <SelectSeparator />}
+                          {(orderByAttr.get(a.id) ?? []).map(({ value: v, depth }) => (
+                            <ValueOption key={v.id} value={v} depth={depth} />
                           ))}
                         </SelectContent>
                       </Select>
@@ -590,5 +609,21 @@ function AssignmentMatrix({
         </table>
       </div>
     </div>
+  );
+}
+
+/**
+ * A value as a dropdown row: its own name, indented under its parent, so a
+ * deep path never gets cut off. The closed box shows the full path, through
+ * the Select `items` map.
+ */
+function ValueOption({ value, depth }: { value: AttributeValue; depth: number }) {
+  return (
+    <SelectItem value={String(value.id)}>
+      <span style={{ paddingLeft: depth * 14 }} className="flex items-center gap-1">
+        {depth > 0 && <span className="text-muted-foreground">└</span>}
+        {value.name ?? "(locked)"}
+      </span>
+    </SelectItem>
   );
 }
