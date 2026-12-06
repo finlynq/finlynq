@@ -165,8 +165,9 @@ export async function GET(request: NextRequest) {
   const cat2Map = new Map(cat2.map((c) => [c.categoryName, c.total]));
 
   const categories = Array.from(allCategories).map((name) => {
-    const y1 = Math.abs(cat1Map.get(name) ?? 0);
-    const y2 = Math.abs(cat2Map.get(name) ?? 0);
+    // Spending = -(signed sum); refunds reduce it (never Math.abs).
+    const y1 = -(cat1Map.get(name) ?? 0);
+    const y2 = -(cat2Map.get(name) ?? 0);
     const change = y1 > 0 ? Math.round(((y2 - y1) / y1) * 10000) / 100 : y2 > 0 ? 100 : 0;
     return {
       name,
@@ -185,7 +186,7 @@ export async function GET(request: NextRequest) {
       const m = row.month;
       if (!map[m]) map[m] = { income: 0, expenses: 0 };
       if (row.categoryType === "I") map[m].income += row.total;
-      else if (row.categoryType === "E") map[m].expenses += Math.abs(row.total);
+      else if (row.categoryType === "E") map[m].expenses -= row.total;
     }
     return map;
   }

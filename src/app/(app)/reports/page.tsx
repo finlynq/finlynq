@@ -41,6 +41,15 @@ import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SankeyChart } from "@/components/sankey-chart";
 import {
+  assignmentsFor,
+  groupItemsByAttribute,
+  parseAttributeGroupKey,
+  topLevelValueName,
+  type Assignment,
+  type Attribute,
+  type AttributeGroupNode,
+} from "@/lib/category-attributes/tree";
+import {
   Download,
   FileText,
   BarChart3,
@@ -60,6 +69,8 @@ import {
   BarChart,
   Bar,
   AreaChart,
+  LineChart,
+  Line,
   Area,
   XAxis,
   YAxis,
@@ -71,7 +82,14 @@ import {
 
 // ── Types ──
 
-type GroupByOption = "category" | "group";
+type GroupByOption = "category" | "group" | `attr:${number}`;
+type AttrChartType = "stacked" | "columns" | "line";
+const ATTR_CHART_KEY = "pf-reports-attribute-chart";
+const ATTR_CHART_TYPES: { value: AttrChartType; label: string }[] = [
+  { value: "stacked", label: "Stacked" },
+  { value: "columns", label: "Columns" },
+  { value: "line", label: "Line" },
+];
 
 type TimeseriesPoint = {
   period: string;
@@ -89,6 +107,10 @@ type BreakdownItem = {
   // drill-through link into /transactions.
   categoryId?: number | null;
   total: number;
+  /** Signed sum (income +, spending -; refunds net out). GH #496. */
+  net?: number;
+  /** Signed per-period amounts (GH #496). */
+  netPeriods?: Record<string, number>;
   count: number;
   periods: Record<string, number>;
 };
@@ -227,6 +249,42 @@ export default function ReportsPage() {
     };
   }, []);
 
+  // Breakdown chart style when grouped by an attribute, remembered per browser.
+  const [attrChartType, setAttrChartType] = useState<AttrChartType>("stacked");
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(ATTR_CHART_KEY);
+      if (v === "stacked" || v === "columns" || v === "line") setAttrChartType(v);
+    } catch {}
+  }, []);
+  const chooseAttrChartType = useCallback((t: AttrChartType) => {
+    setAttrChartType(t);
+    try { localStorage.setItem(ATTR_CHART_KEY, t); } catch {}
+  }, []);
+
+  // GH #496 category attributes: extra Group by choices, reports only.
+  const [attributeData, setAttributeData] = useState<{ attributes: Attribute[]; assignments: Assignment[] } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/category-attributes")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d?.data) setAttributeData({ attributes: d.data.attributes ?? [], assignments: d.data.assignments ?? [] });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const groupAttributeId = parseAttributeGroupKey(groupBy);
+  const groupAttribute = useMemo(
+    () => (groupAttributeId != null ? attributeData?.attributes.find((a) => a.id === groupAttributeId) ?? null : null),
+    [groupAttributeId, attributeData],
+  );
+  // The API only knows category / group; an attribute view rolls up the
+  // category breakdown client-side.
+  const apiGroupBy: "category" | "group" = groupBy === "group" ? "group" : "category";
+
   // A saved report linked as /reports?savedView=<id> opens on load.
   // undefined until the URL has been read (it isn't available on the server).
   const [linkedViewId, setLinkedViewId] = useState<number | null | undefined>(undefined);
@@ -285,7 +343,7 @@ export default function ReportsPage() {
   useEffect(() => {
     let cancelled = false;
     const biz = isBusiness ? "&business=true" : "";
-    fetch(`/api/reports/trends?startDate=${startDate}&endDate=${endDate}&period=${period}&groupBy=${groupBy}${biz}${acctParam}${tagParam}&currency=${encodeURIComponent(displayCurrency)}`)
+    fetch(`/api/reports/trends?startDate=${startDate}&endDate=${endDate}&period=${period}&groupBy=${apiGroupBy}${biz}${acctParam}${tagParam}&currency=${encodeURIComponent(displayCurrency)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!cancelled) setTrendsData(d && typeof d === "object" ? (d as TrendsData) : null);
@@ -299,7 +357,7 @@ export default function ReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [startDate, endDate, period, groupBy, isBusiness, displayCurrency, acctParam, tagParam]);
+  }, [startDate, endDate, period, apiGroupBy, isBusiness, displayCurrency, acctParam, tagParam]);
 
   // Fetch balance sheet
   useEffect(() => {
@@ -351,7 +409,7 @@ export default function ReportsPage() {
   // it used to keep only the 10 largest expenses and drop the rest.
   const [cashflowCategories, setCashflowCategories] = useState<TrendsData | null>(null);
   useEffect(() => {
-    if (groupBy === "category") {
+    if (apiGroupBy === "category") {
       setCashflowCategories(null);
       return;
     }
@@ -368,18 +426,50 @@ export default function ReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [groupBy, startDate, endDate, period, isBusiness, displayCurrency, acctParam, tagParam]);
+  }, [apiGroupBy, startDate, endDate, period, isBusiness, displayCurrency, acctParam, tagParam]);
 
-  const sankeySource = groupBy === "category" ? trendsData : cashflowCategories;
+  const sankeySource = apiGroupBy === "category" ? trendsData : cashflowCategories;
+  // In attribute mode the Cash Flow groups are the attribute's top-level values.
+  // Categories set to "Hide from reports" in the chosen attribute.
+  const hiddenCategoryIds = useMemo(
+    () => (groupAttribute ? assignmentsFor(attributeData?.assignments ?? [], groupAttribute.id).hidden : new Set<number>()),
+    [groupAttribute, attributeData],
+  );
+  const sankeyGroupOf = useMemo(() => {
+    if (!groupAttribute) return (r: BreakdownItem) => r.group;
+    const { byCategory } = assignmentsFor(attributeData?.assignments ?? [], groupAttribute.id);
+    return (r: BreakdownItem) => topLevelValueName(groupAttribute.values, byCategory, r.categoryId);
+  }, [groupAttribute, attributeData]);
+  const shownInSankey = useCallback(
+    (r: BreakdownItem) => r.total > 0 && !(r.categoryId != null && hiddenCategoryIds.has(r.categoryId)),
+    [hiddenCategoryIds],
+  );
+
+  const attributeNodes = useMemo(
+    () => (groupAttribute && trendsData ? signedAttributeNodes(groupAttribute, attributeData?.assignments ?? [], trendsData) : []),
+    [groupAttribute, attributeData, trendsData],
+  );
+  // Breakdown chart in attribute mode: one stacked bar per top-level value.
+  const attributeChartData = useMemo(
+    () =>
+      (trendsData?.timeseries ?? []).map((pt) => ({
+        label: pt.label,
+        ...Object.fromEntries(attributeNodes.map((n) => [n.key, n.periods[pt.period] ?? 0])),
+      })),
+    [trendsData, attributeNodes],
+  );
+
   const sankeyIncome = useMemo(() => {
     if (!sankeySource) return [];
-    return sankeySource.income.map((r) => ({ name: r.name, value: r.total, group: r.group }));
-  }, [sankeySource]);
+    // A flow diagram can't draw a negative flow (a category whose refunds beat
+    // its spending), so those are left out of it.
+    return sankeySource.income.filter(shownInSankey).map((r) => ({ name: r.name, value: r.total, group: sankeyGroupOf(r) }));
+  }, [sankeySource, sankeyGroupOf, shownInSankey]);
 
   const sankeyExpenses = useMemo(() => {
     if (!sankeySource) return [];
-    return sankeySource.expenses.map((r) => ({ name: r.name, value: r.total, group: r.group }));
-  }, [sankeySource]);
+    return sankeySource.expenses.filter(shownInSankey).map((r) => ({ name: r.name, value: r.total, group: sankeyGroupOf(r) }));
+  }, [sankeySource, sankeyGroupOf, shownInSankey]);
 
   // Group items by category group for collapsible view
   const groupItems = useCallback((items: BreakdownItem[]) => {
@@ -537,13 +627,16 @@ export default function ReportsPage() {
                 <Layers className="inline h-3 w-3 mr-1" />
                 Group By
               </Label>
-              <Select value={groupBy} onValueChange={(v) => setGroupBy((v ?? "category") as GroupByOption)}>
+              <Select value={groupAttributeId != null && !groupAttribute && attributeData ? "category" : groupBy} onValueChange={(v) => setGroupBy((v ?? "category") as GroupByOption)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="category">Category</SelectItem>
                   <SelectItem value="group">Category Group</SelectItem>
+                  {(attributeData?.attributes ?? []).map((a) => (
+                    <SelectItem key={a.id} value={`attr:${a.id}`}>{a.name ?? "(locked attribute)"}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -655,8 +748,9 @@ export default function ReportsPage() {
         </div>
       )}
 
-      {/* ── Trend Chart ── */}
-      {trendsData && trendsData.timeseries.length > 0 && (
+      {/* ── Trend Chart ── (hidden when grouping by an attribute, whose own
+          Breakdown chart shows the same months by value; GH #496) */}
+      {trendsData && trendsData.timeseries.length > 0 && !groupAttribute && (
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
@@ -778,44 +872,145 @@ export default function ReportsPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <CardTitle className="text-base">{periodLabels[period]} Breakdown</CardTitle>
-                        <CardDescription>Stacked income and expenses per {period === "daily" ? "day" : period === "weekly" ? "week" : period === "monthly" ? "month" : "quarter"}</CardDescription>
+                        <CardDescription>
+                          {groupAttribute
+                            ? `${groupAttribute.name ?? "Attribute"} per ${period === "daily" ? "day" : period === "weekly" ? "week" : period === "monthly" ? "month" : period === "yearly" ? "year" : "quarter"}: income above the line, spending below`
+                            : `Stacked income and expenses per ${period === "daily" ? "day" : period === "weekly" ? "week" : period === "monthly" ? "month" : "quarter"}`}
+                        </CardDescription>
                       </div>
+                      {groupAttribute && (
+                        <div className="flex gap-1" role="group" aria-label="Chart style">
+                          {ATTR_CHART_TYPES.map((t) => (
+                            <Button
+                              key={t.value}
+                              size="sm"
+                              variant={attrChartType === t.value ? "secondary" : "ghost"}
+                              aria-pressed={attrChartType === t.value}
+                              onClick={() => chooseAttrChartType(t.value)}
+                            >
+                              {t.label}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </CardHeader>
                   <CardContent>
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={trendsData.timeseries} margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                          <XAxis
-                            dataKey="label"
-                            className="text-xs fill-muted-foreground"
-                            tick={{ fontSize: 11 }}
-                            interval={period === "daily" ? Math.max(0, Math.floor(trendsData.timeseries.length / 12)) : 0}
-                            angle={period === "daily" ? -45 : 0}
-                            textAnchor={period === "daily" ? "end" : "middle"}
-                            height={period === "daily" ? 60 : 30}
-                          />
-                          <YAxis
-                            className="text-xs fill-muted-foreground"
-                            tick={{ fontSize: 11 }}
-                            tickFormatter={(v) => formatCompactNumber(Number(v))}
-                            width={90}
-                          />
-                          <Tooltip
-                            formatter={(v) => formatCurrency(Number(v), displayCurrency)}
-                            contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
-                          />
-                          <Legend wrapperStyle={{ fontSize: "12px" }} />
-                          <Bar dataKey="income" name="Income" fill={CHART_COLORS.positive} radius={[3, 3, 0, 0]} />
-                          <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.negative} radius={[3, 3, 0, 0]} />
-                        </BarChart>
+                        {(() => {
+                          // Axes, grid, tooltip and legend are the same for every style.
+                          const frame = [
+                            <CartesianGrid key="grid" strokeDasharray="3 3" className="stroke-border" />,
+                            <XAxis
+                              key="x"
+                              dataKey="label"
+                              className="text-xs fill-muted-foreground"
+                              tick={{ fontSize: 11 }}
+                              interval={period === "daily" ? Math.max(0, Math.floor(trendsData.timeseries.length / 12)) : 0}
+                              angle={period === "daily" ? -45 : 0}
+                              textAnchor={period === "daily" ? "end" : "middle"}
+                              height={period === "daily" ? 60 : 30}
+                            />,
+                            <YAxis
+                              key="y"
+                              className="text-xs fill-muted-foreground"
+                              tick={{ fontSize: 11 }}
+                              tickFormatter={(v) => formatCompactNumber(Number(v))}
+                              width={90}
+                            />,
+                            <Tooltip
+                              key="tip"
+                              formatter={(v) => formatCurrency(Number(v), displayCurrency)}
+                              contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
+                            />,
+                            <Legend key="legend" wrapperStyle={{ fontSize: "12px" }} />,
+                          ];
+                          const margin = { top: 5, right: 10, left: 10, bottom: 5 };
+                          const colorOf = (n: AttributeGroupNode<BreakdownItem>, i: number) =>
+                            n.valueId == null ? "#9ca3af" : CHART_COLORS.categories[i % CHART_COLORS.categories.length];
+                          if (!groupAttribute) {
+                            return (
+                              <BarChart data={trendsData.timeseries} margin={margin}>
+                                {frame}
+                                <Bar dataKey="income" name="Income" fill={CHART_COLORS.positive} radius={[3, 3, 0, 0]} />
+                                <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.negative} radius={[3, 3, 0, 0]} />
+                              </BarChart>
+                            );
+                          }
+                          if (attrChartType === "line") {
+                            return (
+                              <LineChart data={attributeChartData} margin={margin}>
+                                {frame}
+                                {attributeNodes.map((n, i) => (
+                                  <Line
+                                    key={n.key}
+                                    type="monotone"
+                                    dataKey={n.key}
+                                    name={n.name}
+                                    stroke={colorOf(n, i)}
+                                    strokeWidth={2}
+                                    dot={{ r: 2 }}
+                                  />
+                                ))}
+                              </LineChart>
+                            );
+                          }
+                          const stacked = attrChartType === "stacked";
+                          return (
+                            <BarChart data={attributeChartData} stackOffset={stacked ? "sign" : undefined} margin={margin}>
+                              {frame}
+                              {attributeNodes.map((n, i) => (
+                                <Bar
+                                  key={n.key}
+                                  dataKey={n.key}
+                                  name={n.name}
+                                  stackId={stacked ? "attr" : undefined}
+                                  fill={colorOf(n, i)}
+                                />
+                              ))}
+                            </BarChart>
+                          );
+                        })()}
                       </ResponsiveContainer>
                     </div>
                   </CardContent>
                 </Card>
               )}
 
+              {groupAttribute && (
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted">
+                        <Layers className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base">By {groupAttribute.name ?? "attribute"}</CardTitle>
+                        <CardDescription>
+                          Income is positive and spending negative.
+                          {hiddenCategoryIds.size > 0 && ` ${hiddenCategoryIds.size} hidden ${hiddenCategoryIds.size === 1 ? "category is" : "categories are"} left out.`}{" "}
+                          Edit the groups in{" "}
+                          <Link href="/settings/category-attributes" className="underline">Category attributes</Link>.
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <AttributeGroupedTable
+                      nodes={attributeNodes}
+                      expanded={expandedIncomeGroups}
+                      onToggle={(g) => toggleGroup("income", g)}
+                      currency={displayCurrency}
+                      startDate={startDate}
+                      endDate={endDate}
+                      tag={tag}
+                      timeseries={trendsData.timeseries}
+                    />
+                  </CardContent>
+                </Card>
+              )}
+              {!groupAttribute && (<>
               {/* Income table with grouping */}
               <Card>
                 <CardHeader>
@@ -915,6 +1110,8 @@ export default function ReportsPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              </>)}
 
               {/* Net summary */}
               <Card className="bg-muted/30">
@@ -1168,7 +1365,7 @@ export default function ReportsPage() {
                 incomeData={sankeyIncome}
                 expenseData={sankeyExpenses}
                 currency={displayCurrency}
-                initialLevel={groupBy === "group" ? "group" : "category"}
+                initialLevel={groupBy === "category" ? "category" : "group"}
               />
             </CardContent>
           </Card>
@@ -1591,6 +1788,158 @@ function GroupRow({
               </TableRow>
             );
           })}
+    </>
+  );
+}
+
+// ── Attribute table (GH #496) ──
+
+const signedClass = (v: number) =>
+  v > 0 ? "text-emerald-600 dark:text-emerald-400" : v < 0 ? "text-rose-600 dark:text-rose-400" : "";
+
+/**
+ * The category table grouped by an attribute's values instead of category
+ * groups: same period columns, one table, signed amounts (income +, spending
+ * -, refunds net out). Values nest; a value's row includes its children.
+ */
+/** Category rows nested under an attribute's values, signed, largest first. */
+function signedAttributeNodes(
+  attribute: Attribute,
+  assignments: Assignment[],
+  data: { income: BreakdownItem[]; expenses: BreakdownItem[] },
+): AttributeGroupNode<BreakdownItem>[] {
+  const { byCategory: assigned, hidden } = assignmentsFor(assignments, attribute.id);
+  // `net` / `netPeriods` from the API are signed; older responses only carry
+  // absolute amounts, so spending is negated from those.
+  const sign = (it: BreakdownItem, isExpense: boolean): BreakdownItem => ({
+    ...it,
+    total: it.net ?? (isExpense ? -it.total : it.total),
+    periods: it.netPeriods ?? (isExpense
+      ? Object.fromEntries(Object.entries(it.periods).map(([k, n]) => [k, -n]))
+      : it.periods),
+  });
+  const signed = [...data.income.map((it) => sign(it, false)), ...data.expenses.map((it) => sign(it, true))];
+  const byMagnitude = (list: AttributeGroupNode<BreakdownItem>[]): AttributeGroupNode<BreakdownItem>[] =>
+    [...list]
+      .sort((a, b) => (a.valueId == null ? 1 : b.valueId == null ? -1 : Math.abs(b.total) - Math.abs(a.total)))
+      .map((n) => ({
+        ...n,
+        children: byMagnitude(n.children),
+        items: [...n.items].sort((a, b) => Math.abs(b.total) - Math.abs(a.total)),
+      }));
+  return byMagnitude(groupItemsByAttribute(attribute.values, assigned, signed, hidden));
+}
+
+function AttributeGroupedTable({
+  nodes,
+  expanded,
+  onToggle,
+  currency,
+  startDate,
+  endDate,
+  tag,
+  timeseries,
+}: {
+  nodes: AttributeGroupNode<BreakdownItem>[];
+  expanded: Set<string>;
+  onToggle: (key: string) => void;
+  currency: string;
+  startDate: string;
+  endDate: string;
+  tag?: string;
+  timeseries: TimeseriesPoint[];
+}) {
+  const truncated = timeseries.length > MAX_PERIOD_COLUMNS;
+  const visibleTs = truncated ? timeseries.slice(-MAX_PERIOD_COLUMNS) : timeseries;
+
+
+  const grand = nodes.reduce((s, n) => s + n.total, 0);
+  const grandPeriods = (period: string) => nodes.reduce((s, n) => s + (n.periods[period] ?? 0), 0);
+
+  const rows: React.ReactNode[] = [];
+  const walk = (list: AttributeGroupNode<BreakdownItem>[], depth: number) => {
+    for (const n of list) {
+      const isOpen = expanded.has(n.key);
+      rows.push(
+        <TableRow key={n.key} className="hover:bg-muted/30 cursor-pointer font-medium" onClick={() => onToggle(n.key)}>
+          <TableCell className="w-8 pr-0">
+            {isOpen ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
+          </TableCell>
+          <TableCell className={`text-sm font-semibold ${n.valueId == null ? "text-muted-foreground" : ""}`} style={{ paddingLeft: 8 + depth * 18 }}>
+            {n.name}
+          </TableCell>
+          {visibleTs.map((pt) => {
+            const v = n.periods[pt.period] ?? 0;
+            return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={`${signedClass(v)} font-semibold`} />;
+          })}
+          <TableCell className={`text-right font-mono text-sm font-semibold ${signedClass(n.total)}`}>{formatCurrency(n.total, currency)}</TableCell>
+        </TableRow>,
+      );
+      if (!isOpen) continue;
+      walk(n.children, depth + 1);
+      for (const item of n.items) {
+        rows.push(
+          <TableRow key={`${n.key}/c${item.categoryId ?? item.name}`} className="hover:bg-muted/20 bg-muted/10">
+            <TableCell></TableCell>
+            <TableCell className="text-sm text-muted-foreground" style={{ paddingLeft: 26 + depth * 18 }}>
+              {item.categoryId != null ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Link
+                    href={buildTxDrillUrl({ categoryId: String(item.categoryId), startDate, endDate, ...(tag ? { tag } : {}) })}
+                    className="hover:underline hover:text-foreground"
+                    title={`View ${item.name} transactions for this period`}
+                  >
+                    {item.name}
+                  </Link>
+                  <CategoryInsightsLink categoryId={item.categoryId} name={item.name} />
+                </span>
+              ) : (
+                item.name
+              )}
+            </TableCell>
+            {visibleTs.map((pt) => {
+              const v = item.periods[pt.period];
+              return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={signedClass(v ?? 0)} />;
+            })}
+            <TableCell className={`text-right font-mono text-sm ${signedClass(item.total)}`}>{formatCurrency(item.total, currency)}</TableCell>
+          </TableRow>,
+        );
+      }
+    }
+  };
+  walk(nodes, 0);
+
+  if (nodes.length === 0) return <p className="text-sm text-muted-foreground">No income or spending in this period.</p>;
+
+  return (
+    <>
+      <TruncationNotice visible={truncated} shown={MAX_PERIOD_COLUMNS} total={timeseries.length} />
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8"></TableHead>
+              <TableHead className="min-w-[140px]">Name</TableHead>
+              {visibleTs.map((pt) => (
+                <TableHead key={pt.period} className="text-right text-xs whitespace-nowrap min-w-[80px]">{pt.label}</TableHead>
+              ))}
+              <TableHead className="text-right font-semibold min-w-[90px]">Total</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows}
+            <TableRow className="border-t-2 font-semibold">
+              <TableCell></TableCell>
+              <TableCell className="text-sm">Net</TableCell>
+              {visibleTs.map((pt) => {
+                const v = Math.round(grandPeriods(pt.period) * 100) / 100;
+                return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={`${signedClass(v)} font-semibold`} />;
+              })}
+              <TableCell className={`text-right font-mono text-sm ${signedClass(grand)}`}>{formatCurrency(Math.round(grand * 100) / 100, currency)}</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
     </>
   );
 }

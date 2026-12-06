@@ -144,13 +144,15 @@ describe("#457 wiring", () => {
     expect(read("src/app/api/insights/route.ts")).not.toContain("requireDevMode");
   });
 
-  it("the period picker heads only Top Merchants and Category Trends", () => {
+  it("the period picker says it covers merchants and trends only (GH #505 put every card in one grid)", () => {
     const src = read("src/app/(app)/dashboard/_components/insights-section.tsx");
-    const picker = src.indexOf('aria-label="Insights period"');
-    expect(src.indexOf("{/* Spending Alerts */}")).toBeLessThan(picker);
-    expect(src.indexOf("{/* Recurring */}")).toBeLessThan(picker);
-    expect(src.indexOf("{/* Top Merchants */}")).toBeGreaterThan(picker);
-    expect(src.indexOf("{/* Category Trends */}")).toBeGreaterThan(picker);
+    expect(src).toContain("Merchants and trends for");
+    // Alerts and Recurring never read the period.
+    const alerts = src.slice(src.indexOf("{/* Spending Alerts */}"), src.indexOf("{/* Recurring */}"));
+    const recurring = src.slice(src.indexOf("{/* Recurring */}"), src.indexOf("{/* Top Merchants */}"));
+    expect(alerts).not.toContain("periodLabel");
+    expect(recurring).not.toContain("periodLabel");
+    expect(src).toContain("className={insightGridClass(cardCount)}");
   });
 
   it("merchant rows come from expense categories without transfer, trade or bookkeeping rows", () => {

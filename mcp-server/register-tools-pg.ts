@@ -35,6 +35,7 @@ import { registerImportsTools } from "./tools/imports";
 import { registerReconcileTools } from "./tools/reconcile";
 import { registerGuidanceTools } from "./tools/guidance";
 import { registerSavedViewsTools } from "./tools/saved-views";
+import { registerCategoryAttributeTools } from "./tools/category-attributes";
 
 // Re-exported for the FINLYNQ-65 / parity regression tests, which import
 // `aggregateHoldings` from this module. The implementation moved to the lib
@@ -78,4 +79,5 @@ export function registerPgTools(
   registerReconcileTools(server, ctx);
   registerGuidanceTools(server, ctx);
   registerSavedViewsTools(server, ctx);
+  registerCategoryAttributeTools(server, ctx);
 }

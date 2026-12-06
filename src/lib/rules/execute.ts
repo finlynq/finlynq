@@ -78,6 +78,10 @@ export function computePureActionPatch(
       case "set_portfolio_holding":
         patch.portfolioHoldingId = a.holdingId;
         break;
+      case "skip_row":
+        // GH #492 — acts on bank rows only (applyRulesToBankRows sets the row
+        // aside); nothing to patch on a transaction.
+        break;
       case "set_account":
       case "create_transfer":
       case "record_investment_op":

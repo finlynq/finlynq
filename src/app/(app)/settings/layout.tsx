@@ -30,6 +30,7 @@ import {
   Landmark,
   NotebookPen,
   Tags,
+  ListTree,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -46,6 +47,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/settings/rules", label: "Rules", icon: Zap },
   // Merge / rename / remove payees and tags (2026-11-24).
   { href: "/settings/payees-tags", label: "Payees & tags", icon: Tags },
+  // GH #496: named trees over categories, for grouping reports.
+  { href: "/settings/category-attributes", label: "Category attributes", icon: ListTree },
   { href: "/settings/import", label: "Import", icon: Upload },
   // SimpleFIN bank feed — automated transaction pull (on-demand sync).
   { href: "/settings/bank-feeds", label: "Bank feeds", icon: Landmark },

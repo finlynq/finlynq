@@ -7,6 +7,7 @@ import { AlertTriangle, RefreshCw, Store, TrendingUp, ArrowUpRight, ArrowDownRig
 import { motion } from "framer-motion";
 import type { InsightsData, RecurringData } from "./types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { insightGridClass } from "@/lib/dashboard/insight-grid";
 import { DEFAULT_INSIGHT_PERIOD, INSIGHT_PERIODS, isInsightPeriod, type InsightPeriodKey } from "@/lib/insights/period";
 
 // GH #457 — the chosen period is remembered per browser.
@@ -122,13 +123,34 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
   const periodLabel = insights?.period?.label ?? "";
   const previousLabel = insights?.period?.previousLabel ?? "";
 
+  // GH #505: one grid for all four cards, sized to how many are showing.
+  const showAlerts = !!insights && insights.anomalies.length > 0;
+  const showRecurring = !!recurring && recurring.count > 0;
+  const showMerchants = !!insights && insights.topMerchants.length > 0;
+  const showTrends = !!insights && insights.trends.length > 0;
+  const cardCount = [showAlerts, showRecurring, showMerchants, showTrends].filter(Boolean).length;
+
   return (
-    <div className="space-y-5">
-    {/* Not tied to the period picker: alerts are this month vs your average,
-        recurring is your regular payments. */}
-    {((insights && insights.anomalies.length > 0) || (recurring && recurring.count > 0)) && (
+    <div className="space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-sm font-semibold">Insights</h2>
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">Merchants and trends for</span>
+        <Select value={period ?? DEFAULT_INSIGHT_PERIOD} onValueChange={choosePeriod}>
+          <SelectTrigger className="h-8 w-44 text-xs" aria-label="Insights period">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {INSIGHT_PERIODS.map((p) => (
+              <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+    {cardCount > 0 && (
     <motion.div
-      className="grid grid-cols-1 lg:grid-cols-2 gap-5"
+      className={insightGridClass(cardCount)}
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -189,32 +211,6 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
         </InsightCard>
       )}
 
-    </motion.div>
-    )}
-    {/* GH #457 — the picker drives these two cards only. */}
-    <div className="space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold">Insights</h2>
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">Merchants and trends for</span>
-        <Select value={period ?? DEFAULT_INSIGHT_PERIOD} onValueChange={choosePeriod}>
-          <SelectTrigger className="h-8 w-44 text-xs" aria-label="Insights period">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {INSIGHT_PERIODS.map((p) => (
-              <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
-    <motion.div
-      className="grid grid-cols-1 lg:grid-cols-2 gap-5"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-    >
       {/* Top Merchants */}
       {insights && insights.topMerchants.length > 0 && (
         <InsightCard
@@ -274,7 +270,7 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
         </InsightCard>
       )}
     </motion.div>
-    </div>
+    )}
     </div>
   );
 }

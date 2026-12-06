@@ -38,7 +38,8 @@
  * No writes; no MCP cache invalidations.
  */
 
-import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
+import { setBankRowsAside } from "./set-aside-bank-rows";
+import { and, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { round2 } from "@/lib/utils/number";
 import { encryptField, tryDecryptField } from "@/lib/crypto/envelope";
@@ -955,6 +956,14 @@ export interface ApplyRulesToBankRowsOptions {
    * thing this function does.
    */
   categorizeOnly?: boolean | ReadonlySet<string>;
+  /**
+   * GH #492 — set aside rows whose winning rule has the `skip_row` action even
+   * in planning mode (autoMaterialize=false). Used right after rows land in the
+   * bank ledger (`sendStagedRowsToBankLedger`), so a skip rule acts on every
+   * account mode, not only Auto-pilot. With autoMaterialize=true skips always
+   * apply. Setting a row aside writes nothing else and records nothing.
+   */
+  applySkipRules?: boolean;
 }
 
 export interface ApplyRulesPerRowResult {
@@ -1066,6 +1075,8 @@ export async function applyRulesToBankRows(
       and(
         eq(schema.bankTransactions.userId, userId),
         inArray(schema.bankTransactions.id, bankRowIds),
+        // GH #492 — a row set aside (skip rule / deleted) is never recorded.
+        isNull(schema.bankTransactions.ignoredAt),
       ),
     )
     .all();
@@ -1232,6 +1243,19 @@ export async function applyRulesToBankRows(
       continue;
     }
     rulesFired += 1;
+
+    // GH #492 — the winning rule says "skip this row": set it aside instead of
+    // recording it. No side effects, so the categorize-only sweep applies it
+    // too (that is how a new skip rule clears an Auto-pilot backlog).
+    if (match.actions.some((a) => a.kind === "skip_row")) {
+      if (autoMaterialize || opts?.applySkipRules) {
+        await setBankRowsAside(db, userId, [bank.id], "rule");
+        perRow.push({ bankRowId: bank.id, matched: true, skipReason: "skipped_by_rule" });
+      } else {
+        perRow.push({ bankRowId: bank.id, matched: true });
+      }
+      continue;
+    }
 
     // Apply the rule's FULL pure-action patch (set_category + set_tags +
     // rename_payee + set_entered_currency), not just the primary action — so a

@@ -127,6 +127,8 @@ export const ACTION_KINDS: Array<{ value: Action["kind"]; label: string; sideEff
   { value: "create_transfer", label: "Create transfer pair (approve-time only)", sideEffect: true },
   // FINLYNQ-208 — record a lot-aware investment op (buy/sell/dividend/…).
   { value: "record_investment_op", label: "Record investment transaction", sideEffect: true },
+  // GH #492 — bank rows only: set aside, never recorded.
+  { value: "skip_row", label: "Skip this row (don't record it)" },
 ];
 
 /** Investment op types the action can record (mirrors the schema enum). */
@@ -726,6 +728,12 @@ function ActionRow({
           emptyMessage="No matches"
           className="flex-1"
         />
+      )}
+      {action.kind === "skip_row" && (
+        <p className="flex-1 text-xs text-muted-foreground">
+          Matching bank rows are set aside: not recorded, not counted as waiting, and a later
+          sync won&apos;t bring them back.
+        </p>
       )}
       {action.kind === "create_transfer" && (
         <Combobox

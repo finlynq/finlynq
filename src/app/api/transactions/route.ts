@@ -966,6 +966,7 @@ export async function DELETE(request: NextRequest) {
   // paths get identical semantics. Only the HTTP shaping stays here.
   try {
     const outcome = await deleteTransactionsCascade(userId, [id], {
+      setAsideAutoBankRows: true,
       confirmReallocation,
       requireAllSeeds: true,
     });

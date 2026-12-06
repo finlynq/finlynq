@@ -755,6 +755,49 @@ export const subscriptionDismissals = pgTable("subscription_dismissals", {
   uniqueIndex("subscription_dismissals_user_lookup_uq").on(t.userId, t.payeeLookup),
 ]);
 
+// GH #496 (2026-12-05): category attributes, a reporting-only grouping.
+// An attribute is a named tree the user makes ("Life area"); its values nest
+// freely; a category has at most ONE value per attribute (the assignments PK),
+// so every report grouped by an attribute adds up to the real total. Names are
+// DEK-encrypted like category names. Store: lib/category-attributes/store.ts.
+export const categoryAttributes = pgTable("category_attributes", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  nameCt: text("name_ct").notNull(),
+  nameLookup: text("name_lookup").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("category_attributes_user_lookup_uq").on(t.userId, t.nameLookup),
+]);
+
+export const categoryAttributeValues = pgTable("category_attribute_values", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  attributeId: integer("attribute_id").notNull().references(() => categoryAttributes.id, { onDelete: "cascade" }),
+  parentId: integer("parent_id").references((): AnyPgColumn => categoryAttributeValues.id, { onDelete: "cascade" }),
+  nameCt: text("name_ct").notNull(),
+  nameLookup: text("name_lookup").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+}, (t) => [
+  index("category_attribute_values_attribute_idx").on(t.attributeId),
+  index("category_attribute_values_user_idx").on(t.userId),
+]);
+
+export const categoryAttributeAssignments = pgTable("category_attribute_assignments", {
+  userId: text("user_id").notNull(),
+  categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+  attributeId: integer("attribute_id").notNull().references(() => categoryAttributes.id, { onDelete: "cascade" }),
+  // NULL when the category is set to "Hide from reports" in this attribute.
+  valueId: integer("value_id").references(() => categoryAttributeValues.id, { onDelete: "cascade" }),
+  hidden: boolean("hidden").notNull().default(false),
+}, (t) => [
+  primaryKey({ columns: [t.categoryId, t.attributeId] }),
+  check("category_attribute_assignments_value_or_hidden_check", sql`(${t.valueId} IS NOT NULL) <> ${t.hidden}`),
+  index("category_attribute_assignments_user_idx").on(t.userId),
+  index("category_attribute_assignments_value_idx").on(t.valueId),
+]);
+
 // 2026-11-24: the payees a user typed or an assistant recorded, behind the
 // Payee field's suggestions (imports are left out). name_ct is DEK-encrypted;
 // name_lookup is the nameLookup HMAC of the normalized name. An index for
@@ -2015,6 +2058,13 @@ export const bankTransactions = pgTable("bank_transactions", {
   uploadBatchId: uuid("upload_batch_id").references(() => bankUploadBatches.id, {
     onDelete: "set null",
   }),
+  // GH #492 — set aside: never recorded, never counted as waiting, never
+  // matched in Reconcile. The ROW stays, so the import dedup (hash / fit_id)
+  // still finds it and a later sync can't bring it back. 'rule' = a rule with
+  // the skip_row action matched it; 'deleted' = the user deleted it (or the
+  // Auto-pilot transaction recorded from it). NULL = a normal row.
+  ignoredAt: timestamp("ignored_at", { withTimezone: true }),
+  ignoredReason: text("ignored_reason"),
 }, (table) => ({
   // upsertBankTransaction (src/lib/bank-ledger.ts) does `ON CONFLICT (user_id,
   // account_id, import_hash, occurrence_index)` and a separate manual
@@ -2054,6 +2104,7 @@ export const bankTransactions = pgTable("bank_transactions", {
   // tests/schema-check-parity.test.ts fails the build otherwise.
   bankTransactionsEncryptionTierCheck: check("bank_transactions_encryption_tier_check", sql`${table.encryptionTier} IN ('service','user')`),
   bankTransactionsSourceCheck: check("bank_transactions_source_check", sql`${table.source} IN ('import','connector','backup_restore')`),
+  bankTransactionsIgnoredReasonCheck: check("bank_transactions_ignored_reason_check", sql`${table.ignoredReason} IN ('rule','deleted')`),
 }));
 
 // ─── simplefin_pending_transactions — refreshed snapshot of PENDING feed rows ──

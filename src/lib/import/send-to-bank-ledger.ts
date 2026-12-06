@@ -46,6 +46,7 @@ import {
 } from "@/lib/crypto/staging-metadata";
 import { generateImportHash } from "@/lib/import-hash";
 import { upsertBankTransaction } from "@/lib/bank-ledger";
+import { applyRulesToBankRows } from "@/lib/reconcile/match-engine";
 import {
   validateBankBalances,
   upsertBankBalanceAnchors,
@@ -123,6 +124,8 @@ export interface SendToBankLedgerSuccess {
   skippedExisting: number;
   /** Legacy reconcile_state='linked' rows that got a transaction_bank_links row. */
   legacyLinked: number;
+  /** GH #492 — freshly inserted rows a "skip this row" rule set aside. */
+  skippedByRule: number;
   anchorsPromoted: number;
   /** True when at least one statement anchor was promoted. */
   anchorLoaded: boolean;
@@ -361,6 +364,7 @@ export async function sendStagedRowsToBankLedger(
   let skippedDuplicates = 0;
   let legacyLinked = 0;
   const materializedRowIds = new Set<string>();
+  const insertedBankIds: string[] = [];
 
   for (const r of resolved) {
     const occKey = `${r.accountId}:${r.importHash}`;
@@ -394,6 +398,7 @@ export async function sendStagedRowsToBankLedger(
       });
       if (wasInserted) {
         approved += 1;
+        insertedBankIds.push(bankTxId);
       } else {
         skippedDuplicates += 1;
       }
@@ -434,6 +439,23 @@ export async function sendStagedRowsToBankLedger(
         rowIndex: r.staged.rowIndex,
         message: `Row ${r.staged.rowIndex + 1}: bank-ledger upsert failed (${err instanceof Error ? err.message : "Unknown error"})`,
       });
+    }
+  }
+
+  // ─── GH #492: rows a "skip this row" rule matches are set aside now ─────
+  // Every account mode lands here, so a skip rule acts on Manual and
+  // Approve-each accounts too, not only on Auto-pilot's rule pass. Planning
+  // mode: nothing is recorded, only skips are written. Best-effort: a failure
+  // leaves the rows waiting, as before.
+  let skippedByRule = 0;
+  if (insertedBankIds.length > 0 && dek) {
+    try {
+      const pass = await applyRulesToBankRows(userId, insertedBankIds, dek, {
+        applySkipRules: true,
+      });
+      skippedByRule = pass.perRow.filter((p) => p.skipReason === "skipped_by_rule").length;
+    } catch (err) {
+      console.error("[send-to-bank-ledger] skip-rule pass failed", { userId, err });
     }
   }
 
@@ -511,6 +533,7 @@ export async function sendStagedRowsToBankLedger(
     skippedDuplicates,
     skippedExisting,
     legacyLinked,
+    skippedByRule,
     anchorsPromoted: dedupedAnchors.length,
     anchorLoaded: dedupedAnchors.length > 0,
     anchorDate: firstAnchor?.date ?? null,

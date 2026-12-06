@@ -247,6 +247,8 @@ export async function advanceStagedImportByMode(
       eq(schema.bankTransactions.userId, userId),
       eq(schema.bankTransactions.accountId, accountId),
       isNull(schema.transactionBankLinks.id),
+      // GH #492 — a row set aside is never swept back into the ledger.
+      isNull(schema.bankTransactions.ignoredAt),
       promote.ok
         ? or(
             isNull(schema.bankTransactions.uploadBatchId),

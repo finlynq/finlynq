@@ -226,6 +226,11 @@ export const Action = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("set_entered_currency"), currency: z.string().length(3).toUpperCase() }),
   z.object({ kind: z.literal("set_portfolio_holding"), holdingId: z.number().int().positive() }),
   z.object({ kind: z.literal("create_transfer"), destAccountId: z.number().int().positive() }),
+  // GH #492 — set a matched BANK row aside: never recorded as a transaction,
+  // not counted as waiting, and a later sync can't bring it back. Acts only on
+  // bank rows (src/lib/reconcile/set-aside-bank-rows.ts); a no-op on staged
+  // rows before they reach the bank ledger and on existing transactions.
+  z.object({ kind: z.literal("skip_row") }),
   RecordInvestmentOpAction,
 ]);
 export type Action = z.infer<typeof Action>;
@@ -313,6 +318,7 @@ export const ACTION_DEFAULTS: {
   set_entered_currency: () => ({ kind: "set_entered_currency", currency: "USD" }),
   set_portfolio_holding: (holdingId) => ({ kind: "set_portfolio_holding", holdingId }),
   create_transfer: (destAccountId) => ({ kind: "create_transfer", destAccountId }),
+  skip_row: () => ({ kind: "skip_row" }),
   // Default to a Buy that pulls qty + total straight off the captured row and
   // resolves the position from the row's ticker. `investmentAccountId` is the
   // seeded placeholder (0 until the user picks one).

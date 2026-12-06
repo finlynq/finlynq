@@ -139,7 +139,10 @@ export async function GET(request: NextRequest) {
     const entry = periodMap.get(key)!;
     const val = convertGroup(row);
     if (row.categoryType === "I") entry.income += val;
-    else if (row.categoryType === "E") entry.expenses += Math.abs(val);
+    // Spending keeps its sign: refunds reduce it, and a month where refunds
+    // beat spending shows NEGATIVE spending (2026-12-05). Math.abs used to
+    // turn that month's net refund into extra spending.
+    else if (row.categoryType === "E") entry.expenses -= val;
   }
 
   const timeseries = Array.from(periodMap.entries())
@@ -215,8 +218,11 @@ export async function GET(request: NextRequest) {
   // /transactions filtered by category. Only set in category-mode (group-mode
   // aggregates many categories under one label, so there is no single id);
   // left null there and the client omits the drill link.
-  const incomeGroups = new Map<string, { group: string; categoryId: number | null; total: number; count: number; periods: Record<string, number> }>();
-  const expenseGroups = new Map<string, { group: string; categoryId: number | null; total: number; count: number; periods: Record<string, number> }>();
+  // `net` / `netPeriods` are SIGNED (income +, spending -, refunds net out):
+  // the category attribute view (GH #496) shows those. `total` / `periods`
+  // keep their absolute values for the existing tables.
+  const incomeGroups = new Map<string, { group: string; categoryId: number | null; total: number; net: number; netPeriods: Record<string, number>; count: number; periods: Record<string, number> }>();
+  const expenseGroups = new Map<string, { group: string; categoryId: number | null; total: number; net: number; netPeriods: Record<string, number>; count: number; periods: Record<string, number> }>();
 
   for (const row of breakdownRows) {
     // group-mode rows already have group as the display label (no encryption);
@@ -227,11 +233,14 @@ export async function GET(request: NextRequest) {
     const name = resolvedName && resolvedName !== "" ? resolvedName : "Uncategorized";
     const catGroup = row.categoryGroup ?? "";
     const target = row.categoryType === "I" ? incomeGroups : expenseGroups;
-    if (!target.has(name)) target.set(name, { group: catGroup, categoryId: isCategoryMode ? (row.categoryId ?? null) : null, total: 0, count: 0, periods: {} });
+    if (!target.has(name)) target.set(name, { group: catGroup, categoryId: isCategoryMode ? (row.categoryId ?? null) : null, total: 0, net: 0, netPeriods: {}, count: 0, periods: {} });
     const entry = target.get(name)!;
     const converted = convertGroup(row);
-    const amt = row.categoryType === "E" ? Math.abs(converted) : converted;
+    // Spending as a positive amount, refunds subtracted (never Math.abs).
+    const amt = row.categoryType === "E" ? -converted : converted;
     entry.total += amt;
+    entry.net += converted;
+    entry.netPeriods[row.period] = (entry.netPeriods[row.period] ?? 0) + converted;
     entry.count += Number(row.count);
     entry.periods[row.period] = (entry.periods[row.period] ?? 0) + amt;
   }
@@ -243,6 +252,10 @@ export async function GET(request: NextRequest) {
         group: data.group,
         categoryId: data.categoryId,
         total: Math.round(data.total * 100) / 100,
+        net: Math.round(data.net * 100) / 100,
+        netPeriods: Object.fromEntries(
+          Object.entries(data.netPeriods).map(([k, v]) => [k, Math.round(v * 100) / 100])
+        ),
         count: data.count,
         periods: Object.fromEntries(
           Object.entries(data.periods).map(([k, v]) => [k, Math.round(v * 100) / 100])

@@ -1125,7 +1125,7 @@ export function registerCoreTools(server: McpServer, sqlite: PgCompatDb, opts: C
             `(total ${plan.ids.length} rows). Re-run with confirm_cascade: true to proceed.`,
           );
         }
-        const outcome = await deleteTransactionsCascade(userId, [id], { plan });
+        const outcome = await deleteTransactionsCascade(userId, [id], { plan, setAsideAutoBankRows: true });
         if (!outcome.ok) return sqliteErr(outcome.message);
         const extra = outcome.deletedIds.length > 1
           ? ` (cascaded to ${outcome.deletedIds.length} linked rows: #${outcome.deletedIds.join(", #")})`

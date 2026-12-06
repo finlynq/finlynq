@@ -44,6 +44,7 @@ import { db as defaultDb, withDbTransaction } from "@/db";
 import { sql } from "drizzle-orm";
 import { normalizeDbRows } from "@/lib/db-utils";
 import { expandLinkSiblings } from "./link-siblings";
+import { setAsideAutoBankRowsForDeletedTransactions } from "@/lib/reconcile/set-aside-bank-rows";
 import {
   applyLotEffectsForTx,
   buildLotContext,
@@ -97,6 +98,8 @@ export type DeleteCascadeOutcome =
       cascaded: boolean;
       /** Dependent closures that were re-FIFO'd (FINLYNQ-176 confirm path). */
       reallocated: number[];
+      /** GH #492 — bank rows set aside because their transaction was deleted (Auto-pilot accounts). */
+      bankRowsSetAside: number;
     }
   | { ok: false; reason: "not_found"; missingIds: number[]; message: string }
   | {
@@ -227,6 +230,14 @@ export interface DeleteCascadeOptions {
   requireAllSeeds?: boolean;
   /** Query executor — defaults to the app's `@/db` proxy. */
   executor?: Executor;
+  /**
+   * GH #492 — the user deleted these rows on purpose: set aside the bank rows
+   * they were recorded from on Auto-pilot accounts, so the next sync does not
+   * record them again (`setAsideAutoBankRowsForDeletedTransactions`). Passed by
+   * the user-facing delete surfaces; edit-as-replace and internal callers
+   * leave it off.
+   */
+  setAsideAutoBankRows?: boolean;
 }
 
 /**
@@ -264,7 +275,16 @@ export async function deleteTransactionsCascade(
 
   const reallocated = plan.blockingClosureTxIds;
 
+  let bankRowsSetAside = 0;
   await withDbTransaction(async () => {
+    // Before the rows go: their bank links cascade away with them.
+    if (opts.setAsideAutoBankRows) {
+      bankRowsSetAside = await setAsideAutoBankRowsForDeletedTransactions(
+        executor,
+        userId,
+        plan.ids,
+      );
+    }
     if (reallocated.length > 0) {
       // FINLYNQ-176 reallocation path. Reverse the dependent closures FIRST so
       // they release the lots the deleted rows opened, delete, then re-close
@@ -313,6 +333,7 @@ export async function deleteTransactionsCascade(
     deletedIds: plan.ids,
     cascaded: plan.cascaded,
     reallocated,
+    bankRowsSetAside,
   };
 }
 

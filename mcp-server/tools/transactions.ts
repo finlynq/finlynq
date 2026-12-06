@@ -2001,7 +2001,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
           `(total ${plan.ids.length} rows). Re-run with confirm_cascade: true to proceed.`,
         );
       }
-      const outcome = await deleteTransactionsCascade(userId, [id], { plan, executor: db });
+      const outcome = await deleteTransactionsCascade(userId, [id], { plan, executor: db, setAsideAutoBankRows: true });
       if (!outcome.ok) return err(outcome.message);
       const extra = outcome.deletedIds.length > 1
         ? ` (cascaded to ${outcome.deletedIds.length} linked rows: #${outcome.deletedIds.join(", #")})`
@@ -3432,7 +3432,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
         // ANY(...)`: no link-sibling cascade, no lot reversal, no dirty
         // markers. `preview_bulk_delete` discloses the expanded set that this
         // will remove.
-        const outcome = await deleteTransactionsCascade(userId, ids, { executor: db });
+        const outcome = await deleteTransactionsCascade(userId, ids, { executor: db, setAsideAutoBankRows: true });
         if (!outcome.ok) return err(outcome.message);
         return text({
           success: true,

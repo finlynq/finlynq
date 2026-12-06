@@ -14,7 +14,13 @@
  *   409 — { requiresConfirmation: true, linkedTransactionCount, bankPayee, amount }
  *   404 — { error: "Not found" }
  *
- * Cascade (single transaction):
+ * GH #492 (2026-12-05): the bank row is no longer erased. It is SET ASIDE
+ * (`ignored_at`, reason 'deleted', src/lib/reconcile/set-aside-bank-rows.ts):
+ * out of Reconcile and every count, but still found by the import dedup, so a
+ * bank feed re-sending it can't put it back. Linked transactions, when the
+ * caller opts in, go through `deleteTransactionsCascade`.
+ *
+ * Cascade (before GH #492, kept for history):
  *   1. If linked primary tx(s) exist AND deleteLinkedTransactions=true:
  *      EXPAND those ids to their full link-id sibling closure
  *      (`expandLinkSiblings`, FINLYNQ-222) so deleting one leg of a
@@ -41,10 +47,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { db, schema } from "@/db";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { invalidateUser } from "@/lib/mcp/user-tx-cache";
-import { expandLinkSiblings } from "@/lib/transactions/link-siblings";
+import { deleteTransactionsCascade } from "@/lib/transactions/delete-cascade";
+import { setBankRowsAside } from "@/lib/reconcile/set-aside-bank-rows";
 import { safeErrorMessage } from "@/lib/validate";
 
 export const dynamic = "force-dynamic";
@@ -139,48 +146,25 @@ export async function DELETE(
 
     const cascadeLinkedTx = deleteLinkedTransactions === true;
 
-    // FINLYNQ-222 — expand the linked transactions to their full link-id
-    // sibling closure so deleting one leg of a transfer/trade/swap takes
-    // the other leg(s) with it. Without this, the sibling leg is left
-    // orphaned (link_id set, no sibling, no bank link) — a phantom
-    // in/outflow that distorts the OTHER account's balance, violating the
-    // "Cascade delete on link_id / trade_link_id siblings" invariant the
-    // canonical DELETE /api/transactions path already honors. Reuses the
-    // shared `expandLinkSiblings` helper so both routes cascade identically.
-    // A single non-transfer tx expands to just itself (no over-deletion).
-    let deleteIds = linkedTransactionIds;
+    // GH #492 — linked transactions go through THE delete chokepoint
+    // (sibling closure, lot reversal, snapshot dirty markers), then the bank
+    // row is SET ASIDE rather than erased: the row stays so the import dedup
+    // still finds it and the next bank-feed sync can't create it again.
+    let deleteIds: number[] = [];
     if (cascadeLinkedTx && linkedTransactionIds.length > 0) {
-      deleteIds = await expandLinkSiblings(userId, linkedTransactionIds);
+      const outcome = await deleteTransactionsCascade(userId, linkedTransactionIds);
+      if (!outcome.ok) {
+        return NextResponse.json(
+          { error: outcome.message, code: outcome.reason },
+          { status: outcome.reason === "not_found" ? 404 : 409 },
+        );
+      }
+      deleteIds = outcome.deletedIds;
     }
 
-    // ─── Cascade in a single transaction ────────────────────────────────
-    await db.transaction(async (tx) => {
-      // 1. Optional: delete linked transactions (+ their link siblings)
-      //    when the caller opts in. `transaction_bank_links` rows on the
-      //    tx side cascade via FK (ON DELETE CASCADE).
-      if (cascadeLinkedTx && deleteIds.length > 0) {
-        await tx
-          .delete(schema.transactions)
-          .where(
-            and(
-              eq(schema.transactions.userId, userId),
-              inArray(schema.transactions.id, deleteIds),
-            ),
-          );
-      }
-
-      // 2. Delete the bank row itself. transaction_bank_links cascades on
-      //    the bank side; transactions.bank_transaction_id flips to NULL
-      //    via ON DELETE SET NULL for the "keep transactions" branch.
-      await tx
-        .delete(schema.bankTransactions)
-        .where(
-          and(
-            eq(schema.bankTransactions.id, bankId),
-            eq(schema.bankTransactions.userId, userId),
-          ),
-        );
-    });
+    // Unlink (a kept transaction loses only its bank lineage, as before) and
+    // set the row aside.
+    await setBankRowsAside(db, userId, [bankId], "deleted", { unlink: true });
 
     invalidateUser(userId);
 
@@ -188,7 +172,7 @@ export async function DELETE(
       success: true,
       data: {
         deletedBankId: bankId,
-        deletedTransactionIds: cascadeLinkedTx ? deleteIds : [],
+        deletedTransactionIds: deleteIds,
       },
     });
   } catch (err) {

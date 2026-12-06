@@ -49,5 +49,6 @@ import { schema } from "@/db";
 import { sql } from "drizzle-orm";
 
 export function unrecordedBankRowSql() {
-  return sql`NOT EXISTS (SELECT 1 FROM transaction_bank_links l WHERE l.bank_transaction_id = ${schema.bankTransactions.id})`;
+  // GH #492 — a row set aside (skip rule / deleted) is not waiting for anyone.
+  return sql`${schema.bankTransactions.ignoredAt} IS NULL AND NOT EXISTS (SELECT 1 FROM transaction_bank_links l WHERE l.bank_transaction_id = ${schema.bankTransactions.id})`;
 }

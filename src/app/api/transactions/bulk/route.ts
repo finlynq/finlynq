@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
         // Shared chokepoint — link-sibling cascade, portfolio edit-guard, lot
         // reversal, one-statement delete, snapshot-dirty markers, tx-cache
         // invalidation. The whole cascade runs in one DB transaction.
-        const outcome = await deleteTransactionsCascade(userId, ids);
+        const outcome = await deleteTransactionsCascade(userId, ids, { setAsideAutoBankRows: true });
         if (!outcome.ok) {
           if (outcome.reason === "not_found") {
             return NextResponse.json({ error: "Not found" }, { status: 404 });
