@@ -91,6 +91,8 @@ type BreakdownItem = {
   // drill-through link into /transactions.
   categoryId?: number | null;
   total: number;
+  /** Signed sum (income +, spending -; refunds net out). GH #496. */
+  net?: number;
   count: number;
   periods: Record<string, number>;
 };

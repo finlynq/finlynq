@@ -27,6 +27,8 @@ interface Item {
   name: string;
   categoryId?: number | null;
   total: number;
+  /** Signed sum from the trends API; preferred so refunds net out. */
+  net?: number;
 }
 
 const nodeKey = (path: string, n: RollupNode) => `${path}/${n.valueId ?? "notset"}`;
@@ -47,10 +49,11 @@ export function AttributeTreeCard({
   const nodes = useMemo(() => {
     const byCategory = new Map<number, number>();
     for (const a of assignments) if (a.attributeId === attribute.id) byCategory.set(a.categoryId, a.valueId);
-    // The breakdown reports spending as a positive amount; the tree is signed.
+    // The tree is signed: `net` from the API (refunds net out). Older
+    // responses only had `total` (spending as a positive amount).
     const amounts: CategoryAmount[] = [
-      ...income.map((r) => ({ categoryId: r.categoryId ?? null, name: r.name, amount: r.total })),
-      ...expenses.map((r) => ({ categoryId: r.categoryId ?? null, name: r.name, amount: -r.total })),
+      ...income.map((r) => ({ categoryId: r.categoryId ?? null, name: r.name, amount: r.net ?? r.total })),
+      ...expenses.map((r) => ({ categoryId: r.categoryId ?? null, name: r.name, amount: r.net ?? -r.total })),
     ];
     return buildAttributeRollup(attribute.values, byCategory, amounts);
   }, [attribute, assignments, income, expenses]);

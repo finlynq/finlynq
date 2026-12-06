@@ -215,8 +215,11 @@ export async function GET(request: NextRequest) {
   // /transactions filtered by category. Only set in category-mode (group-mode
   // aggregates many categories under one label, so there is no single id);
   // left null there and the client omits the drill link.
-  const incomeGroups = new Map<string, { group: string; categoryId: number | null; total: number; count: number; periods: Record<string, number> }>();
-  const expenseGroups = new Map<string, { group: string; categoryId: number | null; total: number; count: number; periods: Record<string, number> }>();
+  // `net` is the SIGNED sum (refunds reduce spending), which the category
+  // attribute view (GH #496) rolls up; `total` keeps its per-period absolute
+  // value for the existing tables.
+  const incomeGroups = new Map<string, { group: string; categoryId: number | null; total: number; net: number; count: number; periods: Record<string, number> }>();
+  const expenseGroups = new Map<string, { group: string; categoryId: number | null; total: number; net: number; count: number; periods: Record<string, number> }>();
 
   for (const row of breakdownRows) {
     // group-mode rows already have group as the display label (no encryption);
@@ -227,11 +230,12 @@ export async function GET(request: NextRequest) {
     const name = resolvedName && resolvedName !== "" ? resolvedName : "Uncategorized";
     const catGroup = row.categoryGroup ?? "";
     const target = row.categoryType === "I" ? incomeGroups : expenseGroups;
-    if (!target.has(name)) target.set(name, { group: catGroup, categoryId: isCategoryMode ? (row.categoryId ?? null) : null, total: 0, count: 0, periods: {} });
+    if (!target.has(name)) target.set(name, { group: catGroup, categoryId: isCategoryMode ? (row.categoryId ?? null) : null, total: 0, net: 0, count: 0, periods: {} });
     const entry = target.get(name)!;
     const converted = convertGroup(row);
     const amt = row.categoryType === "E" ? Math.abs(converted) : converted;
     entry.total += amt;
+    entry.net += converted;
     entry.count += Number(row.count);
     entry.periods[row.period] = (entry.periods[row.period] ?? 0) + amt;
   }
@@ -243,6 +247,7 @@ export async function GET(request: NextRequest) {
         group: data.group,
         categoryId: data.categoryId,
         total: Math.round(data.total * 100) / 100,
+        net: Math.round(data.net * 100) / 100,
         count: data.count,
         periods: Object.fromEntries(
           Object.entries(data.periods).map(([k, v]) => [k, Math.round(v * 100) / 100])

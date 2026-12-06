@@ -534,7 +534,7 @@ function AssignmentMatrix({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2 pr-3 font-medium">Category</th>
+              <th className="sticky left-0 z-10 bg-card py-2 pr-3 font-medium">Category</th>
               {attributes.map((a) => (
                 <th key={a.id} className="py-2 pr-3 font-medium min-w-[180px]">{a.name ?? "(locked)"}</th>
               ))}
@@ -543,7 +543,7 @@ function AssignmentMatrix({
           <tbody>
             {sorted.map((c) => (
               <tr key={c.id} className="border-b last:border-0">
-                <td className="py-1.5 pr-3">
+                <td className="sticky left-0 z-10 bg-card py-1.5 pr-3 min-w-[140px]">
                   <div className="font-medium">{c.name ?? "(locked)"}</div>
                   <div className="text-xs text-muted-foreground">
                     {c.type === "I" ? "Income" : "Expense"}{c.group ? ` · ${c.group}` : ""}
