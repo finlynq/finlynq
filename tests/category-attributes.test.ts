@@ -8,7 +8,9 @@ import { sql } from "drizzle-orm";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   buildAttributeRollup,
+  groupItemsByAttribute,
   orderedValues,
+  topLevelValueName,
   parseAttributeGroupKey,
   rollupTotals,
   valuePaths,
@@ -65,6 +67,39 @@ describe("buildAttributeRollup", () => {
   it("drops empty values and ignores an assignment to a value not in this attribute", () => {
     const n = buildAttributeRollup([...VALUES, v(6, "Empty")], new Map([[15, 99]]), AMOUNTS.slice(5, 6));
     expect(n.map((x) => x.name)).toEqual(["Not set"]);
+  });
+});
+
+describe("groupItemsByAttribute (report tables)", () => {
+  const items = AMOUNTS.map((a) => ({
+    categoryId: a.categoryId,
+    name: a.name,
+    total: a.amount,
+    periods: { "2026-01": a.amount / 2, "2026-02": a.amount / 2 },
+  }));
+  const nodes = groupItemsByAttribute(VALUES, ASSIGNED, items);
+
+  it("keeps period columns and adds children into their parent", () => {
+    const home = nodes.find((n) => n.name === "Home")!;
+    expect(home.total).toBe(-2040);
+    expect(home.periods).toEqual({ "2026-01": -1020, "2026-02": -1020 });
+    expect(home.children[0]).toMatchObject({ name: "Utilities", total: -240, key: `v1/v2` });
+    expect(home.children[0].children[0]).toMatchObject({ name: "Phone", total: -60 });
+  });
+
+  it("every category appears once and the periods add up", () => {
+    const all: string[] = [];
+    const walk = (list: typeof nodes) => list.forEach((n) => { n.items.forEach((i) => all.push(i.name)); walk(n.children); });
+    walk(nodes);
+    expect(all.sort()).toEqual(AMOUNTS.map((a) => a.name).sort());
+    const jan = nodes.reduce((s, n) => s + (n.periods["2026-01"] ?? 0), 0);
+    expect(jan).toBeCloseTo(AMOUNTS.reduce((s, a) => s + a.amount, 0) / 2, 6);
+    expect(nodes[nodes.length - 1].name).toBe("Not set");
+  });
+
+  it("names the top-level value for the Cash Flow chart", () => {
+    expect(topLevelValueName(VALUES, ASSIGNED, 14)).toBe("Home");
+    expect(topLevelValueName(VALUES, ASSIGNED, 10)).toBe("Not set");
   });
 });
 

@@ -40,8 +40,14 @@ import { SavedViewsMenu } from "@/components/saved-views/saved-views-menu";
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SankeyChart } from "@/components/sankey-chart";
-import { AttributeTreeCard } from "./_components/attribute-tree-card";
-import { parseAttributeGroupKey, type Assignment, type Attribute } from "@/lib/category-attributes/tree";
+import {
+  groupItemsByAttribute,
+  parseAttributeGroupKey,
+  topLevelValueName,
+  type Assignment,
+  type Attribute,
+  type AttributeGroupNode,
+} from "@/lib/category-attributes/tree";
 import {
   Download,
   FileText,
@@ -93,6 +99,8 @@ type BreakdownItem = {
   total: number;
   /** Signed sum (income +, spending -; refunds net out). GH #496. */
   net?: number;
+  /** Signed per-period amounts (GH #496). */
+  netPeriods?: Record<string, number>;
   count: number;
   periods: Record<string, number>;
 };
@@ -246,9 +254,10 @@ export default function ReportsPage() {
     };
   }, []);
   const groupAttributeId = parseAttributeGroupKey(groupBy);
-  const groupAttribute = groupAttributeId != null
-    ? attributeData?.attributes.find((a) => a.id === groupAttributeId) ?? null
-    : null;
+  const groupAttribute = useMemo(
+    () => (groupAttributeId != null ? attributeData?.attributes.find((a) => a.id === groupAttributeId) ?? null : null),
+    [groupAttributeId, attributeData],
+  );
   // The API only knows category / group; an attribute view rolls up the
   // category breakdown client-side.
   const apiGroupBy: "category" | "group" = groupBy === "group" ? "group" : "category";
@@ -397,15 +406,37 @@ export default function ReportsPage() {
   }, [apiGroupBy, startDate, endDate, period, isBusiness, displayCurrency, acctParam, tagParam]);
 
   const sankeySource = apiGroupBy === "category" ? trendsData : cashflowCategories;
+  // In attribute mode the Cash Flow groups are the attribute's top-level values.
+  const sankeyGroupOf = useMemo(() => {
+    if (!groupAttribute) return (r: BreakdownItem) => r.group;
+    const assigned = new Map<number, number>();
+    for (const a of attributeData?.assignments ?? []) if (a.attributeId === groupAttribute.id) assigned.set(a.categoryId, a.valueId);
+    return (r: BreakdownItem) => topLevelValueName(groupAttribute.values, assigned, r.categoryId);
+  }, [groupAttribute, attributeData]);
+
+  const attributeNodes = useMemo(
+    () => (groupAttribute && trendsData ? signedAttributeNodes(groupAttribute, attributeData?.assignments ?? [], trendsData) : []),
+    [groupAttribute, attributeData, trendsData],
+  );
+  // Breakdown chart in attribute mode: one stacked bar per top-level value.
+  const attributeChartData = useMemo(
+    () =>
+      (trendsData?.timeseries ?? []).map((pt) => ({
+        label: pt.label,
+        ...Object.fromEntries(attributeNodes.map((n) => [n.key, n.periods[pt.period] ?? 0])),
+      })),
+    [trendsData, attributeNodes],
+  );
+
   const sankeyIncome = useMemo(() => {
     if (!sankeySource) return [];
-    return sankeySource.income.map((r) => ({ name: r.name, value: r.total, group: r.group }));
-  }, [sankeySource]);
+    return sankeySource.income.map((r) => ({ name: r.name, value: r.total, group: sankeyGroupOf(r) }));
+  }, [sankeySource, sankeyGroupOf]);
 
   const sankeyExpenses = useMemo(() => {
     if (!sankeySource) return [];
-    return sankeySource.expenses.map((r) => ({ name: r.name, value: r.total, group: r.group }));
-  }, [sankeySource]);
+    return sankeySource.expenses.map((r) => ({ name: r.name, value: r.total, group: sankeyGroupOf(r) }));
+  }, [sankeySource, sankeyGroupOf]);
 
   // Group items by category group for collapsible view
   const groupItems = useCallback((items: BreakdownItem[]) => {
@@ -807,14 +838,22 @@ export default function ReportsPage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <CardTitle className="text-base">{periodLabels[period]} Breakdown</CardTitle>
-                        <CardDescription>Stacked income and expenses per {period === "daily" ? "day" : period === "weekly" ? "week" : period === "monthly" ? "month" : "quarter"}</CardDescription>
+                        <CardDescription>
+                          {groupAttribute
+                            ? `${groupAttribute.name ?? "Attribute"} per ${period === "daily" ? "day" : period === "weekly" ? "week" : period === "monthly" ? "month" : period === "yearly" ? "year" : "quarter"}: income above the line, spending below`
+                            : `Stacked income and expenses per ${period === "daily" ? "day" : period === "weekly" ? "week" : period === "monthly" ? "month" : "quarter"}`}
+                        </CardDescription>
                       </div>
                     </div>
                   </CardHeader>
                   <CardContent>
                     <div className="h-72">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={trendsData.timeseries} margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
+                        <BarChart
+                          data={groupAttribute ? attributeChartData : trendsData.timeseries}
+                          stackOffset={groupAttribute ? "sign" : undefined}
+                          margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
+                        >
                           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                           <XAxis
                             dataKey="label"
@@ -836,8 +875,22 @@ export default function ReportsPage() {
                             contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
                           />
                           <Legend wrapperStyle={{ fontSize: "12px" }} />
-                          <Bar dataKey="income" name="Income" fill={CHART_COLORS.positive} radius={[3, 3, 0, 0]} />
-                          <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.negative} radius={[3, 3, 0, 0]} />
+                          {groupAttribute ? (
+                            attributeNodes.map((n, i) => (
+                              <Bar
+                                key={n.key}
+                                dataKey={n.key}
+                                name={n.name}
+                                stackId="attr"
+                                fill={n.valueId == null ? "#9ca3af" : CHART_COLORS.categories[i % CHART_COLORS.categories.length]}
+                              />
+                            ))
+                          ) : (
+                            <>
+                              <Bar dataKey="income" name="Income" fill={CHART_COLORS.positive} radius={[3, 3, 0, 0]} />
+                              <Bar dataKey="expenses" name="Expenses" fill={CHART_COLORS.negative} radius={[3, 3, 0, 0]} />
+                            </>
+                          )}
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -846,13 +899,34 @@ export default function ReportsPage() {
               )}
 
               {groupAttribute && (
-                <AttributeTreeCard
-                  attribute={groupAttribute}
-                  assignments={attributeData?.assignments ?? []}
-                  income={trendsData.income}
-                  expenses={trendsData.expenses}
-                  currency={displayCurrency}
-                />
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted">
+                        <Layers className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base">By {groupAttribute.name ?? "attribute"}</CardTitle>
+                        <CardDescription>
+                          Income is positive and spending negative. Edit the groups in{" "}
+                          <Link href="/settings/category-attributes" className="underline">Category attributes</Link>.
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <AttributeGroupedTable
+                      nodes={attributeNodes}
+                      expanded={expandedIncomeGroups}
+                      onToggle={(g) => toggleGroup("income", g)}
+                      currency={displayCurrency}
+                      startDate={startDate}
+                      endDate={endDate}
+                      tag={tag}
+                      timeseries={trendsData.timeseries}
+                    />
+                  </CardContent>
+                </Card>
               )}
               {!groupAttribute && (<>
               {/* Income table with grouping */}
@@ -1205,11 +1279,11 @@ export default function ReportsPage() {
             </CardHeader>
             <CardContent>
               <SankeyChart
-                key={apiGroupBy}
+                key={groupBy}
                 incomeData={sankeyIncome}
                 expenseData={sankeyExpenses}
                 currency={displayCurrency}
-                initialLevel={groupBy === "group" ? "group" : "category"}
+                initialLevel={groupBy === "category" ? "category" : "group"}
               />
             </CardContent>
           </Card>
@@ -1632,6 +1706,159 @@ function GroupRow({
               </TableRow>
             );
           })}
+    </>
+  );
+}
+
+// ── Attribute table (GH #496) ──
+
+const signedClass = (v: number) =>
+  v > 0 ? "text-emerald-600 dark:text-emerald-400" : v < 0 ? "text-rose-600 dark:text-rose-400" : "";
+
+/**
+ * The category table grouped by an attribute's values instead of category
+ * groups: same period columns, one table, signed amounts (income +, spending
+ * -, refunds net out). Values nest; a value's row includes its children.
+ */
+/** Category rows nested under an attribute's values, signed, largest first. */
+function signedAttributeNodes(
+  attribute: Attribute,
+  assignments: Assignment[],
+  data: { income: BreakdownItem[]; expenses: BreakdownItem[] },
+): AttributeGroupNode<BreakdownItem>[] {
+  const assigned = new Map<number, number>();
+  for (const a of assignments) if (a.attributeId === attribute.id) assigned.set(a.categoryId, a.valueId);
+  // `net` / `netPeriods` from the API are signed; older responses only carry
+  // absolute amounts, so spending is negated from those.
+  const sign = (it: BreakdownItem, isExpense: boolean): BreakdownItem => ({
+    ...it,
+    total: it.net ?? (isExpense ? -it.total : it.total),
+    periods: it.netPeriods ?? (isExpense
+      ? Object.fromEntries(Object.entries(it.periods).map(([k, n]) => [k, -n]))
+      : it.periods),
+  });
+  const signed = [...data.income.map((it) => sign(it, false)), ...data.expenses.map((it) => sign(it, true))];
+  const byMagnitude = (list: AttributeGroupNode<BreakdownItem>[]): AttributeGroupNode<BreakdownItem>[] =>
+    [...list]
+      .sort((a, b) => (a.valueId == null ? 1 : b.valueId == null ? -1 : Math.abs(b.total) - Math.abs(a.total)))
+      .map((n) => ({
+        ...n,
+        children: byMagnitude(n.children),
+        items: [...n.items].sort((a, b) => Math.abs(b.total) - Math.abs(a.total)),
+      }));
+  return byMagnitude(groupItemsByAttribute(attribute.values, assigned, signed));
+}
+
+function AttributeGroupedTable({
+  nodes,
+  expanded,
+  onToggle,
+  currency,
+  startDate,
+  endDate,
+  tag,
+  timeseries,
+}: {
+  nodes: AttributeGroupNode<BreakdownItem>[];
+  expanded: Set<string>;
+  onToggle: (key: string) => void;
+  currency: string;
+  startDate: string;
+  endDate: string;
+  tag?: string;
+  timeseries: TimeseriesPoint[];
+}) {
+  const truncated = timeseries.length > MAX_PERIOD_COLUMNS;
+  const visibleTs = truncated ? timeseries.slice(-MAX_PERIOD_COLUMNS) : timeseries;
+
+
+  const grand = nodes.reduce((s, n) => s + n.total, 0);
+  const grandPeriods = (period: string) => nodes.reduce((s, n) => s + (n.periods[period] ?? 0), 0);
+
+  const rows: React.ReactNode[] = [];
+  const walk = (list: AttributeGroupNode<BreakdownItem>[], depth: number) => {
+    for (const n of list) {
+      const isOpen = expanded.has(n.key);
+      rows.push(
+        <TableRow key={n.key} className="hover:bg-muted/30 cursor-pointer font-medium" onClick={() => onToggle(n.key)}>
+          <TableCell className="w-8 pr-0">
+            {isOpen ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
+          </TableCell>
+          <TableCell className={`text-sm font-semibold ${n.valueId == null ? "text-muted-foreground" : ""}`} style={{ paddingLeft: 8 + depth * 18 }}>
+            {n.name}
+          </TableCell>
+          {visibleTs.map((pt) => {
+            const v = n.periods[pt.period] ?? 0;
+            return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={`${signedClass(v)} font-semibold`} />;
+          })}
+          <TableCell className={`text-right font-mono text-sm font-semibold ${signedClass(n.total)}`}>{formatCurrency(n.total, currency)}</TableCell>
+        </TableRow>,
+      );
+      if (!isOpen) continue;
+      walk(n.children, depth + 1);
+      for (const item of n.items) {
+        rows.push(
+          <TableRow key={`${n.key}/c${item.categoryId ?? item.name}`} className="hover:bg-muted/20 bg-muted/10">
+            <TableCell></TableCell>
+            <TableCell className="text-sm text-muted-foreground" style={{ paddingLeft: 26 + depth * 18 }}>
+              {item.categoryId != null ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Link
+                    href={buildTxDrillUrl({ categoryId: String(item.categoryId), startDate, endDate, ...(tag ? { tag } : {}) })}
+                    className="hover:underline hover:text-foreground"
+                    title={`View ${item.name} transactions for this period`}
+                  >
+                    {item.name}
+                  </Link>
+                  <CategoryInsightsLink categoryId={item.categoryId} name={item.name} />
+                </span>
+              ) : (
+                item.name
+              )}
+            </TableCell>
+            {visibleTs.map((pt) => {
+              const v = item.periods[pt.period];
+              return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={signedClass(v ?? 0)} />;
+            })}
+            <TableCell className={`text-right font-mono text-sm ${signedClass(item.total)}`}>{formatCurrency(item.total, currency)}</TableCell>
+          </TableRow>,
+        );
+      }
+    }
+  };
+  walk(nodes, 0);
+
+  if (nodes.length === 0) return <p className="text-sm text-muted-foreground">No income or spending in this period.</p>;
+
+  return (
+    <>
+      <TruncationNotice visible={truncated} shown={MAX_PERIOD_COLUMNS} total={timeseries.length} />
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-8"></TableHead>
+              <TableHead className="min-w-[140px]">Name</TableHead>
+              {visibleTs.map((pt) => (
+                <TableHead key={pt.period} className="text-right text-xs whitespace-nowrap min-w-[80px]">{pt.label}</TableHead>
+              ))}
+              <TableHead className="text-right font-semibold min-w-[90px]">Total</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows}
+            <TableRow className="border-t-2 font-semibold">
+              <TableCell></TableCell>
+              <TableCell className="text-sm">Net</TableCell>
+              {visibleTs.map((pt) => {
+                const v = Math.round(grandPeriods(pt.period) * 100) / 100;
+                return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={`${signedClass(v)} font-semibold`} />;
+              })}
+              <TableCell className={`text-right font-mono text-sm ${signedClass(grand)}`}>{formatCurrency(Math.round(grand * 100) / 100, currency)}</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
     </>
   );
 }

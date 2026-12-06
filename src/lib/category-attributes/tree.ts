@@ -188,7 +188,10 @@ export function buildAttributeRollup(
     const cats = sortCats(own.get(v.id) ?? []);
     let inflow = 0;
     let outflow = 0;
-    for (const c of cats) (c.amount > 0 ? (inflow += c.amount) : (outflow += c.amount));
+    for (const c of cats) {
+      if (c.amount > 0) inflow += c.amount;
+      else outflow += c.amount;
+    }
     for (const ch of children) { inflow += ch.inflow; outflow += ch.outflow; }
     if (cats.length === 0 && children.length === 0) return null;
     return {
@@ -206,7 +209,10 @@ export function buildAttributeRollup(
   if (notSet.length > 0) {
     let inflow = 0;
     let outflow = 0;
-    for (const c of notSet) (c.amount > 0 ? (inflow += c.amount) : (outflow += c.amount));
+    for (const c of notSet) {
+      if (c.amount > 0) inflow += c.amount;
+      else outflow += c.amount;
+    }
     top.push({
       valueId: null,
       name: NOT_SET_LABEL,
@@ -239,4 +245,102 @@ export function parseAttributeGroupKey(key: string | null | undefined): number |
   if (!m) return null;
   const n = Number(m[1]);
   return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+// ── Report tables: the same rows as the category tables, nested by value ────
+
+export interface GroupableItem {
+  categoryId?: number | null;
+  total: number;
+  periods: Record<string, number>;
+}
+
+export interface AttributeGroupNode<T extends GroupableItem> {
+  /** Stable key for open/closed state ("v12/v14", "notset"). */
+  key: string;
+  valueId: number | null;
+  name: string;
+  total: number;
+  periods: Record<string, number>;
+  children: AttributeGroupNode<T>[];
+  items: T[];
+}
+
+/**
+ * Nest report rows (one per category, with per-period amounts) under one
+ * attribute's values. A node's total and periods include its children. Same
+ * numbers as the category tables, only grouped differently. Largest first,
+ * "Not set" last, empty values dropped.
+ */
+export function groupItemsByAttribute<T extends GroupableItem>(
+  values: AttributeValue[],
+  assignmentByCategory: Map<number, number>,
+  items: T[],
+): AttributeGroupNode<T>[] {
+  const valueIds = new Set(values.map((v) => v.id));
+  const own = new Map<number, T[]>();
+  const notSet: T[] = [];
+  for (const it of items) {
+    const vid = it.categoryId != null ? assignmentByCategory.get(it.categoryId) : undefined;
+    if (vid != null && valueIds.has(vid)) {
+      const list = own.get(vid) ?? [];
+      list.push(it);
+      own.set(vid, list);
+    } else {
+      notSet.push(it);
+    }
+  }
+  const kids = new Map<number | null, AttributeValue[]>();
+  for (const v of values) {
+    const key = v.parentId != null && valueIds.has(v.parentId) ? v.parentId : null;
+    const list = kids.get(key) ?? [];
+    list.push(v);
+    kids.set(key, list);
+  }
+  const addPeriods = (into: Record<string, number>, from: Record<string, number>) => {
+    for (const [k, n] of Object.entries(from)) into[k] = round2((into[k] ?? 0) + n);
+  };
+  const byTotal = (a: { total: number }, b: { total: number }) => b.total - a.total;
+  const seen = new Set<number>();
+  const build = (v: AttributeValue, path: string): AttributeGroupNode<T> | null => {
+    if (seen.has(v.id)) return null;
+    seen.add(v.id);
+    const key = path ? `${path}/v${v.id}` : `v${v.id}`;
+    const children = (kids.get(v.id) ?? [])
+      .map((c) => build(c, key))
+      .filter((n): n is AttributeGroupNode<T> => n !== null)
+      .sort(byTotal);
+    const its = [...(own.get(v.id) ?? [])].sort(byTotal);
+    if (its.length === 0 && children.length === 0) return null;
+    const periods: Record<string, number> = {};
+    let total = 0;
+    for (const it of its) { total += it.total; addPeriods(periods, it.periods); }
+    for (const c of children) { total += c.total; addPeriods(periods, c.periods); }
+    return { key, valueId: v.id, name: v.name ?? "(unreadable)", total: round2(total), periods, children, items: its };
+  };
+  const top = (kids.get(null) ?? [])
+    .map((v) => build(v, ""))
+    .filter((n): n is AttributeGroupNode<T> => n !== null)
+    .sort(byTotal);
+  if (notSet.length > 0) {
+    const periods: Record<string, number> = {};
+    let total = 0;
+    for (const it of notSet) { total += it.total; addPeriods(periods, it.periods); }
+    top.push({ key: "notset", valueId: null, name: NOT_SET_LABEL, total: round2(total), periods, children: [], items: [...notSet].sort(byTotal) });
+  }
+  return top;
+}
+
+/** Name of the top-level value a category falls under ("Not set" if none). */
+export function topLevelValueName(
+  values: AttributeValue[],
+  assignmentByCategory: Map<number, number>,
+  categoryId: number | null | undefined,
+): string {
+  const vid = categoryId != null ? assignmentByCategory.get(categoryId) : undefined;
+  const byId = new Map(values.map((v) => [v.id, v]));
+  let cur = vid != null ? byId.get(vid) : undefined;
+  let guard = 0;
+  while (cur && cur.parentId != null && byId.has(cur.parentId) && guard++ < 64) cur = byId.get(cur.parentId);
+  return cur ? cur.name ?? "(unreadable)" : NOT_SET_LABEL;
 }
