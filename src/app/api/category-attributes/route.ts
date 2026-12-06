@@ -9,7 +9,8 @@
  *     add_value        { attributeId, name, parentId? } → { id }
  *     update_value     { valueId, name?, parentId? }   (parentId null = top level)
  *     delete_value     { valueId }            → { movedUp, unassigned }
- *     assign           { attributeId, pairs: [{ categoryId, valueId|null }] }
+ *     assign           { attributeId, pairs: [{ categoryId, valueId|null|"hidden" }] }
+ *                      (null = Not set, "hidden" = Hide from reports)
  *
  * All rules live in src/lib/category-attributes/store.ts (shared with MCP).
  */
@@ -42,7 +43,8 @@ const opSchema = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("assign"),
     attributeId: id,
-    pairs: z.array(z.object({ categoryId: id, valueId: id.nullable() })).max(1000),
+    // valueId: a value id, null = Not set, "hidden" = Hide from reports.
+    pairs: z.array(z.object({ categoryId: id, valueId: z.union([id, z.literal("hidden")]).nullable() })).max(1000),
   }),
 ]);
 

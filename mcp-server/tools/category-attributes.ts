@@ -37,7 +37,7 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
 
   server.tool(
     "get_category_attributes",
-    "List the user's category attributes: named trees (\"Life area\", \"Need vs want\") that group categories for reports only. Each attribute has nested values; a category holds at most one value per attribute. Returns each attribute's values with their full path, and the categories assigned to each value. Use the attribute id with get_income_statement(attribute_id) to total a period by that tree.",
+    "List the user's category attributes: named trees (\"Life area\", \"Need vs want\") that group categories for reports only. Each attribute has nested values; a category holds at most one value per attribute. Returns each attribute's values with their full path, the categories assigned to each value, and the categories hidden from that attribute's reports. Use the attribute id with get_income_statement(attribute_id) to total a period by that tree.",
     {},
     async () => {
       const snap = await listAttributes(userId, dek);
@@ -53,6 +53,7 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
             path: paths.get(v.id) ?? null,
             categoryIds: snap.assignments.filter((s) => s.valueId === v.id).map((s) => s.categoryId),
           })),
+          hiddenCategoryIds: snap.assignments.filter((s) => s.attributeId === a.id && s.hidden).map((s) => s.categoryId),
         };
       });
       return text({ success: true, data: { attributes: data, locked: !dek, ...(dek ? {} : { message: LOCKED }) } });
@@ -62,7 +63,7 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
   registerManageTool(
     server,
     "manage_category_attributes",
-    "Create and edit category attributes, the user's own trees for grouping categories in reports. They never change budgets, rules or transactions; `op`: create_attribute, rename_attribute, delete_attribute, add_value, update_value, delete_value, assign. A category holds at most one value per attribute, so every report grouped by an attribute adds up. delete_value moves its child values up one level and sets its categories back to Not set. assign sets several categories' values in one attribute (value_id null clears one). Read ids with get_category_attributes and get_categories.",
+    "Create and edit category attributes, the user's own trees for grouping categories in reports. They never change budgets, rules or transactions; `op`: create_attribute, rename_attribute, delete_attribute, add_value, update_value, delete_value, assign. A category holds at most one value per attribute, so every report grouped by an attribute adds up. delete_value moves its child values up one level and sets its categories back to Not set. assign sets several categories' values in one attribute (value_id null clears one; hidden true leaves a category out of reports grouped by it). Read ids with get_category_attributes and get_categories.",
     z.discriminatedUnion("op", [
       z.object({ op: z.literal("create_attribute"), name: z.string().max(80).describe("The attribute's name, e.g. Life area") }),
       z.object({ op: z.literal("rename_attribute"), attribute_id: z.number().int().positive(), name: z.string().max(80) }),
@@ -87,6 +88,7 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
           .array(z.object({
             category_id: z.number().int().positive(),
             value_id: z.number().int().positive().nullable().describe("null sets the category back to Not set"),
+            hidden: z.boolean().optional().describe("true hides the category from reports grouped by this attribute (value_id is then ignored)"),
           }))
           .min(1)
           .max(1000),
@@ -125,7 +127,7 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
                 ...(await assignCategories(
                   userId,
                   input.attribute_id,
-                  input.assignments.map((a) => ({ categoryId: a.category_id, valueId: a.value_id })),
+                  input.assignments.map((a) => ({ categoryId: a.category_id, valueId: a.hidden ? "hidden" as const : a.value_id })),
                 )),
               },
             });

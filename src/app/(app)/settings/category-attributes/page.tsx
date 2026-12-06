@@ -49,6 +49,7 @@ interface Snapshot {
 }
 
 const NOT_SET = "__not_set__";
+const HIDDEN = "hidden";
 const TOP = "__top__";
 
 const STARTERS: { name: string; values: string[] }[] = [
@@ -125,9 +126,12 @@ export default function CategoryAttributesPage() {
     return r.data;
   }, [load]);
 
+  // "categoryId:attributeId" → a value id as text, or "hidden".
   const assignmentMap = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const s of snap?.assignments ?? []) m.set(`${s.categoryId}:${s.attributeId}`, s.valueId);
+    const m = new Map<string, string>();
+    for (const s of snap?.assignments ?? []) {
+      m.set(`${s.categoryId}:${s.attributeId}`, s.hidden ? HIDDEN : String(s.valueId));
+    }
     return m;
   }, [snap]);
 
@@ -286,7 +290,10 @@ export default function CategoryAttributesPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Assign categories</CardTitle>
-            <CardDescription>Pick each category&apos;s value in each attribute. Changes save as you pick.</CardDescription>
+            <CardDescription>
+              Pick each category&apos;s value in each attribute. Changes save as you pick. &quot;Hide from reports&quot;
+              leaves a category out when you group reports by that attribute.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <AssignmentMatrix
@@ -503,9 +510,9 @@ function AssignmentMatrix({
 }: {
   categories: CategoryRow[];
   attributes: Attribute[];
-  assignmentMap: Map<string, number>;
+  assignmentMap: Map<string, string>;
   disabled: boolean;
-  onAssign: (categoryId: number, attributeId: number, valueId: number | null) => void;
+  onAssign: (categoryId: number, attributeId: number, valueId: number | null | "hidden") => void;
 }) {
   const [filter, setFilter] = useState("");
   const pathsByAttr = useMemo(() => new Map(attributes.map((a) => [a.id, valuePaths(a.values)])), [attributes]);
@@ -555,11 +562,12 @@ function AssignmentMatrix({
                   return (
                     <td key={a.id} className="py-1.5 pr-3">
                       <Select
-                        value={current == null ? NOT_SET : String(current)}
-                        disabled={disabled || a.values.length === 0}
+                        value={current ?? NOT_SET}
+                        disabled={disabled}
                         onValueChange={(v) => {
-                          const next = !v || v === NOT_SET ? null : Number(v);
-                          if (next !== (current ?? null)) onAssign(c.id, a.id, next);
+                          const choice = v ?? NOT_SET;
+                          if (choice === (current ?? NOT_SET)) return;
+                          onAssign(c.id, a.id, choice === NOT_SET ? null : choice === HIDDEN ? "hidden" : Number(choice));
                         }}
                       >
                         <SelectTrigger aria-label={`${a.name ?? "Attribute"} for ${c.name ?? "category"}`} className="h-8">
@@ -567,6 +575,7 @@ function AssignmentMatrix({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value={NOT_SET}>Not set</SelectItem>
+                          <SelectItem value={HIDDEN}>Hide from reports</SelectItem>
                           {(orderByAttr.get(a.id) ?? []).map(({ value: v }) => (
                             <SelectItem key={v.id} value={String(v.id)}>{paths.get(v.id) ?? ""}</SelectItem>
                           ))}

@@ -6,7 +6,7 @@
  * Do not reformat or re-logic the handlers.
  */
 import { listAttributes } from "../../src/lib/category-attributes/store";
-import { buildAttributeRollup, rollupTotals } from "../../src/lib/category-attributes/tree";
+import { assignmentsFor, buildAttributeRollup, rollupTotals } from "../../src/lib/category-attributes/tree";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { loadBudgetMonth } from "../../src/lib/budgets/load-month";
 import type { BudgetLine, LinePlan } from "../../src/lib/budgets/month";
@@ -522,7 +522,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
       start_date: ymdDate.describe("Start date (YYYY-MM-DD)"),
       end_date: ymdDate.describe("End date (YYYY-MM-DD)"),
       reportingCurrency: z.string().optional().describe("ISO code; defaults to user's display currency."),
-      attribute_id: z.number().int().positive().optional().describe("A category attribute id (get_category_attributes): also return the totals rolled up that attribute's tree as `byAttribute`"),
+      attribute_id: z.number().int().positive().optional().describe("A category attribute id (get_category_attributes): also return the totals rolled up that attribute's tree as `byAttribute` (categories the user hid from it are left out)"),
     },
     async ({ start_date, end_date, reportingCurrency, attribute_id }) => {
       const reporting = await resolveReportingCurrency(db, userId, reportingCurrency);
@@ -566,8 +566,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
         const snap = await listAttributes(userId, dek);
         const attr = snap.attributes.find((x) => x.id === attribute_id);
         if (!attr) return err("No category attribute with that id. Call get_category_attributes to list them.");
-        const assigned = new Map<number, number>();
-        for (const s of snap.assignments) if (s.attributeId === attr.id) assigned.set(s.categoryId, s.valueId);
+        const { byCategory: assigned, hidden } = assignmentsFor(snap.assignments, attr.id);
         const nodes = buildAttributeRollup(
           attr.values,
           assigned,
@@ -576,8 +575,9 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
             name: r.category ?? "",
             amount: Number(r.total),
           })),
+          hidden,
         );
-        byAttribute = { attributeId: attr.id, attribute: attr.name, nodes, totals: rollupTotals(nodes) };
+        byAttribute = { attributeId: attr.id, attribute: attr.name, nodes, totals: rollupTotals(nodes), hiddenCategoryIds: [...hidden] };
       }
       return dataResponse({
         rows,

@@ -76,7 +76,12 @@ export async function listAttributes(userId: string, dek: Buffer | null): Promis
     .sort((x, y) => x.sortOrder - y.sortOrder || (x.name ?? "").localeCompare(y.name ?? "") || x.id - y.id);
   return {
     attributes,
-    assignments: assigns.map((s) => ({ categoryId: s.categoryId, attributeId: s.attributeId, valueId: s.valueId })),
+    assignments: assigns.map((s) => ({
+      categoryId: s.categoryId,
+      attributeId: s.attributeId,
+      valueId: s.valueId ?? null,
+      ...(s.hidden ? { hidden: true } : {}),
+    })),
   };
 }
 
@@ -238,41 +243,52 @@ export async function deleteValue(userId: string, valueId: number): Promise<{ mo
 
 /**
  * Set categories' values for one attribute. `valueId: null` clears it ("Not
- * set"). All-or-nothing: an unknown category or a value from another attribute
- * refuses the whole call.
+ * set"); `valueId: "hidden"` hides the category from reports grouped by this
+ * attribute. All-or-nothing: an unknown category or a value from another
+ * attribute refuses the whole call.
  */
+export type AssignTarget = number | null | "hidden";
+
 export async function assignCategories(
   userId: string,
   attributeId: number,
-  pairs: { categoryId: number; valueId: number | null }[],
-): Promise<{ assigned: number; cleared: number }> {
+  pairs: { categoryId: number; valueId: AssignTarget }[],
+): Promise<{ assigned: number; cleared: number; hidden: number }> {
   await ownedAttribute(userId, attributeId);
-  if (pairs.length === 0) return { assigned: 0, cleared: 0 };
+  if (pairs.length === 0) return { assigned: 0, cleared: 0, hidden: 0 };
   if (pairs.length > 1000) throw new AttributeError("Assign at most 1000 categories at once.");
   const categoryIds = [...new Set(pairs.map((p) => p.categoryId))];
   if (categoryIds.length !== pairs.length) throw new AttributeError("Each category may appear only once.");
   const owned = await db.select({ id: schema.categories.id }).from(schema.categories)
     .where(and(eq(schema.categories.userId, userId), inArray(schema.categories.id, categoryIds)));
   if (owned.length !== categoryIds.length) throw new AttributeError("A category was not found.", 404);
-  const valueIds = [...new Set(pairs.map((p) => p.valueId).filter((v): v is number => v != null))];
+  const valueIds = [...new Set(pairs.map((p) => p.valueId).filter((v): v is number => typeof v === "number"))];
   if (valueIds.length > 0) {
     const vals = await db.select({ id: V.id }).from(V)
       .where(and(eq(V.userId, userId), eq(V.attributeId, attributeId), inArray(V.id, valueIds)));
     if (vals.length !== valueIds.length) throw new AttributeError("A value was not found in that attribute.", 404);
   }
-  const toSet = pairs.filter((p): p is { categoryId: number; valueId: number } => p.valueId != null);
-  const toClear = pairs.filter((p) => p.valueId == null).map((p) => p.categoryId);
+  const toSet = pairs.filter((p) => p.valueId !== null);
+  const toClear = pairs.filter((p) => p.valueId === null).map((p) => p.categoryId);
   await withDbTransaction(async () => {
     if (toClear.length > 0) {
       await db.delete(S).where(and(eq(S.userId, userId), eq(S.attributeId, attributeId), inArray(S.categoryId, toClear)));
     }
     if (toSet.length > 0) {
       await db.insert(S)
-        .values(toSet.map((p) => ({ userId, categoryId: p.categoryId, attributeId, valueId: p.valueId })))
+        .values(toSet.map((p) => ({
+          userId,
+          categoryId: p.categoryId,
+          attributeId,
+          valueId: p.valueId === "hidden" ? null : (p.valueId as number),
+          hidden: p.valueId === "hidden",
+        })))
         .onConflictDoUpdate({
           target: [schema.categoryAttributeAssignments.categoryId, schema.categoryAttributeAssignments.attributeId],
-          set: { valueId: sql`excluded.value_id` } });
+          set: { valueId: sql`excluded.value_id`, hidden: sql`excluded.hidden` },
+        });
     }
   });
-  return { assigned: toSet.length, cleared: toClear.length };
+  const hidden = toSet.filter((p) => p.valueId === "hidden").length;
+  return { assigned: toSet.length - hidden, cleared: toClear.length, hidden };
 }

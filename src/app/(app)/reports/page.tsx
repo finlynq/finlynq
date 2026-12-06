@@ -41,6 +41,7 @@ import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SankeyChart } from "@/components/sankey-chart";
 import {
+  assignmentsFor,
   groupItemsByAttribute,
   parseAttributeGroupKey,
   topLevelValueName,
@@ -407,12 +408,20 @@ export default function ReportsPage() {
 
   const sankeySource = apiGroupBy === "category" ? trendsData : cashflowCategories;
   // In attribute mode the Cash Flow groups are the attribute's top-level values.
+  // Categories set to "Hide from reports" in the chosen attribute.
+  const hiddenCategoryIds = useMemo(
+    () => (groupAttribute ? assignmentsFor(attributeData?.assignments ?? [], groupAttribute.id).hidden : new Set<number>()),
+    [groupAttribute, attributeData],
+  );
   const sankeyGroupOf = useMemo(() => {
     if (!groupAttribute) return (r: BreakdownItem) => r.group;
-    const assigned = new Map<number, number>();
-    for (const a of attributeData?.assignments ?? []) if (a.attributeId === groupAttribute.id) assigned.set(a.categoryId, a.valueId);
-    return (r: BreakdownItem) => topLevelValueName(groupAttribute.values, assigned, r.categoryId);
+    const { byCategory } = assignmentsFor(attributeData?.assignments ?? [], groupAttribute.id);
+    return (r: BreakdownItem) => topLevelValueName(groupAttribute.values, byCategory, r.categoryId);
   }, [groupAttribute, attributeData]);
+  const shownInSankey = useCallback(
+    (r: BreakdownItem) => r.total > 0 && !(r.categoryId != null && hiddenCategoryIds.has(r.categoryId)),
+    [hiddenCategoryIds],
+  );
 
   const attributeNodes = useMemo(
     () => (groupAttribute && trendsData ? signedAttributeNodes(groupAttribute, attributeData?.assignments ?? [], trendsData) : []),
@@ -430,13 +439,15 @@ export default function ReportsPage() {
 
   const sankeyIncome = useMemo(() => {
     if (!sankeySource) return [];
-    return sankeySource.income.map((r) => ({ name: r.name, value: r.total, group: sankeyGroupOf(r) }));
-  }, [sankeySource, sankeyGroupOf]);
+    // A flow diagram can't draw a negative flow (a category whose refunds beat
+    // its spending), so those are left out of it.
+    return sankeySource.income.filter(shownInSankey).map((r) => ({ name: r.name, value: r.total, group: sankeyGroupOf(r) }));
+  }, [sankeySource, sankeyGroupOf, shownInSankey]);
 
   const sankeyExpenses = useMemo(() => {
     if (!sankeySource) return [];
-    return sankeySource.expenses.map((r) => ({ name: r.name, value: r.total, group: sankeyGroupOf(r) }));
-  }, [sankeySource, sankeyGroupOf]);
+    return sankeySource.expenses.filter(shownInSankey).map((r) => ({ name: r.name, value: r.total, group: sankeyGroupOf(r) }));
+  }, [sankeySource, sankeyGroupOf, shownInSankey]);
 
   // Group items by category group for collapsible view
   const groupItems = useCallback((items: BreakdownItem[]) => {
@@ -908,7 +919,9 @@ export default function ReportsPage() {
                       <div>
                         <CardTitle className="text-base">By {groupAttribute.name ?? "attribute"}</CardTitle>
                         <CardDescription>
-                          Income is positive and spending negative. Edit the groups in{" "}
+                          Income is positive and spending negative.
+                          {hiddenCategoryIds.size > 0 && ` ${hiddenCategoryIds.size} hidden ${hiddenCategoryIds.size === 1 ? "category is" : "categories are"} left out.`}{" "}
+                          Edit the groups in{" "}
                           <Link href="/settings/category-attributes" className="underline">Category attributes</Link>.
                         </CardDescription>
                       </div>
@@ -1726,8 +1739,7 @@ function signedAttributeNodes(
   assignments: Assignment[],
   data: { income: BreakdownItem[]; expenses: BreakdownItem[] },
 ): AttributeGroupNode<BreakdownItem>[] {
-  const assigned = new Map<number, number>();
-  for (const a of assignments) if (a.attributeId === attribute.id) assigned.set(a.categoryId, a.valueId);
+  const { byCategory: assigned, hidden } = assignmentsFor(assignments, attribute.id);
   // `net` / `netPeriods` from the API are signed; older responses only carry
   // absolute amounts, so spending is negated from those.
   const sign = (it: BreakdownItem, isExpense: boolean): BreakdownItem => ({
@@ -1746,7 +1758,7 @@ function signedAttributeNodes(
         children: byMagnitude(n.children),
         items: [...n.items].sort((a, b) => Math.abs(b.total) - Math.abs(a.total)),
       }));
-  return byMagnitude(groupItemsByAttribute(attribute.values, assigned, signed));
+  return byMagnitude(groupItemsByAttribute(attribute.values, assigned, signed, hidden));
 }
 
 function AttributeGroupedTable({

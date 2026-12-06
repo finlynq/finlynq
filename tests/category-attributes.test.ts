@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
+  assignmentsFor,
   buildAttributeRollup,
   groupItemsByAttribute,
   orderedValues,
@@ -100,6 +101,42 @@ describe("groupItemsByAttribute (report tables)", () => {
   it("names the top-level value for the Cash Flow chart", () => {
     expect(topLevelValueName(VALUES, ASSIGNED, 14)).toBe("Home");
     expect(topLevelValueName(VALUES, ASSIGNED, 10)).toBe("Not set");
+  });
+});
+
+describe("Hide from reports", () => {
+  it("hidden categories are left out of the roll-up and the table, not put under Not set", () => {
+    const hidden = new Set([10, 12]);
+    const nodes = buildAttributeRollup(VALUES, ASSIGNED, AMOUNTS, hidden);
+    expect(nodes.find((n) => n.name === "Not set")).toBeUndefined();
+    expect(nodes.find((n) => n.name === "Home")!.net).toBe(-240);
+    const items = AMOUNTS.map((x) => ({ categoryId: x.categoryId, name: x.name, total: x.amount, periods: {} }));
+    const grouped = groupItemsByAttribute(VALUES, ASSIGNED, items, hidden);
+    expect(grouped.map((n) => n.name)).not.toContain("Not set");
+  });
+
+  it("assignmentsFor splits values from hidden categories", () => {
+    const r = assignmentsFor([
+      { categoryId: 1, attributeId: 7, valueId: 3 },
+      { categoryId: 2, attributeId: 7, valueId: null, hidden: true },
+      { categoryId: 3, attributeId: 8, valueId: 4 },
+    ], 7);
+    expect([...r.byCategory]).toEqual([[1, 3]]);
+    expect([...r.hidden]).toEqual([2]);
+  });
+});
+
+describe("Reports keep the sign of spending (refunds reduce it)", () => {
+  it("no spending total or row takes an absolute value", () => {
+    const strip = (f: string) => readFileSync(f, "utf8").replace(/\/\/.*$/gm, "");
+    const trends = strip("src/app/api/reports/trends/route.ts");
+    expect(trends).not.toMatch(/Math\.abs\(val\)/);
+    expect(trends).not.toMatch(/Math\.abs\(converted\)/);
+    const yoy = strip("src/app/api/reports/yoy/route.ts");
+    expect(yoy).not.toMatch(/Math\.abs/);
+    const stmt = strip("src/app/api/reports/route.ts");
+    expect(stmt).not.toMatch(/Math\.abs\(r\.total\)\)/);
+    expect(stmt).not.toMatch(/s \+ Math\.abs\(r\.total\)/);
   });
 });
 
@@ -225,6 +262,25 @@ describeDb("category attributes (DB)", () => {
     const snap = await store.listAttributes(userId, dek);
     expect(snap.attributes.find((x) => x.id === a)!.values.find((x) => x.id === phone)!.parentId).toBe(home);
     expect(snap.assignments).toEqual([]);
+  });
+
+  it("Hide from reports is stored as hidden with no value, and can be undone", async () => {
+    const dek = fx.TEST_DEK;
+    const { id: a } = await store.createAttribute(userId, dek, "Life area");
+    const { id: home } = await store.addValue(userId, dek, a, "Home", null);
+    expect(await store.assignCategories(userId, a, [
+      { categoryId: cats.rent, valueId: home },
+      { categoryId: cats.salary, valueId: "hidden" },
+    ])).toEqual({ assigned: 1, cleared: 0, hidden: 1 });
+    let snap = await store.listAttributes(userId, dek);
+    expect(snap.assignments.find((x) => x.categoryId === cats.salary)).toEqual({
+      categoryId: cats.salary, attributeId: a, valueId: null, hidden: true,
+    });
+    await store.assignCategories(userId, a, [{ categoryId: cats.salary, valueId: home }]);
+    snap = await store.listAttributes(userId, dek);
+    expect(snap.assignments.find((x) => x.categoryId === cats.salary)).toEqual({ categoryId: cats.salary, attributeId: a, valueId: home });
+    await expect(dbMod.db.execute(sql`INSERT INTO category_attribute_assignments (user_id, category_id, attribute_id, value_id, hidden)
+      VALUES (${userId}, ${cats.phone}, ${a}, ${home}, true)`)).rejects.toThrow();
   });
 
   it("another user can't touch it; deleting a category or Clear All Data removes its rows", async () => {

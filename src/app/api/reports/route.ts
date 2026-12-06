@@ -128,7 +128,8 @@ export async function GET(request: NextRequest) {
     const income = aggregated.filter((r) => r.categoryType === "I");
     const expenses = aggregated.filter((r) => r.categoryType === "E");
     const totalIncome = income.reduce((s, r) => s + r.total, 0);
-    const totalExpenses = expenses.reduce((s, r) => s + Math.abs(r.total), 0);
+    // Spending = -(signed sum): refunds reduce it, never Math.abs (2026-12-05).
+    const totalExpenses = expenses.reduce((s, r) => s - r.total, 0);
 
     // Unrealized P&L for the same period â€” decomposed into valuation
     // (asset price moves) and FX (account currency vs display currency).
@@ -147,7 +148,7 @@ export async function GET(request: NextRequest) {
       displayCurrency,
       period: { startDate, endDate },
       income: income.map((r) => ({ ...r, total: round2(r.total) })),
-      expenses: expenses.map((r) => ({ ...r, total: round2(Math.abs(r.total)) })),
+      expenses: expenses.map((r) => ({ ...r, total: round2(-r.total) })),
       totalIncome: round2(totalIncome),
       totalExpenses: round2(totalExpenses),
       netSavings: round2(totalIncome - totalExpenses),

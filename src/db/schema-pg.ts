@@ -788,9 +788,12 @@ export const categoryAttributeAssignments = pgTable("category_attribute_assignme
   userId: text("user_id").notNull(),
   categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
   attributeId: integer("attribute_id").notNull().references(() => categoryAttributes.id, { onDelete: "cascade" }),
-  valueId: integer("value_id").notNull().references(() => categoryAttributeValues.id, { onDelete: "cascade" }),
+  // NULL when the category is set to "Hide from reports" in this attribute.
+  valueId: integer("value_id").references(() => categoryAttributeValues.id, { onDelete: "cascade" }),
+  hidden: boolean("hidden").notNull().default(false),
 }, (t) => [
   primaryKey({ columns: [t.categoryId, t.attributeId] }),
+  check("category_attribute_assignments_value_or_hidden_check", sql`(${t.valueId} IS NOT NULL) <> ${t.hidden}`),
   index("category_attribute_assignments_user_idx").on(t.userId),
   index("category_attribute_assignments_value_idx").on(t.valueId),
 ]);

@@ -139,7 +139,10 @@ export async function GET(request: NextRequest) {
     const entry = periodMap.get(key)!;
     const val = convertGroup(row);
     if (row.categoryType === "I") entry.income += val;
-    else if (row.categoryType === "E") entry.expenses += Math.abs(val);
+    // Spending keeps its sign: refunds reduce it, and a month where refunds
+    // beat spending shows NEGATIVE spending (2026-12-05). Math.abs used to
+    // turn that month's net refund into extra spending.
+    else if (row.categoryType === "E") entry.expenses -= val;
   }
 
   const timeseries = Array.from(periodMap.entries())
@@ -233,7 +236,8 @@ export async function GET(request: NextRequest) {
     if (!target.has(name)) target.set(name, { group: catGroup, categoryId: isCategoryMode ? (row.categoryId ?? null) : null, total: 0, net: 0, netPeriods: {}, count: 0, periods: {} });
     const entry = target.get(name)!;
     const converted = convertGroup(row);
-    const amt = row.categoryType === "E" ? Math.abs(converted) : converted;
+    // Spending as a positive amount, refunds subtracted (never Math.abs).
+    const amt = row.categoryType === "E" ? -converted : converted;
     entry.total += amt;
     entry.net += converted;
     entry.netPeriods[row.period] = (entry.netPeriods[row.period] ?? 0) + converted;

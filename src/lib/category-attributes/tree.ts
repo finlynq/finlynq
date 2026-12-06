@@ -34,7 +34,28 @@ export interface Attribute {
 export interface Assignment {
   categoryId: number;
   attributeId: number;
-  valueId: number;
+  /** null when `hidden`. */
+  valueId: number | null;
+  /** "Hide from reports": left out of reports grouped by this attribute. */
+  hidden?: boolean;
+}
+
+/**
+ * One attribute's assignments split into category → value, and the set of
+ * categories hidden from reports grouped by it.
+ */
+export function assignmentsFor(
+  assignments: Assignment[],
+  attributeId: number,
+): { byCategory: Map<number, number>; hidden: Set<number> } {
+  const byCategory = new Map<number, number>();
+  const hidden = new Set<number>();
+  for (const a of assignments) {
+    if (a.attributeId !== attributeId) continue;
+    if (a.hidden) hidden.add(a.categoryId);
+    else if (a.valueId != null) byCategory.set(a.categoryId, a.valueId);
+  }
+  return { byCategory, hidden };
 }
 
 /** True when moving `valueId` under `newParentId` would put it inside itself. */
@@ -151,12 +172,15 @@ export function buildAttributeRollup(
   values: AttributeValue[],
   assignmentByCategory: Map<number, number>,
   amounts: CategoryAmount[],
+  /** Categories set to "Hide from reports" in this attribute: left out. */
+  hidden: ReadonlySet<number> = new Set(),
 ): RollupNode[] {
   const valueIds = new Set(values.map((v) => v.id));
   const own = new Map<number, RollupCategory[]>();
   const notSet: RollupCategory[] = [];
   for (const a of amounts) {
     if (!a.amount) continue;
+    if (a.categoryId != null && hidden.has(a.categoryId)) continue;
     const vid = a.categoryId != null ? assignmentByCategory.get(a.categoryId) : undefined;
     const row = { categoryId: a.categoryId, name: a.name, amount: a.amount };
     if (vid != null && valueIds.has(vid)) {
@@ -276,11 +300,14 @@ export function groupItemsByAttribute<T extends GroupableItem>(
   values: AttributeValue[],
   assignmentByCategory: Map<number, number>,
   items: T[],
+  /** Categories set to "Hide from reports" in this attribute: left out. */
+  hidden: ReadonlySet<number> = new Set(),
 ): AttributeGroupNode<T>[] {
   const valueIds = new Set(values.map((v) => v.id));
   const own = new Map<number, T[]>();
   const notSet: T[] = [];
   for (const it of items) {
+    if (it.categoryId != null && hidden.has(it.categoryId)) continue;
     const vid = it.categoryId != null ? assignmentByCategory.get(it.categoryId) : undefined;
     if (vid != null && valueIds.has(vid)) {
       const list = own.get(vid) ?? [];
