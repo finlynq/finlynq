@@ -127,8 +127,12 @@ describeDb("budget built on a category attribute", () => {
 
   it("budgets a value as one line: category budgets move into it, one line per branch", async () => {
     await setBudgetStructure(userId, { kind: "attribute", attributeId: ids.attr });
+    await setBudgetCell(userId, "USD", `c:${ids.refunds}`, M, 40);
     const res = await updateLineSettings(userId, "USD", { valueId: ids.essential }, { byGroup: true }, M);
+    // Groceries + Rent move; Refunds (income, the other direction) keeps its budget.
     expect(res.movedBudgets).toBe(2);
+    const kept = await db.execute(sql`SELECT amount FROM budgets WHERE user_id = ${userId} AND category_id = ${ids.refunds} AND month = ${M}`);
+    expect(((kept as unknown as { rows?: unknown[] }).rows ?? (kept as unknown as unknown[])).length).toBe(1);
     await expect(updateLineSettings(userId, "USD", { valueId: ids.utilities }, { byGroup: true }, M)).rejects.toThrow(/above this one/);
     const month = await loadBudgetMonth(userId, TEST_DEK, M);
     const line = month.spending.find((g) => g.key === `v:${ids.essential}`)!;

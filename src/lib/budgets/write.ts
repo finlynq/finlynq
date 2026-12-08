@@ -665,9 +665,11 @@ async function updateValueLineSettings(
     await upsertLineSettings(userId, { valueId }, patch);
     if (patch.rollover != null) await setRolloverFrom(userId, { valueId }, month, currency, patch.rollover);
     if (!merging || !rateMap) return;
-    // Budgeting the value as one line: its categories' budgets from this month
-    // on add into the value's (each with its sign), and the rules of the
-    // categories counting in the value's direction become the value's.
+    // Budgeting the value as one line: the budgets (from this month on) and
+    // rules of the categories counting in the value's direction move into the
+    // value. Categories the other way (an income category in a spending
+    // branch) keep theirs untouched: a value line budgets one direction only,
+    // and splitting the line again brings them back.
     const ids = [...subtree];
     const cats = normalizeDbRows<{ category_id: number; type: string }>(
       await db.execute(sql`
@@ -676,9 +678,10 @@ async function updateValueLineSettings(
            AND a.value_id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)}) AND c.type IN ('E', 'I')
       `),
     );
-    if (!cats.length) return;
-    const signOf = new Map(cats.map((c) => [Number(c.category_id), signFor(c.type === "I" ? "I" : "E", side)]));
-    const catIds = [...signOf.keys()];
+    const catIds = cats
+      .filter((c) => signFor(c.type === "I" ? "I" : "E", side) === 1)
+      .map((c) => Number(c.category_id));
+    if (!catIds.length) return;
     const current = currentMonth();
     const rows = normalizeDbRows<{ id: number; category_id: number; month: string; amount: number; currency: string | null; rules_amount: number | null; override: boolean }>(
       await db.execute(sql`
@@ -690,7 +693,7 @@ async function updateValueLineSettings(
       await db.execute(sql`
         UPDATE budget_rules SET category_id = NULL, attribute_value_id = ${valueId}, updated_at = NOW()
          WHERE user_id = ${userId}
-           AND category_id IN (${sql.join(catIds.filter((id) => signOf.get(id) === 1).map((id) => sql`${id}`).concat(sql`NULL`), sql`, `)})
+           AND category_id IN (${sql.join(catIds.map((id) => sql`${id}`), sql`, `)})
         RETURNING id
       `),
     );
@@ -698,13 +701,12 @@ async function updateValueLineSettings(
       const byMonth = new Map<string, number>();
       for (const r of rows) {
         const typed = r.month < current || r.override ? Number(r.amount) : Number(r.amount) - Number(r.rules_amount ?? 0);
-        const sign = signOf.get(Number(r.category_id)) ?? 1;
-        byMonth.set(r.month, (byMonth.get(r.month) ?? 0) + sign * convertWithRateMap(typed, r.currency ?? currency, rateMap));
+        byMonth.set(r.month, (byMonth.get(r.month) ?? 0) + convertWithRateMap(typed, r.currency ?? currency, rateMap));
       }
       for (const [m, total] of byMonth) {
         await db.execute(sql`
           INSERT INTO budget_value_amounts (user_id, attribute_value_id, month, amount, currency, rules_amount)
-          VALUES (${userId}, ${valueId}, ${m}, ${round2(Math.max(0, total))}, ${currency}, ${m >= current ? 0 : null}::double precision)
+          VALUES (${userId}, ${valueId}, ${m}, ${round2(total)}, ${currency}, ${m >= current ? 0 : null}::double precision)
           ON CONFLICT (user_id, attribute_value_id, month) DO NOTHING
         `);
       }

@@ -300,12 +300,15 @@ function SpendingLineRow({
   line,
   data,
   inGroupBudget,
+  groupKeyOf,
   carry,
   actions,
 }: {
   line: BudgetLine;
   data: BudgetMonth;
   inGroupBudget: boolean;
+  /** The key of the group the line sits in (`v:` = an attribute value line). */
+  groupKeyOf?: string;
   carry: boolean;
   actions: RowActions;
 }) {
@@ -335,7 +338,7 @@ function SpendingLineRow({
       <BarColumn bar={bar} />
       <div>
         {inGroupBudget ? (
-          <span className="block text-right text-xs text-muted-foreground">in group</span>
+          <span className="block text-right text-xs text-muted-foreground">{line.key.startsWith("c:") && valueIdOf(groupKeyOf ?? "") != null ? "in line" : "in group"}</span>
         ) : (
           <LineBudgetCell
             lineKey={line.key}
@@ -599,7 +602,7 @@ function SpendingGroupBlock({
       {!collapsed && (
         <div>
           {visibleLines.map((l) => (
-            <SpendingLineRow key={l.key} line={l} data={data} inGroupBudget={group.byGroup} carry={carry} actions={actions} />
+            <SpendingLineRow key={l.key} line={l} data={data} inGroupBudget={group.byGroup} groupKeyOf={group.key} carry={carry} actions={actions} />
           ))}
         </div>
       )}

@@ -426,7 +426,9 @@ export default function BudgetsPage() {
           setStructureOpen(false);
           if (label) {
             setNotice(`Your budget is now built on ${label}.`);
-            setFillOffer(true);
+            // Category budgets carry over to the other structures; only an
+            // attribute's value lines start empty.
+            setFillOffer(label !== "categories" && label !== "category groups");
           }
           void reload(true);
         }}
