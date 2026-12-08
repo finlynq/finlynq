@@ -27,7 +27,7 @@ export interface SpendingUnit {
   pctUsed: number | null;
 }
 
-type UnitLike = Pick<BudgetLine, "key" | "name" | "budgeted" | "carriedIn" | "left" | "actual" | "status">;
+type UnitLike = Pick<BudgetLine, "name" | "budgeted" | "carriedIn" | "left" | "actual" | "status"> & { key: string };
 
 function toUnit(x: UnitLike): SpendingUnit | null {
   if (x.left == null) return null;

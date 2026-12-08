@@ -57,6 +57,12 @@ const STARTERS: { name: string; values: string[] }[] = [
   { name: "Fixed vs variable", values: ["Fixed", "Variable"] },
 ];
 
+/**
+ * GH #509: when the budget is built on an attribute, reshaping it answers 409
+ * with `budgetImpact`; the page asks (this hook) and posts again confirmed.
+ */
+let askBudgetImpact: ((warning: string) => Promise<boolean>) | null = null;
+
 async function post(body: Record<string, unknown>): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
   try {
     const res = await fetch("/api/category-attributes", {
@@ -66,6 +72,11 @@ async function post(body: Record<string, unknown>): Promise<{ ok: true; data: Re
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
+      const impact = (json as { budgetImpact?: string }).budgetImpact;
+      if (res.status === 409 && impact && askBudgetImpact && !body.confirmBudget) {
+        if (await askBudgetImpact(impact)) return post({ ...body, confirmBudget: true });
+        return { ok: false, error: "Not changed: your budget is built on this attribute." };
+      }
       if (res.status === 423) return { ok: false, error: "Your session is locked. Sign in again to make changes." };
       return { ok: false, error: (json as { error?: string }).error ?? "That didn't save. Try again." };
     }
@@ -94,6 +105,14 @@ export default function CategoryAttributesPage() {
     | { kind: "value"; id: number; name: string; children: number; categories: number }
     | null
   >(null);
+
+  const [budgetWarning, setBudgetWarning] = useState<{ text: string; resolve: (yes: boolean) => void } | null>(null);
+  useEffect(() => {
+    askBudgetImpact = (text) => new Promise<boolean>((resolve) => setBudgetWarning({ text, resolve }));
+    return () => {
+      askBudgetImpact = null;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -375,6 +394,22 @@ export default function CategoryAttributesPage() {
         }
         busy={busy}
         onConfirm={() => void confirmDelete()}
+      />
+      <ConfirmDialog
+        open={budgetWarning !== null}
+        onOpenChange={(o) => {
+          if (!o && budgetWarning) {
+            budgetWarning.resolve(false);
+            setBudgetWarning(null);
+          }
+        }}
+        title="This changes your budget"
+        description={budgetWarning?.text ?? ""}
+        confirmLabel="Change it anyway"
+        onConfirm={() => {
+          budgetWarning?.resolve(true);
+          setBudgetWarning(null);
+        }}
       />
     </div>
   );

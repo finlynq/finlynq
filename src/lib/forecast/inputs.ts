@@ -2,9 +2,11 @@
  * SERVER ONLY. Builds the forecast's snapshot of real data (ForecastInputs)
  * through the helpers the rest of the app already uses, never copies of
  * their SQL (plan/forecast-scenarios.md section 10):
- *  - lines + budget months: the budget's own context and `loadBudgetsByMonth`
- *    (stored months, budget rules for any month, groups budgeted as one line,
- *    excluded categories/groups, display currency at the current rate);
+ *  - lines + budget months: the budget's own context, its lines under the
+ *    user's budget structure (`budgetUnits`: categories, groups or attribute
+ *    values budgeted as one line, excluded categories/groups; GH #509) and
+ *    `loadBudgetsByMonth` (stored months, budget rules for any month, display
+ *    currency at the current rate);
  *  - loans: `buildLoanSchedule` + `loanScheduleExtras`, re-anchored to today by
  *    `projectLoanFromToday` exactly like the Loans page;
  *  - balances: `getAccountBalances` + `applyInvestmentMarketOverlay`
@@ -21,8 +23,9 @@ import { safeName } from "@/lib/safe-name";
 import { buildLoanSchedule, loanScheduleExtras, LoanValidationError } from "@/lib/loan-calculator";
 import { projectLoanFromToday } from "@/lib/loans/projection";
 import { getLinkedAccountBalances } from "@/lib/loans/linked-account-balances";
-import { loadActualsByMonth, loadBudgetContext, loadBudgetsByMonth, loadScheduledBetween } from "@/lib/budgets/load-month";
-import { categoryKey, groupKey, monthEndDate, monthStartDate } from "@/lib/budgets/lines";
+import { loadActualsByMonth, loadBudgetContext, loadBudgetsByMonth, loadScheduledBetween, type BudgetsByMonth } from "@/lib/budgets/load-month";
+import { categoryKey, monthEndDate, monthStartDate, parseLineKey } from "@/lib/budgets/lines";
+import { budgetUnits, sumByUnit } from "@/lib/budgets/units";
 import { horizonEnd, loadRules, rulesByLine } from "@/lib/budgets/rule-store";
 import { forecastMonths, shiftMonth } from "./layers";
 import { getBirthYear } from "@/lib/settings/birth-year";
@@ -61,34 +64,33 @@ export async function loadForecastInputs(
   const [budgets, rules] = await Promise.all([loadBudgetsByMonth(ctx, ctx.currentMonth, endMonth), loadRules(userId)]);
   const ruleKeys = new Set(rulesByLine(rules).keys());
 
-  const incomeLines: ForecastLineDef[] = [];
-  const expenseLines: ForecastLineDef[] = [];
-  const groupLines = new Map<string, ForecastLineDef>();
-  /** Category id → the forecast line it counts in (its own, or its group's). */
-  const keyOfCategory = new Map<number, string>();
-  for (const c of ctx.categories) {
-    const gs = c.type === "E" ? ctx.groupSettings.get(c.group) : undefined;
-    if (c.excluded || gs?.excluded) continue;
-    if (coveredByLoan.has(c.id)) {
-      if (Object.keys(budgets.categories.get(c.id) ?? {}).some((m) => m >= startMonth)) {
-        leftOut.push({ key: categoryKey(c.id), label: c.name, reason: "Loan interest: the loan payment already includes it, so its budget is not counted again." });
-      }
-      continue;
+  // The budget's own lines under its structure (units.ts, GH #509): a
+  // category, a group budgeted as one line, or an attribute value budgeted as
+  // one line. Loan interest covered by a debt-payment line is left out.
+  const counted = ctx.categories.filter((c) => {
+    if (!coveredByLoan.has(c.id)) return true;
+    if (Object.keys(budgets.categories.get(c.id) ?? {}).some((m) => m >= startMonth)) {
+      leftOut.push({ key: categoryKey(c.id), label: c.name, reason: "Loan interest: the loan payment already includes it, so its budget is not counted again." });
     }
-    if (c.type === "E" && gs?.byGroup) {
-      const key = groupKey(c.group);
-      if (!groupLines.has(key)) groupLines.set(key, { key, label: c.group || "Other", type: "expense", group: c.group });
-      keyOfCategory.set(c.id, key);
-      continue;
-    }
-    const line: ForecastLineDef = { key: categoryKey(c.id), label: c.name, type: c.type === "I" ? "income" : "expense", group: c.group };
-    keyOfCategory.set(c.id, line.key);
-    (c.type === "I" ? incomeLines : expenseLines).push(line);
-  }
+    return false;
+  });
+  const { units, unitOf, notInBudget } = budgetUnits({
+    structure: ctx.structure,
+    categories: counted,
+    groupSettings: ctx.groupSettings,
+    attribute: ctx.attribute,
+  });
   const byGroupThenName = (a: ForecastLineDef, b: ForecastLineDef) =>
     a.group.localeCompare(b.group) || a.label.localeCompare(b.label);
-  incomeLines.sort(byGroupThenName);
-  const allExpense = [...expenseLines, ...groupLines.values()].sort(byGroupThenName);
+  const toDef = (u: (typeof units)[number]): ForecastLineDef => ({ key: u.key, label: u.name, type: u.type, group: u.section });
+  const incomeLines = units.filter((u) => u.type === "income").map(toDef).sort(byGroupThenName);
+  const allExpense = units.filter((u) => u.type === "expense").map(toDef).sort(byGroupThenName);
+  /** A line's stored budget months. */
+  const storedFor = (b: BudgetsByMonth, key: string): Record<string, number> | undefined => {
+    const p = parseLineKey(key);
+    if (!p) return undefined;
+    return p.kind === "category" ? b.categories.get(p.categoryId) : p.kind === "group" ? b.groups.get(p.group) : b.values.get(p.valueId);
+  };
 
   // ── Budget series ───────────────────────────────────────────────────────
   const budget: Record<string, BudgetSeries> = {};
@@ -110,14 +112,11 @@ export async function loadForecastInputs(
   };
   const currentMonthBudget: Record<string, number> = {};
   for (const l of [...incomeLines, ...allExpense]) {
-    const byMonth = l.key.startsWith("g:") ? budgets.groups.get(l.group) : budgets.categories.get(Number(l.key.slice(2)));
-    const now = byMonth?.[ctx.currentMonth];
+    const now = storedFor(budgets, l.key)?.[ctx.currentMonth];
     if (now != null && now !== 0) currentMonthBudget[l.key] = now;
   }
   for (const l of [...incomeLines, ...allExpense]) {
-    const s = l.key.startsWith("g:")
-      ? seriesFor(l.key, budgets.groups.get(l.group))
-      : seriesFor(l.key, budgets.categories.get(Number(l.key.slice(2))));
+    const s = seriesFor(l.key, storedFor(budgets, l.key));
     if (s) budget[l.key] = s;
   }
 
@@ -135,28 +134,42 @@ export async function loadForecastInputs(
     for (const [m, v] of Object.entries(byMonth)) t[m] = round2((t[m] ?? 0) + v);
     target[key] = t;
   };
-  const history: Record<string, Record<string, number>> = {};
-  for (const [catId, byMonth] of actuals) {
-    const key = keyOfCategory.get(catId);
-    if (key) sumInto(history, key, byMonth);
-  }
+  const history: Record<string, Record<string, number>> = Object.fromEntries(sumByUnit(unitOf, actuals));
   const pastBudget: Record<string, Record<string, number>> = {};
-  for (const [catId, byMonth] of pastBudgets.categories) {
-    const key = keyOfCategory.get(catId);
-    if (key && key.startsWith("c:")) sumInto(pastBudget, key, byMonth);
-  }
-  for (const [group, byMonth] of pastBudgets.groups) {
-    const key = groupKey(group);
-    if (groupLines.has(key)) sumInto(pastBudget, key, byMonth);
+  for (const l of [...incomeLines, ...allExpense]) {
+    const past = storedFor(pastBudgets, l.key);
+    if (past && Object.keys(past).length) pastBudget[l.key] = { ...past };
   }
   const scheduled: Record<string, Record<string, number>> = {};
   let unassignedScheduled = 0;
   for (const [catId, byMonth] of scheduledByCat) {
-    const key = keyOfCategory.get(catId);
+    const key = unitOf.get(catId)?.key;
     if (key) sumInto(scheduled, key, byMonth);
     else unassignedScheduled++;
   }
   if (unassignedScheduled) notes.push(`${unassignedScheduled} scheduled payment categor${unassignedScheduled === 1 ? "y is" : "ies are"} left out or excluded from the budget, so the Scheduled layer skips ${unassignedScheduled === 1 ? "it" : "them"}.`);
+
+  // Not in this budget (attribute budgets): categories Not set or Hidden in the
+  // attribute have no budget, but their money still moves. One expense line,
+  // projected at the average of the last 12 complete months (owner, GH #509).
+  if (notInBudget.length) {
+    const typeOf = new Map(ctx.categories.map((c) => [c.id, c.type]));
+    const nibHistory: Record<string, number> = {};
+    for (const id of notInBudget) {
+      for (const [m, v] of Object.entries(actuals.get(id) ?? {})) {
+        nibHistory[m] = round2((nibHistory[m] ?? 0) + (typeOf.get(id) === "I" ? -v : v));
+      }
+    }
+    const last12 = forecastMonths(shiftMonth(ctx.currentMonth, -12), 12);
+    const avg = round2(last12.reduce((t, m) => t + (nibHistory[m] ?? 0), 0) / 12);
+    const nib: ForecastLineDef = { key: "nib", label: "Not in this budget", type: "expense", group: "Not in this budget" };
+    allExpense.push(nib);
+    history[nib.key] = nibHistory;
+    if (avg !== 0) budget[nib.key] = { months: {}, carryFrom: ctx.currentMonth, carryAmount: avg };
+    notes.push(
+      `${notInBudget.length} categor${notInBudget.length === 1 ? "y has" : "ies have"} no value in the budget's attribute, so ${notInBudget.length === 1 ? "it is" : "they are"} projected as "Not in this budget" at the last 12 months' average.`,
+    );
+  }
 
   // ── Balances and pools ─────────────────────────────────────────────────
   const rows = await getAccountBalances(userId, { includeArchived: true });

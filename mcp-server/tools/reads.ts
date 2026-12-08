@@ -339,17 +339,18 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
   // ── get_budget_summary ─────────────────────────────────────────────────────
   server.tool(
     "get_budget_summary",
-    "Get the month's cash-flow budget: income, spending per category or group, debt payments and left to plan. Each line has budget vs actual and left (incl. carryover); a line with budget rules also has `rules` (from_rules + adjustment, or only_this_amount). Amounts are in the user's display currency; pass reportingCurrency to override.",
+    "Get the month's cash-flow budget: income, spending per category, group or attribute value, debt payments and left to plan. Each line has budget vs actual and left (incl. carryover); a line with budget rules also has `rules` (from_rules + adjustment, or only_this_amount). `structure` says what the budget is built on; under a category attribute (or a leaf budget with view_attribute_id) `tree` rolls it up by value and `not_in_budget` lists categories with no value (counted in cash flow, never budgeted). Amounts are in the user's display currency; pass reportingCurrency to override.",
     {
       month: ymPeriod.describe("Month in YYYY-MM format"),
       reportingCurrency: z.string().optional().describe("ISO code for unified totals; defaults to user's display currency."),
+      view_attribute_id: z.number().int().positive().optional().describe("Leaf budgets only: roll the budget up by this category attribute (read only)."),
     },
-    async ({ month, reportingCurrency }) => {
+    async ({ month, reportingCurrency, view_attribute_id }) => {
       // Budget v2 (2026-10-30): the same month model the Budgets page shows
       // (src/lib/budgets/load-month.ts). Spending excludes accounts set to
       // count as debt payments or not at all, so loan interest is not counted
       // twice; flows use stored reporting amounts (FINLYNQ-123).
-      const b = await loadBudgetMonth(userId, dek, month, reportingCurrency ?? null);
+      const b = await loadBudgetMonth(userId, dek, month, reportingCurrency ?? null, { viewAttributeId: view_attribute_id ?? null });
       // Budget rules (plan/budget-rules.md): how an open month's budget is made
       // up. Absent for a line with no rules; a month that has ended is a plain value.
       const rules = (p: LinePlan | null | undefined) =>
@@ -374,14 +375,47 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
         status: l.status,
         rules: rules(l.plan),
       });
+      // GH #509: the budget by an attribute (plan/budget-attribute-rollups.md).
+      type TreeNode = NonNullable<typeof b.tree>["spending"][number];
+      const node = (n: TreeNode): Record<string, unknown> => ({
+        [n.kind === "value" ? "attribute_value_id" : "category_id"]: n.id,
+        name: n.name,
+        side: n.side,
+        is_line: n.isLine || undefined,
+        in_line: n.inLine || undefined,
+        budgeted: n.budgeted,
+        actual: n.actual,
+        left: n.left,
+        children: n.children.length ? n.children.map(node) : undefined,
+      });
+      const tree = b.tree
+        ? {
+            attribute_id: b.tree.attributeId,
+            attribute: b.tree.attributeName,
+            is_structure: b.tree.asStructure,
+            income: b.tree.income.map(node),
+            spending: b.tree.spending.map(node),
+            not_in_budget: {
+              actual: b.tree.notInBudget.actual,
+              categories: b.tree.notInBudget.categories.map((c) => ({ category_id: c.categoryId, name: c.name, actual: c.actual, reason: c.reason })),
+            },
+          }
+        : undefined;
       return dataResponse({
         month: b.month,
         reportingCurrency: b.currency,
         basis: "cash_flow",
+        structure: b.structure.kind === "attribute" ? { kind: "attribute", attribute_id: b.structure.attributeId, attribute: b.structure.attributeName } : { kind: b.structure.kind },
         summary: b.summary,
         counts: b.counts,
-        income: b.income.flatMap((g) => g.lines.map(line)),
+        // A value budgeted as one line is ONE income line (its categories have no budget).
+        income: b.income.flatMap((g): Array<Record<string, unknown>> =>
+          g.byGroup
+            ? [{ attribute_value_id: Number(g.key.slice(2)), category: g.name, budgeted: g.budgeted, actual: g.actual, left: g.left, status: g.status, rules: rules(g.plan) }]
+            : g.lines.map(line),
+        ),
         spending: b.spending.map((g) => ({
+          ...(g.key.startsWith("v:") ? { attribute_value_id: Number(g.key.slice(2)) } : {}),
           group: g.name,
           by_group: g.byGroup,
           budgeted: g.budgeted,
@@ -404,6 +438,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
           due_dates: d.dueDates,
         })),
         excluded: b.excluded.map((e) => e.name),
+        tree,
       });
     }
   );

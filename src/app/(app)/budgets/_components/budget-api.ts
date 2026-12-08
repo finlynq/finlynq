@@ -29,19 +29,29 @@ const put = (body: unknown): RequestInit => ({
 });
 
 export const budgetApi = {
-  month: (month: string) =>
-    call<BudgetMonth>(`/api/budgets/month?month=${encodeURIComponent(month)}`, undefined, "Couldn't load the budget"),
+  month: (month: string, view?: number | null) =>
+    call<BudgetMonth>(
+      `/api/budgets/month?month=${encodeURIComponent(month)}${view ? `&view=${view}` : ""}`,
+      undefined,
+      "Couldn't load the budget",
+    ),
+
+  /** What the budget is built on (GH #509): "groups" | "leaf" | "attr:<id>". */
+  structure: () => call<BudgetStructureView>("/api/budgets/structure", undefined, "Couldn't load the budget structure"),
+  setStructure: (structure: string) =>
+    call<BudgetStructureView>("/api/budgets/structure", put({ structure }), "Couldn't change the budget structure"),
 
   setLine: (key: string, month: string, amount: number | null) =>
     call<unknown>("/api/budgets/line", put({ key, month, amount }), "Couldn't save the budget"),
 
   settings: (body: {
-    target: { categoryId: number } | { group: string } | { accountId: number };
+    target: { categoryId: number } | { group: string } | { valueId: number } | { accountId: number };
     month?: string;
     excluded?: boolean;
     rollover?: boolean;
     rolloverNegative?: "carry" | "reset";
     byGroup?: boolean;
+    side?: "income" | "expense";
     role?: BudgetRole | null;
     paymentAmount?: number | null;
   }) => call<{ movedBudgets?: number }>("/api/budgets/settings", put(body), "Couldn't save the setting"),
@@ -90,6 +100,11 @@ export const budgetApi = {
 
   deleteRule: (id: number) => call<unknown>(`/api/budgets/rules?id=${id}`, { method: "DELETE" }, "Couldn't delete the rule"),
 };
+
+export interface BudgetStructureView {
+  structure: string;
+  attributes: Array<{ id: number; name: string; values: number }>;
+}
 
 export interface RuleInput {
   amount: number;

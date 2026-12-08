@@ -2,6 +2,8 @@
  * PUT /api/budgets/settings — how something counts in the budget.
  *   { target: { categoryId } , month, excluded?, rollover?, rolloverNegative? }
  *   { target: { group },       month, excluded?, byGroup?, rollover?, rolloverNegative? }
+ *   { target: { valueId },     month, byGroup?, side?, rollover?, rolloverNegative? }  (GH #509: attribute
+ *     value of the attribute the budget is built on; side on top-level values only)
  *   { target: { accountId },   role: "categories" | "debt_payment" | "excluded" | null, paymentAmount? }
  * `month` is the month on screen: rollover starts there, and budgeting a group
  * as one line moves its categories' budgets from that month on into it.
@@ -18,6 +20,7 @@ const body = z.object({
   target: z.union([
     z.object({ categoryId: z.number().int().positive() }),
     z.object({ group: z.string() }),
+    z.object({ valueId: z.number().int().positive() }),
     z.object({ accountId: z.number().int().positive() }),
   ]),
   month: z.string().regex(MONTH_RE, "month must be YYYY-MM").optional(),
@@ -25,6 +28,7 @@ const body = z.object({
   rollover: z.boolean().optional(),
   rolloverNegative: z.enum(["carry", "reset"]).optional(),
   byGroup: z.boolean().optional(),
+  side: z.enum(["income", "expense"]).optional(),
   role: z.enum(BUDGET_ROLES).nullable().optional(),
   paymentAmount: z.number().nonnegative().nullable().optional(),
 });
@@ -41,8 +45,8 @@ export const PUT = apiHandler({ auth: "auth", body, mapError: budgetMapError }, 
   const result = await updateLineSettings(
     userId,
     currency,
-    "categoryId" in t ? { categoryId: t.categoryId } : { group: t.group },
-    { excluded: body.excluded, rollover: body.rollover, rolloverNegative: body.rolloverNegative, byGroup: body.byGroup },
+    "categoryId" in t ? { categoryId: t.categoryId } : "valueId" in t ? { valueId: t.valueId } : { group: t.group },
+    { excluded: body.excluded, rollover: body.rollover, rolloverNegative: body.rolloverNegative, byGroup: body.byGroup, side: body.side },
     body.month,
   );
   return result;

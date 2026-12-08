@@ -1,5 +1,5 @@
 /**
- * PUT /api/budgets/line { key: "c:<categoryId>" | "g:<group>", month, amount | null }
+ * PUT /api/budgets/line { key: "c:<categoryId>" | "g:<group>" | "v:<attributeValueId>", month, amount | null }
  * Sets one budget cell (null clears it). Amounts are in the display currency.
  */
 import { z } from "zod";

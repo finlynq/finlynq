@@ -10,6 +10,8 @@
 import type { DebtStatus } from "./debt-line";
 import { categoryKey, groupKey, type BudgetRole, type LineKey } from "./lines";
 import type { RolloverNegative } from "./carryover";
+import type { BudgetStructure } from "./structure";
+import { buildAttributeMonth, type AttributeMonthInput, type BudgetTree } from "./attribute-month";
 
 export interface MonthCategoryInput {
   id: number;
@@ -85,7 +87,8 @@ export interface BudgetLine {
 export interface BudgetGroup {
   /** The group line's rules (budgeted as one line), when it has any. */
   plan?: LinePlan | null;
-  key: LineKey;
+  /** `g:<group>`; in an attribute budget `v:<value>` (budgeted as one line) or `n:<value>` (a heading). */
+  key: string;
   name: string;
   byGroup: boolean;
   rollover: boolean;
@@ -127,9 +130,14 @@ export interface BudgetMonth {
     paidDebt: number;
     /** plannedIncome − plannedSpending − plannedDebt (this month's money; carried-in excluded). */
     leftToPlan: number;
-    /** receivedIncome − spent − paidDebt. */
+    /** receivedIncome − spent − paidDebt − notInBudget. */
     netCashFlow: number;
     upcoming: number;
+    /**
+     * Attribute budgets: net spending of categories Not set or Hidden in the
+     * attribute (counted in cash flow, never budgeted). 0 otherwise.
+     */
+    notInBudget: number;
   };
   counts: { notBudgeted: number; overspent: number; withUpcoming: number };
   income: BudgetGroup[];
@@ -138,6 +146,10 @@ export interface BudgetMonth {
   /** Left out of the budget, by their own setting or their group's. */
   excluded: Array<{ key: LineKey; categoryId: number; name: string; group: string; type: "E" | "I"; by: "category" | "group" }>;
   accounts: BudgetAccountInfo[];
+  /** What the budget is built on (GH #509). */
+  structure: { kind: BudgetStructure["kind"]; attributeId?: number; attributeName?: string };
+  /** The budget by an attribute: the structure itself, or a leaf budget viewed by one. */
+  tree?: BudgetTree | null;
 }
 
 export interface BuildMonthInput {
@@ -164,8 +176,15 @@ export interface BuildMonthInput {
    * elsewhere they are not listed (no "not budgeted" nag for interest).
    */
   coveredByLoan?: ReadonlySet<number>;
-  /** Budget rules per line key (`c:<id>` / `g:<group>`). */
+  /** Budget rules per line key (`c:<id>` / `g:<group>` / `v:<value>`). */
   plans?: ReadonlyMap<string, LinePlan>;
+  /** Absent = groups. Leaf and attribute structures ignore group lines (the caller clears byGroup). */
+  structure?: BudgetStructure;
+  /**
+   * The attribute the budget is built on (attribute structure) or viewed by
+   * (leaf structure), with its value budgets for the month.
+   */
+  attribute?: (AttributeMonthInput["attribute"] & { valueBudgets: ReadonlyMap<number, number> }) | null;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -193,6 +212,8 @@ function sortGroups(groups: BudgetGroup[]): BudgetGroup[] {
 }
 
 export function buildBudgetMonth(input: BuildMonthInput): BudgetMonth {
+  const structure = input.structure ?? { kind: "groups" as const };
+  if (structure.kind === "attribute" && input.attribute) return buildAttributeStructureMonth(input, input.attribute);
   const excluded: BudgetMonth["excluded"] = [];
   const spendingGroups = new Map<string, MonthCategoryInput[]>();
   const incomeGroups = new Map<string, MonthCategoryInput[]>();
@@ -339,6 +360,7 @@ export function buildBudgetMonth(input: BuildMonthInput): BudgetMonth {
       leftToPlan: round2(plannedIncome - plannedSpending - plannedDebt),
       netCashFlow: round2(receivedIncome - spent - paidDebt),
       upcoming: sum(spending.map((g) => g.upcoming)),
+      notInBudget: 0,
     },
     counts: {
       notBudgeted: units.filter((u) => u.status === "unbudgeted").length,
@@ -350,5 +372,99 @@ export function buildBudgetMonth(input: BuildMonthInput): BudgetMonth {
     debt: [...input.debt].sort((a, b) => a.name.localeCompare(b.name)),
     excluded: excluded.sort((a, b) => a.name.localeCompare(b.name)),
     accounts: [...input.accounts],
+    structure: { kind: structure.kind },
+    tree:
+      structure.kind === "leaf" && input.attribute
+        ? attributeTree(input, input.attribute, excluded, false)
+        : null,
+  };
+}
+
+/** The categories that count (not excluded), and the excluded list. */
+function splitExcluded(input: BuildMonthInput): { counted: MonthCategoryInput[]; excluded: BudgetMonth["excluded"] } {
+  const counted: MonthCategoryInput[] = [];
+  const excluded: BudgetMonth["excluded"] = [];
+  for (const c of input.categories) {
+    const gs = c.type === "E" ? input.groupSettings.get(c.group) : undefined;
+    if (c.excluded || gs?.excluded) {
+      excluded.push({ key: categoryKey(c.id), categoryId: c.id, name: c.name, group: c.group, type: c.type, by: c.excluded ? "category" : "group" });
+    } else {
+      counted.push(c);
+    }
+  }
+  return { counted, excluded };
+}
+
+function attributeMonthOf(input: BuildMonthInput, attribute: NonNullable<BuildMonthInput["attribute"]>, linesAllowed: boolean) {
+  const { counted } = splitExcluded(input);
+  return buildAttributeMonth({
+    attribute,
+    linesAllowed,
+    categories: counted,
+    coveredByLoan: input.coveredByLoan,
+    budgets: input.budgets,
+    valueBudgets: attribute.valueBudgets,
+    actuals: input.actuals,
+    averages: input.averages,
+    carry: input.carry,
+    upcoming: input.upcoming,
+    plans: input.plans,
+  });
+}
+
+/** A leaf budget viewed by an attribute: the values only add up the category lines. */
+function attributeTree(
+  input: BuildMonthInput,
+  attribute: NonNullable<BuildMonthInput["attribute"]>,
+  _excluded: BudgetMonth["excluded"],
+  linesAllowed: boolean,
+): BudgetTree {
+  return attributeMonthOf(input, attribute, linesAllowed).tree;
+}
+
+/** The budget built on an attribute (GH #509): value lines and the categories' own lines. */
+function buildAttributeStructureMonth(input: BuildMonthInput, attribute: NonNullable<BuildMonthInput["attribute"]>): BudgetMonth {
+  const { excluded } = splitExcluded(input);
+  const res = attributeMonthOf(input, attribute, true);
+  const sum = (xs: number[]) => round2(xs.reduce((s, x) => s + x, 0));
+  type Unit = { budgeted: number | null; actual: number; status: BudgetLine["status"]; upcoming: number };
+  const unitsOf = (groups: BudgetGroup[]): Unit[] => groups.flatMap((g): Unit[] => (g.byGroup ? [g] : g.lines));
+  const spendingUnits = unitsOf(res.spending);
+  const incomeUnits = unitsOf(res.income);
+  const plannedIncome = sum(incomeUnits.map((u) => u.budgeted ?? 0));
+  const receivedIncome = sum(incomeUnits.map((u) => u.actual));
+  const plannedSpending = sum(spendingUnits.map((u) => u.budgeted ?? 0));
+  const spent = sum(spendingUnits.map((u) => u.actual));
+  const plannedDebt = sum(input.debt.map((d) => d.planned));
+  const paidDebt = sum(input.debt.map((d) => d.paid));
+  const notInBudget = res.tree.notInBudget.actual;
+  return {
+    month: input.month,
+    currency: input.currency,
+    today: input.today,
+    summary: {
+      plannedIncome,
+      receivedIncome,
+      plannedSpending,
+      spent,
+      plannedDebt,
+      paidDebt,
+      leftToPlan: round2(plannedIncome - plannedSpending - plannedDebt),
+      netCashFlow: round2(receivedIncome - spent - paidDebt - notInBudget),
+      upcoming: sum(spendingUnits.map((u) => u.upcoming)),
+      notInBudget,
+    },
+    counts: {
+      notBudgeted: spendingUnits.filter((u) => u.status === "unbudgeted").length,
+      overspent: spendingUnits.filter((u) => u.status === "over").length,
+      withUpcoming: spendingUnits.filter((u) => u.upcoming > 0).length,
+    },
+    income: res.income,
+    spending: res.spending,
+    debt: [...input.debt].sort((a, b) => a.name.localeCompare(b.name)),
+    excluded: excluded.sort((a, b) => a.name.localeCompare(b.name)),
+    accounts: [...input.accounts],
+    structure: { kind: "attribute", attributeId: attribute.id, attributeName: attribute.name },
+    tree: res.tree,
   };
 }

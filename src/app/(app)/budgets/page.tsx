@@ -6,10 +6,15 @@
  * are debt-payment lines, an expense group can be budgeted as one line, and
  * any spending line can roll its leftover into the next month. All numbers
  * come from GET /api/budgets/month.
+ *
+ * Budget structure (GH #509, plan/budget-attribute-rollups.md): the budget is
+ * built on category groups (default), leaf categories (viewable by any
+ * category attribute, read only) or one attribute's values.
  */
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Settings2, Wand2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Network, Settings2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -25,8 +30,12 @@ import { BudgetSettingsDialog } from "./_components/budget-settings-dialog";
 import { CarryoverDialog } from "./_components/carryover-dialog";
 import { MonthSummary } from "./_components/month-summary";
 import { RulesDialog } from "./_components/rules-dialog";
+import { StructureDialog } from "./_components/structure-dialog";
+import { NotInBudget, RollupView } from "./_components/rollup-view";
 
 const COLLAPSED_KEY = "pf-budget-collapsed";
+/** Leaf budgets: the attribute the page is viewed by (per viewer). */
+const VIEW_KEY = "pf-budget-view";
 
 function readCollapsed(): Set<string> {
   try {
@@ -60,14 +69,23 @@ export default function BudgetsPage() {
   const [groupToMerge, setGroupToMerge] = useState<{ group: string; label: string } | null>(null);
   const [merging, setMerging] = useState(false);
   const [ageOfMoney, setAgeOfMoney] = useState<number | null>(null);
+  const [structureOpen, setStructureOpen] = useState(false);
+  const [valueToMerge, setValueToMerge] = useState<{ valueId: number; name: string } | null>(null);
+  const [viewAttr, setViewAttr] = useState<number | null>(null);
+  const [attributes, setAttributes] = useState<Array<{ id: number; name: string }>>([]);
+  const [fillOffer, setFillOffer] = useState(false);
 
-  useEffect(() => setCollapsed(readCollapsed()), []);
+  useEffect(() => {
+    setCollapsed(readCollapsed());
+    const v = Number(localStorage.getItem(VIEW_KEY));
+    if (Number.isInteger(v) && v > 0) setViewAttr(v);
+  }, []);
 
   const reload = useCallback(
     async (quiet = false) => {
       if (!quiet) setLoading(true);
       try {
-        setData(await budgetApi.month(month));
+        setData(await budgetApi.month(month, viewAttr));
         setLoadError(false);
       } catch {
         if (!quiet) setLoadError(true);
@@ -77,8 +95,28 @@ export default function BudgetsPage() {
     },
     // displayCurrency: a currency switch re-reads the month in the new currency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [month, displayCurrency],
+    [month, displayCurrency, viewAttr],
   );
+
+  // The attributes a leaf budget can be viewed by.
+  const leaf = data?.structure.kind === "leaf";
+  useEffect(() => {
+    if (!leaf) return;
+    budgetApi
+      .structure()
+      .then((v) => setAttributes(v.attributes))
+      .catch(() => {});
+  }, [leaf]);
+
+  function chooseView(id: number | null) {
+    setViewAttr(id);
+    try {
+      if (id) localStorage.setItem(VIEW_KEY, String(id));
+      else localStorage.removeItem(VIEW_KEY);
+    } catch {
+      /* per-viewer convenience only */
+    }
+  }
 
   useEffect(() => {
     void reload();
@@ -133,6 +171,13 @@ export default function BudgetsPage() {
       }
       void run(() => budgetApi.settings({ target: { group }, month, ...patch }));
     },
+    valueSettings: (valueId, name, patch) => {
+      if (patch.byGroup === true) {
+        setValueToMerge({ valueId, name });
+        return;
+      }
+      void run(() => budgetApi.settings({ target: { valueId }, month, ...patch }));
+    },
     resetCarry: (key) => void run(() => budgetApi.carryover(key, month, 0)),
     editCarry: (key, name, carriedIn) => setCarryTarget({ key, name, carriedIn }),
     openFill: (scope, section) => setFill({ scope, section }),
@@ -156,6 +201,26 @@ export default function BudgetsPage() {
           : `${groupToMerge.label} is now one budget line.`,
       );
       setGroupToMerge(null);
+      await reload(true);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Couldn't save");
+    } finally {
+      setMerging(false);
+    }
+  }
+
+  async function confirmValueMerge() {
+    if (!valueToMerge) return;
+    setMerging(true);
+    setActionError("");
+    try {
+      const res = await budgetApi.settings({ target: { valueId: valueToMerge.valueId }, month, byGroup: true });
+      setNotice(
+        res.movedBudgets
+          ? `${valueToMerge.name} is now one budget line. ${res.movedBudgets} category budget${res.movedBudgets === 1 ? "" : "s"} from ${getMonthLabel(month)} on were added into it.`
+          : `${valueToMerge.name} is now one budget line.`,
+      );
+      setValueToMerge(null);
       await reload(true);
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Couldn't save");
@@ -195,6 +260,10 @@ export default function BudgetsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setStructureOpen(true)}>
+            <Network className="mr-1 h-4 w-4" />
+            {data.structure.kind === "attribute" ? `By ${data.structure.attributeName}` : data.structure.kind === "leaf" ? "By category" : "Structure"}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>
             <Settings2 className="mr-1 h-4 w-4" /> What counts
           </Button>
@@ -221,6 +290,28 @@ export default function BudgetsPage() {
 
       <MonthSummary data={data} ageOfMoney={ageOfMoney} />
 
+      {data.structure.kind === "leaf" && attributes.length > 0 && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">View by</span>
+          <Select
+            value={viewAttr && attributes.some((a) => a.id === viewAttr) ? String(viewAttr) : "categories"}
+            onValueChange={(v) => chooseView(!v || v === "categories" ? null : Number(v))}
+          >
+            <SelectTrigger className="h-8 w-56" aria-label="View the budget by">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="categories">Categories</SelectItem>
+              {attributes.map((a) => (
+                <SelectItem key={a.id} value={String(a.id)}>
+                  {a.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
       {notice && (
         <div className="flex items-start justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
           <span>{notice}</span>
@@ -229,8 +320,34 @@ export default function BudgetsPage() {
           </button>
         </div>
       )}
+      {fillOffer && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+          <span>The new lines start empty. Fill them from what you actually spent?</span>
+          <span className="flex gap-2">
+            <Button
+              size="sm"
+              onClick={() => {
+                setFillOffer(false);
+                setFill({ scope: { kind: "all", label: "all spending lines" }, section: "spending" });
+              }}
+            >
+              Fill from actuals
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setFillOffer(false)}>
+              Not now
+            </Button>
+          </span>
+        </div>
+      )}
       {actionError && <p className="text-sm text-destructive">{actionError}</p>}
 
+      {data.structure.kind === "leaf" && data.tree ? (
+        <>
+          <DebtSection data={data} actions={actions} />
+          <RollupView data={data} />
+        </>
+      ) : (
+      <>
       <IncomeSection data={data} actions={actions} />
       <DebtSection data={data} actions={actions} />
       <SpendingSection
@@ -270,6 +387,9 @@ export default function BudgetsPage() {
           </div>
         }
       />
+      {data.tree && <NotInBudget tree={data.tree} data={data} />}
+      </>
+      )}
 
       {data.excluded.length > 0 && (
         <button type="button" onClick={() => setSettingsOpen(true)} className="text-xs text-muted-foreground hover:underline">
@@ -297,6 +417,36 @@ export default function BudgetsPage() {
         data={data}
         month={month}
         onChanged={() => void reload(true)}
+      />
+      <StructureDialog
+        open={structureOpen}
+        onOpenChange={setStructureOpen}
+        data={data}
+        onChanged={(label) => {
+          setStructureOpen(false);
+          if (label) {
+            setNotice(`Your budget is now built on ${label}.`);
+            setFillOffer(true);
+          }
+          void reload(true);
+        }}
+        onMergeValue={(valueId, name) => setValueToMerge({ valueId, name })}
+        onValueSettings={(valueId, patch) => void run(() => budgetApi.settings({ target: { valueId }, month, ...patch }))}
+      />
+      <ConfirmDialog
+        open={valueToMerge != null}
+        onOpenChange={(o) => !o && setValueToMerge(null)}
+        title={`Budget ${valueToMerge?.name ?? ""} as one line`}
+        description={
+          <>
+            Its categories and the values under it stop having budgets of their own; their money adds up into one budget (money
+            the other way nets against it). Budgets from {getMonthLabel(month)} on are added together into the new line, and
+            earlier months stay as they are.
+          </>
+        }
+        confirmLabel="Budget as one line"
+        busy={merging}
+        onConfirm={confirmValueMerge}
       />
       <RulesDialog target={rulesTarget} month={month} onClose={() => setRulesTarget(null)} onChanged={() => void reload(true)} />
       <CarryoverDialog

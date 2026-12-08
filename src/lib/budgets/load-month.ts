@@ -10,7 +10,9 @@
  *     already the debt line, so this is what stops counting it twice.
  *  3. Anything on an `excluded` account is left out.
  *  4. Everything else counts in its category (or its expense group, when the
- *     group is budgeted as one line).
+ *     group is budgeted as one line; or its attribute value, when the budget
+ *     is built on an attribute and the value is budgeted as one line — GH #509,
+ *     plan/budget-attribute-rollups.md).
  *
  * All amounts are in the display currency: budgets and planned loan payments
  * at the current rate, actual flows at their stored reporting amounts
@@ -40,8 +42,12 @@ import {
   parseLineKey,
   resolveBudgetRole,
   shiftMonth,
+  valueKey,
   type BudgetRole,
 } from "./lines";
+import type { BudgetStructure } from "./structure";
+import { getBudgetStructure, loadBudgetAttribute, type BudgetAttributeData } from "./structure-server";
+import { budgetUnits } from "./units";
 import {
   buildBudgetMonth,
   type BudgetAccountInfo,
@@ -68,6 +74,10 @@ export interface BudgetContext {
   loansByAccount: Map<number, LoanRow[]>;
   /** Accounts whose transactions do NOT count by category. */
   nonCategoryAccountIds: number[];
+  /** What the budget is built on (GH #509). Leaf and attribute structures clear every group's byGroup. */
+  structure: BudgetStructure;
+  /** The attribute the budget is built on, or (leaf structure) viewed by; null otherwise. */
+  attribute: BudgetAttributeData | null;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -77,9 +87,13 @@ export async function loadBudgetContext(
   userId: string,
   dek: Buffer | null,
   currencyOverride?: string | null,
+  opts: { viewAttributeId?: number | null } = {},
 ): Promise<BudgetContext> {
   const currency = await getDisplayCurrency(userId, currencyOverride);
-  const [rateMap, cats, settings, accounts, loans] = await Promise.all([
+  const structure = await getBudgetStructure(userId);
+  const attributeId =
+    structure.kind === "attribute" ? structure.attributeId : structure.kind === "leaf" && opts.viewAttributeId ? opts.viewAttributeId : null;
+  const [rateMap, cats, settings, accounts, loans, attribute] = await Promise.all([
     getRateMap(currency, userId),
     db
       .select({
@@ -107,6 +121,7 @@ export async function loadBudgetContext(
       .where(eq(schema.accounts.userId, userId))
       .all(),
     db.select().from(schema.loans).where(eq(schema.loans.userId, userId)).all(),
+    attributeId != null ? loadBudgetAttribute(userId, dek, attributeId) : Promise.resolve(null),
   ]);
 
   const catSettings = new Map<number, (typeof settings)[number]>();
@@ -116,7 +131,9 @@ export async function loadBudgetContext(
     else if (s.groupName != null) {
       groupSettings.set(s.groupName, {
         excluded: s.excluded,
-        byGroup: s.byGroup,
+        // Only the groups structure budgets a group as one line; the flag is
+        // kept (switching back restores it) but ignored here.
+        byGroup: structure.kind === "groups" && s.byGroup,
         rollover: s.rollover,
         rolloverNegative: (s.rolloverNegative as RolloverNegative) ?? "carry",
       });
@@ -177,6 +194,8 @@ export async function loadBudgetContext(
     accounts: accountInfos,
     loansByAccount,
     nonCategoryAccountIds: accountInfos.filter((a) => a.role !== "categories").map((a) => a.id),
+    structure,
+    attribute,
   };
 }
 
@@ -233,13 +252,16 @@ export async function loadActualsByMonth(
   return out;
 }
 
-/** Category and expense-group budgets per month, in the display currency. */
-export async function loadBudgetsByMonth(
-  ctx: BudgetContext,
-  fromMonth: string,
-  toMonth: string,
-): Promise<{ categories: Map<number, Record<string, number>>; groups: Map<string, Record<string, number>> }> {
-  const [cat, grp] = await Promise.all([
+export interface BudgetsByMonth {
+  categories: Map<number, Record<string, number>>;
+  groups: Map<string, Record<string, number>>;
+  /** Attribute values budgeted as one line (GH #509). */
+  values: Map<number, Record<string, number>>;
+}
+
+/** Category, expense-group and attribute-value budgets per month, in the display currency. */
+export async function loadBudgetsByMonth(ctx: BudgetContext, fromMonth: string, toMonth: string): Promise<BudgetsByMonth> {
+  const [cat, grp, val] = await Promise.all([
     normalizeDbRows<{ category_id: number; month: string; amount: number; currency: string | null }>(
       await db.execute(sql`
         SELECT category_id, month, amount, currency FROM budgets
@@ -249,6 +271,12 @@ export async function loadBudgetsByMonth(
     normalizeDbRows<{ group_name: string; month: string; amount: number; currency: string | null }>(
       await db.execute(sql`
         SELECT group_name, month, amount, currency FROM budget_group_amounts
+         WHERE user_id = ${ctx.userId} AND month >= ${fromMonth} AND month <= ${toMonth}
+      `),
+    ),
+    normalizeDbRows<{ attribute_value_id: number; month: string; amount: number; currency: string | null }>(
+      await db.execute(sql`
+        SELECT attribute_value_id, month, amount, currency FROM budget_value_amounts
          WHERE user_id = ${ctx.userId} AND month >= ${fromMonth} AND month <= ${toMonth}
       `),
     ),
@@ -265,8 +293,15 @@ export async function loadBudgetsByMonth(
     m[b.month] = round2(convertWithRateMap(num(b.amount), b.currency ?? ctx.currency, ctx.rateMap));
     groups.set(b.group_name, m);
   }
-  await applyRulesToOpenMonths(ctx, fromMonth, toMonth, { categories, groups });
-  return { categories, groups };
+  const values = new Map<number, Record<string, number>>();
+  for (const b of val) {
+    const m = values.get(Number(b.attribute_value_id)) ?? {};
+    m[b.month] = round2(convertWithRateMap(num(b.amount), b.currency ?? ctx.currency, ctx.rateMap));
+    values.set(Number(b.attribute_value_id), m);
+  }
+  const out = { categories, groups, values };
+  await applyRulesToOpenMonths(ctx, fromMonth, toMonth, out);
+  return out;
 }
 
 /**
@@ -279,7 +314,7 @@ async function applyRulesToOpenMonths(
   ctx: BudgetContext,
   fromMonth: string,
   toMonth: string,
-  out: { categories: Map<number, Record<string, number>>; groups: Map<string, Record<string, number>> },
+  out: BudgetsByMonth,
 ): Promise<void> {
   const from = fromMonth > ctx.currentMonth ? fromMonth : ctx.currentMonth;
   if (from > toMonth) return;
@@ -296,7 +331,9 @@ async function applyRulesToOpenMonths(
     const target =
       parsed.kind === "category"
         ? out.categories.get(parsed.categoryId) ?? {}
-        : out.groups.get(parsed.group) ?? {};
+        : parsed.kind === "value"
+          ? out.values.get(parsed.valueId) ?? {}
+          : out.groups.get(parsed.group) ?? {};
     for (const month of monthRange(from, toMonth)) {
       const raw = stored.get(key)?.get(month) ?? null;
       const { total, active } = rulesTotalForMonth(rules, month, convert);
@@ -305,6 +342,7 @@ async function applyRulesToOpenMonths(
       else target[month] = round2(value);
     }
     if (parsed.kind === "category") out.categories.set(parsed.categoryId, target);
+    else if (parsed.kind === "value") out.values.set(parsed.valueId, target);
     else out.groups.set(parsed.group, target);
   }
 }
@@ -342,14 +380,27 @@ export async function loadLinePlans(ctx: BudgetContext, month: string): Promise<
  * null = rollover turned off from that month.
  */
 export async function loadCarrySets(ctx: BudgetContext): Promise<Map<string, Record<string, number | null>>> {
-  const rows = normalizeDbRows<{ category_id: number | null; group_name: string | null; month: string; amount: number; currency: string | null; off: boolean }>(
+  const rows = normalizeDbRows<{
+    category_id: number | null;
+    group_name: string | null;
+    attribute_value_id: number | null;
+    month: string;
+    amount: number;
+    currency: string | null;
+    off: boolean;
+  }>(
     await db.execute(sql`
-      SELECT category_id, group_name, month, amount, currency, off FROM budget_carryover_sets WHERE user_id = ${ctx.userId}
+      SELECT category_id, group_name, attribute_value_id, month, amount, currency, off FROM budget_carryover_sets WHERE user_id = ${ctx.userId}
     `),
   );
   const out = new Map<string, Record<string, number | null>>();
   for (const r of rows) {
-    const key = r.category_id != null ? categoryKey(Number(r.category_id)) : groupKey(r.group_name ?? "");
+    const key =
+      r.category_id != null
+        ? categoryKey(Number(r.category_id))
+        : r.attribute_value_id != null
+          ? valueKey(Number(r.attribute_value_id))
+          : groupKey(r.group_name ?? "");
     const m = out.get(key) ?? {};
     m[r.month] = r.off ? null : round2(convertWithRateMap(num(r.amount), r.currency ?? ctx.currency, ctx.rateMap));
     out.set(key, m);
@@ -598,6 +649,9 @@ function earliestCarryStart(ctx: BudgetContext, sets: Map<string, Record<string,
   };
   for (const c of ctx.categories) if (c.rollover) consider(categoryKey(c.id));
   for (const [name, gs] of ctx.groupSettings) if (gs.byGroup && gs.rollover) consider(groupKey(name));
+  if (ctx.structure.kind === "attribute" && ctx.attribute) {
+    for (const [id, vs] of ctx.attribute.valueSettings) if (vs.asLine && vs.rollover) consider(valueKey(id));
+  }
   return earliest;
 }
 
@@ -607,9 +661,10 @@ export async function loadBudgetMonth(
   dek: Buffer | null,
   month: string,
   currencyOverride?: string | null,
+  opts: { viewAttributeId?: number | null } = {},
 ): Promise<BudgetMonth> {
   await refreshRuleHorizon(userId);
-  const loaded = await loadBudgetContext(userId, dek, currencyOverride);
+  const loaded = await loadBudgetContext(userId, dek, currencyOverride, opts);
   const sets = await loadCarrySets(loaded);
   // Rollover is on or off per month: the latest carry set at or before this
   // month decides, not the line's single flag (which only remembers the last
@@ -623,6 +678,17 @@ export async function loadBudgetMonth(
     groupSettings: new Map(
       [...loaded.groupSettings].map(([name, gs]) => [name, { ...gs, rollover: rolloverOnIn(sets.get(groupKey(name)) ?? {}, month) }]),
     ),
+    attribute: loaded.attribute
+      ? {
+          ...loaded.attribute,
+          valueSettings: new Map(
+            [...loaded.attribute.valueSettings].map(([id, vs]) => [
+              id,
+              { ...vs, rollover: vs.side === "expense" && rolloverOnIn(sets.get(valueKey(id)) ?? {}, month) },
+            ]),
+          ),
+        }
+      : null,
   };
   const lastComplete = shiftMonth(ctx.currentMonth, -1);
   const avgEnd = shiftMonth(month, -1) < lastComplete ? shiftMonth(month, -1) : lastComplete;
@@ -646,11 +712,10 @@ export async function loadBudgetMonth(
   for (const c of ctx.categories) {
     const byMonth = actuals.get(c.id) ?? {};
     monthActuals.set(c.id, byMonth[month] ?? 0);
-    if (c.type === "E") {
-      let sum = 0;
-      for (let i = 0; i < 3; i++) sum += byMonth[shiftMonth(avgEnd, -i)] ?? 0;
-      averages.set(c.id, round2(sum / 3));
-    }
+    // Income too: an attribute value nets income against spending.
+    let sum = 0;
+    for (let i = 0; i < 3; i++) sum += byMonth[shiftMonth(avgEnd, -i)] ?? 0;
+    averages.set(c.id, round2(sum / 3));
   }
 
   const carry = new Map<string, { carriedIn: number; left: number }>();
@@ -678,6 +743,28 @@ export async function loadBudgetMonth(
       }
     }
     carry.set(key, walkCarryover({ target: month, sets: sets.get(key) ?? {}, months, negative: gs.rolloverNegative }));
+  }
+
+  // Attribute values budgeted as one line (GH #509): spending is the signed
+  // sum of the categories they cover (units.ts).
+  const valueBudgets = new Map<number, number>();
+  if (ctx.structure.kind === "attribute" && ctx.attribute) {
+    const { unitOf } = budgetUnits({ structure: ctx.structure, categories: ctx.categories, groupSettings: ctx.groupSettings, attribute: ctx.attribute });
+    for (const [id, byMonth] of budgets.values) if (byMonth[month] != null) valueBudgets.set(id, byMonth[month]);
+    for (const [id, vs] of ctx.attribute.valueSettings) {
+      if (!vs.asLine || !vs.rollover) continue;
+      const key = valueKey(id);
+      const months: Record<string, { budgeted: number; spent: number }> = {};
+      for (const [m, v] of Object.entries(budgets.values.get(id) ?? {})) months[m] = { budgeted: v, spent: 0 };
+      for (const c of ctx.categories) {
+        const u = unitOf.get(c.id);
+        if (!u || u.key !== key) continue;
+        for (const [m, v] of Object.entries(actuals.get(c.id) ?? {})) {
+          months[m] = { budgeted: months[m]?.budgeted ?? 0, spent: (months[m]?.spent ?? 0) + u.sign * v };
+        }
+      }
+      carry.set(key, walkCarryover({ target: month, sets: sets.get(key) ?? {}, months, negative: vs.rolloverNegative }));
+    }
   }
 
   const monthBudgets = new Map<number, number>();
@@ -709,5 +796,7 @@ export async function loadBudgetMonth(
     debt,
     accounts: ctx.accounts,
     plans,
+    structure: ctx.structure,
+    attribute: ctx.attribute ? { ...ctx.attribute, valueBudgets } : null,
   });
 }

@@ -148,7 +148,8 @@ export function planVsActual(snapshot: ForecastResult, inputs: ForecastInputs): 
     skipped: 0,
   };
   for (const l of snapshot.lines) {
-    if (l.type === "debt" || !(l.key.startsWith("c:") || l.key.startsWith("g:"))) {
+    // Budget lines: categories, groups, attribute values and Not in this budget (GH #509).
+    if (l.type === "debt" || !/^(c:|g:|v:|nib$)/.test(l.key)) {
       if (l.amounts.some((v) => v != null && v !== 0)) out.skipped++;
       continue;
     }

@@ -28,6 +28,8 @@ export interface RowActions {
   setLine: (key: string, amount: number | null) => Promise<void>;
   categorySettings: (categoryId: number, patch: { excluded?: boolean; rollover?: boolean; rolloverNegative?: "carry" | "reset" }) => void;
   groupSettings: (group: string, patch: { excluded?: boolean; rollover?: boolean; rolloverNegative?: "carry" | "reset"; byGroup?: boolean }) => void;
+  /** Attribute values (GH #509): budget as one line, rollover. */
+  valueSettings: (valueId: number, name: string, patch: { rollover?: boolean; rolloverNegative?: "carry" | "reset"; byGroup?: boolean }) => void;
   resetCarry: (key: string) => void;
   editCarry: (key: string, name: string, carriedIn: number) => void;
   openFill: (scope: { kind: "keys"; keys: string[]; label: string } | { kind: "group"; group: string; label: string }, section: "spending" | "income") => void;
@@ -36,6 +38,9 @@ export interface RowActions {
   adjust: (key: string, change: { adjustment?: number | null; override?: number | null }) => Promise<void>;
   openRules: (key: string, name: string) => void;
 }
+
+/** The attribute value behind a `v:<id>` line or `n:<id>` heading, else null. */
+const valueIdOf = (key: string): number | null => (/^[vn]:\d+$/.test(key) ? Number(key.slice(2)) : null);
 
 /** Whether rules make the month's cell (an open month a rule covers, or one set to "only this amount"). */
 const ruleMade = (plan: LinePlan | null | undefined): plan is LinePlan => !!plan?.open && (plan.fromRules != null || plan.override);
@@ -385,6 +390,27 @@ function SpendingLineRow({
               )}
             </DropdownMenuGroup>
           )}
+          {!inGroupBudget && !line.categoryId && valueIdOf(line.key) != null && (
+            <>
+              <DropdownMenuSeparator />
+              <RolloverMenuItems
+                rollover={line.rollover}
+                negative={line.rolloverNegative}
+                carriedIn={line.carriedIn}
+                name={line.name}
+                lineKey={line.key}
+                actions={actions}
+                onToggle={(on) => actions.valueSettings(valueIdOf(line.key)!, line.name, { rollover: on })}
+                onNegative={(n) => actions.valueSettings(valueIdOf(line.key)!, line.name, { rolloverNegative: n })}
+              />
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => actions.valueSettings(valueIdOf(line.key)!, line.name, { byGroup: false })}>
+                  Budget its categories instead
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </>
+          )}
           {!inGroupBudget && line.categoryId && (
             <>
               <DropdownMenuSeparator />
@@ -400,14 +426,16 @@ function SpendingLineRow({
               />
             </>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            {line.categoryId && (
-              <DropdownMenuItem onClick={() => actions.categorySettings(line.categoryId!, { excluded: true })}>
-                Leave out of the budget
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
+          {line.categoryId && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => actions.categorySettings(line.categoryId!, { excluded: true })}>
+                  Leave out of the budget
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -446,6 +474,14 @@ function SpendingGroupBlock({
 }) {
   const cur = data.currency;
   const rawName = group.key.slice(2);
+  // Attribute budgets (GH #509): `v:` is a value budgeted as one line, `n:` a
+  // top-level value heading over its lines. Neither is a category group.
+  const valueId = valueIdOf(group.key);
+  const isValue = valueId != null;
+  const canMerge = group.key.startsWith("n:") && !!data.tree?.spending.concat(data.tree.income).find((n) => n.key === `v:${valueId}`)?.canBeLine;
+  const kindLabel = isValue ? group.name : `the ${group.name} group`;
+  const lineSettings = (patch: { rollover?: boolean; rolloverNegative?: "carry" | "reset"; byGroup?: boolean }) =>
+    isValue ? actions.valueSettings(valueId!, group.name, patch) : actions.groupSettings(rawName, patch);
   const visibleLines = visibleLinesFor(group, filter);
   if (!visibleLines) return null;
   const bar = spendBar(group);
@@ -479,7 +515,7 @@ function SpendingGroupBlock({
               plan={group.plan}
               currency={cur}
               hint={group.average3}
-              label={`Budget for the ${group.name} group`}
+              label={`Budget for ${kindLabel}`}
               actions={actions}
             />
           ) : (
@@ -500,23 +536,31 @@ function SpendingGroupBlock({
           ) : null}
         </div>
         <DropdownMenu>
-          <MenuButton label={`Options for the ${group.name} group`} />
+          <MenuButton label={`Options for ${kindLabel}`} />
           <DropdownMenuContent align="end" className="min-w-64">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Group budget</DropdownMenuLabel>
-              <DropdownMenuCheckboxItem
-                checked={group.byGroup}
-                onCheckedChange={(v) => actions.groupSettings(rawName, { byGroup: !!v })}
-              >
-                Budget as one line
-              </DropdownMenuCheckboxItem>
+              <DropdownMenuLabel>{isValue ? "Budget" : "Group budget"}</DropdownMenuLabel>
+              {(!isValue || group.byGroup || canMerge) && (
+                <DropdownMenuCheckboxItem checked={group.byGroup} onCheckedChange={(v) => lineSettings({ byGroup: !!v })}>
+                  Budget as one line
+                </DropdownMenuCheckboxItem>
+              )}
               {group.byGroup && group.average3 > 0 && (
                 <DropdownMenuItem onClick={() => void actions.setLine(group.key, Math.round(group.average3))}>
                   Use the 3-month average ({formatCurrency(Math.round(group.average3), cur, { decimals: 0 })})
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onClick={() => actions.openFill({ kind: "group", group: rawName, label: group.name }, "spending")}>
-                Fill this group…
+              <DropdownMenuItem
+                onClick={() =>
+                  actions.openFill(
+                    group.byGroup && isValue
+                      ? { kind: "keys", keys: [group.key], label: group.name }
+                      : { kind: "group", group: isValue ? group.name : rawName, label: group.name },
+                    "spending",
+                  )
+                }
+              >
+                {isValue ? "Fill these lines…" : "Fill this group…"}
               </DropdownMenuItem>
               {group.byGroup && (
                 <DropdownMenuItem onClick={() => actions.openRules(group.key, group.name)}>
@@ -534,17 +578,21 @@ function SpendingGroupBlock({
                   name={group.name}
                   lineKey={group.key}
                   actions={actions}
-                  onToggle={(on) => actions.groupSettings(rawName, { rollover: on })}
-                  onNegative={(n) => actions.groupSettings(rawName, { rolloverNegative: n })}
+                  onToggle={(on) => lineSettings({ rollover: on })}
+                  onNegative={(n) => lineSettings({ rolloverNegative: n })}
                 />
               </>
             )}
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => actions.groupSettings(rawName, { excluded: true })}>
-                Leave the group out of the budget
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
+            {!isValue && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => actions.groupSettings(rawName, { excluded: true })}>
+                    Leave the group out of the budget
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -611,7 +659,7 @@ export function IncomeSection({ data, actions }: { data: BudgetMonth; actions: R
       {data.income.map((g) => (
         <div key={g.key} className="border-t first:border-t-0">
           {data.income.length > 1 && <div className="px-2 pt-1.5 text-xs font-medium text-muted-foreground">{g.name}</div>}
-          {g.lines.map((l) => {
+          {(g.byGroup ? [{ ...g, categoryId: null } as unknown as BudgetLine] : g.lines).map((l) => {
             const bar: BarSpec | null = l.budgeted != null && l.budgeted > 0 ? { value: l.actual, target: l.budgeted, tone: "ok" } : null;
             return (
               <div key={l.key} className={ROW}>
@@ -652,6 +700,11 @@ export function IncomeSection({ data, actions }: { data: BudgetMonth; actions: R
                       <DropdownMenuItem onClick={() => actions.openRules(l.key, l.name)}>
                         Rules{l.plan?.ruleCount ? ` (${l.plan.ruleCount})` : ""}…
                       </DropdownMenuItem>
+                      {!l.categoryId && valueIdOf(l.key) != null && (
+                        <DropdownMenuItem onClick={() => actions.valueSettings(valueIdOf(l.key)!, l.name, { byGroup: false })}>
+                          Budget its categories instead
+                        </DropdownMenuItem>
+                      )}
                       {l.categoryId && (
                         <DropdownMenuItem onClick={() => actions.categorySettings(l.categoryId!, { excluded: true })}>
                           Leave out of the budget

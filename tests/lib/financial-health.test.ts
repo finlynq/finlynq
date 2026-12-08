@@ -51,6 +51,29 @@ vi.mock("@/lib/holdings-value", () => ({
   verifyHoldingDecryptHealth: () => decryptHealthMock(),
 }));
 
+// Budget Adherence reads the month model (GH #509 phase 1): the fixture's
+// `budgets` become one spending line each.
+const budgetState = vi.hoisted(() => ({ rows: [] as Array<{ budget: number; spent: number }> }));
+vi.mock("@/lib/budgets/load-month", () => ({
+  loadBudgetMonth: vi.fn(async () => ({
+    spending: [
+      {
+        key: "g:Test",
+        byGroup: false,
+        lines: budgetState.rows.map((b, i) => ({
+          key: `c:${i + 1}`,
+          name: `Line ${i + 1}`,
+          budgeted: b.budget,
+          carriedIn: null,
+          left: b.budget - b.spent,
+          actual: b.spent,
+          status: b.spent > b.budget ? "over" : "ok",
+        })),
+      },
+    ],
+  })),
+}));
+
 // ── Tiny SQL-matcher harness. ──────────────────────────────────────────────
 // The calculator builds queries via Drizzle's sql template-tag, which serializes
 // to a `{ queryChunks, getSQL, toQuery, ... }` object. We don't try to evaluate
@@ -92,6 +115,7 @@ function buildDb(
   dispatch: FakeQueryDispatch,
   capture?: { incomeSql?: string; loansSql?: string; untrackedSql?: string },
 ) {
+  budgetState.rows = dispatch.budgets ?? [];
   return {
     execute: vi.fn(async (q: unknown) => {
       // Drizzle's `sql` template literal yields an object with a `queryChunks`
