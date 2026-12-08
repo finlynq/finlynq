@@ -63,10 +63,10 @@ describe("chat engine money answers", () => {
     expect(handler("handleSummary")).toContain("flowTotals(");
   });
 
-  it("budgets convert both the budget and what was spent", () => {
+  it("budgets come from the month model, in the display currency", () => {
     const helper = SRC.slice(SRC.indexOf("async function budgetStatuses"), SRC.indexOf("const handleNetWorth"));
-    expect(helper).toContain("convertWithRateMap(b.budgeted, b.currency, money.rateMap)");
-    expect(helper).toContain("convertReportingSlice(s, money.displayCurrency, money.rateMap)");
+    expect(helper).toContain("loadBudgetMonth(ctx.userId, ctx.dek, month, money.displayCurrency)");
+    expect(helper).toContain("spendingUnits(budgetMonth)");
     expect(handler("handleBudget")).toContain("budgetStatuses(ctx, month, money)");
     expect(handler("handleSummary")).toContain("budgetStatuses(ctx, month, money)");
   });

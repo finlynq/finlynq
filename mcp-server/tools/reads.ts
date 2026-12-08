@@ -9,6 +9,7 @@ import { listAttributes } from "../../src/lib/category-attributes/store";
 import { assignmentsFor, buildAttributeRollup, rollupTotals } from "../../src/lib/category-attributes/tree";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { loadBudgetMonth } from "../../src/lib/budgets/load-month";
+import { spendingUnits } from "../../src/lib/budgets/month-units";
 import type { BudgetLine, LinePlan } from "../../src/lib/budgets/month";
 import { GUIDE_MODULES, GUIDE_MODULE_IDS, findGuideModule, guideModuleSummary } from "../../src/lib/guides/registry";
 import { creditUsage } from "../../src/lib/accounts/credit-limit";
@@ -1100,26 +1101,16 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
 
       const items: { type: string; severity: string; title: string; description: string; amount?: number }[] = [];
 
-      // Stream D Phase 4: c.name dropped — read c.name_ct only.
-      const budgetRawRows = await q(db, sql`
-        SELECT c.id AS cat_id, c.name_ct AS cat_ct, b.amount AS budget,
-               COALESCE(ABS(SUM(CASE WHEN t.date >= ${monthStart} AND t.date <= ${monthEnd} THEN t.amount ELSE 0 END)), 0) AS spent
-        FROM budgets b LEFT JOIN categories c ON b.category_id = c.id AND c.user_id = ${userId}
-        LEFT JOIN transactions t ON t.category_id = b.category_id AND t.user_id = ${userId}
-        WHERE b.month = ${month} AND b.user_id = ${userId} AND c.type = 'E'
-        GROUP BY c.id, c.name_ct, b.amount
-      `) as { cat_id: number; cat_ct: string | null; budget: number; spent: number }[];
-      const budgetRows: { cat: string; budget: number; spent: number }[] = budgetRawRows.map((r) => ({
-        cat: (r.cat_ct && dek ? decryptField(dek, r.cat_ct) : null) ?? "",
-        budget: r.budget,
-        spent: r.spent,
-      }));
-
-      for (const r of budgetRows) {
-        if (r.budget > 0 && Number(r.spent) > Number(r.budget)) {
-          const pct = Math.round(((Number(r.spent) - Number(r.budget)) / Number(r.budget)) * 100);
-          items.push({ type: "overspent_budget", severity: pct > 20 ? "critical" : "warning", title: `${r.cat} over budget`, description: `$${Number(r.spent).toFixed(2)} of $${Number(r.budget).toFixed(2)} (${pct}% over)`, amount: Number(r.spent) - Number(r.budget) });
-        }
+      // Overspent budgets from the month model the Budgets page uses (GH #509
+      // phase 1): group and attribute-value lines are one budget, rollover is
+      // included, debt-payment and excluded accounts are left out; amounts are
+      // in the display currency.
+      const budgetMonth = await loadBudgetMonth(userId, dek, month);
+      for (const u of spendingUnits(budgetMonth)) {
+        if (u.available <= 0.005 || u.left >= -0.005) continue;
+        const over = -u.left;
+        const pct = Math.round((over / u.available) * 100);
+        items.push({ type: "overspent_budget", severity: pct > 20 ? "critical" : "warning", title: `${u.name} over budget`, description: `${u.spent.toFixed(2)} of ${u.available.toFixed(2)} ${budgetMonth.currency} (${pct}% over)`, amount: Math.round(over * 100) / 100 });
       }
 
       // Stream D Phase 4 — plaintext name dropped; ciphertext only.

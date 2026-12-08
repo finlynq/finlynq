@@ -6,8 +6,10 @@ import { tryDecryptField } from "@/lib/crypto/envelope";
 import { getDisplayCurrency, getRateMap, convertWithRateMap } from "@/lib/fx-service";
 import { convertReportingSlice } from "@/lib/fx/reporting-amount";
 import { advanceStaleSubscriptionDatesSafe } from "@/lib/subscriptions/advance-next-dates";
+import { loadBudgetMonth } from "@/lib/budgets/load-month";
+import { spendingUnits } from "@/lib/budgets/month-units";
 
-const { categories, transactions, budgets } = schema;
+const { categories, transactions } = schema;
 /** Category-level money flows: split rows count under their own category. */
 const flows = schema.transactionCategoryFlows;
 
@@ -167,56 +169,17 @@ export async function generateWeeklyRecap(userId: string, endDate?: string, dek?
   // Budget status for current month
   const now = new Date(weekEnd + "T00:00:00");
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const [y, m] = month.split("-").map(Number);
-  const monthStart = `${month}-01`;
-  const monthEnd = `${month}-${new Date(y, m, 0).getDate()}`;
-
-  // Stream D Phase 4 — plaintext name dropped.
-  // FINLYNQ-123 — budget "spent" is a month-to-date FLOW figure compared against
-  // a display-currency budget amount, so aggregate per
-  // (category, currency, reporting_currency) and convert each slice before the
-  // pctUsed comparison. Never compare a raw mixed-currency sum to the budget.
-  const budgetRows = await db
-    .select({
-      budgetId: budgets.id,
-      categoryId: categories.id,
-      categoryCt: categories.nameCt,
-      budget: budgets.amount,
-      currency: flows.currency,
-      reportingCurrency: flows.reportingCurrency,
-      totalAmount: sql<number>`COALESCE(SUM(CASE WHEN ${flows.date} >= ${monthStart} AND ${flows.date} <= ${monthEnd} THEN ${flows.amount} ELSE 0 END), 0)`,
-      totalReporting: sql<number | null>`SUM(CASE WHEN ${flows.date} >= ${monthStart} AND ${flows.date} <= ${monthEnd} THEN ${flows.reportingAmount} ELSE 0 END)`,
-    })
-    .from(budgets)
-    .leftJoin(categories, eq(budgets.categoryId, categories.id))
-    .leftJoin(flows, eq(flows.categoryId, budgets.categoryId))
-    // Spending budgets only (income can be budgeted since Budget v2).
-    .where(and(eq(budgets.month, month), eq(budgets.userId, userId), eq(categories.type, "E")))
-    .groupBy(budgets.id, categories.id, categories.nameCt, budgets.amount, flows.currency, flows.reportingCurrency)
-    .all();
-
-  const budgetMap = new Map<number, { category: string; budget: number; spent: number }>();
-  for (const r of budgetRows) {
-    const converted = convertReportingSlice(r, fx.displayCurrency, fx.rateMap);
-    const entry = budgetMap.get(r.budgetId) ?? {
-      category: (r.categoryCt && dek ? tryDecryptField(dek, r.categoryCt, "categories.name_ct") : null) ?? "Unknown",
-      budget: r.budget,
-      spent: 0,
-    };
-    entry.spent += converted;
-    budgetMap.set(r.budgetId, entry);
-  }
-
-  const budgetStatus = Array.from(budgetMap.values())
-    .map((r) => {
-      const spent = Math.abs(r.spent);
-      return {
-        category: r.category,
-        budget: r.budget,
-        spent: Math.round(spent * 100) / 100,
-        pctUsed: r.budget > 0 ? Math.round((spent / r.budget) * 100) : 0,
-      };
-    })
+  // Read from the month model (GH #509 phase 1): group and attribute-value
+  // lines count as one budget, rollover is included, and accounts set to count
+  // as debt payments or not at all are left out, exactly as on the Budgets page.
+  const budgetMonth = await loadBudgetMonth(userId, dek ?? null, month, fx.displayCurrency);
+  const budgetStatus = spendingUnits(budgetMonth)
+    .map((u) => ({
+      category: u.name || "Unknown",
+      budget: u.available,
+      spent: Math.round(u.spent * 100) / 100,
+      pctUsed: u.pctUsed ?? 0,
+    }))
     .sort((a, b) => b.pctUsed - a.pctUsed);
 
   // Stream D Phase 4 — plaintext name dropped.

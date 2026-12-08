@@ -54,54 +54,38 @@ export const POST = apiHandler(
       // Auto-generate notifications based on current state
       const generated = [];
 
-      // Check budgets over 80%
+      // Budgets at 80% or more of what there is to spend this month. Read from
+      // the month model (GH #509 phase 1), so group and attribute-value lines,
+      // rollover and the account roles count exactly as on the Budgets page.
       const now = new Date();
       const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      const startDate = `${month}-01`;
-      const endDate = `${month}-${new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()}`;
+      const { loadBudgetMonth } = await import("@/lib/budgets/load-month");
+      const { spendingUnits } = await import("@/lib/budgets/month-units");
+      const { formatCurrency } = await import("@/lib/currency");
+      const budgetMonth = await loadBudgetMonth(userId, dek, month);
+      const cur = budgetMonth.currency;
 
-      // Stream D Phase 4 — plaintext categories.name dropped. Read ct +
-      // decrypt with session DEK (dek) before formatting the notification
-      // copy. Without a DEK the category renders as "your category" —
-      // defense-in-depth fallback so we don't leak ciphertext.
-      const rawBudgets = await db
-        .select({
-          categoryNameCt: schema.categories.nameCt,
-          budgetAmount: schema.budgets.amount,
-          spent: sql<number>`COALESCE(ABS(SUM(CASE WHEN ${schema.transactionCategoryFlows.date} >= ${startDate} AND ${schema.transactionCategoryFlows.date} <= ${endDate} THEN ${schema.transactionCategoryFlows.amount} ELSE 0 END)), 0)`,
-        })
-        .from(schema.budgets)
-        .leftJoin(schema.categories, eq(schema.budgets.categoryId, schema.categories.id))
-        .leftJoin(schema.transactionCategoryFlows, eq(schema.transactionCategoryFlows.categoryId, schema.categories.id))
-        // Spending budgets only: an income budget (Budget v2) is never "over".
-        .where(and(eq(schema.budgets.month, month), eq(schema.budgets.userId, userId), eq(schema.categories.type, "E")))
-        .groupBy(schema.budgets.id, schema.categories.nameCt)
-        .all();
-      const { decryptName } = await import("@/lib/crypto/encrypted-columns");
-
-      for (const b of rawBudgets) {
-        if (b.budgetAmount > 0) {
-          const pct = (b.spent / b.budgetAmount) * 100;
-          const categoryName = decryptName(b.categoryNameCt, dek, null) ?? "your category";
-          if (pct >= 100) {
-            generated.push({
-              userId,
-              type: "budget_exceeded",
-              title: `Budget Exceeded: ${categoryName}`,
-              message: `You've spent $${Number(b.spent).toFixed(2)} of your $${Number(b.budgetAmount).toFixed(2)} ${categoryName} budget (${Math.round(pct)}%)`,
-              read: 0,
-              createdAt: new Date().toISOString(),
-            });
-          } else if (pct >= 80) {
-            generated.push({
-              userId,
-              type: "budget_warning",
-              title: `Budget Warning: ${categoryName}`,
-              message: `You've used ${Math.round(pct)}% of your ${categoryName} budget ($${Number(b.spent).toFixed(2)} / $${Number(b.budgetAmount).toFixed(2)})`,
-              read: 0,
-              createdAt: new Date().toISOString(),
-            });
-          }
+      for (const u of spendingUnits(budgetMonth)) {
+        if (u.pctUsed == null) continue;
+        const name = u.name || "your category";
+        if (u.pctUsed >= 100) {
+          generated.push({
+            userId,
+            type: "budget_exceeded",
+            title: `Budget Exceeded: ${name}`,
+            message: `You've spent ${formatCurrency(u.spent, cur)} of your ${formatCurrency(u.available, cur)} ${name} budget (${u.pctUsed}%)`,
+            read: 0,
+            createdAt: new Date().toISOString(),
+          });
+        } else if (u.pctUsed >= 80) {
+          generated.push({
+            userId,
+            type: "budget_warning",
+            title: `Budget Warning: ${name}`,
+            message: `You've used ${u.pctUsed}% of your ${name} budget (${formatCurrency(u.spent, cur)} / ${formatCurrency(u.available, cur)})`,
+            read: 0,
+            createdAt: new Date().toISOString(),
+          });
         }
       }
 

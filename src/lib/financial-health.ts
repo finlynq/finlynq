@@ -33,7 +33,7 @@
  * Queries are over plaintext columns (`categories.type`, `accounts.type`,
  * `accounts.group`, `accounts.is_investment`, `transactions.amount`,
  * `transactions.date`, `transactions.currency`, `accounts.currency`,
- * `budgets.amount`, `budgets.month`) — no DEK required to SCORE.
+ * the budget month model) — no DEK required to SCORE.
  *
  * `dek` IS used (2026-08-27): the money totals value investment accounts at
  * market through the shared `applyInvestmentMarketOverlay`, which needs the DEK
@@ -43,6 +43,8 @@
  * identical on every surface.
  */
 
+import { loadBudgetMonth } from "./budgets/load-month";
+import { spendingUnits } from "./budgets/month-units";
 import { liabilityOwed } from "./reports/liability-owed";
 import { sql } from "drizzle-orm";
 import { calculateAgeOfMoney } from "./age-of-money";
@@ -658,22 +660,15 @@ export async function calculateFinancialHealth(
   const nwScore = insufficientHistory ? 0 : Math.min(100, Math.max(0, 50 + nwMagnitudePct * 5));
 
   // ── 5. Budget Adherence (current month) ────────────────────────────────
-  const budgetsData = asRows(await db.execute(sql`
-    SELECT b.id, b.amount AS budget,
-           COALESCE(ABS(SUM(CASE WHEN t.date >= ${currentMonth + "-01"} AND t.date <= ${currentMonth + "-31"} THEN t.amount ELSE 0 END)), 0) AS spent
-    FROM budgets b
-    JOIN categories c ON b.category_id = c.id AND c.user_id = ${userId}
-    LEFT JOIN transactions t ON t.category_id = c.id AND t.user_id = ${userId}
-    WHERE b.month = ${currentMonth} AND b.user_id = ${userId} AND c.type = 'E'
-    GROUP BY b.id, b.amount
-  `)) as Array<{ budget: number | string; spent: number | string }>;
-
-  const budgetOnTrackCount = budgetsData.filter(
-    (b) => Number(b.spent) <= Math.abs(Number(b.budget)),
-  ).length;
-  const budgetScore = budgetsData.length > 0 ? (budgetOnTrackCount / budgetsData.length) * 100 : 0;
-  const budgetDetail =
-    budgetsData.length > 0 ? `${budgetOnTrackCount}/${budgetsData.length} on track` : "No budgets set";
+  // The month model the Budgets page shows (GH #509 phase 1): a category
+  // group or attribute value budgeted as one line is one budget, rollover is
+  // included, and accounts set to count as debt payments or not at all are
+  // left out. Names are not used, so no DEK is needed to score.
+  const units = spendingUnits(await loadBudgetMonth(userId, null, currentMonth, reporting));
+  const budgetOnTrackCount = units.filter((u) => u.left >= -0.005).length;
+  const budgetScore = units.length > 0 ? (budgetOnTrackCount / units.length) * 100 : 0;
+  const budgetDetail = units.length > 0 ? `${budgetOnTrackCount}/${units.length} on track` : "No budgets set";
+  const budgetsData = units;
 
   // ── 6. Age of Money (FIFO income-to-expense matching) ──────────────────
   let aomScore = 50;
