@@ -25,7 +25,13 @@ import {
 import { db, schema } from "@/db";
 import { loadBudgetMonth } from "@/lib/budgets/load-month";
 import { runBudgetFill, setBudgetCell, updateLineSettings } from "@/lib/budgets/write";
-import { getBudgetStructure, setBudgetStructure } from "@/lib/budgets/structure-server";
+import {
+  attributeBudgetImpact,
+  budgetAfterAttributeDeleted,
+  getBudgetStructure,
+  setBudgetStructure,
+} from "@/lib/budgets/structure-server";
+import { readFileSync } from "node:fs";
 import { addValue, assignCategories, createAttribute } from "@/lib/category-attributes/store";
 import { loadForecastInputs } from "@/lib/forecast/inputs";
 
@@ -145,6 +151,21 @@ describeDb("budget built on a category attribute", () => {
     await setBudgetCell(userId, "USD", `v:${ids.essential}`, M, 1300);
     const after = await loadBudgetMonth(userId, TEST_DEK, M);
     expect(after.spending.find((g) => g.key === `v:${ids.essential}`)!.status).toBe("over");
+  });
+
+  it("warns before editing the attribute the budget is built on, and only that one", async () => {
+    expect(await attributeBudgetImpact(userId, { attributeId: ids.attr }, "assign")).toBeNull();
+    await setBudgetStructure(userId, { kind: "attribute", attributeId: ids.attr });
+    expect(await attributeBudgetImpact(userId, { attributeId: ids.attr }, "assign")).toMatch(/built on this attribute/);
+    expect(await attributeBudgetImpact(userId, { valueId: ids.utilities }, "delete_value")).toMatch(/deletes its line/);
+    await budgetAfterAttributeDeleted(userId, ids.attr);
+    expect(await getBudgetStructure(userId)).toEqual({ kind: "leaf" });
+    // The gates test the confirm VALUE: zod drops an absent optional key, so a
+    // key-presence check never fires (found on dev).
+    const route = readFileSync("src/app/api/category-attributes/route.ts", "utf8");
+    const mcp = readFileSync("mcp-server/tools/category-attributes.ts", "utf8");
+    expect(route).not.toContain('"confirmBudget" in body');
+    expect(mcp).not.toContain('"confirm_budget_impact" in input');
   });
 
   it("refuses a value line outside the attribute structure, and group lines outside groups", async () => {

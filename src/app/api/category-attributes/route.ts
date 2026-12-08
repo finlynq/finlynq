@@ -65,7 +65,8 @@ export const GET = apiHandler({ auth: "auth" }, async ({ userId, dek }) => {
 
 /** The budget warning for an unconfirmed edit, as a 409 the page shows before asking again. */
 async function budgetGate(userId: string, body: z.infer<typeof opSchema>): Promise<NextResponse | null> {
-  if (!("confirmBudget" in body) || body.confirmBudget) return null;
+  // Absent optional keys are dropped by the schema, so test the value, not the key.
+  if ((body as { confirmBudget?: boolean }).confirmBudget === true) return null;
   let target: { attributeId: number } | { valueId: number } | null = null;
   let change: AttributeBudgetChange | null = null;
   if (body.op === "delete_attribute") [target, change] = [{ attributeId: body.attributeId }, "delete_attribute"];

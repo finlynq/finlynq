@@ -103,7 +103,8 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
       if (!dek) return err(LOCKED);
       try {
         // GH #509: an edit that reshapes a budget built on this attribute needs a yes.
-        if ("confirm_budget_impact" in input && !input.confirm_budget_impact) {
+        // Absent optional keys are dropped by zod, so test the value, not the key.
+        if ((input as { confirm_budget_impact?: boolean }).confirm_budget_impact !== true) {
           const impact =
             input.op === "delete_attribute"
               ? await attributeBudgetImpact(userId, { attributeId: input.attribute_id }, "delete_attribute")
