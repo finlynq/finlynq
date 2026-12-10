@@ -16,6 +16,8 @@ import {
   updateLineSettings,
 } from "../../src/lib/budgets/write";
 import { fillBodySchema } from "../../src/lib/budgets/schemas";
+import { formatBudgetStructure, parseBudgetStructure } from "../../src/lib/budgets/structure";
+import { getBudgetStructure, setBudgetStructure } from "../../src/lib/budgets/structure-server";
 import {
   createBudgetRule,
   deleteBudgetRule,
@@ -179,7 +181,9 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
   }
 
   /** The line key for `group` or a category argument. */
-  async function budgetLineKey(args: { category?: string; category_id?: number; group?: string }): Promise<{ key: string; label: string } | { report: ToolResult }> {
+  async function budgetLineKey(args: { category?: string; category_id?: number; group?: string; attribute_value_id?: number }): Promise<{ key: string; label: string } | { report: ToolResult }> {
+    // GH #509: a value of the attribute the budget is built on (write.ts checks it).
+    if (args.attribute_value_id != null) return { key: `v:${args.attribute_value_id}`, label: `attribute value #${args.attribute_value_id}` };
     if (args.group != null) {
       const bad = await checkExpenseGroup(args.group);
       if (bad) return { report: bad };
@@ -195,7 +199,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
     throw e;
   }
 
-  async function opBudgetSet(args: { category?: string; category_id?: number; group?: string; month: string; amount: number }): Promise<ToolResult> {
+  async function opBudgetSet(args: { category?: string; category_id?: number; group?: string; attribute_value_id?: number; month: string; amount: number }): Promise<ToolResult> {
     const line = await budgetLineKey(args);
     if ("report" in line) return line.report;
     const currency = await getDisplayCurrency(userId);
@@ -249,8 +253,8 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
   }
 
   async function opBudgetSettings(args: {
-    category?: string; category_id?: number; group?: string; account_id?: number; month?: string;
-    excluded?: boolean; rollover?: boolean; rollover_negative?: "carry" | "reset"; by_group?: boolean;
+    category?: string; category_id?: number; group?: string; attribute_value_id?: number; account_id?: number; month?: string;
+    excluded?: boolean; rollover?: boolean; rollover_negative?: "carry" | "reset"; by_group?: boolean; side?: "income" | "expense";
     account_role?: "categories" | "debt_payment" | "excluded" | "automatic"; payment_amount?: number | null;
   }): Promise<ToolResult> {
     try {
@@ -268,8 +272,10 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
       }
       const month = args.month ?? new Date().toISOString().slice(0, 7);
       const currency = await getDisplayCurrency(userId);
-      let target: { categoryId: number } | { group: string };
-      if (args.group != null) {
+      let target: { categoryId: number } | { group: string } | { valueId: number };
+      if (args.attribute_value_id != null) {
+        target = { valueId: args.attribute_value_id };
+      } else if (args.group != null) {
         const bad = await checkExpenseGroup(args.group);
         if (bad) return bad;
         target = { group: args.group };
@@ -282,7 +288,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
         userId,
         currency,
         target,
-        { excluded: args.excluded, rollover: args.rollover, rolloverNegative: args.rollover_negative, byGroup: args.by_group },
+        { excluded: args.excluded, rollover: args.rollover, rolloverNegative: args.rollover_negative, byGroup: args.by_group, side: args.side },
         month,
       );
       return dataResponse({ ...res, month });
@@ -291,7 +297,23 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
     }
   }
 
-  async function opBudgetCarryover(args: { category?: string; category_id?: number; group?: string; month: string; amount: number | null }): Promise<ToolResult> {
+  async function opBudgetStructure(args: { structure?: string }): Promise<ToolResult> {
+    try {
+      if (args.structure) await setBudgetStructure(userId, parseBudgetStructure(args.structure));
+      const s = await getBudgetStructure(userId);
+      return dataResponse({
+        structure: formatBudgetStructure(s),
+        changed: !!args.structure,
+        note: args.structure
+          ? "Past months now show under this structure too. Lines start empty: fill them (op:'fill', e.g. source average) if needed."
+          : undefined,
+      });
+    } catch (e) {
+      return budgetWriteFailure(e);
+    }
+  }
+
+  async function opBudgetCarryover(args: { category?: string; category_id?: number; group?: string; attribute_value_id?: number; month: string; amount: number | null }): Promise<ToolResult> {
     const line = await budgetLineKey(args);
     if ("report" in line) return line.report;
     try {
@@ -324,7 +346,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
     ...(r.fromMonthAmount !== undefined ? { amount_first_open_month: r.fromMonthAmount } : {}),
   });
 
-  async function opBudgetRules(args: { category?: string; category_id?: number; group?: string; month?: string }): Promise<ToolResult> {
+  async function opBudgetRules(args: { category?: string; category_id?: number; group?: string; attribute_value_id?: number; month?: string }): Promise<ToolResult> {
     const line = await budgetLineKey(args);
     if ("report" in line) return line.report;
     try {
@@ -349,7 +371,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
   }
 
   async function opBudgetAddRule(args: {
-    category?: string; category_id?: number; group?: string;
+    category?: string; category_id?: number; group?: string; attribute_value_id?: number;
     amount: number; start_month: string; end_month?: string | null; increase?: RuleIncreaseArg;
   }): Promise<ToolResult> {
     const line = await budgetLineKey(args);
@@ -399,7 +421,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
   }
 
   async function opBudgetAdjust(args: {
-    category?: string; category_id?: number; group?: string; month: string;
+    category?: string; category_id?: number; group?: string; attribute_value_id?: number; month: string;
     adjustment?: number | null; only_this_amount?: number | null;
   }): Promise<ToolResult> {
     if (args.adjustment === undefined && args.only_this_amount === undefined) {
@@ -457,13 +479,14 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
   registerManageTool(
     server,
     "manage_budgets",
-    "Manage the monthly cash-flow budget and its budget rules; `op` picks the action. set/delete: one month's budget for a category (income = expected income) or a one-line expense `group`. fill: fill months from a source with an optional increase; mode:'rules' adds a rule per line; previews unless preview:false. Rules: an amount from start_month to an optional end_month, optionally rising every month or year. A month's budget = its rules + an adjustment; rules fill the current month and later, never months that have ended. rules: a line's rules + next 12 months. add_rule / update_rule / delete_rule. adjust: a month's adjustment or only_this_amount (set on a rule month means only this amount). settings: leave out, by_group, rollover, account_role. carryover: pin what a rollover line carries in (0 resets). Display currency. Read with get_budget_summary.",
+    "Manage the monthly cash-flow budget and its budget rules; `op` picks the action. set/delete: one month's budget for a category (income = expected income), a one-line `group` or an attribute_value_id. fill: fill months from a source; mode:'rules' adds a rule per line; previews unless preview:false. Rules: an amount from start_month to an optional end_month, optionally rising; they fill the current month and later, never ended months. rules: a line's rules + next 12 months. add_rule / update_rule / delete_rule. adjust: a month's adjustment or only_this_amount. settings: leave out, by_group, side, rollover, account_role. structure: read or switch what the budget is built on (groups, leaf or a category attribute). carryover: pin what a rollover line carries in (0 resets). Display currency. Read with get_budget_summary.",
     z.discriminatedUnion("op", [
       z.object({
         op: z.literal("set"),
         category: z.string().optional().describe("Category name (mistyped/unmatched is REFUSED; 2+ match → ambiguous). Pass this, `category_id` or `group`."),
         category_id: z.number().int().positive().optional().describe("Category FK fast-path — wins over the fuzzy `category` name."),
         group: z.string().optional().describe("An expense category group budgeted as one line (see settings by_group)."),
+        attribute_value_id: z.number().int().positive().optional().describe("A value of the attribute the budget is built on (op:'structure'), budgeted as one line; with settings also its side or one-line flag."),
         month: ymPeriod.describe("Month (YYYY-MM)"),
         amount: z.number().nonnegative().describe("Budget amount in the display currency"),
       }),
@@ -483,6 +506,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
         category: z.string().optional().describe("Category name. Pass this, `category_id` or `group`."),
         category_id: z.number().int().positive().optional(),
         group: z.string().optional().describe("Expense category group budgeted as one line."),
+        attribute_value_id: z.number().int().positive().optional().describe("A value of the attribute the budget is built on (op:'structure'), budgeted as one line; with settings also its side or one-line flag."),
         month: ymPeriod.optional().describe("First month to show (default: this month; a month that has ended shows from this month)."),
       }),
       z.object({
@@ -490,6 +514,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
         category: z.string().optional().describe("Category name. Pass this, `category_id` or `group`."),
         category_id: z.number().int().positive().optional(),
         group: z.string().optional().describe("Expense category group budgeted as one line."),
+        attribute_value_id: z.number().int().positive().optional().describe("A value of the attribute the budget is built on (op:'structure'), budgeted as one line; with settings also its side or one-line flag."),
         amount: z.number().nonnegative().describe("Amount a month in the display currency."),
         start_month: ymPeriod.describe("First month the rule counts (YYYY-MM). A past start never changes months that have ended."),
         end_month: ymPeriod.nullable().optional().describe("Last month (YYYY-MM); omit or null for no end."),
@@ -512,6 +537,7 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
         category: z.string().optional().describe("Category name. Pass this, `category_id` or `group`."),
         category_id: z.number().int().positive().optional(),
         group: z.string().optional(),
+        attribute_value_id: z.number().int().positive().optional().describe("A value of the attribute the budget is built on (op:'structure'), budgeted as one line; with settings also its side or one-line flag."),
         month: ymPeriod.describe("The current month or later (YYYY-MM)."),
         adjustment: z.number().nullable().optional().describe("Added to the rules' amount (negative takes off; the month may go below 0). null = none."),
         only_this_amount: z.number().nullable().optional().describe("Use only this amount this month, ignoring the rules; null stops it."),
@@ -521,12 +547,14 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
         category: z.string().optional().describe("Category name. Pass this, `category_id`, `group` or `account_id`."),
         category_id: z.number().int().positive().optional(),
         group: z.string().optional().describe("Expense category group name."),
+        attribute_value_id: z.number().int().positive().optional().describe("A value of the attribute the budget is built on (op:'structure'), budgeted as one line; with settings also its side or one-line flag."),
         account_id: z.number().int().positive().optional().describe("Set how this account counts in the budget."),
         month: ymPeriod.optional().describe("Month the change starts (rollover turns on or off from here, earlier months keep theirs; budgets moved into a group). Default: this month."),
         excluded: z.boolean().optional().describe("Leave the category/group out of the budget."),
         rollover: z.boolean().optional().describe("Roll leftover into the next month (spending only)."),
         rollover_negative: z.enum(["carry", "reset"]).optional().describe("Whether overspending carries as a negative or resets to 0."),
-        by_group: z.boolean().optional().describe("Budget the group as one line; its categories' budgets from `month` on are added into it."),
+        by_group: z.boolean().optional().describe("Budget the group (or attribute value) as one line; its categories' budgets from `month` on are added into it."),
+        side: z.enum(["income", "expense"]).optional().describe("Top-level attribute values only: whether the branch counts as income or spending (default spending)."),
         account_role: z.enum(["categories", "debt_payment", "excluded", "automatic"]).optional().describe("categories: count purchases by category. debt_payment: payments into it are one debt line (interest included). excluded: not counted. automatic: debt_payment for accounts linked to a mortgage/lease/loan/student loan, else categories."),
         payment_amount: z.number().nonnegative().nullable().optional().describe("Planned monthly payment for a debt_payment account with no loan schedule."),
       }),
@@ -535,8 +563,19 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
         category: z.string().optional(),
         category_id: z.number().int().positive().optional(),
         group: z.string().optional(),
+        attribute_value_id: z.number().int().positive().optional().describe("A value of the attribute the budget is built on (op:'structure'), budgeted as one line; with settings also its side or one-line flag."),
         month: ymPeriod.describe("Month whose carried-in amount to pin"),
         amount: z.number().nullable().describe("Amount carried in; 0 resets; null removes the pin."),
+      }),
+      z.object({
+        op: z.literal("structure"),
+        structure: z
+          .string()
+          .regex(/^(groups|leaf|attr:[1-9]\d*)$/)
+          .optional()
+          .describe(
+            "Omit to read. groups: categories, or category groups as one line (default). leaf: categories only, viewable by any attribute. attr:<attribute_id>: budget on that category attribute's values. Switching changes how PAST months show too; nothing is deleted and switching back restores the old lines.",
+          ),
       }),
       z.object({
         op: z.literal("delete"),
@@ -557,6 +596,8 @@ export function registerTransactionsTools(server: McpServer, ctx: PgToolContext)
         }
         case "settings":
           return opBudgetSettings(input);
+        case "structure":
+          return opBudgetStructure(input);
         case "carryover":
           return opBudgetCarryover(input);
         case "rules":

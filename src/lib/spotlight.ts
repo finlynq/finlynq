@@ -16,8 +16,10 @@ import { unrecordedBankRowSql } from "@/lib/reconcile/unrecorded-rows";
 import { getReconcileHiddenAccountIds } from "@/lib/reconcile/hidden-accounts";
 import { advanceStaleSubscriptionDatesSafe } from "@/lib/subscriptions/advance-next-dates";
 import { assessAllLoansInterest, assessmentWindowNote } from "@/lib/loans/interest-check";
+import { loadBudgetMonth } from "@/lib/budgets/load-month";
+import { spendingUnits } from "@/lib/budgets/month-units";
 
-const { accounts, categories, transactions, budgets, goals, subscriptions } = schema;
+const { accounts, categories, transactions, goals, subscriptions } = schema;
 /** Category-level money flows: split rows count under their own category. */
 const flows = schema.transactionCategoryFlows;
 
@@ -62,80 +64,32 @@ function daysFromNow(dateStr: string): number {
 
 // 1. Overspent budgets
 //
-// FINLYNQ-123 — spend is grouped BY CURRENCY and each slice converted before
-// summing. It used to be one `SUM(transactions.amount)` across every currency
-// the category was billed in, compared against a budget in a possibly different
-// currency and then printed with a bare "$" — a meaningless number under a
-// confident label. Mirrors the conversion `/api/budgets` already does.
+// Read from the month model (GH #509 phase 1), the same numbers the Budgets
+// page shows: group and attribute-value lines count as one unit, rollover is
+// included, and accounts set to count as debt payments or not at all are left
+// out. Amounts are already in the display currency (FINLYNQ-123).
 async function getOverspentBudgets(
   userId: string,
   dek: Buffer | null,
   fx: RateCtx,
 ): Promise<SpotlightItem[]> {
   const month = currentMonth();
-  const [y, m] = month.split("-").map(Number);
-  const startDate = `${month}-01`;
-  const endDate = `${month}-${new Date(y, m, 0).getDate()}`;
-
-  const rows = await db
-    .select({
-      budgetId: budgets.id,
-      categoryNameCt: categories.nameCt,
-      budgetAmount: budgets.amount,
-      budgetCurrency: budgets.currency,
-      txCurrency: flows.currency,
-      spent: sql<number>`COALESCE(ABS(SUM(CASE WHEN ${flows.date} >= ${startDate} AND ${flows.date} <= ${endDate} THEN ${flows.amount} ELSE 0 END)), 0)`,
-    })
-    .from(budgets)
-    .leftJoin(categories, eq(budgets.categoryId, categories.id))
-    .leftJoin(flows, eq(flows.categoryId, budgets.categoryId))
-    // Budget v2: income categories can have budgets (expected income); only
-    // spending budgets can be overspent.
-    .where(and(eq(budgets.month, month), eq(budgets.userId, userId), eq(categories.type, "E")))
-    .groupBy(
-      budgets.id,
-      categories.nameCt,
-      budgets.amount,
-      budgets.currency,
-      flows.currency,
-    )
-    .all();
-
-  // Fold the per-currency slices back into one budget row, in display currency.
-  type Agg = { nameCt: string | null; budgetAmount: number; spent: number };
-  const byBudget = new Map<number, Agg>();
-  for (const row of rows) {
-    const agg = byBudget.get(row.budgetId) ?? {
-      nameCt: row.categoryNameCt,
-      budgetAmount: convertWithRateMap(
-        row.budgetAmount,
-        row.budgetCurrency ?? fx.displayCurrency,
-        fx.rateMap,
-      ),
-      spent: 0,
-    };
-    agg.spent += Math.abs(
-      convertWithRateMap(row.spent, row.txCurrency ?? fx.displayCurrency, fx.rateMap),
-    );
-    byBudget.set(row.budgetId, agg);
-  }
-
+  const budgetMonth = await loadBudgetMonth(userId, dek, month, fx.displayCurrency);
   const items: SpotlightItem[] = [];
-  for (const [budgetId, agg] of byBudget) {
-    if (agg.budgetAmount > 0 && agg.spent > agg.budgetAmount) {
-      const pctOver = Math.round(((agg.spent - agg.budgetAmount) / agg.budgetAmount) * 100);
-      const categoryName = decryptName(agg.nameCt, dek, null);
-      items.push({
-        id: `overspent-${budgetId}`,
-        type: "overspent_budget",
-        severity: pctOver > 20 ? "critical" : "warning",
-        title: `${categoryName ?? "Unknown"} over budget`,
-        description: `Spent ${formatCurrency(agg.spent, fx.displayCurrency)} of ${formatCurrency(agg.budgetAmount, fx.displayCurrency)} budget (${pctOver}% over)`,
-        actionUrl: "/budgets",
-        amount: agg.spent - agg.budgetAmount,
-        currency: fx.displayCurrency,
-      });
-    }
+  for (const u of spendingUnits(budgetMonth)) {
+    if (u.available <= 0.005 || u.left >= -0.005) continue;
+    const over = -u.left;
+    const pctOver = Math.round((over / u.available) * 100);
+    items.push({
+      id: `overspent-${u.key}`,
+      type: "overspent_budget",
+      severity: pctOver > 20 ? "critical" : "warning",
+      title: `${u.name || "Unknown"} over budget`,
+      description: `Spent ${formatCurrency(u.spent, budgetMonth.currency)} of ${formatCurrency(u.available, budgetMonth.currency)} budget (${pctOver}% over)`,
+      actionUrl: `/budgets?month=${month}`,
+      amount: over,
+      currency: budgetMonth.currency,
+    });
   }
   return items;
 }

@@ -2,7 +2,8 @@
  * Budget rules: storage and the recompute that keeps stored months in step
  * with them (plan/budget-rules.md). SERVER ONLY.
  *
- * Every reader reads `budgets.amount` / `budget_group_amounts.amount` as the
+ * Every reader reads `budgets.amount` / `budget_group_amounts.amount` /
+ * `budget_value_amounts.amount` (GH #509) as the
  * month's whole budget, so rules are MATERIALIZED: whenever a rule or a
  * month's adjustment changes, the line's months from the CURRENT month to
  * HORIZON_MONTHS ahead are rewritten. A month before the current one is never
@@ -17,7 +18,7 @@ import { normalizeDbRows } from "@/lib/db-utils";
 import { convertWithRateMap, getDisplayCurrency, getRateMap } from "@/lib/fx-service";
 import { todayISO } from "@/lib/utils/date";
 import { BudgetWriteError } from "./errors";
-import { categoryKey, groupKey, monthRange, parseLineKey, shiftMonth, type LineKey } from "./lines";
+import { categoryKey, groupKey, monthRange, parseLineKey, shiftMonth, valueKey, type LineKey } from "./lines";
 import {
   isRuleActive,
   nextOpenMonth,
@@ -54,6 +55,7 @@ type RuleRow = {
   id: number;
   category_id: number | null;
   group_name: string | null;
+  attribute_value_id: number | null;
   amount: number;
   currency: string;
   start_month: string;
@@ -76,7 +78,12 @@ function toRule(r: RuleRow): BudgetRuleView {
       : null;
   return {
     id: Number(r.id),
-    key: r.category_id != null ? categoryKey(Number(r.category_id)) : groupKey(r.group_name ?? ""),
+    key:
+      r.category_id != null
+        ? categoryKey(Number(r.category_id))
+        : r.attribute_value_id != null
+          ? valueKey(Number(r.attribute_value_id))
+          : groupKey(r.group_name ?? ""),
     amount: Number(r.amount),
     currency: r.currency,
     startMonth: r.start_month,
@@ -91,11 +98,16 @@ export async function loadRules(userId: string, key?: string): Promise<BudgetRul
   if (key) {
     const parsed = parseLineKey(key);
     if (!parsed) return [];
-    filter = parsed.kind === "category" ? sql`AND category_id = ${parsed.categoryId}` : sql`AND group_name = ${parsed.group}`;
+    filter =
+      parsed.kind === "category"
+        ? sql`AND category_id = ${parsed.categoryId}`
+        : parsed.kind === "value"
+          ? sql`AND attribute_value_id = ${parsed.valueId}`
+          : sql`AND group_name = ${parsed.group}`;
   }
   const rows = normalizeDbRows<RuleRow>(
     await db.execute(sql`
-      SELECT id, category_id, group_name, amount, currency, start_month, end_month,
+      SELECT id, category_id, group_name, attribute_value_id, amount, currency, start_month, end_month,
              increase_mode, increase_value, increase_every, step_month
         FROM budget_rules WHERE user_id = ${userId} ${filter}
        ORDER BY start_month, id
@@ -122,10 +134,12 @@ export async function loadStoredMonths(
   const out = new Map<string, Map<string, StoredRow>>();
   const catIds: number[] = [];
   const groups: string[] = [];
+  const valueIds: number[] = [];
   for (const k of keys) {
     const p = parseLineKey(k);
     if (p?.kind === "category") catIds.push(p.categoryId);
     else if (p?.kind === "group") groups.push(p.group);
+    else if (p?.kind === "value") valueIds.push(p.valueId);
   }
   const put = (key: string, r: { month: string; amount: number; rules_amount: number | null; override: boolean; currency: string | null }) => {
     const m = out.get(key) ?? new Map<string, StoredRow>();
@@ -158,6 +172,16 @@ export async function loadStoredMonths(
     );
     for (const r of rows) put(groupKey(r.group_name), r);
   }
+  if (valueIds.length) {
+    const rows = normalizeDbRows<{ attribute_value_id: number; month: string; amount: number; rules_amount: number | null; override: boolean; currency: string | null }>(
+      await db.execute(sql`
+        SELECT attribute_value_id, month, amount, rules_amount, override, currency FROM budget_value_amounts
+         WHERE user_id = ${userId} AND month >= ${from} AND month <= ${to}
+           AND attribute_value_id IN (${sql.join(valueIds.map((id) => sql`${id}`), sql`, `)})
+      `),
+    );
+    for (const r of rows) put(valueKey(Number(r.attribute_value_id)), r);
+  }
   return out;
 }
 
@@ -187,7 +211,8 @@ export async function writeLineMonths(
   if (!p) throw new BudgetWriteError("Unknown budget line.");
   const dels = entries.filter((e) => e.row == null).map((e) => e.month);
   const ups = entries.filter((e): e is { month: string; row: StoredMonth } => e.row != null);
-  const target = p.kind === "category" ? sql`${p.categoryId}::integer` : sql`${p.group}::text`;
+  const target =
+    p.kind === "category" ? sql`${p.categoryId}::integer` : p.kind === "value" ? sql`${p.valueId}::integer` : sql`${p.group}::text`;
   const vals = (e: { month: string; row: StoredMonth }) =>
     sql`(${userId}, ${target}, ${e.month}, ${round2(e.row.amount)}::double precision, ${currency},
          ${e.row.rulesAmount == null ? null : round2(e.row.rulesAmount)}::double precision, ${e.row.override}::boolean)`;
@@ -201,6 +226,21 @@ export async function writeLineMonths(
         INSERT INTO budgets (user_id, category_id, month, amount, currency, rules_amount, override)
         VALUES ${sql.join(ups.map(vals), sql`, `)}
         ON CONFLICT (user_id, category_id, month)
+        DO UPDATE SET amount = EXCLUDED.amount, currency = EXCLUDED.currency,
+                      rules_amount = EXCLUDED.rules_amount, override = EXCLUDED.override
+      `);
+    }
+    return;
+  }
+  if (p.kind === "value") {
+    if (dels.length) {
+      await db.execute(sql`DELETE FROM budget_value_amounts WHERE user_id = ${userId} AND attribute_value_id = ${p.valueId} AND month IN (${monthList})`);
+    }
+    if (ups.length) {
+      await db.execute(sql`
+        INSERT INTO budget_value_amounts (user_id, attribute_value_id, month, amount, currency, rules_amount, override)
+        VALUES ${sql.join(ups.map(vals), sql`, `)}
+        ON CONFLICT (user_id, attribute_value_id, month)
         DO UPDATE SET amount = EXCLUDED.amount, currency = EXCLUDED.currency,
                       rules_amount = EXCLUDED.rules_amount, override = EXCLUDED.override
       `);
@@ -302,10 +342,20 @@ export interface RuleInput {
   increase?: RuleIncrease | null;
 }
 
-/** The line must be the user's category, or an expense group the user has. */
-export async function assertOwnLine(userId: string, key: string): Promise<{ kind: "category"; categoryId: number; type: string } | { kind: "group"; group: string }> {
+/** The line must be the user's category, an expense group the user has, or one of the user's attribute values. */
+export async function assertOwnLine(
+  userId: string,
+  key: string,
+): Promise<{ kind: "category"; categoryId: number; type: string } | { kind: "group"; group: string } | { kind: "value"; valueId: number }> {
   const p = parseLineKey(key);
   if (!p) throw new BudgetWriteError("Unknown budget line.");
+  if (p.kind === "value") {
+    const rows = normalizeDbRows<{ id: number }>(
+      await db.execute(sql`SELECT id FROM category_attribute_values WHERE id = ${p.valueId} AND user_id = ${userId}`),
+    );
+    if (!rows.length) throw new BudgetWriteError("Attribute value not found.", 404);
+    return { kind: "value", valueId: p.valueId };
+  }
   if (p.kind === "category") {
     const rows = normalizeDbRows<{ type: string }>(
       await db.execute(sql`SELECT type FROM categories WHERE id = ${p.categoryId} AND user_id = ${userId}`),
@@ -341,9 +391,10 @@ export async function insertRule(userId: string, key: string, input: RuleInput, 
   const i = incCols(input.increase);
   const rows = normalizeDbRows<{ id: number }>(
     await db.execute(sql`
-      INSERT INTO budget_rules (user_id, category_id, group_name, amount, currency, start_month, end_month,
+      INSERT INTO budget_rules (user_id, category_id, group_name, attribute_value_id, amount, currency, start_month, end_month,
                                 increase_mode, increase_value, increase_every, step_month)
       VALUES (${userId}, ${p.kind === "category" ? p.categoryId : null}::integer, ${p.kind === "group" ? p.group : null}::text,
+              ${p.kind === "value" ? p.valueId : null}::integer,
               ${round2(input.amount)}, ${currency}, ${input.startMonth}, ${input.endMonth ?? null}::text,
               ${i.mode}::text, ${i.value}::double precision, ${i.every}::text, ${i.step}::integer)
       RETURNING id
@@ -355,7 +406,7 @@ export async function insertRule(userId: string, key: string, input: RuleInput, 
 async function ruleKey(userId: string, id: number): Promise<string> {
   const rows = normalizeDbRows<RuleRow>(
     await db.execute(sql`
-      SELECT id, category_id, group_name, amount, currency, start_month, end_month,
+      SELECT id, category_id, group_name, attribute_value_id, amount, currency, start_month, end_month,
              increase_mode, increase_value, increase_every, step_month
         FROM budget_rules WHERE id = ${id} AND user_id = ${userId}
     `),

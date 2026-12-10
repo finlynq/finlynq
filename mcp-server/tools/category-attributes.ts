@@ -16,6 +16,9 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { text, err, type PgToolContext } from "./_shared";
 import { registerManageTool } from "./_consolidate";
+import { attributeBudgetImpact, budgetAfterAttributeDeleted } from "../../src/lib/budgets/structure-server";
+
+const CONFIRM = z.boolean().optional().describe("true after the user agreed: the budget is built on this attribute and past months change too.");
 import {
   AttributeError,
   addValue,
@@ -63,11 +66,11 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
   registerManageTool(
     server,
     "manage_category_attributes",
-    "Create and edit category attributes, the user's own trees for grouping categories in reports. They never change budgets, rules or transactions; `op`: create_attribute, rename_attribute, delete_attribute, add_value, update_value, delete_value, assign. A category holds at most one value per attribute, so every report grouped by an attribute adds up. delete_value moves its child values up one level and sets its categories back to Not set. assign sets several categories' values in one attribute (value_id null clears one; hidden true leaves a category out of reports grouped by it). Read ids with get_category_attributes and get_categories.",
+    "Create and edit category attributes, the user's own trees for grouping categories in reports. They never change rules or transactions, but a budget built on an attribute (manage_budgets op:'structure') follows it: delete_attribute, moving or deleting a value and assign then need confirm_budget_impact: true (past months change too); `op`: create_attribute, rename_attribute, delete_attribute, add_value, update_value, delete_value, assign. A category holds at most one value per attribute, so every report grouped by an attribute adds up. delete_value moves its child values up one level and sets its categories back to Not set. assign sets several categories' values in one attribute (value_id null clears one; hidden true leaves a category out of reports grouped by it). Read ids with get_category_attributes and get_categories.",
     z.discriminatedUnion("op", [
       z.object({ op: z.literal("create_attribute"), name: z.string().max(80).describe("The attribute's name, e.g. Life area") }),
       z.object({ op: z.literal("rename_attribute"), attribute_id: z.number().int().positive(), name: z.string().max(80) }),
-      z.object({ op: z.literal("delete_attribute"), attribute_id: z.number().int().positive() }),
+      z.object({ op: z.literal("delete_attribute"), attribute_id: z.number().int().positive(), confirm_budget_impact: CONFIRM }),
       z.object({
         op: z.literal("add_value"),
         attribute_id: z.number().int().positive(),
@@ -79,8 +82,9 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
         value_id: z.number().int().positive(),
         name: z.string().max(80).optional().describe("New name"),
         parent_id: z.number().int().positive().nullable().optional().describe("New parent value; null moves it to the top level"),
+        confirm_budget_impact: CONFIRM,
       }),
-      z.object({ op: z.literal("delete_value"), value_id: z.number().int().positive() }),
+      z.object({ op: z.literal("delete_value"), value_id: z.number().int().positive(), confirm_budget_impact: CONFIRM }),
       z.object({
         op: z.literal("assign"),
         attribute_id: z.number().int().positive(),
@@ -92,11 +96,27 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
           }))
           .min(1)
           .max(1000),
+        confirm_budget_impact: CONFIRM,
       }),
     ]),
     async (input) => {
       if (!dek) return err(LOCKED);
       try {
+        // GH #509: an edit that reshapes a budget built on this attribute needs a yes.
+        // Absent optional keys are dropped by zod, so test the value, not the key.
+        if ((input as { confirm_budget_impact?: boolean }).confirm_budget_impact !== true) {
+          const impact =
+            input.op === "delete_attribute"
+              ? await attributeBudgetImpact(userId, { attributeId: input.attribute_id }, "delete_attribute")
+              : input.op === "update_value" && input.parent_id !== undefined
+                ? await attributeBudgetImpact(userId, { valueId: input.value_id }, "move_value")
+                : input.op === "delete_value"
+                  ? await attributeBudgetImpact(userId, { valueId: input.value_id }, "delete_value")
+                  : input.op === "assign"
+                    ? await attributeBudgetImpact(userId, { attributeId: input.attribute_id }, "assign")
+                    : null;
+          if (impact) return err(`${impact} Ask the user, then call again with confirm_budget_impact: true.`);
+        }
         switch (input.op) {
           case "create_attribute":
             return text({ success: true, data: { op: input.op, ...(await createAttribute(userId, dek, input.name)) } });
@@ -105,6 +125,7 @@ export function registerCategoryAttributeTools(server: McpServer, ctx: PgToolCon
             return text({ success: true, data: { op: input.op, attributeId: input.attribute_id } });
           case "delete_attribute":
             await deleteAttribute(userId, input.attribute_id);
+            await budgetAfterAttributeDeleted(userId, input.attribute_id);
             return text({ success: true, data: { op: input.op, attributeId: input.attribute_id } });
           case "add_value":
             return text({

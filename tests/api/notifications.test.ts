@@ -30,6 +30,10 @@ vi.mock("@/db", () => ({
 vi.mock("@/lib/auth/require-auth", () => ({
   requireAuth: vi.fn(async () => ({ authenticated: true, context: { userId: "default", method: "passphrase" as const, mfaVerified: false, dek: Buffer.alloc(32, 0xaa), sessionId: "test-session-jti" } })),
 }));
+// Budget alerts read the month model (GH #509 phase 1); an empty month here.
+vi.mock("@/lib/budgets/load-month", () => ({
+  loadBudgetMonth: vi.fn(async () => ({ month: "2026-12", currency: "USD", spending: [] })),
+}));
 vi.mock("drizzle-orm", () => ({ eq: vi.fn(), desc: vi.fn(), sql: vi.fn(), and: vi.fn() }));
 
 import { GET, POST } from "@/app/api/notifications/route";

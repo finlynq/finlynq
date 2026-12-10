@@ -490,6 +490,10 @@ export const budgetLineSettings = pgTable("budget_line_settings", {
   userId: text("user_id").notNull(),
   categoryId: integer("category_id").references(() => categories.id, { onDelete: "cascade" }),
   groupName: text("group_name"),
+  // GH #509: an attribute value budgeted as one line (by_group = "as one line").
+  attributeValueId: integer("attribute_value_id").references(() => categoryAttributeValues.id, { onDelete: "cascade" }),
+  /** Top-level attribute values only: the side the branch counts on (NULL = expense). */
+  budgetSide: text("budget_side").$type<"income" | "expense">(),
   excluded: boolean("excluded").notNull().default(false),
   byGroup: boolean("by_group").notNull().default(false),
   rollover: boolean("rollover").notNull().default(false),
@@ -498,7 +502,9 @@ export const budgetLineSettings = pgTable("budget_line_settings", {
   index("idx_budget_line_settings_user_id").on(t.userId),
   uniqueIndex("budget_line_settings_category_unique").on(t.userId, t.categoryId).where(sql`(category_id IS NOT NULL)`),
   uniqueIndex("budget_line_settings_group_unique").on(t.userId, t.groupName).where(sql`(group_name IS NOT NULL)`),
-  check("budget_line_settings_target_check", sql`(${t.categoryId} IS NULL) <> (${t.groupName} IS NULL)`),
+  uniqueIndex("budget_line_settings_value_unique").on(t.userId, t.attributeValueId).where(sql`(attribute_value_id IS NOT NULL)`),
+  check("budget_line_settings_target_check", sql`num_nonnulls(${t.categoryId}, ${t.groupName}, ${t.attributeValueId}) = 1`),
+  check("budget_line_settings_side_check", sql`${t.budgetSide} IN ('income','expense')`),
   check("budget_line_settings_rollover_negative_check", sql`${t.rolloverNegative} IN ('carry','reset')`),
 ]);
 
@@ -516,6 +522,23 @@ export const budgetGroupAmounts = pgTable("budget_group_amounts", {
   uniqueIndex("budget_group_amounts_user_group_month_unique").on(t.userId, t.groupName, t.month),
 ]);
 
+// GH #509: the monthly amount of an attribute value budgeted as one line.
+export const budgetValueAmounts = pgTable("budget_value_amounts", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  attributeValueId: integer("attribute_value_id")
+    .references(() => categoryAttributeValues.id, { onDelete: "cascade" })
+    .notNull(),
+  month: text("month").notNull(),
+  amount: doublePrecision("amount").notNull().default(0),
+  currency: text("currency").notNull().default("USD"),
+  rulesAmount: doublePrecision("rules_amount"),
+  override: boolean("override").notNull().default(false),
+}, (t) => [
+  uniqueIndex("budget_value_amounts_user_value_month_unique").on(t.userId, t.attributeValueId, t.month),
+  index("idx_budget_value_amounts_user_id").on(t.userId),
+]);
+
 // Budget rules (2026-11-09, plan/budget-rules.md): an amount from a start month
 // to an optional end month, with an optional increase every month or every
 // year. They fill the CURRENT and later months of `budgets` /
@@ -525,6 +548,7 @@ export const budgetRules = pgTable("budget_rules", {
   userId: text("user_id").notNull(),
   categoryId: integer("category_id").references(() => categories.id, { onDelete: "cascade" }),
   groupName: text("group_name"),
+  attributeValueId: integer("attribute_value_id").references(() => categoryAttributeValues.id, { onDelete: "cascade" }),
   amount: doublePrecision("amount").notNull(),
   currency: text("currency").notNull().default("USD"),
   startMonth: text("start_month").notNull(),
@@ -538,7 +562,8 @@ export const budgetRules = pgTable("budget_rules", {
 }, (t) => [
   index("idx_budget_rules_user_id").on(t.userId),
   index("idx_budget_rules_category_id").on(t.categoryId),
-  check("budget_rules_target_check", sql`(${t.categoryId} IS NULL) <> (${t.groupName} IS NULL)`),
+  index("idx_budget_rules_attribute_value_id").on(t.attributeValueId),
+  check("budget_rules_target_check", sql`num_nonnulls(${t.categoryId}, ${t.groupName}, ${t.attributeValueId}) = 1`),
   check("budget_rules_increase_mode_check", sql`${t.increaseMode} IN ('percent','amount')`),
   check("budget_rules_increase_every_check", sql`${t.increaseEvery} IN ('month','year')`),
   check("budget_rules_step_month_check", sql`${t.stepMonth} >= 1 AND ${t.stepMonth} <= 12`),
@@ -552,6 +577,7 @@ export const budgetCarryoverSets = pgTable("budget_carryover_sets", {
   userId: text("user_id").notNull(),
   categoryId: integer("category_id").references(() => categories.id, { onDelete: "cascade" }),
   groupName: text("group_name"),
+  attributeValueId: integer("attribute_value_id").references(() => categoryAttributeValues.id, { onDelete: "cascade" }),
   month: text("month").notNull(),
   amount: doublePrecision("amount").notNull().default(0),
   currency: text("currency").notNull().default("USD"),
@@ -562,7 +588,8 @@ export const budgetCarryoverSets = pgTable("budget_carryover_sets", {
   index("idx_budget_carryover_sets_user_id").on(t.userId),
   uniqueIndex("budget_carryover_sets_category_unique").on(t.userId, t.categoryId, t.month).where(sql`(category_id IS NOT NULL)`),
   uniqueIndex("budget_carryover_sets_group_unique").on(t.userId, t.groupName, t.month).where(sql`(group_name IS NOT NULL)`),
-  check("budget_carryover_sets_target_check", sql`(${t.categoryId} IS NULL) <> (${t.groupName} IS NULL)`),
+  uniqueIndex("budget_carryover_sets_value_unique").on(t.userId, t.attributeValueId, t.month).where(sql`(attribute_value_id IS NOT NULL)`),
+  check("budget_carryover_sets_target_check", sql`num_nonnulls(${t.categoryId}, ${t.groupName}, ${t.attributeValueId}) = 1`),
 ]);
 
 // FINLYNQ-219: a user's guidance notes, the personal half of the AI guidance

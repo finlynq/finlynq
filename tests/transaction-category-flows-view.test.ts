@@ -43,12 +43,14 @@ const READERS: Array<[string, RegExp, number]> = [
   ["src/app/api/transactions/calendar/route.ts", /const t = schema\.transactionCategoryFlows;/g, 1],
   // GH #465 — the Transactions "By day" view's whole-day totals.
   ["src/lib/transactions/day-totals.ts", /const f = schema\.transactionCategoryFlows;/g, 1],
-  ["src/app/api/notifications/route.ts", /schema\.transactionCategoryFlows, eq\(/g, 1],
+  // Budget readers (notifications, spotlight, recap, chat) total spending
+  // through loadBudgetMonth since GH #509, so their budget reads are the
+  // load-month.ts entry below.
   ["src/lib/budgets/load-month.ts", /FROM transaction_category_flows/g, 2],
   ["src/lib/financial-health.ts", /FROM transaction_category_flows t/g, 2],
-  ["src/lib/spotlight.ts", /\.(from|leftJoin)\(flows[,)]/g, 4],
-  ["src/lib/weekly-recap.ts", /\.(from|leftJoin)\(flows[,)]/g, 4],
-  ["src/lib/chat-engine.ts", /\.from\(schema\.transactionCategoryFlows\)/g, 3],
+  ["src/lib/spotlight.ts", /\.(from|leftJoin)\(flows[,)]/g, 3],
+  ["src/lib/weekly-recap.ts", /\.(from|leftJoin)\(flows[,)]/g, 3],
+  ["src/lib/chat-engine.ts", /\.from\(schema\.transactionCategoryFlows\)/g, 2],
   ["src/lib/age-of-money.ts", /\.from\(flows\)/g, 1],
   ["mcp-server/tools/reads.ts", /FROM transaction_category_flows t/g, 7],
 ];

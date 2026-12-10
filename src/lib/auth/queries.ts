@@ -845,6 +845,7 @@ async function deleteAllUserDataTx(tx: TxClient, userId: string) {
   // row has none and must go by user_id anyway).
   await tx.delete(s.budgetLineSettings).where(eq(s.budgetLineSettings.userId, userId));
   await tx.delete(s.budgetGroupAmounts).where(eq(s.budgetGroupAmounts.userId, userId));
+  await tx.delete(s.budgetValueAmounts).where(eq(s.budgetValueAmounts.userId, userId));
   await tx.delete(s.budgetCarryoverSets).where(eq(s.budgetCarryoverSets.userId, userId));
   await tx.delete(s.budgetRules).where(eq(s.budgetRules.userId, userId));
   // FINLYNQ-219 guidance notes: revisions first (they reference the notes).

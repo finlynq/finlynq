@@ -8,20 +8,27 @@ import { shiftMonth } from "@/lib/reports/category-detail";
 export { shiftMonth };
 
 /**
- * A budget line is one category (`c:<id>`) or one EXPENSE category group
- * budgeted as a single line (`g:<group name>`). Income is budgeted per
- * category only.
+ * A budget line is one category (`c:<id>`), one EXPENSE category group
+ * budgeted as a single line (`g:<group name>`), or one value of the budget's
+ * attribute budgeted as a single line (`v:<value id>`, GH #509,
+ * plan/budget-attribute-rollups.md). Income is budgeted per category, or as a
+ * value on the income side.
  */
-export type LineKey = `c:${number}` | `g:${string}`;
-export type ParsedLineKey = { kind: "category"; categoryId: number } | { kind: "group"; group: string };
+export type LineKey = `c:${number}` | `g:${string}` | `v:${number}`;
+export type ParsedLineKey =
+  | { kind: "category"; categoryId: number }
+  | { kind: "group"; group: string }
+  | { kind: "value"; valueId: number };
 
 export const categoryKey = (id: number): LineKey => `c:${id}`;
 export const groupKey = (name: string): LineKey => `g:${name}`;
+export const valueKey = (id: number): LineKey => `v:${id}`;
 
 export function parseLineKey(key: string): ParsedLineKey | null {
-  if (key.startsWith("c:")) {
+  if (key.startsWith("c:") || key.startsWith("v:")) {
     const id = Number(key.slice(2));
-    return Number.isInteger(id) && id > 0 ? { kind: "category", categoryId: id } : null;
+    if (!Number.isInteger(id) || id <= 0) return null;
+    return key.startsWith("c:") ? { kind: "category", categoryId: id } : { kind: "value", valueId: id };
   }
   if (key.startsWith("g:")) return { kind: "group", group: key.slice(2) };
   return null;

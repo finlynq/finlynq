@@ -2,7 +2,7 @@
 // No external AI API required. Queries the local SQLite database directly.
 
 import { db, schema } from "@/db";
-import { eq, and, gte, lte, desc, sql, asc, inArray } from "drizzle-orm";
+import { eq, and, gte, lte, desc, sql, asc } from "drizzle-orm";
 import { CASH_GROUP_NAMES } from "@/lib/accounts/groups";
 import { formatCurrency, getCurrentMonth, getMonthLabel } from "@/lib/currency";
 import { getDisplayCurrency, getRateMap, convertWithRateMap } from "@/lib/fx-service";
@@ -15,6 +15,8 @@ import { applyInvestmentMarketOverlay } from "@/lib/accounts/investment-balance-
 import { decryptField } from "@/lib/crypto/envelope";
 import { decryptName, nameLookup } from "@/lib/crypto/encrypted-columns";
 import { todayISO } from "@/lib/utils/date";
+import { loadBudgetMonth } from "@/lib/budgets/load-month";
+import { spendingUnits } from "@/lib/budgets/month-units";
 
 export type ChatResponse = {
   text: string;
@@ -234,7 +236,7 @@ async function flowTotals(
 }
 
 type BudgetStatus = {
-  categoryId: number;
+  key: string;
   name: string;
   budgeted: number;
   spent: number;
@@ -243,66 +245,18 @@ type BudgetStatus = {
 };
 
 /**
- * This month's budgets against what was spent, both in the display currency:
- * a budget's amount at the current rate, spending through the flow rules.
+ * This month's budgets against what was spent, in the display currency, read
+ * from the month model the Budgets page uses (GH #509 phase 1): a category
+ * group or attribute value budgeted as one line is one budget, rollover is
+ * included, and accounts set to count as debt payments or not at all are left
+ * out.
  */
 async function budgetStatuses(ctx: IntentCtx, month: string, money: Money): Promise<BudgetStatus[]> {
-  // Stream D Phase 4 — ciphertext only.
-  const rows = await db
-    .select({
-      categoryId: schema.budgets.categoryId,
-      categoryNameCt: schema.categories.nameCt,
-      budgeted: schema.budgets.amount,
-      currency: schema.budgets.currency,
-    })
-    .from(schema.budgets)
-    .leftJoin(schema.categories, eq(schema.budgets.categoryId, schema.categories.id))
-    // Spending budgets only (income can be budgeted since Budget v2).
-    .where(and(eq(schema.budgets.userId, ctx.userId), eq(schema.budgets.month, month), eq(schema.categories.type, "E")))
-    .all();
-  if (rows.length === 0) return [];
-
-  const slices = await db
-    .select({
-      categoryId: schema.transactionCategoryFlows.categoryId,
-      currency: schema.transactionCategoryFlows.currency,
-      reportingCurrency: schema.transactionCategoryFlows.reportingCurrency,
-      totalAmount: sql<number>`COALESCE(SUM(${schema.transactionCategoryFlows.amount}), 0)`,
-      totalReporting: sql<number | null>`SUM(${schema.transactionCategoryFlows.reportingAmount})`,
-    })
-    .from(schema.transactionCategoryFlows)
-    .where(
-      and(
-        eq(schema.transactionCategoryFlows.userId, ctx.userId),
-        inArray(schema.transactionCategoryFlows.categoryId, rows.map((r) => r.categoryId)),
-        gte(schema.transactionCategoryFlows.date, startOfMonth(0)),
-        lte(schema.transactionCategoryFlows.date, endOfMonth(0))
-      )
-    )
-    .groupBy(schema.transactionCategoryFlows.categoryId, schema.transactionCategoryFlows.currency, schema.transactionCategoryFlows.reportingCurrency)
-    .all();
-  const spentBy = new Map<number, number>();
-  for (const s of slices) {
-    if (s.categoryId == null) continue;
-    spentBy.set(
-      s.categoryId,
-      (spentBy.get(s.categoryId) ?? 0) + convertReportingSlice(s, money.displayCurrency, money.rateMap),
-    );
-  }
-
-  return rows.map((b) => {
-    const budgeted = convertWithRateMap(b.budgeted, b.currency, money.rateMap);
-    const spent = Math.abs(spentBy.get(b.categoryId) ?? 0);
-    const pct = budgeted > 0 ? Math.round((spent / budgeted) * 100) : 0;
+  const budgetMonth = await loadBudgetMonth(ctx.userId, ctx.dek, month, money.displayCurrency);
+  return spendingUnits(budgetMonth).map((u) => {
+    const pct = u.pctUsed ?? 0;
     const status: BudgetStatus["status"] = pct > 100 ? "OVER" : pct > 80 ? "WARNING" : "OK";
-    return {
-      categoryId: b.categoryId,
-      name: decryptName(b.categoryNameCt, ctx.dek, null) ?? "Unknown",
-      budgeted,
-      spent,
-      pct,
-      status,
-    };
+    return { key: u.key, name: u.name || "Unknown", budgeted: u.available, spent: u.spent, pct, status };
   });
 }
 

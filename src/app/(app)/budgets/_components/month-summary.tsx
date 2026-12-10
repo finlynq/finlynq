@@ -160,6 +160,11 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
                 {fmt(s.netCashFlow)}
               </span>
             </span>
+            {Math.abs(s.notInBudget ?? 0) > 0.005 && (
+              <span title="Spending in categories that have no value in the budget's attribute. It counts in Net so far but has no budget.">
+                incl. <span className="font-mono tabular-nums text-foreground">{fmt(s.notInBudget)}</span> not in this budget
+              </span>
+            )}
             {s.upcoming > 0.005 && (
               <span>
                 <span className="font-mono tabular-nums text-foreground">{fmt(s.upcoming)}</span> still due this month
