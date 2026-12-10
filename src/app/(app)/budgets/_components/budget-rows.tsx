@@ -752,7 +752,6 @@ function IncomeLineRow({
 
 export function IncomeSection({ data, actions }: { data: BudgetMonth; actions: RowActions }) {
   if (!data.income.length) return null;
-  const cur = data.currency;
   return (
     <section className="rounded-xl border bg-card p-2">
       <SectionHeader title="Income" budgetLabel="Expected" actualLabel="Received" leftLabel="Status" />
