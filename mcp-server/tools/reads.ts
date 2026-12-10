@@ -339,7 +339,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
   // ── get_budget_summary ─────────────────────────────────────────────────────
   server.tool(
     "get_budget_summary",
-    "Get the month's cash-flow budget: income, spending per category, group or attribute value, debt payments and left to plan. Each line has budget vs actual and left (incl. carryover); a line with budget rules also has `rules` (from_rules + adjustment, or only_this_amount). `structure` says what the budget is built on; under a category attribute (or a leaf budget with view_attribute_id) `tree` rolls it up by value and `not_in_budget` lists categories with no value (counted in cash flow, never budgeted). Amounts are in the user's display currency; pass reportingCurrency to override.",
+    "Get the month's cash-flow budget: income, spending per category, group or attribute value, debt payments, left to plan. Each line has budget vs actual and left (incl. carryover); a line with budget rules also has `rules` (from_rules + adjustment, or only_this_amount). `structure` says what the budget is built on; under a category attribute (or a leaf budget with view_attribute_id) `tree` rolls it up by value and `not_in_budget` lists categories with no value (counted in cash flow, never budgeted). Amounts are in the user's display currency; pass reportingCurrency to override.",
     {
       month: ymPeriod.describe("Month in YYYY-MM format"),
       reportingCurrency: z.string().optional().describe("ISO code for unified totals; defaults to user's display currency."),
