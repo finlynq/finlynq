@@ -960,6 +960,8 @@ function ValueHeadingRow({
             label={`${expense ? "Budget" : "Expected income"} for ${node.name}`}
             actions={actions}
           />
+        ) : node.inLine ? (
+          <span className="block text-right text-xs text-muted-foreground">in line</span>
         ) : (
           <span className={`block pr-2 text-right ${depth === 0 ? "font-medium" : ""} ${NUM}`}>
             {node.budgeted != null ? formatCurrency(node.budgeted, cur) : <span className="text-muted-foreground">—</span>}
@@ -977,8 +979,14 @@ function ValueHeadingRow({
               {node.status === "received" ? "received" : `${formatCurrency(Math.max(0, node.left ?? 0), cur)} to come`}
             </span>
           )
+        ) : !expense ? (
+          // An income heading: what is still to come (expected less received, net of the lines inside).
+          node.budgeted != null &&
+          node.budgeted - node.actual > 0.005 && (
+            <span className={`pr-2 text-xs text-muted-foreground ${NUM}`}>{formatCurrency(node.budgeted - node.actual, cur)} to come</span>
+          )
         ) : node.left != null ? (
-          <span className={`pr-2 ${depth === 0 ? "font-medium" : ""} ${NUM} ${expense && node.left < -0.005 ? "text-rose-600 dark:text-rose-400" : ""}`}>
+          <span className={`pr-2 ${depth === 0 ? "font-medium" : ""} ${NUM} ${node.left < -0.005 ? "text-rose-600 dark:text-rose-400" : ""}`}>
             {formatCurrency(node.left, cur)}
           </span>
         ) : null}
