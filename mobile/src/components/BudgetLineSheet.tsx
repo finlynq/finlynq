@@ -147,7 +147,12 @@ export function BudgetLineSheet({
   };
 
   const settings = (change: Omit<BudgetSettingsChange, "target" | "month">, closeAfter = false) => {
-    const settingsTarget = target.group != null ? { group: target.group } : { categoryId: target.categoryId as number };
+    const settingsTarget =
+      target.valueId != null
+        ? { valueId: target.valueId }
+        : target.group != null
+          ? { group: target.group }
+          : { categoryId: target.categoryId as number };
     void write(() => endpoints.setBudgetSettings({ target: settingsTarget, month, ...change }), closeAfter);
   };
 

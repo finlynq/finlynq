@@ -93,6 +93,8 @@ export interface BudgetSummary {
   leftToPlan: number;
   netCashFlow: number;
   upcoming: number;
+  /** Net spending of the categories outside an attribute budget (web GH #509); 0 otherwise. */
+  notInBudget?: number;
 }
 
 export interface ExcludedLine {
@@ -102,6 +104,66 @@ export interface ExcludedLine {
   group: string;
   type: "E" | "I";
   by: "category" | "group";
+}
+
+// ─── A budget built on a category attribute (web GH #509) ────────────────────
+// Mirrors pf-app `src/lib/budgets/attribute-month.ts` (BudgetTree) and the web
+// page's AttributeSection in budget-rows.tsx: each top-level value sits in the
+// section of its side with its levels nested; a line counting the other way
+// keeps its own figures and is tagged.
+
+export type BudgetSide = "income" | "expense";
+
+export interface BudgetTreeNode {
+  /** `v:<valueId>` or `c:<categoryId>`. */
+  key: string;
+  kind: "value" | "category";
+  id: number;
+  name: string;
+  /** The side of the branch the node sits in. */
+  side: BudgetSide;
+  /** Categories: their own type. */
+  type?: "E" | "I";
+  /** Has a budget of its own (a value line, or a category's own line). */
+  isLine: boolean;
+  /** Inside a value line (no budget of its own). */
+  inLine: boolean;
+  canBeLine: boolean;
+  plan?: LinePlan | null;
+  budgeted: number | null;
+  actual: number;
+  carriedIn: number | null;
+  left: number | null;
+  rollover: boolean;
+  rolloverNegative: RolloverNegative;
+  average3: number;
+  upcoming: number;
+  status: BudgetLineStatus;
+  children: BudgetTreeNode[];
+}
+
+export interface NotInBudgetRow {
+  categoryId: number;
+  name: string;
+  type: "E" | "I";
+  /** Net spending: money out positive, money in negative. */
+  actual: number;
+  reason: "not_set" | "hidden";
+}
+
+export interface BudgetTree {
+  attributeId: number;
+  attributeName: string;
+  asStructure: boolean;
+  income: BudgetTreeNode[];
+  spending: BudgetTreeNode[];
+  notInBudget: { actual: number; categories: NotInBudgetRow[] };
+}
+
+export interface BudgetStructureInfo {
+  kind: "groups" | "leaf" | "attribute";
+  attributeId?: number;
+  attributeName?: string;
 }
 
 /** The fields of GET /api/budgets/month the phone reads. */
@@ -115,9 +177,81 @@ export interface BudgetMonth {
   spending: BudgetGroup[];
   debt: DebtLine[];
   excluded: ExcludedLine[];
+  /** Absent on a server before attribute budgets. */
+  structure?: BudgetStructureInfo;
+  tree?: BudgetTree | null;
 }
 
-export type BudgetSettingsTarget = { categoryId: number } | { group: string };
+/** The month's tree when the budget is built on an attribute; null otherwise. */
+export function attributeTree(month: BudgetMonth): BudgetTree | null {
+  return month.structure?.kind === "attribute" && month.tree ? month.tree : null;
+}
+
+/** The direction a line's own budget counts in: a category's type, a value line's side. */
+export function lineDirection(n: Pick<BudgetTreeNode, "kind" | "type" | "side">): BudgetSide {
+  return n.kind === "category" ? (n.type === "I" ? "income" : "expense") : n.side;
+}
+
+const sectionOf = (side: BudgetSide): "income" | "spending" => (side === "income" ? "income" : "spending");
+
+/** A tree node as a budget line (its own figures, in its own direction). */
+export function treeNodeLine(n: BudgetTreeNode): BudgetLine {
+  return {
+    plan: n.plan ?? null,
+    key: n.key,
+    categoryId: n.kind === "category" ? n.id : null,
+    name: n.name,
+    budgeted: n.budgeted,
+    actual: n.actual,
+    carriedIn: n.carriedIn,
+    left: n.left,
+    rollover: n.rollover,
+    rolloverNegative: n.rolloverNegative,
+    average3: n.average3,
+    upcoming: n.upcoming,
+    status: n.status,
+  };
+}
+
+const categoryNodes = (n: BudgetTreeNode): BudgetTreeNode[] => (n.kind === "category" ? [n] : n.children.flatMap(categoryNodes));
+
+/** A value heading as a group, so the screen draws it like one. */
+export function treeNodeGroup(n: BudgetTreeNode): BudgetGroup {
+  return {
+    plan: n.plan ?? null,
+    key: n.key,
+    name: n.name,
+    byGroup: n.isLine,
+    rollover: n.rollover,
+    rolloverNegative: n.rolloverNegative,
+    budgeted: n.budgeted,
+    actual: n.actual,
+    carriedIn: n.carriedIn,
+    left: n.left,
+    upcoming: n.upcoming,
+    average3: n.average3,
+    status: n.status,
+    lines: categoryNodes(n).map(treeNodeLine),
+  };
+}
+
+/** The branch a filter shows, or null. A line is matched as a whole. */
+function pruneTree(n: BudgetTreeNode, filter: BudgetFilter): BudgetTreeNode | null {
+  if (filter === "all") return categoryNodes(n).length ? n : null;
+  if (n.isLine || n.kind === "category") {
+    if (!n.isLine) return null;
+    const dir = lineDirection(n);
+    const hit =
+      filter === "unbudgeted"
+        ? n.status === "unbudgeted"
+        : dir === "expense" && (filter === "over" ? n.status === "over" : n.upcoming > 0);
+    return hit ? n : null;
+  }
+  const kids = n.children.map((c) => pruneTree(c, filter)).filter((c): c is BudgetTreeNode => !!c);
+  return kids.length ? { ...n, children: kids } : null;
+}
+
+export type BudgetSettingsTarget = { categoryId: number } | { group: string } | { valueId: number };
 
 export interface BudgetSettingsChange {
   target: BudgetSettingsTarget;
@@ -266,7 +400,14 @@ function visibleIncomeLines(group: BudgetGroup, filter: BudgetFilter): BudgetLin
  * page always shows its Income section).
  */
 export function filterCounts(month: BudgetMonth): Record<Exclude<BudgetFilter, "all">, number> {
-  const income = month.income.reduce((n, g) => n + visibleIncomeLines(g, "unbudgeted").length, 0);
+  const tree = attributeTree(month);
+  const income = tree
+    ? [...tree.income, ...tree.spending]
+        .flatMap(function lines(n: BudgetTreeNode): BudgetTreeNode[] {
+          return n.isLine ? [n] : n.children.flatMap(lines);
+        })
+        .filter((n) => lineDirection(n) === "income" && n.status === "unbudgeted").length
+    : month.income.reduce((n, g) => n + visibleIncomeLines(g, "unbudgeted").length, 0);
   return {
     unbudgeted: month.counts.notBudgeted + income,
     over: month.counts.overspent,
@@ -289,8 +430,20 @@ type InBlock = { first: boolean; last: boolean };
 export type BudgetRow =
   | { kind: "summary" }
   | { kind: "section"; section: BudgetSection; title: string; actual: number; planned: number; collapsed: boolean; collapsible: boolean }
-  | ({ kind: "group"; group: BudgetGroup; section: "income" | "spending"; collapsed: boolean; collapsible: boolean } & InBlock)
-  | ({ kind: "line"; line: BudgetLine; section: "income" | "spending"; inGroupBudget: boolean } & InBlock)
+  | ({ kind: "group"; group: BudgetGroup; section: "income" | "spending"; collapsed: boolean; collapsible: boolean; depth?: number } & InBlock)
+  | ({
+      kind: "line";
+      line: BudgetLine;
+      /** The direction the line's own budget counts in (which figures it shows). */
+      section: "income" | "spending";
+      inGroupBudget: boolean;
+      /** Nesting under attribute values (0 = directly under a top heading). */
+      depth?: number;
+      /** A line counting the other way in its section: "income" or "spending". */
+      tag?: string;
+    } & InBlock)
+  | { kind: "notInBudgetToggle"; count: number; actual: number; open: boolean }
+  | ({ kind: "notInBudget"; item: NotInBudgetRow } & InBlock)
   | ({ kind: "debt"; debt: DebtLine } & InBlock)
   | { kind: "debtNote" }
   | { kind: "excludedToggle"; count: number; open: boolean }
@@ -330,7 +483,10 @@ export function budgetRows(
   filter: BudgetFilter,
   collapsed: ReadonlySet<string>,
   excludedOpen: boolean,
+  notInBudgetOpen = false,
 ): BudgetRow[] {
+  const tree = attributeTree(month);
+  if (tree) return attributeRows(month, tree, filter, collapsed, excludedOpen, notInBudgetOpen);
   const rows: BudgetRow[] = [{ kind: "summary" }];
   const all = filter === "all";
   const isCollapsed = (key: string) => all && collapsed.has(key);
@@ -407,6 +563,91 @@ export function budgetRows(
   return rows;
 }
 
+/** The rows of a budget built on an attribute: values by side, levels nested. */
+function attributeRows(
+  month: BudgetMonth,
+  tree: BudgetTree,
+  filter: BudgetFilter,
+  collapsed: ReadonlySet<string>,
+  excludedOpen: boolean,
+  notInBudgetOpen: boolean,
+): BudgetRow[] {
+  const rows: BudgetRow[] = [{ kind: "summary" }];
+  const all = filter === "all";
+  const isCollapsed = (key: string) => all && collapsed.has(key);
+  const { summary } = month;
+
+  const branch = (n: BudgetTreeNode, depth: number, side: BudgetSide, block: NewBlockRow[], lineAbove: boolean) => {
+    if (n.kind === "category") {
+      const dir = lineDirection(n);
+      block.push({
+        kind: "line",
+        line: treeNodeLine(n),
+        section: sectionOf(dir),
+        inGroupBudget: n.inLine || lineAbove,
+        depth,
+        ...(dir !== side ? { tag: dir === "income" ? "income" : "spending" } : {}),
+      });
+      return;
+    }
+    const closed = isCollapsed(n.key);
+    block.push({ kind: "group", group: treeNodeGroup(n), section: sectionOf(side), collapsed: closed, collapsible: all, depth });
+    if (!closed) for (const c of n.children) branch(c, depth + 1, side, block, lineAbove || n.isLine);
+  };
+
+  const section = (side: BudgetSide) => {
+    const tops = (side === "income" ? tree.income : tree.spending)
+      .map((n) => pruneTree(n, filter))
+      .filter((n): n is BudgetTreeNode => !!n);
+    if (!tops.length) return;
+    const key = side === "income" ? "income" : "spending";
+    const closed = isCollapsed(sectionKey(key));
+    rows.push(
+      side === "income"
+        ? { kind: "section", section: "income", title: "Income", actual: summary.receivedIncome, planned: summary.plannedIncome, collapsed: closed, collapsible: all }
+        : { kind: "section", section: "spending", title: "Spending", actual: summary.spent, planned: summary.plannedSpending, collapsed: closed, collapsible: all },
+    );
+    if (closed) return;
+    for (const top of tops) {
+      const block: NewBlockRow[] = [];
+      branch(top, 0, side, block, false);
+      pushBlock(rows, block);
+    }
+  };
+
+  section("income");
+  if (all && month.debt.length > 0) {
+    const closed = isCollapsed(sectionKey("debt"));
+    rows.push({
+      kind: "section", section: "debt", title: "Debt payments",
+      actual: summary.paidDebt, planned: summary.plannedDebt, collapsed: closed, collapsible: true,
+    });
+    if (!closed) {
+      pushBlock(rows, month.debt.map((debt) => ({ kind: "debt", debt })));
+      rows.push({ kind: "debtNote" });
+    }
+  }
+  section("expense");
+
+  if (rows.length === 1) {
+    rows.push({
+      kind: "empty",
+      message: all ? `No categories have a value in ${tree.attributeName} yet.` : "Nothing to show for this filter this month.",
+    });
+  }
+
+  const nib = tree.notInBudget;
+  if (all && nib.categories.length > 0) {
+    rows.push({ kind: "notInBudgetToggle", count: nib.categories.length, actual: nib.actual, open: notInBudgetOpen });
+    if (notInBudgetOpen) pushBlock(rows, nib.categories.map((item) => ({ kind: "notInBudget", item })));
+  }
+  if (all && month.excluded.length > 0) {
+    rows.push({ kind: "excludedToggle", count: month.excluded.length, open: excludedOpen });
+    if (excludedOpen) pushBlock(rows, excludedTargets(month).map((item) => ({ kind: "excluded", item })));
+  }
+  return rows;
+}
+
 /** What the budget sheet edits: one category, or one group budgeted as a single line. */
 export interface BudgetTarget {
   key: string;
@@ -415,6 +656,8 @@ export interface BudgetTarget {
   categoryId: number | null;
   /** The group's stored name, for a group budgeted as one line. */
   group: string | null;
+  /** The attribute value, for a value budgeted as one line (web GH #509). */
+  valueId?: number | null;
   /** A category inside a one-line group has no budget of its own. */
   inGroupBudget: boolean;
   budgeted: number | null;
@@ -447,6 +690,22 @@ const lineTarget = (line: BudgetLine, section: "income" | "spending", inGroupBud
  * soon as the month reloads. Null once the line has gone (left out of the budget).
  */
 export function findBudgetTarget(month: BudgetMonth, key: string): BudgetTarget | null {
+  const tree = attributeTree(month);
+  if (tree) {
+    const find = (nodes: BudgetTreeNode[], lineAbove: boolean): BudgetTarget | null => {
+      for (const n of nodes) {
+        if (n.key === key) {
+          const dir = lineDirection(n);
+          const t = lineTarget(treeNodeLine(n), sectionOf(dir), n.inLine || lineAbove);
+          return n.kind === "value" ? { ...t, valueId: n.id, inGroupBudget: !n.isLine } : t;
+        }
+        const hit = find(n.children, lineAbove || n.isLine);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    return find([...tree.income, ...tree.spending], false);
+  }
   for (const g of month.income) {
     for (const l of g.lines) if (l.key === key) return lineTarget(l, "income", false);
   }
@@ -596,7 +855,7 @@ export function inGroupLineView(x: Pick<BudgetLine, "actual">, currency: string)
 }
 
 export function groupView(group: BudgetGroup, section: "income" | "spending", currency: string): RowView {
-  if (group.byGroup) return spendingLineView(group, currency);
+  if (group.byGroup) return section === "income" ? incomeLineView(group, currency) : spendingLineView(group, currency);
   const fmt = (n: number) => formatWholeMoney(n, currency);
   if (section === "income") {
     const meta = group.budgeted != null ? `${fmt(group.actual)} of ${fmt(group.budgeted)}` : group.actual !== 0 ? `${fmt(group.actual)} received` : null;

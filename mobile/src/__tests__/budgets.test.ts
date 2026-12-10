@@ -558,3 +558,87 @@ describe("percentOf and hasAnyBudget (FINLYNQ-318)", () => {
     expect(hasAnyBudget({ summary: { ...summary, plannedIncome: 5000 }, income: [], spending: [] })).toBe(true);
   });
 });
+
+describe("a budget built on an attribute (web GH #509)", () => {
+  type Node = import("../lib/budgets").BudgetTreeNode;
+  const node = (over: Partial<Node> & Pick<Node, "key" | "kind" | "id" | "name" | "side">): Node => ({
+    isLine: false,
+    inLine: false,
+    canBeLine: false,
+    budgeted: null,
+    actual: 0,
+    carriedIn: null,
+    left: null,
+    rollover: false,
+    rolloverNegative: "carry",
+    average3: 0,
+    upcoming: 0,
+    status: "unbudgeted",
+    children: [],
+    ...over,
+  });
+  // Level 1 is on the income side; Salary (income) sits two levels down next to Dining (expense).
+  const salary = node({ key: "c:1", kind: "category", id: 1, name: "Salary", side: "income", type: "I", isLine: true, budgeted: 5000, left: 5000, status: "expected" });
+  const dining = node({ key: "c:2", kind: "category", id: 2, name: "Dining", side: "income", type: "E", isLine: true });
+  const level2 = node({ key: "v:2", kind: "value", id: 2, name: "Level 2", side: "income", children: [salary, dining] });
+  const level1 = node({ key: "v:1", kind: "value", id: 1, name: "Level 1", side: "income", budgeted: 5000, children: [level2] });
+  const rent = node({ key: "c:3", kind: "category", id: 3, name: "Rent", side: "expense", type: "E", inLine: true, status: "ok" });
+  const home = node({ key: "v:3", kind: "value", id: 3, name: "Home", side: "expense", isLine: true, budgeted: 100, left: 100, status: "ok", children: [rent] });
+  const attrMonth = month({
+    structure: { kind: "attribute", attributeId: 9, attributeName: "Life area" },
+    tree: {
+      attributeId: 9,
+      attributeName: "Life area",
+      asStructure: true,
+      income: [level1],
+      spending: [home],
+      notInBudget: { actual: 40, categories: [{ categoryId: 4, name: "Fuel", type: "E", actual: 40, reason: "not_set" }] },
+    },
+  });
+
+  it("puts a value in its side's section with its levels nested, tagging lines that count the other way", () => {
+    const rows = budgetRows(attrMonth, "all", new Set(), false, true);
+    const shape = rows.map((r) =>
+      r.kind === "section"
+        ? `section:${r.section}`
+        : r.kind === "group"
+          ? `group:${r.group.name}@${r.depth}`
+          : r.kind === "line"
+            ? `line:${r.line.name}@${r.depth}${r.tag ? `[${r.tag}]` : ""}${r.inGroupBudget ? "(in line)" : ""}`
+            : r.kind,
+    );
+    expect(shape).toEqual([
+      "summary",
+      "section:income",
+      "group:Level 1@0",
+      "group:Level 2@1",
+      "line:Salary@2",
+      "line:Dining@2[spending]",
+      "section:spending",
+      "group:Home@0",
+      "line:Rent@1(in line)",
+      "notInBudgetToggle",
+      "notInBudget",
+    ]);
+    const diningRow = rows.find((r) => r.kind === "line" && r.line.name === "Dining");
+    expect(diningRow?.kind === "line" && diningRow.section).toBe("spending");
+  });
+
+  it("finds a value line for the sheet, with its value id", () => {
+    const t = findBudgetTarget(attrMonth, "v:3");
+    expect(t).toMatchObject({ key: "v:3", valueId: 3, section: "spending", inGroupBudget: false, budgeted: 100 });
+    expect(findBudgetTarget(attrMonth, "c:3")?.inGroupBudget).toBe(true);
+    expect(findBudgetTarget(attrMonth, "c:1")).toMatchObject({ section: "income", categoryId: 1 });
+  });
+
+  it("filters to the unbudgeted lines, keeping their headings", () => {
+    const rows = budgetRows(attrMonth, "unbudgeted", new Set(), false);
+    expect(rows.filter((r) => r.kind === "line").map((r) => r.kind === "line" && r.line.name)).toEqual(["Dining"]);
+    expect(filterCounts(attrMonth).unbudgeted).toBe(0);
+  });
+
+  it("draws an income value budgeted as one line as income", () => {
+    const v = groupView({ ...group({ key: "v:5", name: "Pay", lines: [] }), byGroup: true, budgeted: 100, actual: 100, left: 0, status: "received" }, "income", "USD");
+    expect(v.right).toBe("Received");
+  });
+});

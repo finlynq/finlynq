@@ -409,6 +409,7 @@ export default function BudgetsScreen() {
   const [filter, setFilter] = useState<BudgetFilter>("all");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [excludedOpen, setExcludedOpen] = useState(false);
+  const [notInBudgetOpen, setNotInBudgetOpen] = useState(false);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [fillOpen, setFillOpen] = useState(false);
 
@@ -499,8 +500,8 @@ export default function BudgetsScreen() {
   const fmt = (n: number) => formatWholeMoney(n, currency);
 
   const rows = useMemo<BudgetRow[]>(
-    () => (shown ? budgetRows(shown, filter, collapsed, excludedOpen) : []),
-    [shown, filter, collapsed, excludedOpen],
+    () => (shown ? budgetRows(shown, filter, collapsed, excludedOpen, notInBudgetOpen) : []),
+    [shown, filter, collapsed, excludedOpen, notInBudgetOpen],
   );
   const counts = shown ? filterCounts(shown) : null;
   const sheetTarget = shown && sheetKey ? findBudgetTarget(shown, sheetKey) : null;
@@ -597,10 +598,22 @@ export default function BudgetsScreen() {
         return (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={group.byGroup ? `Budget for the ${group.name} group` : `${group.name} group`}
+            accessibilityLabel={
+              group.key.startsWith("v:")
+                ? group.byGroup
+                  ? `Budget for ${group.name}`
+                  : group.name
+                : group.byGroup
+                  ? `Budget for the ${group.name} group`
+                  : `${group.name} group`
+            }
             activeOpacity={0.7}
             onPress={group.byGroup ? () => setSheetKey(group.key) : toggle}
-            style={[blockStyle(row.first, row.last), { backgroundColor: colors.muted }]}
+            style={[
+              blockStyle(row.first, row.last),
+              { backgroundColor: row.depth ? colors.card : colors.muted },
+              row.depth ? { paddingLeft: 14 + row.depth * 14 } : null,
+            ]}
           >
             <RowLines
               name={group.name}
@@ -656,7 +669,7 @@ export default function BudgetsScreen() {
             accessibilityLabel={row.inGroupBudget ? name : `${row.section === "income" ? "Expected income from" : "Budget for"} ${name}`}
             activeOpacity={0.7}
             onPress={() => setSheetKey(line.key)}
-            style={[blockStyle(row.first, row.last), styles.lineRow]}
+            style={[blockStyle(row.first, row.last), styles.lineRow, row.depth ? { paddingLeft: 16 + row.depth * 14 } : null]}
           >
             <RowLines
               name={name}
@@ -664,6 +677,9 @@ export default function BudgetsScreen() {
               settable={!row.inGroupBudget}
               badge={
                 <>
+                  {row.tag ? (
+                    <Text style={[styles.badge, { color: colors.mutedForeground, borderColor: colors.border }]}>{row.tag}</Text>
+                  ) : null}
                   {line.rollover ? (
                     <View style={styles.rollIcon}>
                       <Icon name="refresh" size={12} color={colors.mutedForeground} />
@@ -700,6 +716,34 @@ export default function BudgetsScreen() {
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
             A payment's interest is part of its line here, not counted again under its expense category.
           </Text>
+        );
+      case "notInBudgetToggle":
+        return (
+          <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.7}
+            onPress={() => setNotInBudgetOpen((v) => !v)}
+            style={styles.excludedToggle}
+          >
+            <Text style={[styles.excludedToggleText, { color: colors.mutedForeground }]}>
+              {row.open ? "Hide" : "Show"} {row.count} {row.count === 1 ? "category" : "categories"} not in this budget ·{" "}
+              {formatWholeMoney(row.actual, currency)} net
+            </Text>
+          </TouchableOpacity>
+        );
+      case "notInBudget":
+        return (
+          <View style={blockStyle(row.first, row.last)}>
+            <View style={styles.rowLine}>
+              <Text style={[styles.rowName, { color: colors.foreground }]} numberOfLines={1}>
+                {safeName(row.item.name)}
+              </Text>
+              <Text style={[styles.rowRight, { color: colors.mutedForeground }]}>{formatWholeMoney(row.item.actual, currency)}</Text>
+            </View>
+            <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>
+              {row.item.reason === "hidden" ? "Hidden in this attribute" : "No value set"}
+            </Text>
+          </View>
         );
       case "excludedToggle":
         return (
@@ -840,6 +884,8 @@ export default function BudgetsScreen() {
               return `debt-${row.debt.accountId}`;
             case "excluded":
               return `out-${row.item.key}`;
+            case "notInBudget":
+              return `nib-${row.item.categoryId}`;
             default:
               return row.kind;
           }
