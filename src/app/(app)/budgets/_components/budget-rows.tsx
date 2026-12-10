@@ -982,7 +982,7 @@ function ValueHeadingRow({
           // An income heading: what is still to come (expected less received, net of the lines inside).
           node.budgeted != null &&
           node.budgeted - node.actual > 0.005 && (
-            <span className={`pr-2 text-xs text-muted-foreground ${NUM}`}>{formatCurrency(node.budgeted - node.actual, cur)} to come</span>
+            <span className={`whitespace-nowrap pr-2 text-xs text-muted-foreground ${NUM}`}>{formatCurrency(node.budgeted - node.actual, cur)} to come</span>
           )
         ) : node.left != null ? (
           <span className={`pr-2 ${depth === 0 ? "font-medium" : ""} ${NUM} ${node.left < -0.005 ? "text-rose-600 dark:text-rose-400" : ""}`}>
