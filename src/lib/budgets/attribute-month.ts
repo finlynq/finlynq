@@ -99,6 +99,30 @@ export interface AttributeMonthResult {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** A tree node as a budget line (its own figures, in its own direction). */
+export function treeNodeLine(n: BudgetTreeNode): BudgetLine {
+  return {
+    plan: n.plan ?? null,
+    key: n.key as BudgetLine["key"],
+    categoryId: n.kind === "category" ? n.id : null,
+    name: n.name,
+    budgeted: n.budgeted,
+    actual: n.actual,
+    carriedIn: n.carriedIn,
+    left: n.left,
+    rollover: n.rollover,
+    rolloverNegative: n.rolloverNegative,
+    average3: n.average3,
+    upcoming: n.upcoming,
+    status: n.status,
+  };
+}
+
+/** The direction a line's own budget counts in: a category's type, a value line's side. */
+export function lineDirection(n: Pick<BudgetTreeNode, "kind" | "type" | "side">): BudgetSide {
+  return n.kind === "category" ? (n.type === "I" ? "income" : "expense") : n.side;
+}
+
 function spendingStatus(budgeted: number | null, left: number | null, upcoming: number, rollover: boolean): BudgetLine["status"] {
   if (budgeted == null && !rollover) return "unbudgeted";
   if (left == null) return "unbudgeted";
@@ -236,21 +260,7 @@ export function buildAttributeMonth(input: AttributeMonthInput): AttributeMonthR
   };
 
   // ── Flattened groups (the lines, by type, under their top-level value) ──
-  const toLine = (n: BudgetTreeNode): BudgetLine => ({
-    plan: n.plan ?? null,
-    key: n.key as BudgetLine["key"],
-    categoryId: n.kind === "category" ? n.id : null,
-    name: n.name,
-    budgeted: n.budgeted,
-    actual: n.actual,
-    carriedIn: n.carriedIn,
-    left: n.left,
-    rollover: n.rollover,
-    rolloverNegative: n.rolloverNegative,
-    average3: n.average3,
-    upcoming: n.upcoming,
-    status: n.status,
-  });
+  const toLine = treeNodeLine;
   const spendingGroups: BudgetGroup[] = [];
   const incomeGroups: BudgetGroup[] = [];
   const categoriesUnder = (n: BudgetTreeNode): BudgetTreeNode[] =>

@@ -24,7 +24,7 @@ import { getCurrentMonth, getMonthLabel } from "@/lib/currency";
 import { shiftMonth } from "@/lib/budgets/lines";
 import type { BudgetMonth } from "@/lib/budgets/month";
 import { budgetApi } from "./_components/budget-api";
-import { DebtSection, IncomeSection, SpendingSection, type BudgetFilter, type RowActions } from "./_components/budget-rows";
+import { AttributeSection, DebtSection, IncomeSection, SpendingSection, type BudgetFilter, type RowActions } from "./_components/budget-rows";
 import { FillDialog, type FillScope } from "./_components/fill-dialog";
 import { BudgetSettingsDialog } from "./_components/budget-settings-dialog";
 import { CarryoverDialog } from "./_components/carryover-dialog";
@@ -100,6 +100,8 @@ export default function BudgetsPage() {
 
   // The attributes a leaf budget can be viewed by.
   const leaf = data?.structure.kind === "leaf";
+  // A budget built on an attribute is drawn from its tree (levels nested, values by side).
+  const byAttribute = data?.structure.kind === "attribute" && !!data.tree;
   useEffect(() => {
     if (!leaf) return;
     budgetApi
@@ -248,6 +250,37 @@ export default function BudgetsPage() {
     { key: "upcoming", label: "Due later", count: data.counts.withUpcoming },
   ];
 
+  const filterChips = (
+    // One row that scrolls sideways on phones instead of wrapping.
+    <div
+      className="flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      role="group"
+      aria-label="Show"
+    >
+      {chips.map((c) => {
+        const active = filter === c.key;
+        return (
+          <button
+            key={c.key}
+            type="button"
+            onClick={() => setFilter(c.key)}
+            aria-pressed={active}
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs transition-colors ${
+              active
+                ? "border-primary bg-primary/10 text-primary"
+                : c.count === 0
+                  ? "text-muted-foreground/60 hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {c.label}
+            {c.count != null && <span className="ml-1.5 font-mono tabular-nums">{c.count}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     // Capped so names and amounts stay close together on very wide screens.
     <div className="max-w-6xl space-y-3">
@@ -348,45 +381,17 @@ export default function BudgetsPage() {
         </>
       ) : (
       <>
-      <IncomeSection data={data} actions={actions} />
+      {byAttribute ? (
+        <AttributeSection data={data} side="income" collapsed={collapsed} onToggleGroup={toggleGroup} actions={actions} />
+      ) : (
+        <IncomeSection data={data} actions={actions} />
+      )}
       <DebtSection data={data} actions={actions} />
-      <SpendingSection
-        data={data}
-        filter={filter}
-        collapsed={collapsed}
-        onToggleGroup={toggleGroup}
-        actions={actions}
-        toolbar={
-          // One row that scrolls sideways on phones instead of wrapping.
-          <div
-            className="flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            role="group"
-            aria-label="Show"
-          >
-            {chips.map((c) => {
-              const active = filter === c.key;
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  onClick={() => setFilter(c.key)}
-                  aria-pressed={active}
-                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs transition-colors ${
-                    active
-                      ? "border-primary bg-primary/10 text-primary"
-                      : c.count === 0
-                        ? "text-muted-foreground/60 hover:text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {c.label}
-                  {c.count != null && <span className="ml-1.5 font-mono tabular-nums">{c.count}</span>}
-                </button>
-              );
-            })}
-          </div>
-        }
-      />
+      {byAttribute ? (
+        <AttributeSection data={data} side="expense" filter={filter} collapsed={collapsed} onToggleGroup={toggleGroup} actions={actions} toolbar={filterChips} />
+      ) : (
+        <SpendingSection data={data} filter={filter} collapsed={collapsed} onToggleGroup={toggleGroup} actions={actions} toolbar={filterChips} />
+      )}
       {data.tree && <NotInBudget tree={data.tree} data={data} />}
       </>
       )}
