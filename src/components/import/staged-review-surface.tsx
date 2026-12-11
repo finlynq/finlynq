@@ -52,6 +52,8 @@ import {
 } from "@/lib/import/bank-ledger-projection";
 import { type DbTransactionRow } from "@/components/import/reconcile/db-pane";
 import { computePanePairing } from "@/lib/reconcile/pane-pairing";
+import { recentBalanceWarnings } from "@/lib/reconcile/balance-warning-window";
+import { localDateISO } from "@/lib/utils/date";
 import { MatchStatusLegend } from "@/components/import/reconcile/match-status";
 import {
   SuggestionsGroup,
@@ -413,6 +415,12 @@ export function StagedReviewSurface({
     return out;
   }, [dbRows]);
   const driftCurrency = dbRows[0]?.currency ?? "USD";
+  // The banner lists only the last six months. Apply the same window here so
+  // a file whose only mismatches are old falls through to the ledger check.
+  const fileWarnings = useMemo<BalanceWarning[]>(
+    () => recentBalanceWarnings(detail?.balanceWarnings ?? [], localDateISO()),
+    [detail],
+  );
 
   // Anchors-only approve detector. When every staged row is already in
   // the bank ledger (skipped_duplicate) or already linked to a system-side
@@ -1193,9 +1201,9 @@ export function StagedReviewSurface({
         />
       )}
 
-      {detail && (detail.balanceWarnings?.length ?? 0) > 0 && (
+      {detail && fileWarnings.length > 0 && (
         <BalanceWarningBanner
-          warnings={detail.balanceWarnings ?? []}
+          warnings={fileWarnings}
           currency={
             detail.staged.statementCurrency ??
             detail.reconciliation?.boundAccountCurrency ??
@@ -1210,7 +1218,7 @@ export function StagedReviewSurface({
           duplicate banner). Restores the pre-consolidation rich balance view
           for files that carry no Balance column of their own. */}
       {detail &&
-        (detail.balanceWarnings?.length ?? 0) === 0 &&
+        fileWarnings.length === 0 &&
         bankLedgerWarnings.length > 0 && (
           <BalanceWarningBanner
             warnings={bankLedgerWarnings}

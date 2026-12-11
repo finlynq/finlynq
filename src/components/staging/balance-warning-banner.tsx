@@ -15,6 +15,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
+import { localDateISO } from "@/lib/utils/date";
+import { recentBalanceWarnings } from "@/lib/reconcile/balance-warning-window";
 
 export interface BalanceWarning {
   date: string;
@@ -36,10 +38,12 @@ function fmt(value: number, currency: string | null): string {
 }
 
 export function BalanceWarningBanner({
-  warnings,
+  warnings: allWarnings,
   currency,
 }: BalanceWarningBannerProps) {
   const [open, setOpen] = useState(false);
+  // Days older than six months are settled history: not listed.
+  const warnings = recentBalanceWarnings(allWarnings, localDateISO());
   if (warnings.length === 0) return null;
 
   const label =
