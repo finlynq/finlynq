@@ -43,6 +43,7 @@ import { db, schema } from "@/db";
 import { and, eq, inArray } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { safeErrorMessage } from "@/lib/validate";
+import { stampSnapshotDirtyForTxIds } from "@/lib/transactions/snapshot-dirty-for-tx";
 
 export const dynamic = "force-dynamic";
 
@@ -149,6 +150,12 @@ export async function DELETE(
     }
 
     const cascadeLinkedTx = deleteLinkedTransactions === true;
+
+    // Balance history goes stale from each deleted row's date. Stamp BEFORE
+    // the delete: the marker reads each row's account + date.
+    if (cascadeLinkedTx) {
+      await stampSnapshotDirtyForTxIds(userId, linkedTransactionIds);
+    }
 
     // ─── Cascade delete in a single transaction ─────────────────────────
     await db.transaction(async (tx) => {

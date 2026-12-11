@@ -36,6 +36,7 @@ import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
 import { verifyOwnership, OwnershipError } from "@/lib/verify-ownership";
 import { deleteTransactionsCascade } from "@/lib/transactions/delete-cascade";
+import { stampSnapshotDirtyForTxIds } from "@/lib/transactions/snapshot-dirty-for-tx";
 
 const { transactions } = schema;
 
@@ -205,19 +206,25 @@ export async function POST(request: NextRequest) {
         break;
 
       case "update_account":
+        // Balance history is stale on the OLD account and the new one.
+        await stampSnapshotDirtyForTxIds(userId, ids);
         await db
           .update(transactions)
           .set({ accountId: parsed.data.accountId, ...AUDIT_BUMP })
           .where(and(inArray(transactions.id, ids), eq(transactions.userId, userId)))
           ;
+        await stampSnapshotDirtyForTxIds(userId, ids);
         break;
 
       case "update_date":
+        // Stale from the earlier of the old and the new date.
+        await stampSnapshotDirtyForTxIds(userId, ids);
         await db
           .update(transactions)
           .set({ date: parsed.data.date, ...AUDIT_BUMP })
           .where(and(inArray(transactions.id, ids), eq(transactions.userId, userId)))
           ;
+        await stampSnapshotDirtyForTxIds(userId, ids);
         break;
 
       case "update_note":
