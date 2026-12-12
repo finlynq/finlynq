@@ -64,6 +64,7 @@ function duplicateAccountNameError(error: unknown, name: string): string | null 
 }
 
 const CREDIT_LIMIT_LIABILITY_ONLY = "A credit limit only applies to a liability account (type 'L').";
+const PAYMENT_DUE_DAY_LIABILITY_ONLY = "A payment due day only applies to a liability account (type 'L').";
 
 type ToolResult = { content: Array<{ type: "text"; text: string }> };
 
@@ -79,9 +80,11 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
     note?: string;
     alias?: string;
     credit_limit?: number;
+    payment_due_day?: number;
   }): Promise<ToolResult> {
-    const { name, type, group, currency, note, alias, credit_limit } = args;
+    const { name, type, group, currency, note, alias, credit_limit, payment_due_day } = args;
     if (credit_limit != null && type !== "L") return err(CREDIT_LIMIT_LIABILITY_ONLY);
+    if (payment_due_day != null && type !== "L") return err(PAYMENT_DUE_DAY_LIABILITY_ONLY);
     // Stream D Phase 4 — plaintext name dropped; lookup-only collision check.
     const lookup = dek ? nameLookup(dek, name) : null;
     if (!lookup) return err("Cannot create account without an unlocked DEK (Stream D Phase 4).");
@@ -110,11 +113,11 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
       result = await q(db, sql`
         INSERT INTO accounts (
           user_id, type, "group", currency, note,
-          name_ct, name_lookup, alias_ct, alias_lookup, credit_limit
+          name_ct, name_lookup, alias_ct, alias_lookup, credit_limit, payment_due_day
         )
         VALUES (
           ${userId}, ${type}, ${resolvedGroup}, ${resolvedCurrency}, ${encNote(note)},
-          ${nameEnc.ct}, ${nameEnc.lookup}, ${aliasEnc.ct}, ${aliasEnc.lookup}, ${credit_limit ?? null}
+          ${nameEnc.ct}, ${nameEnc.lookup}, ${aliasEnc.ct}, ${aliasEnc.lookup}, ${credit_limit ?? null}, ${payment_due_day ?? null}
         )
         RETURNING id
       `);
@@ -140,8 +143,9 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
     alias?: string;
     emergency_fund?: "auto" | "include" | "exclude";
     credit_limit?: number | null;
+    payment_due_day?: number | null;
   }): Promise<ToolResult> {
-    const { accountId, account, name, type, group, currency, note, alias, emergency_fund, credit_limit } = args;
+    const { accountId, account, name, type, group, currency, note, alias, emergency_fund, credit_limit, payment_due_day } = args;
     if (accountId == null && (account == null || account === "")) {
       return err("Pass `accountId` (numeric) or `account` (name/alias) to identify the account.");
     }
@@ -232,6 +236,14 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
         if (current !== "L") return err(CREDIT_LIMIT_LIABILITY_ONLY);
       }
       updates.push(sql`credit_limit = ${credit_limit}`);
+    }
+    // GH #510: day of the month the payment is due; null clears it.
+    if (payment_due_day !== undefined) {
+      if (payment_due_day != null) {
+        const current = type ?? (await q(db, sql`SELECT type FROM accounts WHERE id = ${acct.id} AND user_id = ${userId}`))[0]?.type;
+        if (current !== "L") return err(PAYMENT_DUE_DAY_LIABILITY_ONLY);
+      }
+      updates.push(sql`payment_due_day = ${payment_due_day}`);
     }
     if (!updates.length) return err("No fields to update");
 
@@ -463,6 +475,7 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
         note: z.string().optional().describe("Optional note"),
         alias: z.string().max(64).optional().describe("Optional short alias used to match the account when receipts or imports reference it by a non-canonical name (e.g. last 4 digits of a card, or a receipt label)."),
         credit_limit: z.number().positive().max(MAX_REASONABLE_AMOUNT).optional().describe("Credit limit of a card or credit line, in the account's currency. Liability accounts only."),
+        payment_due_day: z.number().int().min(1).max(31).optional().describe("Day of the month (1-31) the card's payment is due. Liability accounts only."),
       }),
       z.object({
         op: z.literal("update"),
@@ -476,6 +489,7 @@ export function registerAccountsTools(server: McpServer, ctx: PgToolContext) {
         alias: z.string().max(64).optional().describe("New alias — short shorthand used to match receipts/imports. Pass an empty string to clear."),
         emergency_fund: z.enum(["auto", "include", "exclude"]).optional().describe("Whether the account counts toward the emergency fund in the financial health score: 'include' (also an investment account, at market value), 'exclude', or 'auto' (bank, cash and savings accounts that are not investment accounts)."),
         credit_limit: z.number().positive().max(MAX_REASONABLE_AMOUNT).nullable().optional().describe("Credit limit of a card or credit line, in the account's currency; null removes it. Liability accounts only. get_account_balances then returns available credit and % used."),
+        payment_due_day: z.number().int().min(1).max(31).nullable().optional().describe("Day of the month (1-31) the card's payment is due; null removes it. Liability accounts only. get_account_balances then returns the next due date."),
       }),
       z.object({
         op: z.literal("delete"),

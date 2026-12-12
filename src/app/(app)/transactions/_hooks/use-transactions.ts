@@ -19,7 +19,7 @@
  *     nav-back; keepPreviousData so paging/filtering doesn't blank the table).
  */
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import useSWR from "swr";
 import { buildTransactionQuery } from "@/lib/transactions/build-query";
 import { jsonFetcher, swrListOptions } from "@/lib/swr";
@@ -74,13 +74,44 @@ export function useTransactions(
   // EVERY fetch (mount, dep change, manual loadTxns) and cleared in `finally`.
   // SWR's isLoading is the first-load-with-no-data signal; isValidating covers
   // the in-flight refetches (dep change with cached data, manual mutate).
-  const loading = isLoading || isValidating;
+  //
+  // GH #513 — EXCEPT during `removeRows`' background refetch: the table swaps
+  // to a skeleton whenever `loading` is true, which collapses the page and
+  // throws the reader back to the top. That refetch is quiet.
+  const [quiet, setQuiet] = useState(false);
+  const loading = isLoading || (isValidating && !quiet);
 
   // Same imperative-refetch surface the page calls after create/edit/delete and
   // from the split dialog's onSaved. Backed by SWR's bound mutate (revalidate).
   const loadTxns = useCallback(() => {
     void mutate();
   }, [mutate]);
+
+  // GH #513 — drop rows from the list in place (e.g. a row just marked
+  // reviewed in the New list), then refetch in the background so the page
+  // refills from the next one, without showing the skeleton.
+  const removeRows = useCallback(
+    async (ids: number[]) => {
+      const drop = new Set(ids);
+      setQuiet(true);
+      try {
+        await mutate(
+          (cur) => {
+            if (!cur?.data) return cur;
+            const kept = cur.data.filter((t) => !drop.has(t.id));
+            // `total` can arrive as a string from the route.
+            const total = Math.max(0, Number(cur.total ?? 0) - (cur.data.length - kept.length));
+            return { ...cur, data: kept, total };
+          },
+          { revalidate: false },
+        );
+        await mutate();
+      } finally {
+        setQuiet(false);
+      }
+    },
+    [mutate],
+  );
 
   return {
     txns: data?.data ?? [],
@@ -89,5 +120,6 @@ export function useTransactions(
     loading,
     limit,
     loadTxns,
+    removeRows,
   };
 }

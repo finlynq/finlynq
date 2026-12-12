@@ -46,6 +46,7 @@ type AccountWrite = {
   note?: string;
   isInvestment?: boolean;
   creditLimit?: number | null;
+  paymentDueDay?: number | null;
   nameCt?: string | null;
   nameLookup?: string | null;
   aliasCt?: string | null;

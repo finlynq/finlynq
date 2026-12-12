@@ -6,6 +6,11 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **Accounts: payment due date and a quick note on cards** (GH #510). Edit a liability account and set the day of the month its payment is due; the Accounts list shows the next due date beside the card, in amber with a countdown ("Due in 3 days") from a week before. A month shorter than the day uses its last day. A note icon on each liability row opens the account's note (the same note as in its settings); it fills in when a note is set, and hovering shows it. Assistants can set the day (`manage_accounts` `payment_due_day`) and `get_account_balances` returns the next due date. The account note is now stored encrypted from the web app too, and the account settings no longer show it as scrambled text after a sign-in. Pinned by `tests/payment-due.test.ts`.
+- **Transactions: marking a row reviewed keeps your place** (GH #513). In the New list, the check mark takes the row out where it is and the next one moves up, instead of reloading the list and jumping back to the top.
+- **Editing an investment entry from Transactions comes back to the same list** (GH #512). Cancel and Save on the Buy, Sell, Swap, Transfer, Income / Expense, FX, Deposit and Withdrawal forms return to the Transactions list with its filters, search, view and page as you left them (and to the Reconcile tab when opened from there), instead of the operation picker. Pinned by `tests/return-to.test.ts`.
+- **Reports: Expand all / Collapse all on the Income Statement** (GH #515). When grouped by category, the Income and Expenses tables each have one button to open every group at once, or close them all again.
+
 - **Reconcile: the bank balance check lists the last six months only.** A day whose balance does not match the bank's is no longer listed once it is more than six months old. Pinned by `tests/balance-warning-window.test.ts`.
 
 - **Balance Over Time: a transfer now shows on its own date.** Recording, editing or deleting a transfer did not mark its two accounts for a history refresh, so the chart could stay flat and jump only on today's point. The same is fixed for undoing an upload with its linked transactions and for restoring a backup. If a chart is already wrong, use Rebuild balance history once. Pinned by `tests/transfer-snapshot-dirty.test.ts`.

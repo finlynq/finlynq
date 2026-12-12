@@ -819,7 +819,10 @@ export function InboxReconcileTab({
         ]);
         if (!tx) throw new Error("That transaction no longer exists. Reload the page.");
         if (allAccounts) setEditAccounts(allAccounts);
-        const target = await loadEditTarget(tx);
+        // GH #512 — the portfolio form comes back to this tab.
+        const target = await loadEditTarget(tx, {
+          returnTo: `${window.location.pathname}${window.location.search}`,
+        });
         if (target.kind === "page") {
           router.push(target.href);
           return;

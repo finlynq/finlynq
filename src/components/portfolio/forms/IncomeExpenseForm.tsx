@@ -14,6 +14,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useReturnTo } from "@/lib/hooks/useReturnTo";
 import Link from "next/link";
 import {
   Card,
@@ -46,6 +47,8 @@ type Direction = "income" | "expense";
 
 export default function IncomeExpenseForm() {
   const router = useRouter();
+  // GH #512 — Cancel / Save go back to the list this was opened from.
+  const returnTo = useReturnTo();
   const { editId, isEdit } = useEditId();
 
   const { accounts, holdings, categories, loading, loadError, editData } =
@@ -749,7 +752,7 @@ export default function IncomeExpenseForm() {
               type="button"
               variant="outline"
               className="flex-1"
-              onClick={() => router.push("/portfolio/new")}
+              onClick={() => router.push(returnTo ?? "/portfolio/new")}
               disabled={submitting}
             >
               Cancel

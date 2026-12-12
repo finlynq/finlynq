@@ -24,6 +24,9 @@ import { AccountDialog } from "./_components/account-dialog";
 import { AccountAvatar, useAccountLogos } from "@/components/accounts/account-logo";
 import { CreditUsageBar } from "@/components/accounts/credit-usage";
 import { balanceTone } from "@/lib/accounts/balance-tone";
+import { nextPaymentDue, paymentDueLabel } from "@/lib/accounts/payment-due";
+import { localDateISO } from "@/lib/utils/date";
+import { AccountNoteButton } from "./_components/account-note-button";
 import {
   TrendingUp,
   TrendingDown,
@@ -49,6 +52,10 @@ type AccountBalance = {
   alias?: string | null;
   creditLimit?: number | null;
 };
+
+/** GH #510 — per-account fields the dashboard balances don't carry, from
+ *  GET /api/accounts (note decrypted there). */
+type AccountExtras = { note: string; paymentDueDay: number | null };
 
 const ACCOUNT_TYPES = [
   { value: "A", label: "Asset" },
@@ -191,6 +198,21 @@ export default function AccountsPage() {
 
   useEffect(() => { loadAccounts();   }, [displayCurrency]);
 
+  // GH #510 — note + payment due day per account. Best effort: without it the
+  // rows just show no due date or note.
+  const [extras, setExtras] = useState<Map<number, AccountExtras>>(new Map());
+  function loadExtras() {
+    fetch("/api/accounts?includeArchived=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((rows: { id: number; note?: string | null; paymentDueDay?: number | null }[] | null) => {
+        if (!Array.isArray(rows)) return;
+        setExtras(new Map(rows.map((r) => [r.id, { note: r.note ?? "", paymentDueDay: r.paymentDueDay ?? null }])));
+      })
+      .catch(() => {});
+  }
+  useEffect(() => { loadExtras(); }, []);
+  const today = localDateISO();
+
   // The toggle hides archived rows from the LIST only.
   const visible = showArchived ? accounts : accounts.filter((a) => !a.archived);
   const assets = visible.filter((a) => a.accountType === "A");
@@ -298,6 +320,24 @@ export default function AccountsPage() {
                         </p>
                         <Badge variant="outline" className="text-[10px] shrink-0">{a.currency}</Badge>
                         {a.archived && <Badge variant="secondary" className="text-[10px] shrink-0">Archived</Badge>}
+                        {(() => {
+                          // GH #510 — next payment due date; amber within a week.
+                          const due = nextPaymentDue(
+                            { type: a.accountType, paymentDueDay: extras.get(a.accountId)?.paymentDueDay },
+                            today,
+                          );
+                          if (!due) return null;
+                          return (
+                            <span
+                              title={`Payment due ${due.date}`}
+                              className={`shrink-0 text-[11px] ${
+                                due.soon ? "font-semibold text-amber-600 dark:text-amber-400" : "text-muted-foreground"
+                              }`}
+                            >
+                              {paymentDueLabel(due)}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <CreditUsageBar
                         variant="row"
@@ -325,6 +365,22 @@ export default function AccountsPage() {
                       )}
                   </span>
                 </Link>
+                {/* GH #510 — quick note on liability rows (the account's own note).
+                    A sibling of the row link, like the Loan link below. */}
+                {a.accountType === "L" && (
+                  <AccountNoteButton
+                    accountId={a.accountId}
+                    accountName={a.accountName}
+                    note={extras.get(a.accountId)?.note ?? ""}
+                    onSaved={(note) =>
+                      setExtras((prev) => {
+                        const next = new Map(prev);
+                        next.set(a.accountId, { note, paymentDueDay: prev.get(a.accountId)?.paymentDueDay ?? null });
+                        return next;
+                      })
+                    }
+                  />
+                )}
                 {/* A sibling of the row link, not inside it: anchors cannot nest. */}
                 {(loansByAccount.get(a.accountId) ?? []).map((l) => (
                   <Link
@@ -366,7 +422,7 @@ export default function AccountsPage() {
         defaultCurrency={displayCurrency}
         existingGroups={existingGroups}
         aliasWarning={(alias, excludeId) => aliasWarning(accounts, alias, excludeId)}
-        onCreated={() => loadAccounts()}
+        onCreated={() => { loadAccounts(); loadExtras(); }}
       />
     </>
   );

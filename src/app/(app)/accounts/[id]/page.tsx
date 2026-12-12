@@ -67,6 +67,8 @@ type Account = {
   archived?: boolean;
   isInvestment?: boolean;
   creditLimit?: number | null;
+  /** GH #510: day of the month the payment is due. */
+  paymentDueDay?: number | null;
   mode?: Mode;
   /** Statement-upload field-mapping prefs (2026-06-04). */
   csvMappingMode?: "confirm" | "auto";

@@ -24,6 +24,7 @@ import { ACCOUNT_GROUP_DEFAULTS } from "@/lib/accounts/groups";
 import { todayISO } from "@/lib/utils/date";
 import { amountInputValue } from "@/lib/currency";
 import { parseCreditLimit } from "@/lib/accounts/credit-limit";
+import { parsePaymentDueDay } from "@/lib/accounts/payment-due";
 import { parseSaveError } from "@/lib/save-error";
 import {
   loadOpeningBalance,
@@ -60,6 +61,8 @@ export type AccountDialogAccount = {
   emergencyFund?: boolean | null;
   /** GH #493: credit limit in the account's currency (liability accounts). */
   creditLimit?: number | null;
+  /** GH #510: day of the month the payment is due (liability accounts). */
+  paymentDueDay?: number | null;
 };
 
 /** An extra (edit-only) tab — Reconciliation / Import / Cash sleeves. Rendered
@@ -76,6 +79,7 @@ type FormState = {
   isInvestment: boolean;
   emergencyFund: EmergencyFundChoice;
   creditLimit: string;
+  paymentDueDay: string;
   obAmount: string;
   obDate: string;
 };
@@ -91,6 +95,7 @@ function blankForm(defaultCurrency: string): FormState {
     isInvestment: false,
     emergencyFund: "auto",
     creditLimit: "",
+    paymentDueDay: "",
     obAmount: "",
     obDate: todayISO(),
   };
@@ -107,6 +112,7 @@ function formFromAccount(a: AccountDialogAccount): FormState {
     isInvestment: a.isInvestment === true,
     emergencyFund: emergencyFundChoice(a.emergencyFund),
     creditLimit: a.creditLimit != null ? amountInputValue(a.creditLimit, a.currency) : "",
+    paymentDueDay: a.paymentDueDay != null ? String(a.paymentDueDay) : "",
     obAmount: "",
     obDate: todayISO(),
   };
@@ -223,6 +229,8 @@ export function AccountDialog({
     if (!isEdit && !form.group.trim()) errs.group = "Group is required";
     const creditLimit = parseCreditLimit(form.creditLimit);
     if (form.type === "L" && "error" in creditLimit) errs.creditLimit = creditLimit.error;
+    const paymentDueDay = parsePaymentDueDay(form.paymentDueDay);
+    if (form.type === "L" && "error" in paymentDueDay) errs.paymentDueDay = paymentDueDay.error;
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
@@ -239,6 +247,8 @@ export function AccountDialog({
         isInvestment: form.isInvestment,
         // An account turned into an asset drops its limit.
         creditLimit: form.type === "L" && "value" in creditLimit ? creditLimit.value : null,
+        // GH #510 — same rule: liabilities only.
+        paymentDueDay: form.type === "L" && "value" in paymentDueDay ? paymentDueDay.value : null,
       };
 
       let accountId: number;
@@ -481,6 +491,34 @@ export function AccountDialog({
           ) : (
             <p className="text-xs text-muted-foreground">
               For credit cards and credit lines. Shows what you have left to spend and how much of the limit is used.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* GH #510: shown on the Accounts list as the next due date. */}
+      {form.type === "L" && (
+        <div className="space-y-1.5">
+          <Label htmlFor="account-dialog-payment-due-day">
+            Payment due day <span className="text-muted-foreground text-xs">(optional)</span>
+          </Label>
+          <Input
+            id="account-dialog-payment-due-day"
+            type="number"
+            inputMode="numeric"
+            step="1"
+            min="1"
+            max="31"
+            value={form.paymentDueDay}
+            onChange={(e) => setForm({ ...form, paymentDueDay: e.target.value })}
+            placeholder="e.g. 14"
+          />
+          {errors.paymentDueDay ? (
+            <p className="text-xs text-destructive">{errors.paymentDueDay}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Day of the month the payment is due. The Accounts list shows the next due date and flags it a week ahead.
+              In a shorter month, the last day of the month is used.
             </p>
           )}
         </div>

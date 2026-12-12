@@ -64,7 +64,7 @@ import {
   ChevronRight,
   ChevronDown,
   Calendar,
-  Layers, Wallet, ChartColumn, Tag } from "lucide-react";
+  Layers, Wallet, ChartColumn, Tag, ChevronsUpDown, ChevronsDownUp } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -485,6 +485,17 @@ export default function ReportsPage() {
       .map(([name, data]) => ({ name, ...data }))
       .sort((a, b) => b.total - a.total);
   }, []);
+
+  // GH #515 — the group names of each Income Statement table, for its
+  // Expand all / Collapse all toggle.
+  const incomeGroupNames = useMemo(
+    () => (trendsData ? groupItems(trendsData.income).map((g) => g.name) : []),
+    [trendsData, groupItems],
+  );
+  const expenseGroupNames = useMemo(
+    () => (trendsData ? groupItems(trendsData.expenses).map((g) => g.name) : []),
+    [trendsData, groupItems],
+  );
 
   const toggleGroup = useCallback((type: "income" | "expense", group: string) => {
     const setter = type === "income" ? setExpandedIncomeGroups : setExpandedExpenseGroups;
@@ -1026,13 +1037,22 @@ export default function ReportsPage() {
                         </CardDescription>
                       </div>
                     </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => exportBreakdownCSV(trendsData.income, "income-breakdown.csv")}
-                    >
-                      <Download className="h-4 w-4 mr-1" /> Export
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {groupBy === "category" && (
+                        <ExpandAllToggle
+                          groupNames={incomeGroupNames}
+                          expanded={expandedIncomeGroups}
+                          onChange={setExpandedIncomeGroups}
+                        />
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => exportBreakdownCSV(trendsData.income, "income-breakdown.csv")}
+                      >
+                        <Download className="h-4 w-4 mr-1" /> Export
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -1076,13 +1096,22 @@ export default function ReportsPage() {
                         </CardDescription>
                       </div>
                     </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => exportBreakdownCSV(trendsData.expenses, "expense-breakdown.csv")}
-                    >
-                      <Download className="h-4 w-4 mr-1" /> Export
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {groupBy === "category" && (
+                        <ExpandAllToggle
+                          groupNames={expenseGroupNames}
+                          expanded={expandedExpenseGroups}
+                          onChange={setExpandedExpenseGroups}
+                        />
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => exportBreakdownCSV(trendsData.expenses, "expense-breakdown.csv")}
+                      >
+                        <Download className="h-4 w-4 mr-1" /> Export
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -1624,6 +1653,31 @@ function TruncationNotice({ visible, shown, total }: { visible: boolean; shown: 
 }
 
 // ── Grouped Table (collapsible category groups) ──
+
+/** GH #515 — opens every group of a grouped table at once, or closes them all
+ *  once every group is open. Hidden when there is nothing to open. */
+function ExpandAllToggle({
+  groupNames,
+  expanded,
+  onChange,
+}: {
+  groupNames: string[];
+  expanded: Set<string>;
+  onChange: (next: Set<string>) => void;
+}) {
+  if (groupNames.length === 0) return null;
+  const allOpen = groupNames.every((g) => expanded.has(g));
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => onChange(allOpen ? new Set() : new Set(groupNames))}
+    >
+      {allOpen ? <ChevronsDownUp className="h-4 w-4 mr-1" /> : <ChevronsUpDown className="h-4 w-4 mr-1" />}
+      {allOpen ? "Collapse all" : "Expand all"}
+    </Button>
+  );
+}
 
 function GroupedTable({
   groups,

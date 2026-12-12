@@ -233,7 +233,10 @@ export function TransactionsWorkspace({
       tag: urlParams.get("tag") ?? "",
     });
     setSearchInput(urlParams.get("search") ?? "");
-    setPage(0);
+    // GH #512 — `?page=` (0-based) is only set by a "come back" link
+    // (`currentListUrl`); drill-through links never carry it.
+    const pageParam = Number(urlParams.get("page"));
+    setPage(Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 0);
   }, [urlParams, locked]);
 
   // Per-user table column layout (visibility + order), header sort, and
@@ -311,7 +314,7 @@ export function TransactionsWorkspace({
       : view === "new"
         ? { columnId: "createdAt", direction: "desc" }
         : sortPref;
-  const { txns, total, loading, limit, loadTxns, dayTotals } = useTransactions(
+  const { txns, total, loading, limit, loadTxns, removeRows, dayTotals } = useTransactions(
     listFilters,
     listSort,
     colFilters,
@@ -485,10 +488,24 @@ export function TransactionsWorkspace({
     setDialogOpen(true);
   }
 
+  /** GH #512 — this list as a URL (filters, view, page), so a portfolio form
+   *  opened from it can come back to the same rows. Column filters and sort
+   *  are saved per user already. The account embed owns its own URL. */
+  function currentListUrl(): string {
+    if (locked) return `${window.location.pathname}${window.location.search}`;
+    const base = buildTxDrillUrl(filters);
+    const extra = new URLSearchParams();
+    if (view !== "list") extra.set("view", view);
+    if (page > 0) extra.set("page", String(page));
+    const qs = extra.toString();
+    if (!qs) return base;
+    return `${base}${base.includes("?") ? "&" : "?"}${qs}`;
+  }
+
   /** Edit-row entry point: the dialog, or the portfolio form for paired
    *  portfolio entries (`loadEditTarget` decides). */
   async function startEdit(t: Transaction) {
-    const target = await loadEditTarget(t);
+    const target = await loadEditTarget(t, { returnTo: currentListUrl() });
     if (target.kind === "page") {
       router.push(target.href);
       return;
@@ -1246,9 +1263,20 @@ export function TransactionsWorkspace({
             review={
               view === "new"
                 ? {
+                    // GH #513 — take the row out in place instead of a full
+                    // reload, so the reader keeps their scroll position.
                     onReviewed: async (t) => {
-                      await reviewInbox.markReviewed([t.id]);
-                      loadTxns();
+                      const ok = await reviewInbox.markReviewed([t.id]);
+                      if (!ok) {
+                        loadTxns();
+                        return;
+                      }
+                      // The last row on a later page: step back a page.
+                      if (txns.length === 1 && page > 0) {
+                        setPage(page - 1);
+                        return;
+                      }
+                      await removeRows([t.id]);
                     },
                   }
                 : undefined

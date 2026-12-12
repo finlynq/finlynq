@@ -3,6 +3,7 @@
  * page and the reconcile page's Transactions pane. Client-side (it fetches).
  */
 
+import { withReturnTo } from "@/lib/navigation/return-to";
 import type {
   DialogLinkedSibling,
   DialogTransaction,
@@ -48,10 +49,16 @@ export async function fetchEditableTransaction(id: number): Promise<EditableTran
 /**
  * Siblings are fetched BEFORE the dialog opens, so it doesn't flicker open in
  * transaction mode and then flip to transfer mode.
+ *
+ * GH #512 — `returnTo` is where the portfolio form's Cancel and Save go back
+ * to (the caller's own page, filters included).
  */
-export async function loadEditTarget(t: EditableTransaction): Promise<EditTarget> {
+export async function loadEditTarget(
+  t: EditableTransaction,
+  opts: { returnTo?: string | null } = {},
+): Promise<EditTarget> {
   const op = t.kind ? PORTFOLIO_OP_FOR_KIND.get(t.kind) : undefined;
-  if (op) return { kind: "page", href: `/portfolio/new?op=${op}&editId=${t.id}` };
+  if (op) return { kind: "page", href: withReturnTo(`/portfolio/new?op=${op}&editId=${t.id}`, opts.returnTo) };
 
   // Rule for "open this in unified Transfer mode":
   //   1. row has link_id

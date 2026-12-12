@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatFxRate } from "@/lib/fx/rate-view";
 import { useFxRatesInverted } from "@/components/currency-provider";
 import { useRouter } from "next/navigation";
+import { useReturnTo } from "@/lib/hooks/useReturnTo";
 import Link from "next/link";
 import {
   Card,
@@ -44,6 +45,8 @@ import { useSeedAccountFromParam } from "@/lib/hooks/useSeedAccountFromParam";
 export default function FxConversionForm() {
   const { inverted: fxRatesInverted } = useFxRatesInverted();
   const router = useRouter();
+  // GH #512 — Cancel / Save go back to the list this was opened from.
+  const returnTo = useReturnTo();
   const { editId, isEdit } = useEditId();
 
   const { accounts, holdings, loading, loadError, editData } =
@@ -226,7 +229,7 @@ export default function FxConversionForm() {
         }
         return;
       }
-      router.push("/transactions");
+      router.push(returnTo ?? "/transactions");
     } catch (err: unknown) {
       setSubmitError(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -540,7 +543,7 @@ export default function FxConversionForm() {
               type="button"
               variant="outline"
               className="flex-1"
-              onClick={() => router.push("/portfolio/new")}
+              onClick={() => router.push(returnTo ?? "/portfolio/new")}
               disabled={submitting}
             >
               Cancel
