@@ -3089,6 +3089,9 @@ export function registerCoreTools(server: McpServer, sqlite: PgCompatDb, opts: C
         if (!check.valid) return sqliteErr(`Confirmation token invalid: ${check.reason}. Re-run preview_bulk_delete.`);
         if (ids.length === 0) return txt({ success: true, data: { deleted: 0 } });
         const placeholders = ids.map(() => "?").join(",");
+        // Stamp BEFORE the delete: the marker reads each row's account + date.
+        const { stampSnapshotDirtyForTxIds } = await import("../src/lib/transactions/snapshot-dirty-for-tx.js");
+        await stampSnapshotDirtyForTxIds(userId, ids);
         await sqlite.prepare(`DELETE FROM transactions WHERE id IN (${placeholders}) AND user_id = ?`).run(...ids, userId);
         invalidateUserTxCache(userId);
         return txt({ success: true, data: { deleted: ids.length } });

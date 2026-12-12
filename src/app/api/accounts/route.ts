@@ -4,7 +4,12 @@ import { requireAuth } from "@/lib/auth/require-auth";
 import { requireEncryption } from "@/lib/auth/require-encryption";
 import { z } from "zod";
 import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
-import { buildNameFields, decryptNamedRows } from "@/lib/crypto/encrypted-columns";
+import {
+  buildNameFields,
+  decryptNamedRows,
+  decryptOptional,
+  encryptOptional,
+} from "@/lib/crypto/encrypted-columns";
 import { backfillInvestmentAccount } from "@/lib/investment-account";
 import { MAX_REASONABLE_AMOUNT } from "@/lib/utils/number";
 import { isPgErrorCode, pgErrorConstraint } from "@/lib/db-utils";
@@ -34,6 +39,17 @@ function duplicateNameResponse(error: unknown): NextResponse | null {
 
 // GH #493: in the account's currency; null = no limit. Same bounds as the form.
 const creditLimitSchema = z.number().positive().max(MAX_REASONABLE_AMOUNT).nullable().optional();
+// GH #510: day of the month a card's payment is due; null = not set.
+const paymentDueDaySchema = z.number().int().min(1).max(31).nullable().optional();
+
+/**
+ * `accounts.note` is DEK-encrypted at rest (USER_ENCRYPTED_COLUMNS; the login
+ * sweep upgrades legacy plaintext). Every response carries it decrypted, so
+ * the account dialog and the Accounts list never show `v1:` ciphertext.
+ */
+function withPlainNote<T extends { note?: string | null }>(row: T, dek: Buffer | null): T {
+  return row.note ? { ...row, note: decryptOptional(dek, row.note) } : row;
+}
 
 const postSchema = z.object({
   name: z.string(),
@@ -44,6 +60,7 @@ const postSchema = z.object({
   alias: z.string().max(64).trim().optional(),
   isInvestment: z.boolean().optional(),
   creditLimit: creditLimitSchema,
+  paymentDueDay: paymentDueDaySchema,
 });
 
 const putSchema = z.object({
@@ -59,6 +76,7 @@ const putSchema = z.object({
   // GH #477: counts toward the emergency fund (null = automatic).
   emergencyFund: z.boolean().nullable().optional(),
   creditLimit: creditLimitSchema,
+  paymentDueDay: paymentDueDaySchema,
 });
 
 export async function GET(request: NextRequest) {
@@ -71,7 +89,7 @@ export async function GET(request: NextRequest) {
     const data = decryptNamedRows(rows, auth.context.dek, {
       nameCt: "name",
       aliasCt: "alias",
-    });
+    }).map((row) => withPlainNote(row, auth.context.dek));
     return NextResponse.json(data);
   } catch (error: unknown) {
     await logApiError("GET", "/api/accounts", error, auth.context.userId);
@@ -89,12 +107,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const parsed = validateBody(body, postSchema);
     if (parsed.error) return parsed.error;
-    const { alias, name, ...rest } = parsed.data;
+    const { alias, name, note, ...rest } = parsed.data;
     const normalizedAlias = alias ? alias : null;
     const enc = buildNameFields(dek, { name, alias: normalizedAlias });
     // Stream D Phase 4 — plaintext `name`/`alias` columns dropped. Only the
     // `*_ct`/`*_lookup` siblings get persisted via `enc`.
-    const account = await createAccount(userId, { ...rest, ...enc });
+    const account = await createAccount(userId, {
+      ...rest,
+      ...(note !== undefined ? { note: encryptOptional(dek, note) ?? "" } : {}),
+      ...enc,
+    });
     // When the user creates an account already flagged investment, ensure
     // the per-account Cash holding exists so the constraint is satisfiable
     // out of the gate. No transactions to reassign on a fresh account.
@@ -106,7 +128,7 @@ export async function POST(request: NextRequest) {
         await logApiError("POST-backfill", "/api/accounts", e, userId);
       }
     }
-    return NextResponse.json(account, { status: 201 });
+    return NextResponse.json(account ? withPlainNote(account, dek) : account, { status: 201 });
   } catch (error: unknown) {
     const duplicate = duplicateNameResponse(error);
     if (duplicate) return duplicate;
@@ -124,7 +146,7 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const parsed = validateBody(body, putSchema);
     if (parsed.error) return parsed.error;
-    const { id, alias, name, ...data } = parsed.data;
+    const { id, alias, name, note, ...data } = parsed.data;
     // Stream D Phase 4 — plaintext `name`/`alias` are NOT in the schema.
     // Strip them from the update set; only the encrypted siblings persist.
     const normalizedAlias = alias === undefined ? undefined : (alias ? alias : null);
@@ -132,7 +154,7 @@ export async function PUT(request: NextRequest) {
     if (name !== undefined) toEncrypt.name = name;
     if (normalizedAlias !== undefined) toEncrypt.alias = normalizedAlias;
     const enc = buildNameFields(dek, toEncrypt);
-    const normalized = data;
+    const normalized = note === undefined ? data : { ...data, note: encryptOptional(dek, note) ?? "" };
     // Detect false → true flip on isInvestment so we can run the backfill
     // (Cash holding + null-FK reassignment) in the same request.
     let needsInvestmentBackfill = false;
@@ -159,7 +181,7 @@ export async function PUT(request: NextRequest) {
         );
       }
     }
-    return NextResponse.json(account);
+    return NextResponse.json(withPlainNote(account, dek));
   } catch (error: unknown) {
     const duplicate = duplicateNameResponse(error);
     if (duplicate) return duplicate;

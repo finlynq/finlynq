@@ -13,6 +13,7 @@ import { spendingUnits } from "../../src/lib/budgets/month-units";
 import type { BudgetLine, LinePlan } from "../../src/lib/budgets/month";
 import { GUIDE_MODULES, GUIDE_MODULE_IDS, findGuideModule, guideModuleSummary } from "../../src/lib/guides/registry";
 import { creditUsage } from "../../src/lib/accounts/credit-limit";
+import { nextPaymentDue } from "../../src/lib/accounts/payment-due";
 import {
   q,
   err,
@@ -97,21 +98,21 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
     async ({ currency, reportingCurrency, basis }) => {
       const raw = await q(db, sql`
         SELECT a.id, a.name_ct, a.alias_ct, a.type, a."group", a.currency,
-               a.is_investment, a.credit_limit,
+               a.is_investment, a.credit_limit, a.payment_due_day,
                COALESCE(SUM(t.amount), 0) AS balance
         FROM accounts a
         LEFT JOIN transactions t ON a.id = t.account_id AND t.user_id = ${userId}
         WHERE a.user_id = ${userId}
           ${currency && currency !== "all" ? sql`AND a.currency = ${currency}` : sql``}
-        GROUP BY a.id, a.name_ct, a.alias_ct, a.type, a."group", a.currency, a.is_investment, a.credit_limit
+        GROUP BY a.id, a.name_ct, a.alias_ct, a.type, a."group", a.currency, a.is_investment, a.credit_limit, a.payment_due_day
         ORDER BY a.type, a."group", a.id
       `);
       // Stream D: decrypt name + alias before returning. Drop the internal
       // _ct columns AND the raw is_investment flag from the response (the
       // overlay re-surfaces a typed `isInvestment` instead).
       const decrypted = decryptNameish(raw, dek).map((r) => {
-        const { name_ct, alias_ct, is_investment, credit_limit, ...rest } = r;
-        void name_ct; void alias_ct; void is_investment; void credit_limit;
+        const { name_ct, alias_ct, is_investment, credit_limit, payment_due_day, ...rest } = r;
+        void name_ct; void alias_ct; void is_investment; void credit_limit; void payment_due_day;
         return rest;
       });
 
@@ -196,6 +197,17 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
             available: tagAmount(credit.available, ccy, "account"),
             usedPct: Math.round(credit.used * 1000) / 10,
           };
+        }
+        // GH #510: cards with a payment due day set (server's calendar day).
+        const due = nextPaymentDue(
+          {
+            type: String(r.type),
+            paymentDueDay: raw[i].payment_due_day == null ? null : Number(raw[i].payment_due_day),
+          },
+          new Date().toISOString().slice(0, 10),
+        );
+        if (due) {
+          out.paymentDue = { day: Number(raw[i].payment_due_day), nextDate: due.date, daysUntil: due.days };
         }
         if (ov.balanceBasis === "market") {
           // Market-valued investment rows: surface `asOf` (basis === 'market'),

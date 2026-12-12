@@ -51,6 +51,7 @@ import type { TxRowForLots } from "@/lib/portfolio/lots/types";
 import type { FormatTag, TransactionSource } from "@/lib/tx-source";
 import { isFormatTag } from "@/lib/tx-source";
 import { transferLegNotes } from "@/lib/transactions/auto-description";
+import { stampSnapshotDirtyForTxIds } from "@/lib/transactions/snapshot-dirty-for-tx";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -843,6 +844,8 @@ export async function createTransferPair(
   }
 
   invalidateUserTxCache(userId);
+  // Balance history is stale from the transfer date forward on BOTH accounts.
+  await stampSnapshotDirtyForTxIds(userId, [fromTransactionId, toTransactionId]);
 
   // Portfolio lot tracking — in-kind transfer carryover (createTransferPair,
   // Drizzle path). Inherits source lot's open_date + cost_per_share onto
@@ -1507,6 +1510,9 @@ export async function updateTransferPair(opts: UpdateTransferOpts): Promise<Tran
     }
   }
 
+  // Pre-edit position: a date or account move must dirty the OLD end too.
+  await stampSnapshotDirtyForTxIds(userId, [pair.source.id, pair.destination.id]);
+
   try {
     await db.transaction(async (tx) => {
       const sourceUpdate = encryptTxWrite(dek, {
@@ -1596,6 +1602,7 @@ export async function updateTransferPair(opts: UpdateTransferOpts): Promise<Tran
   }
 
   invalidateUserTxCache(userId);
+  await stampSnapshotDirtyForTxIds(userId, [pair.source.id, pair.destination.id]);
 
   return {
     ok: true,
@@ -1652,6 +1659,9 @@ export async function deleteTransferPair(
   );
   await reverseHook(opts.userId, pair.source.id);
   await reverseHook(opts.userId, pair.destination.id);
+
+  // Stamp BEFORE the delete: the marker reads each leg's account + date.
+  await stampSnapshotDirtyForTxIds(opts.userId, [pair.source.id, pair.destination.id]);
 
   // Use a SQL DELETE keyed on link_id + user_id so the operation is single-
   // statement atomic. (db.transaction would also work; prefer the simpler
@@ -2280,6 +2290,8 @@ export async function createTransferPairViaSql(
   }
 
   invalidateUserTxCache(userId);
+  // Balance history is stale from the transfer date forward on BOTH accounts.
+  await stampSnapshotDirtyForTxIds(userId, [fromTransactionId, toTransactionId]);
 
   // Portfolio lot tracking — in-kind transfer carryover
   // (createTransferPairViaSql, raw-SQL path). Same semantics as the
@@ -2514,6 +2526,9 @@ export async function updateTransferPairViaSql(
   });
   const enc = (v: string) => (dek ? encryptField(dek, v) : v);
 
+  // Pre-edit position: a date or account move must dirty the OLD end too.
+  await stampSnapshotDirtyForTxIds(userId, [pair.source.id, pair.destination.id]);
+
   try {
     await withTx(asSqlPool(pool), async (client) => {
       // Issue #28: every UPDATE bumps updated_at. `source` stays untouched
@@ -2556,6 +2571,7 @@ export async function updateTransferPairViaSql(
   }
 
   invalidateUserTxCache(userId);
+  await stampSnapshotDirtyForTxIds(userId, [pair.source.id, pair.destination.id]);
 
   return {
     ok: true,
@@ -2595,6 +2611,8 @@ export async function deleteTransferPairViaSql(
     await reverseHook(userId, pair.source.id);
     await reverseHook(userId, pair.destination.id);
   }
+  // Stamp BEFORE the delete: the marker reads each leg's account + date.
+  await stampSnapshotDirtyForTxIds(userId, [pair.source.id, pair.destination.id]);
   const result = await withClient(asSqlPool(pool), (c) =>
     c.query(
       `DELETE FROM transactions WHERE user_id = $1 AND link_id = $2`,

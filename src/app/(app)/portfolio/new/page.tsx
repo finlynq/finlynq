@@ -33,6 +33,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { opHrefKeepingBankRow } from "@/lib/reconcile/bank-row-prefill";
+import { readReturnTo } from "@/lib/navigation/return-to";
 import BuyForm from "@/components/portfolio/forms/BuyForm";
 import SellForm from "@/components/portfolio/forms/SellForm";
 import SwapForm from "@/components/portfolio/forms/SwapForm";
@@ -118,6 +119,8 @@ function isOpKey(v: string | null): v is OpKey {
 function PortfolioNewInner() {
   const router = useRouter();
   const params = useSearchParams();
+  // GH #512 — opened from a list (Edit on Transactions / Reconcile): go back there.
+  const returnTo = readReturnTo(params);
   const opParam = params.get("op");
   const op: OpKey | null = isOpKey(opParam) ? opParam : null;
 
@@ -129,10 +132,10 @@ function PortfolioNewInner() {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => router.push("/portfolio/new")}
+            onClick={() => router.push(returnTo ?? "/portfolio/new")}
           >
             <ArrowLeft className="mr-1 h-4 w-4" />
-            Operations
+            {returnTo ? "Back" : "Operations"}
           </Button>
           <Link
             href="/portfolio"

@@ -90,6 +90,9 @@ export const accounts = pgTable("accounts", {
   // GH #493 (2026-12-02) — credit limit of a card or credit line, in the
   // account's currency. NULL = none. Rule: src/lib/accounts/credit-limit.ts.
   creditLimit: doublePrecision("credit_limit"),
+  // GH #510 (2026-12-12) — day of the month (1-31) a card's payment is due.
+  // NULL = not set. Rule: src/lib/accounts/payment-due.ts.
+  paymentDueDay: smallint("payment_due_day"),
 }, (t) => [
   uniqueIndex("accounts_user_name_lookup_uniq").on(t.userId, t.nameLookup),
   index("idx_accounts_user_id").on(t.userId),
@@ -100,6 +103,7 @@ export const accounts = pgTable("accounts", {
   check("accounts_credit_limit_check", sql`${t.creditLimit} > 0`),
   check("accounts_csv_mapping_mode_check", sql`${t.csvMappingMode} IN ('confirm','auto')`),
   check("accounts_mode_check", sql`${t.mode} IN ('auto','approve','manual')`),
+  check("accounts_payment_due_day_check", sql`${t.paymentDueDay} BETWEEN 1 AND 31`),
   check("accounts_ofx_payee_source_check", sql`${t.ofxPayeeSource} IN ('name','memo')`),
 ]);
 

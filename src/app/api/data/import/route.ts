@@ -6,6 +6,7 @@ import { requireEncryption } from "@/lib/auth/require-encryption";
 import { replaceNotesFromBackup } from "@/lib/guides/notes-store";
 import { encryptField, isEncrypted } from "@/lib/crypto/envelope";
 import { invalidateUser as invalidateUserTxCache } from "@/lib/mcp/user-tx-cache";
+import { markAllSnapshotsStale } from "@/lib/portfolio/snapshots/invalidate";
 import { AppError, logApiError } from "@/lib/validate";
 import { coerceSourceForRestore } from "@/lib/tx-source";
 import { normalizeCategoryType } from "@/lib/categories/category-type";
@@ -1007,6 +1008,10 @@ export async function POST(request: NextRequest) {
     });
 
     invalidateUserTxCache(userId);
+    // Every transaction was replaced, so all stored balance history is stale.
+    // A full invalidation, not per-account markers: leftover markers would
+    // scope the rebuild to a few accounts and leave the rest on old data.
+    await markAllSnapshotsStale(userId);
     return NextResponse.json({ success: true, preview });
   } catch (error: unknown) {
     if (error instanceof RestoreDataError) {

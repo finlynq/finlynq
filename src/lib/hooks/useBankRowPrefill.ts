@@ -9,6 +9,7 @@ import {
   readBankRowPrefill,
   type BankRowPrefill,
 } from "@/lib/reconcile/bank-row-prefill";
+import { readReturnTo } from "@/lib/navigation/return-to";
 
 /**
  * useBankRowPrefill — a portfolio form opened from Reconcile → Create on a
@@ -17,8 +18,8 @@ import {
  * `apply` runs ONCE with the bank row's details so the form can fill its own
  * fields (never in edit mode). `finish(res)` is called with the successful save
  * response: it links the new entry to the bank row and returns where to go
- * next (back to that account's Reconcile tab, or /transactions when the form
- * was not opened from a bank row).
+ * next (back to that account's Reconcile tab, or `?returnTo=` / /transactions
+ * when the form was not opened from a bank row).
  */
 export function useBankRowPrefill({
   isEdit,
@@ -43,16 +44,18 @@ export function useBankRowPrefill({
     if (row) applyRef.current(row);
   }, [bankId]);
 
+  // GH #512 — an edit opened from a list goes back to that list.
+  const returnTo = readReturnTo(params);
   const finish = useCallback(
     async (res: Response): Promise<string> => {
-      if (!bankId) return "/transactions";
+      if (!bankId) return returnTo ?? "/transactions";
       const result = await res.json().catch(() => null);
       await linkCreatedToBankRow(result, bankId);
       clearBankRowPrefill();
       const account = accountParam && /^\d+$/.test(accountParam) ? accountParam : null;
       return account ? `/import?account=${account}&tab=reconcile` : "/import";
     },
-    [bankId, accountParam],
+    [bankId, accountParam, returnTo],
   );
 
   return { bankId, finish };
