@@ -1,7 +1,7 @@
 # ── Stage 1: Install dependencies ────────────────────────────────────────────
-# TODO(security): pin node:22-alpine to a digest (e.g. node:22-alpine@sha256:...)
+# TODO(security): pin node:24-alpine to a digest (e.g. node:24-alpine@sha256:...)
 # so a tag rebase can't silently swap the base image we publish from.
-FROM node:22-alpine AS deps
+FROM node:24-alpine AS deps
 RUN apk add --no-cache libc6-compat python3 make g++
 WORKDIR /app
 
@@ -12,8 +12,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 
 # ── Stage 2: Build the application ───────────────────────────────────────────
-# TODO(security): pin node:22-alpine to a digest — see deps stage.
-FROM node:22-alpine AS builder
+# TODO(security): pin node:24-alpine to a digest — see deps stage.
+FROM node:24-alpine AS builder
 RUN apk add --no-cache libc6-compat python3 make g++
 WORKDIR /app
 
@@ -34,8 +34,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # ── Stage 3: Production image ─────────────────────────────────────────────────
-# TODO(security): pin node:22-alpine to a digest — see deps stage.
-FROM node:22-alpine AS runner
+# TODO(security): pin node:24-alpine to a digest — see deps stage.
+FROM node:24-alpine AS runner
 RUN apk add --no-cache curl netcat-openbsd
 WORKDIR /app
 
