@@ -8,7 +8,7 @@ Finlynq has a companion mobile app — a React Native (Expo) client for iOS and 
 
 - A **Finlynq account** (sign up at [finlynq.com/cloud](https://finlynq.com/cloud), or on your own self-hosted server).
 - A reachable **Finlynq backend**: either the hosted service, or your self-hosted server running and on the same network as your phone.
-- **Node.js** 20 or later (to run the dev server).
+- **Node.js** 24 or later (to run the dev server; the version in `.nvmrc`).
 - The **Expo Go** app on your phone ([iOS](https://apps.apple.com/app/expo-go/id982107779) / [Android](https://play.google.com/store/apps/details?id=host.exp.exponent)).
 
 ## Run the app

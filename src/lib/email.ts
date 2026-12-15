@@ -230,6 +230,7 @@ export function passwordResetEmail(email: string, token: string) {
   const html = baseLayout(
     "Reset your password",
     `<p style="color:#3f3f46;line-height:1.6">We received a request to reset your password. Click below to choose a new one.</p>
+     <p style="color:#3f3f46;line-height:1.6"><strong>Resetting erases all the data in your account.</strong> Finlynq encrypts your data with your password and keeps no recovery key, so the old data can't be unlocked with a new password. If you remember your password, just sign in instead.</p>
      ${buttonHtml("Reset Password", url)}
      <p style="color:#71717a;font-size:13px">This link expires in 1 hour. If you didn't request this, you can ignore this email.</p>
      <p style="color:#71717a;font-size:13px">If the button doesn't work:<br>
@@ -239,7 +240,7 @@ export function passwordResetEmail(email: string, token: string) {
     to: email,
     subject: "Password reset — Finlynq",
     html,
-    text: `Reset your password by visiting: ${url}`,
+    text: `Reset your password by visiting: ${url}\n\nResetting erases all the data in your account: Finlynq encrypts it with your password and keeps no recovery key. The link expires in 1 hour.`,
   };
 }
 
