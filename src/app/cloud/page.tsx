@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { AnalyticsConsent } from "@/components/analytics-consent";
 import { LogoMark } from "@/components/logo-mark";
+import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { isSafeNext } from "@/lib/auth/safe-redirect";
 
-type Tab = "login" | "register";
+type Tab = "login" | "register" | "forgot";
 
 // Live availability check is debounced; this is the wait period.
 const USERNAME_CHECK_DEBOUNCE_MS = 350;
@@ -21,7 +22,11 @@ type AvailabilityState =
 function CloudAuthPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialTab = searchParams.get("tab") === "register" ? "register" : "login";
+  const tabParam = searchParams.get("tab");
+  const initialTab: Tab =
+    tabParam === "register" ? "register" : tabParam === "forgot" ? "forgot" : "login";
+  // Set by /auth/reset-password after a successful reset (GH discussion #520).
+  const resetDone = searchParams.get("reset") === "done";
   // Same-origin paths only — the raw param used to go straight into
   // router.push, so `?redirect=https://evil.example` was an open redirect.
   const redirectParam = searchParams.get("redirect");
@@ -45,7 +50,7 @@ function CloudAuthPageInner() {
       .then((d) => {
         if (cancelled || d?.open !== false) return;
         setRegistrationOpen(false);
-        setTab("login");
+        setTab((t) => (t === "register" ? "login" : t));
       })
       .catch(() => {});
     return () => {
@@ -233,12 +238,18 @@ function CloudAuthPageInner() {
         </div>
 
         <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground">
-          {tab === "register" ? "Create your free Finlynq account" : "Welcome back"}
+          {tab === "register"
+            ? "Create your free Finlynq account"
+            : tab === "forgot"
+              ? "Reset your password"
+              : "Welcome back"}
         </h1>
         <p className="mb-8 text-muted-foreground">
           {tab === "register"
             ? "Sign up to track your money here and analyze it anywhere. Your data follows you to any device."
-            : "Sign in to your account. Your data follows you to any device."}
+            : tab === "forgot"
+              ? "Enter the email on your account and we'll send you a link to set a new password."
+              : "Sign in to your account. Your data follows you to any device."}
         </p>
         {tab === "register" && (
           <p className="mb-8 -mt-6 text-xs text-muted-foreground/80">
@@ -248,6 +259,14 @@ function CloudAuthPageInner() {
         {!registrationOpen && initialTab === "register" && (
           <p className="mb-6 -mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
             Sign-up is turned off on this server. Ask its administrator for an account.
+          </p>
+        )}
+        {tab === "login" && resetDone && (
+          <p
+            role="status"
+            className="mb-6 -mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm text-foreground/90"
+          >
+            Your password was reset. Sign in with your new password to start again.
           </p>
         )}
         {tab === "login" && sessionLocked && (
@@ -319,6 +338,13 @@ function CloudAuthPageInner() {
               {loading ? "Verifying..." : "Verify"}
             </button>
           </form>
+        ) : tab === "forgot" ? (
+          <ForgotPasswordForm
+            onBack={() => {
+              setTab("login");
+              setError("");
+            }}
+          />
         ) : (
           <>
             {demoPrefill && tab === "login" && (
@@ -452,9 +478,23 @@ function CloudAuthPageInner() {
               )}
 
               <div>
-                <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-foreground">
-                  Password
-                </label>
+                <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                  <label htmlFor="password" className="block text-sm font-medium text-foreground">
+                    Password
+                  </label>
+                  {tab === "login" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTab("forgot");
+                        setError("");
+                      }}
+                      className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
                 <input
                   id="password"
                   type="password"

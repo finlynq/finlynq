@@ -27,17 +27,15 @@ Amounts, dates, and account references stay plaintext so aggregations (budgets, 
 
 ### What happens if I forget my password?
 
-You can reset your **login** (standard password-reset flow over email), but the **encrypted content cannot be recovered**. The reset issues you a new login credential, but the old DEK was wrapped with a KEK derived from your previous password — without that password we cannot unwrap it, and we never stored it in any form that lets us bypass that.
+On the sign-in page, choose **Forgot password?** and enter the email on your account. The email links to a page where you set a new password.
 
-In practical terms: after a reset you can sign back in, but any pre-reset encrypted fields (payees, notes, tags, account/category/goal/loan/subscription/holding names) will render as `—`. Plaintext fields (amounts, dates, account FKs) are unaffected. **Store your password in a password manager.**
+A reset **erases all the data in your account**. Your data is encrypted under a key wrapped by your old password, and Finlynq keeps no recovery key, so a new password can't unlock the old data. The reset deletes the account's data (accounts, transactions, budgets, investments, rules, imports, connected apps), turns off two-factor sign-in, and sets up a fresh key under the new password. Your username and email stay the same, and you start again from an empty account. You type `WIPE` to confirm before anything is deleted.
 
-### Does Finlynq send my financial data anywhere?
-
-In **hosted mode**, your encrypted database lives on our server. In **self-hosted mode**, it lives on yours. Either way, the operator never has your DEK — the wrapped DEK is on disk, the unwrap happens in memory after you authenticate, and the cleartext key is discarded on logout / process restart. Outbound calls are limited to public price providers (Yahoo Finance, CoinGecko, Stooq) keyed by ticker symbol only.
+Accounts created with a username only (no email) have no way to receive the reset email, so they can't be reset or recovered. On a self-hosted server the email goes out only when outbound email is set up (`RESEND_API_KEY` or `SMTP_HOST`). **Store your password in a password manager.**
 
 ### Can I change my password?
 
-Yes. Go to **Settings → Security** to re-key. The flow decrypts your DEK with the old password and re-wraps it with the new one in a single transaction; encrypted content stays intact.
+Yes. Go to **Settings → Account** to re-key. The flow decrypts your DEK with the old password and re-wraps it with the new one in a single transaction; encrypted content stays intact.
 
 ## AI & MCP
 
@@ -135,4 +133,4 @@ For email imports that don't show up under **Import** (`/import`), check that yo
 
 ### The login screen won't accept my password
 
-Passwords are case-sensitive (spaces included). If you changed your password recently, use the new one. There's no recovery for **encrypted content** if the password is lost, but you can always reset your login via the standard email-based password-reset flow (see "What happens if I forget my password?" above).
+Passwords are case-sensitive (spaces included). If you changed your password recently, use the new one. If you've lost it, **Forgot password?** on the sign-in page resets it by email, but a reset erases the account's data (see "What happens if I forget my password?" above).
