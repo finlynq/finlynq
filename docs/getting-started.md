@@ -25,7 +25,7 @@ Want to look around before signing up? Open **[finlynq.com/cloud?demo=1](https:/
 
 ### Prerequisites
 
-- **Node.js** 20 or later
+- **Node.js** 24 or later (the version in `.nvmrc`)
 - **PostgreSQL** 14 or later (a database and a user Finlynq can connect to)
 - **npm** 9 or later
 - A modern browser (Chrome, Firefox, Safari, Edge)
