@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Fingerprint, Pencil, Trash2, Check } from "lucide-react";
 import { DEK_LOCKED_MESSAGE } from "@/lib/save-error";
+import { DEMO_PASSKEY_MESSAGE } from "@/lib/auth/demo-accounts";
 import {
   enablePasskeyUnlock,
   isPasskeyCancel,
@@ -56,6 +57,7 @@ export function PasskeysCard() {
   const [supported, setSupported] = useState(true);
   const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
   const [thisDevice, setThisDevice] = useState(false);
+  const [canAdd, setCanAdd] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -75,6 +77,7 @@ export function PasskeysCard() {
       const data = await res.json();
       setPasskeys(data.passkeys);
       setThisDevice(Boolean(data.thisDevice));
+      setCanAdd(data.canAdd !== false);
     } catch {
       setLoadFailed(true);
     }
@@ -204,7 +207,9 @@ export function PasskeysCard() {
           </p>
         )}
 
-        {passkeys && passkeys.length === 0 && !adding && (
+        {passkeys && !canAdd && <p className="text-sm text-muted-foreground">{DEMO_PASSKEY_MESSAGE}</p>}
+
+        {passkeys && passkeys.length === 0 && !adding && canAdd && (
           <p className="text-sm text-muted-foreground">No passkeys yet.</p>
         )}
 
@@ -323,7 +328,7 @@ export function PasskeysCard() {
         {error && <p className="text-sm text-destructive">{error}</p>}
         {notice && <p className="text-sm text-emerald-600">{notice}</p>}
 
-        {supported && passkeys && !adding && (
+        {supported && passkeys && canAdd && !adding && (
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"

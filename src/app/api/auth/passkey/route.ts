@@ -1,7 +1,8 @@
 /**
  * Passkeys list (GH #501).
  *
- *   GET    → { passkeys: [...], thisDevice: boolean }
+ *   GET    → { passkeys: [...], thisDevice: boolean, canAdd: boolean }
+ *          (canAdd is false on the public demo accounts)
  *   PATCH  { id, name } → rename
  *   DELETE ?id=N → remove; removing the last one also drops every device
  *          unlock (they only work alongside a passkey).
@@ -21,6 +22,8 @@ import {
   dropDeviceUnlocksIfNoPasskeys,
   hasDeviceUnlock,
 } from "@/lib/auth/passkeys";
+import { getUserById } from "@/lib/auth/queries";
+import { isDemoAccount } from "@/lib/auth/demo-accounts";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
@@ -41,7 +44,9 @@ export async function GET(request: NextRequest) {
       .where(eq(t.userId, userId))
       .orderBy(asc(t.createdAt), asc(t.id));
     const thisDevice = await hasDeviceUnlock(userId, request.cookies.get(PASSKEY_DEVICE_COOKIE)?.value ?? null);
+    const user = await getUserById(userId);
     return NextResponse.json({
+      canAdd: !isDemoAccount(user),
       passkeys: rows.map(({ dekWrapped, ...r }) => ({ ...r, unlocksEverywhere: dekWrapped !== null })),
       thisDevice,
     });

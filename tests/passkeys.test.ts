@@ -19,6 +19,7 @@ import {
 } from "@/lib/auth/passkeys";
 import { takePrf } from "@/lib/auth/passkey-client";
 import { unwrapDEKForSecret, wrapDEKForSecret } from "@/lib/api-auth";
+import { isDemoAccount } from "@/lib/auth/demo-accounts";
 
 const ROOT = path.resolve(__dirname, "..");
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
@@ -138,5 +139,28 @@ describe("wiring", () => {
     const src = read("src/lib/auth/queries.ts");
     expect(src).toMatch(/tx\.delete\(s\.passkeyDevices\)/);
     expect(src).toMatch(/tx\.delete\(s\.userPasskeys\)/);
+  });
+});
+
+describe("public demo accounts", () => {
+  it("are recognised by email, case-insensitively", () => {
+    expect(isDemoAccount({ email: "demo@finlynq.com" })).toBe(true);
+    expect(isDemoAccount({ email: " Demo2@Finlynq.com " })).toBe(true);
+    expect(isDemoAccount({ email: "someone@example.com" })).toBe(false);
+    expect(isDemoAccount({ email: null })).toBe(false);
+    expect(isDemoAccount(null)).toBe(false);
+  });
+
+  it("can't get a passkey: refused before either registration step", () => {
+    const src = read("src/app/api/auth/passkey/register/route.ts");
+    const guard = src.indexOf("if (isDemoAccount(user))");
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(src.indexOf('if (body.step === "options")'));
+    expect(read("src/app/api/auth/passkey/route.ts")).toMatch(/canAdd: !isDemoAccount\(user\)/);
+  });
+
+  it("the nightly demo reset clears passkeys and device unlocks", () => {
+    const src = read("scripts/seed-demo.ts");
+    expect(src).toMatch(/"passkey_devices",\s*\n\s*"user_passkeys",/);
   });
 });

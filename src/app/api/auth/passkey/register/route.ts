@@ -26,6 +26,7 @@ import { requireAuth, verifyPassword } from "@/lib/auth";
 import { getUserById } from "@/lib/auth/queries";
 import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { DEMO_PASSKEY_MESSAGE, isDemoAccount } from "@/lib/auth/demo-accounts";
 import {
   MAX_PASSKEYS_PER_USER,
   PASSKEY_NAME_MAX,
@@ -78,6 +79,15 @@ export async function POST(request: NextRequest) {
     const body = parsed.data;
     const { rpID, origin } = relyingParty();
 
+    // The public demo accounts: anyone can sign in, so nobody may add a
+    // passkey to them (both steps, so an options call made before this
+    // shipped can't be finished either).
+    const user = await getUserById(userId);
+    if (!user) return NextResponse.json({ error: "Account not found." }, { status: 404 });
+    if (isDemoAccount(user)) {
+      return NextResponse.json({ error: DEMO_PASSKEY_MESSAGE }, { status: 403 });
+    }
+
     const existing = await db
       .select({ credentialId: schema.userPasskeys.credentialId, transports: schema.userPasskeys.transports })
       .from(schema.userPasskeys)
@@ -94,8 +104,6 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
-      const user = await getUserById(userId);
-      if (!user) return NextResponse.json({ error: "Account not found." }, { status: 404 });
       if (!(await verifyPassword(body.currentPassword, user.passwordHash))) {
         return NextResponse.json({ error: "Current password is incorrect." }, { status: 400 });
       }
