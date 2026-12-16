@@ -33,7 +33,8 @@ import {
   type DropdownOrder,
   type DropdownOrderEntry,
 } from "@/lib/dropdown-order";
-import { SUPPORTED_FIAT_CURRENCIES, currencyLabel } from "@/lib/fx/supported-currencies";
+import { SUPPORTED_FIAT_CURRENCIES } from "@/lib/fx/supported-currencies";
+import { currencyDisplayName } from "@/lib/i18n/currency-name";
 
 type Item = { key: DropdownOrderEntry; label: string; subLabel?: string };
 
@@ -107,7 +108,7 @@ export default function DropdownOrderPage() {
     return all.map((code) => ({
       key: code.toUpperCase(),
       label: code.toUpperCase(),
-      subLabel: currencyLabel(code) ?? undefined,
+      subLabel: currencyDisplayName(code) ?? undefined,
     }));
   }, [t]);
 

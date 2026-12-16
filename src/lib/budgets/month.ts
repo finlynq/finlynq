@@ -8,7 +8,7 @@
  * are listed apart and left out of every total.
  */
 import type { DebtStatus } from "./debt-line";
-import { categoryKey, groupKey, type BudgetRole, type LineKey } from "./lines";
+import { categoryKey, groupKey, OTHER_GROUP_NAME, type BudgetRole, type LineKey } from "./lines";
 import type { RolloverNegative } from "./carryover";
 import type { BudgetStructure } from "./structure";
 import { buildAttributeMonth, type AttributeMonthInput, type BudgetTree } from "./attribute-month";
@@ -188,8 +188,23 @@ export interface BuildMonthInput {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-const OTHER = "Other";
+/**
+ * The name of the unnamed category group. It is data (compared and sorted
+ * here, sent by the API and MCP), so it stays English; the budgets page shows
+ * it translated (`isUnnamedGroupLine`).
+ */
+export { OTHER_GROUP_NAME };
+const OTHER = OTHER_GROUP_NAME;
 export const groupLabel = (g: string) => (g.trim() ? g : OTHER);
+
+/**
+ * Whether a group line or row is the unnamed group ("Other"): its key is the
+ * group key of a blank name (`g:` or `g:income:`) and it carries the stored
+ * English name. A group a person named "Other" keeps its own key.
+ */
+export function isUnnamedGroupLine(line: { key: string; name: string }): boolean {
+  return line.name === OTHER_GROUP_NAME && /^g:(income:)?\s*$/.test(line.key);
+}
 
 function spendingStatus(budgeted: number | null, left: number | null, upcoming: number, rollover: boolean): BudgetLine["status"] {
   if (budgeted == null && !rollover) return "unbudgeted";

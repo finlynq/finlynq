@@ -12,6 +12,7 @@
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
 } from "recharts";
+import { useTranslations } from "next-intl";
 import {
   BarChart3, Globe2, Building2, ChevronLeft, ChevronRight, Layers, Search, Download,
 } from "lucide-react";
@@ -24,7 +25,7 @@ import { ColorDot, CspSafeColorBar } from "@/components/csp-safe-bar";
 import { ExposurePieTooltip } from "./portfolio-ui";
 import { exportStocksToCSV } from "./csv";
 import { SECTOR_COLORS, type EtfXrayTab, type OverviewData } from "../_types";
-import { intlTag } from "@/lib/i18n/format-locale";
+import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 
 type ExposureRow = { name: string; pct: number; color: string };
 
@@ -49,6 +50,7 @@ export function EtfXrayCard({
   sectorData: ExposureRow[];
   displayCurrency: string;
 }) {
+  const t = useTranslations("portfolio");
   const STOCKS_PER_PAGE = stocksPerPage;
   return (
     <Card>
@@ -57,18 +59,18 @@ export function EtfXrayCard({
           <div>
             <div className="flex items-center gap-2">
               <Search className="h-4 w-4 text-indigo-500" />
-              <CardTitle className="text-base">ETF X-Ray</CardTitle>
+              <CardTitle className="text-base">{t("etfXray.title")}</CardTitle>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Effective exposure across {etfXray.etfCount} ETF{etfXray.etfCount !== 1 ? "s" : ""} in your portfolio
+              {t("etfXray.subtitle", { count: etfXray.etfCount })}
             </p>
           </div>
           <div className="flex gap-1">
             {([
-              { key: "stocks" as const, label: "Stocks", icon: BarChart3 },
-              { key: "regions" as const, label: "Regions", icon: Globe2 },
-              { key: "sectors" as const, label: "Sectors", icon: Building2 },
-              { key: "etfs" as const, label: "Per ETF", icon: Layers },
+              { key: "stocks" as const, label: t("etfXray.tabStocks"), icon: BarChart3 },
+              { key: "regions" as const, label: t("etfXray.tabRegions"), icon: Globe2 },
+              { key: "sectors" as const, label: t("etfXray.tabSectors"), icon: Building2 },
+              { key: "etfs" as const, label: t("etfXray.tabPerEtf"), icon: Layers },
             ]).map(tab => (
               <Button
                 key={tab.key}
@@ -89,21 +91,21 @@ export function EtfXrayCard({
         {etfXrayTab === "stocks" && (
           <div className="space-y-4">
             <p className="text-xs text-muted-foreground">
-              Your effective stock exposure across all ETFs, weighted by each ETF&apos;s portfolio allocation.
+              {t("etfXray.stocksIntro")}
             </p>
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-8">#</TableHead>
-                    <TableHead>Stock</TableHead>
-                    <TableHead>Ticker</TableHead>
-                    <TableHead>Sector</TableHead>
-                    <TableHead>Country</TableHead>
-                    <TableHead className="text-end">Weight</TableHead>
-                    <TableHead className="text-end">Value (CAD)</TableHead>
-                    <TableHead className="w-28">Exposure</TableHead>
-                    <TableHead>Via ETFs</TableHead>
+                    <TableHead>{t("etfXray.colStock")}</TableHead>
+                    <TableHead>{t("etfXray.colTicker")}</TableHead>
+                    <TableHead>{t("etfXray.colSector")}</TableHead>
+                    <TableHead>{t("etfXray.colCountry")}</TableHead>
+                    <TableHead className="text-end">{t("etfXray.colWeight")}</TableHead>
+                    <TableHead className="text-end">{t("etfXray.colValueCad")}</TableHead>
+                    <TableHead className="w-28">{t("etfXray.colExposure")}</TableHead>
+                    <TableHead>{t("etfXray.colViaEtfs")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -114,7 +116,7 @@ export function EtfXrayCard({
                       return (
                         <TableRow key={s.ticker} className={`hover:bg-muted/30 transition-colors ${s.ticker === "OTHER" ? "bg-muted/20 border-t" : ""}`}>
                           <TableCell className="text-xs text-muted-foreground font-mono">{globalIdx + 1}</TableCell>
-                          <TableCell className={`text-sm ${s.ticker === "OTHER" ? "italic text-muted-foreground" : "font-medium"}`}>{s.name}</TableCell>
+                          <TableCell className={`text-sm ${s.ticker === "OTHER" ? "italic text-muted-foreground" : "font-medium"}`}><bdi>{s.name}</bdi></TableCell>
                           <TableCell>
                             {s.ticker !== "OTHER" && <Badge variant="secondary" className="font-mono text-xs">{s.ticker}</Badge>}
                           </TableCell>
@@ -135,7 +137,7 @@ export function EtfXrayCard({
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">{s.country}</TableCell>
                           <TableCell className="text-end">
-                            <span className="text-sm font-mono font-semibold">{s.effectiveWeight.toFixed(1)}%</span>
+                            <span className="text-sm font-mono font-semibold">{ltrIsolate(`${s.effectiveWeight.toFixed(1)}%`)}</span>
                           </TableCell>
                           <TableCell className="text-end">
                             <span className="text-sm font-mono text-muted-foreground">{formatCurrency(s.effectiveValueDisplay, "CAD")}</span>
@@ -154,7 +156,7 @@ export function EtfXrayCard({
                             <div className="flex gap-1 flex-wrap">
                               {s.contributingEtfs.map((e, ei) => (
                                 <span key={`${e.symbol}-${ei}`} className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">
-                                  {e.symbol} {e.weight}%
+                                  {ltrIsolate(`${e.symbol} ${e.weight}%`)}
                                 </span>
                               ))}
                             </div>
@@ -171,7 +173,7 @@ export function EtfXrayCard({
               return (
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                   <p className="text-xs text-muted-foreground">
-                    {etfXray.aggregatedStocks.length} stocks · Total weight: {totalWeight.toFixed(1)}%
+                    {t("etfXray.stocksFooter", { count: etfXray.aggregatedStocks.length, weight: ltrIsolate(`${totalWeight.toFixed(1)}%`) })}
                   </p>
                   <div className="flex items-center gap-2">
                     {totalPages > 1 && (
@@ -206,7 +208,7 @@ export function EtfXrayCard({
                       onClick={() => exportStocksToCSV(etfXray.aggregatedStocks, etfXray.etfTotalValueDisplay, displayCurrency)}
                     >
                       <Download className="h-3 w-3" />
-                      Export CSV
+                      {t("etfXray.exportCsv")}
                     </Button>
                   </div>
                 </div>
@@ -251,14 +253,14 @@ export function EtfXrayCard({
                         <div className="w-24 h-2 rounded-full bg-muted overflow-hidden">
                           <CspSafeColorBar percent={d.pct} color={d.color} />
                         </div>
-                        <span className="text-sm font-mono font-semibold w-12 text-end">{d.pct}%</span>
+                        <span className="text-sm font-mono font-semibold w-12 text-end">{ltrIsolate(`${d.pct}%`)}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">No region data available.</p>
+              <p className="text-sm text-muted-foreground text-center py-8">{t("etfXray.noRegion")}</p>
             )}
           </div>
         )}
@@ -299,14 +301,14 @@ export function EtfXrayCard({
                         <div className="w-24 h-2 rounded-full bg-muted overflow-hidden">
                           <CspSafeColorBar percent={d.pct} color={d.color} />
                         </div>
-                        <span className="text-sm font-mono font-semibold w-12 text-end">{d.pct}%</span>
+                        <span className="text-sm font-mono font-semibold w-12 text-end">{ltrIsolate(`${d.pct}%`)}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">No sector data available.</p>
+              <p className="text-sm text-muted-foreground text-center py-8">{t("etfXray.noSector")}</p>
             )}
           </div>
         )}
@@ -315,16 +317,16 @@ export function EtfXrayCard({
         {etfXrayTab === "etfs" && (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Your ETF holdings and their weight in the ETF portfolio.
+              {t("etfXray.perEtfIntro")}
             </p>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>ETF</TableHead>
-                  <TableHead>Fund Name</TableHead>
-                  <TableHead>Account</TableHead>
-                  <TableHead className="text-end">Holdings</TableHead>
-                  <TableHead className="text-end">Portfolio Weight</TableHead>
+                  <TableHead>{t("etfXray.colEtf")}</TableHead>
+                  <TableHead>{t("etfXray.colFundName")}</TableHead>
+                  <TableHead>{t("etfXray.colAccount")}</TableHead>
+                  <TableHead className="text-end">{t("etfXray.colHoldings")}</TableHead>
+                  <TableHead className="text-end">{t("etfXray.colPortfolioWeight")}</TableHead>
                   <TableHead className="w-24"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -335,14 +337,14 @@ export function EtfXrayCard({
                       <Badge variant="secondary" className="font-mono text-xs">{etf.symbol}</Badge>
                     </TableCell>
                     <TableCell>
-                      <span className="text-sm font-medium">{etf.fullName}</span>
+                      <span className="text-sm font-medium"><bdi>{etf.fullName}</bdi></span>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{etf.account}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground"><bdi>{etf.account}</bdi></TableCell>
                     <TableCell className="text-end text-sm font-mono text-muted-foreground">
                       {etf.totalHoldings.toLocaleString(intlTag(null))}
                     </TableCell>
                     <TableCell className="text-end">
-                      <span className="text-sm font-mono font-semibold">{etf.weightPct}%</span>
+                      <span className="text-sm font-mono font-semibold">{ltrIsolate(`${etf.weightPct}%`)}</span>
                     </TableCell>
                     <TableCell>
                       <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">

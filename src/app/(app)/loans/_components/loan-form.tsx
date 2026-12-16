@@ -10,7 +10,7 @@
  */
 
 import { type Dispatch, type ReactNode, type SetStateAction, useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ import {
 import { Upload, CalendarDays, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { intlTag } from "@/lib/i18n/format-locale";
+import { localizedServerText } from "@/lib/i18n/server-message";
 
 export type LoanFormProps = {
   form: LoanFormState;
@@ -158,6 +159,8 @@ function fmtDate(iso: string): string {
 export function LoanForm(p: LoanFormProps) {
   const t = useTranslations("loans.form");
   const tc = useTranslations("common");
+  const tLoanErr = useTranslations("serverMessages.loanErrors");
+  const english = useLocale() === "en";
   const { form, setForm, errors: rawErrors, clearError } = p;
   // Validation messages from form-model.ts, shown in the user's language.
   const errors = Object.fromEntries(
@@ -420,7 +423,9 @@ export function LoanForm(p: LoanFormProps) {
           {summary.kind === "error" && (
             <>
               <p className="text-sm font-semibold">{t("summary.wontWork")}</p>
-              <p className="text-xs text-muted-foreground">{summary.message}</p>
+              <p className="text-xs text-muted-foreground">
+                {localizedServerText(tLoanErr, english, summary.message, summary.code, summary.params)}
+              </p>
             </>
           )}
           {summary.kind === "own" && (

@@ -17,6 +17,7 @@
  * behavior so the user knows where the rows will land.
  */
 
+import { ltrIsolate, flowArrow } from "@/lib/i18n/format-locale";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -729,7 +730,7 @@ export function UploadDrawer({
                       <div className="flex justify-between gap-3">
                         <dt>{t("dateRange")}</dt>
                         <dd className="text-end">
-                          {result.statement.dateRange.start} →{" "}
+                          {ltrIsolate(result.statement.dateRange.start)} {flowArrow()}{" "}
                           {result.statement.dateRange.end}
                         </dd>
                       </div>

@@ -20,7 +20,8 @@
 
 import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedServerText } from "@/lib/i18n/server-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +69,8 @@ export function LoanScheduleEditor({
 }) {
   const t = useTranslations("loans.schedule");
   const tc = useTranslations("common");
+  const tsm = useTranslations("serverMessages");
+  const english = useLocale() === "en";
   const fileRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -127,7 +130,11 @@ export function LoanScheduleEditor({
     setError("");
     const parsed = parseScheduleCsv(await file.text());
     if (!parsed.ok) {
-      setProblems(parsed.errors);
+      setProblems(
+        parsed.errors.map((line, i) =>
+          localizedServerText(tsm, english, line, parsed.problems[i]?.key, parsed.problems[i]?.values),
+        ),
+      );
       return;
     }
     setProblems([]);

@@ -23,6 +23,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/currency";
@@ -35,7 +36,7 @@ import {
 } from "@/lib/portfolio/lots/allocate";
 import { shortOpenedBySale } from "@/lib/portfolio/lots/sale-lot-choices";
 import { coveredShortMessage } from "@/lib/portfolio/lots/reassign-errors";
-import { intlTag } from "@/lib/i18n/format-locale";
+import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 
 interface LotRow {
   id: number;
@@ -77,6 +78,7 @@ export function LotAllocationMatrix({
   onCancel: () => void;
   onApplied: () => void;
 }) {
+  const t = useTranslations("portfolio");
   // ─── Derive rows (long lots) + columns (editable sells) ─────────────────
   const longLots = useMemo(
     () => lots.filter((l) => l.side === "long").sort((a, b) => a.openDate.localeCompare(b.openDate) || a.id - b.id),
@@ -245,10 +247,10 @@ export function LotAllocationMatrix({
         body: JSON.stringify({ accountId, spec, preview: false }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error ?? `Save failed (${res.status})`);
+      if (!res.ok) throw new Error(data?.error ?? t("matrix.saveFailedStatus", { status: res.status }));
       onApplied();
     } catch (e: unknown) {
-      setErr(e instanceof Error ? e.message : "Save failed");
+      setErr(e instanceof Error ? e.message : t("matrix.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -279,8 +281,8 @@ export function LotAllocationMatrix({
   if (sells.length === 0) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">No editable sell closures on this holding yet. Rebuild the ticker first if your sells show as shorts.</p>
-        <div className="flex justify-end"><Button variant="outline" size="sm" onClick={onCancel}>Back</Button></div>
+        <p className="text-sm text-muted-foreground">{t("matrix.noSells")}</p>
+        <div className="flex justify-end"><Button variant="outline" size="sm" onClick={onCancel}>{t("matrix.back")}</Button></div>
       </div>
     );
   }
@@ -297,12 +299,12 @@ export function LotAllocationMatrix({
     <div className="flex flex-1 min-h-0 flex-col gap-2.5">
       {/* Toolbar: strategies + filters */}
       <div className="shrink-0 flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="text-sm font-medium">Edit all allocations</h3>
+        <h3 className="text-sm font-medium">{t("matrix.title")}</h3>
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] text-muted-foreground">Auto:</span>
+          <span className="text-[11px] text-muted-foreground">{t("matrix.auto")}</span>
           {(["fifo", "hifo", "lifo", "current"] as const).map((s) => (
             <button key={s} type="button" onClick={() => fill(s)} className="text-[11px] rounded-md border border-border px-2 py-0.5 hover:bg-muted">
-              {s === "hifo" ? "HIFO" : s === "current" ? "Current" : s.toUpperCase()}
+              {t(`matrix.strategy.${s}`)}
             </button>
           ))}
         </div>
@@ -311,11 +313,11 @@ export function LotAllocationMatrix({
       <div className="shrink-0 space-y-1 text-[11px] text-muted-foreground">
         {/* Sales filter — columns */}
         <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
-          <span className="font-medium w-9 shrink-0">Sales:</span>
+          <span className="font-medium w-9 shrink-0">{t("matrix.sales")}</span>
           <div className="flex items-center gap-1 flex-wrap">
             <button type="button" onClick={() => { setYearFilter("all"); setFromDate(""); setToDate(""); }}
               className={`rounded-md border px-2 py-0.5 ${yearFilter === "all" && !fromDate && !toDate ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>
-              All
+              {t("matrix.all")}
             </button>
             {sellYears.map((y) => (
               <button key={y} type="button" onClick={() => { setYearFilter(y); setFromDate(""); setToDate(""); }}
@@ -325,20 +327,20 @@ export function LotAllocationMatrix({
             ))}
           </div>
           <span className="text-border">|</span>
-          <label className="flex items-center gap-1">From
+          <label className="flex items-center gap-1">{t("matrix.from")}
             <Input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setYearFilter("all"); }} className="h-6 w-[130px] text-[11px] px-1.5" />
           </label>
-          <label className="flex items-center gap-1">To
+          <label className="flex items-center gap-1">{t("matrix.to")}
             <Input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setYearFilter("all"); }} className="h-6 w-[130px] text-[11px] px-1.5" />
           </label>
         </div>
         {/* Buys filter — rows */}
         <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
-          <span className="font-medium w-9 shrink-0">Buys:</span>
+          <span className="font-medium w-9 shrink-0">{t("matrix.buys")}</span>
           <div className="flex items-center gap-1 flex-wrap">
             <button type="button" onClick={() => { setBuyYear("all"); setBuyFrom(""); setBuyTo(""); }}
               className={`rounded-md border px-2 py-0.5 ${buyYear === "all" && !buyFrom && !buyTo ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`}>
-              All
+              {t("matrix.all")}
             </button>
             {lotYears.map((y) => (
               <button key={y} type="button" onClick={() => { setBuyYear(y); setBuyFrom(""); setBuyTo(""); }}
@@ -348,19 +350,19 @@ export function LotAllocationMatrix({
             ))}
           </div>
           <span className="text-border">|</span>
-          <label className="flex items-center gap-1">From
+          <label className="flex items-center gap-1">{t("matrix.from")}
             <Input type="date" value={buyFrom} onChange={(e) => { setBuyFrom(e.target.value); setBuyYear("all"); }} className="h-6 w-[130px] text-[11px] px-1.5" />
           </label>
-          <label className="flex items-center gap-1">To
+          <label className="flex items-center gap-1">{t("matrix.to")}
             <Input type="date" value={buyTo} onChange={(e) => { setBuyTo(e.target.value); setBuyYear("all"); }} className="h-6 w-[130px] text-[11px] px-1.5" />
           </label>
           <span className="text-border">|</span>
           <label className="flex items-center gap-1.5 cursor-pointer select-none">
             <input type="checkbox" checked={onlyUsedLots} onChange={(e) => setOnlyUsedLots(e.target.checked)} className="h-3.5 w-3.5 accent-primary" />
-            Used lots only
+            {t("matrix.usedLotsOnly")}
           </label>
           {filtered && (
-            <span className="text-muted-foreground/80">· {visibleSells.length}/{sells.length} sales, {visibleLots.length}/{longLots.length} lots</span>
+            <span className="text-muted-foreground/80">{t("matrix.filteredCount", { visibleSales: visibleSells.length, sales: sells.length, visibleLots: visibleLots.length, lots: longLots.length })}</span>
           )}
         </div>
       </div>
@@ -373,12 +375,20 @@ export function LotAllocationMatrix({
 
       <div className={`shrink-0 rounded-md px-3 py-1.5 text-xs ${plan.ok ? "bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300" : "bg-rose-50/60 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300"}`}>
         {plan.ok
-          ? `Balanced — ${qf(plan.totals.openShares)} sh still open. Net ${plan.totals.realizedGain >= 0 ? "gain " : "loss "}${formatCurrency(plan.totals.realizedGain, cur)} (LT ${formatCurrency(plan.totals.longTerm, cur)} · ST ${formatCurrency(plan.totals.shortTerm, cur)}).`
+          ? t(plan.totals.realizedGain >= 0 ? "matrix.balancedGain" : "matrix.balancedLoss", {
+              open: qf(plan.totals.openShares),
+              amount: formatCurrency(plan.totals.realizedGain, cur),
+              lt: formatCurrency(plan.totals.longTerm, cur),
+              st: formatCurrency(plan.totals.shortTerm, cur),
+            })
           : plan.errors[0]}
       </div>
 
       <div className="shrink-0 text-[11px] text-muted-foreground">
-        Each <span className="font-medium text-foreground">row is a buy lot</span> (a purchase) · each <span className="font-medium text-foreground">column is a sell</span>. A cell = shares of that lot the sale closes; the <span className="text-rose-600 dark:text-rose-400">Open short</span> row holds any remainder.
+        {t.rich("matrix.legend", {
+          b: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+          short: (chunks) => <span className="text-rose-600 dark:text-rose-400">{chunks}</span>,
+        })}
       </div>
 
       {/* Scrollable grid — sticky header row + sticky lot column + sticky total column */}
@@ -387,20 +397,20 @@ export function LotAllocationMatrix({
           <thead>
             <tr>
               <th className={`${thBase} text-start sticky start-0 top-0 z-20 bg-muted min-w-[150px]`}>
-                <div className="text-foreground">Buy lots <span className="font-normal text-muted-foreground">↓</span></div>
-                <div className="font-normal text-muted-foreground">sells →</div>
+                <div className="text-foreground">{t("matrix.buyLots")} <span className="font-normal text-muted-foreground">↓</span></div>
+                <div className="font-normal text-muted-foreground">{t("matrix.sellsHeader")} <span className="inline-block rtl-mirror">→</span></div>
               </th>
               {visibleSells.map((s) => (
                 <th key={s.closeTxId} className={`${thBase} sticky top-0 z-10 bg-muted border-b-2 border-primary/40 min-w-[92px]`}>
-                  <div className="font-medium text-foreground">Sell #{s.closeTxId}</div>
+                  <div className="font-medium text-foreground">{t("matrix.sellNumber", { id: s.closeTxId })}</div>
                   <div className="font-normal text-muted-foreground">{s.closeDate}</div>
                   <div className="font-normal text-muted-foreground">@{formatCurrency(s.proceedsPerShare, s.currency)}</div>
-                  <div className="font-normal text-muted-foreground/80">need {qf(s.qty)}</div>
+                  <div className="font-normal text-muted-foreground/80">{t("matrix.need", { qty: qf(s.qty) })}</div>
                 </th>
               ))}
               <th className={`${thBase} sticky end-0 top-0 z-20 bg-muted border-s border-border min-w-[92px]`}>
-                <div className="text-foreground">Lot total</div>
-                <div className="font-normal text-muted-foreground">alloc / avail</div>
+                <div className="text-foreground">{t("matrix.lotTotal")}</div>
+                <div className="font-normal text-muted-foreground">{t("matrix.allocAvail")}</div>
               </th>
             </tr>
           </thead>
@@ -408,7 +418,7 @@ export function LotAllocationMatrix({
             {visibleLots.map((lot) => (
               <tr key={lot.id} className="border-b border-border/60">
                 <td className={`${tdBase} text-start sticky start-0 z-10 bg-background`}>
-                  <div className="font-medium">Lot #{lot.id}</div>
+                  <div className="font-medium">{t("matrix.lotNumber", { id: lot.id })}</div>
                   <div className="text-muted-foreground">{lot.openDate} · {qf(availableByLot.get(lot.id) ?? 0)} @ {formatCurrency(lot.costPerShare, lot.currency)}</div>
                 </td>
                 {visibleSells.map((s) => {
@@ -423,12 +433,12 @@ export function LotAllocationMatrix({
                             onChange={(e) => setCell(s.closeTxId, lot.id, e.target.value)} className={inputCls} />
                           {g && num(k) > EPS && (
                             <span className={`text-[9px] leading-none tabular-nums ${g.gain >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                              {g.gain >= 0 ? "+" : ""}{formatCurrency(g.gain, s.currency)} {g.term === "long" ? "LT" : "ST"}
+                              {g.gain >= 0 ? "+" : ""}{formatCurrency(g.gain, s.currency)} {g.term === "long" ? t("matrix.lt") : t("matrix.st")}
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="text-[9px] text-amber-600 dark:text-amber-400" title={`Lot opened ${lot.openDate}, after this sale on ${s.closeDate}.`}>⚠ later</span>
+                        <span className="text-[9px] text-amber-600 dark:text-amber-400" title={t("matrix.laterTitle", { open: ltrIsolate(lot.openDate), close: ltrIsolate(s.closeDate) })}>⚠ {t("matrix.later")}</span>
                       )}
                     </td>
                   );
@@ -439,7 +449,7 @@ export function LotAllocationMatrix({
                   const over = used > avail + EPS;
                   return (
                     <td className={`${tdBase} sticky end-0 z-10 bg-background border-s border-border tabular-nums ${over ? "text-rose-600 dark:text-rose-400 font-medium" : used > EPS ? "text-foreground" : "text-muted-foreground"}`}
-                      title={over ? `Over-allocated: ${qf(used)} sh assigned but the lot only has ${qf(avail)} sh.` : undefined}>
+                      title={over ? t("matrix.overAllocated", { used: qf(used), avail: qf(avail) }) : undefined}>
                       {qf(used)} / {qf(avail)}
                     </td>
                   );
@@ -449,8 +459,8 @@ export function LotAllocationMatrix({
             {shortRowActive && (
               <tr className="border-b border-border/60">
                 <td className={`${tdBase} text-start sticky start-0 z-10 bg-background`}>
-                  <div className="font-medium text-rose-600 dark:text-rose-400">Open short</div>
-                  <div className="text-muted-foreground">remainder not closed against a long lot</div>
+                  <div className="font-medium text-rose-600 dark:text-rose-400">{t("matrix.openShort")}</div>
+                  <div className="text-muted-foreground">{t("matrix.openShortHint")}</div>
                 </td>
                 {visibleSells.map((s) => {
                   const k = `${s.closeTxId}_${SHORT_LOT_ID}`;
@@ -469,7 +479,7 @@ export function LotAllocationMatrix({
           </tbody>
           <tfoot>
             <tr className="font-medium">
-              <td className={`${tdBase} text-start sticky start-0 bottom-0 z-20 bg-muted`}>Allocated / needed</td>
+              <td className={`${tdBase} text-start sticky start-0 bottom-0 z-20 bg-muted`}>{t("matrix.allocatedNeeded")}</td>
               {visibleSells.map((s) => {
                 let sum = num(`${s.closeTxId}_${SHORT_LOT_ID}`);
                 for (const lot of longLots) sum += num(`${s.closeTxId}_${lot.id}`);
@@ -498,10 +508,10 @@ export function LotAllocationMatrix({
       {err && <p className="shrink-0 text-xs text-rose-600 dark:text-rose-400">{err}</p>}
 
       <div className="shrink-0 flex items-center justify-between gap-2">
-        <button type="button" onClick={() => fill("clear")} className="text-[11px] text-muted-foreground hover:underline">Clear all</button>
+        <button type="button" onClick={() => fill("clear")} className="text-[11px] text-muted-foreground hover:underline">{t("matrix.clearAll")}</button>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onCancel} disabled={busy}>Cancel</Button>
-          <Button size="sm" onClick={commit} disabled={!plan.ok || busy || coveredShort != null}>{busy ? "Saving…" : "Save allocation"}</Button>
+          <Button variant="outline" size="sm" onClick={onCancel} disabled={busy}>{t("matrix.cancel")}</Button>
+          <Button size="sm" onClick={commit} disabled={!plan.ok || busy || coveredShort != null}>{busy ? t("costBasis.saving") : t("matrix.saveAllocation")}</Button>
         </div>
       </div>
     </div>

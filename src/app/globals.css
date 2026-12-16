@@ -256,6 +256,7 @@ html[data-locale-font] .font-sans {
   .lucide-log-out, .lucide-log-in,
   .lucide-reply, .lucide-forward, .lucide-undo, .lucide-redo,
   .lucide-undo-2, .lucide-redo-2,
+  .lucide-send, .lucide-send-horizontal,
   .rtl-mirror
 ):not([class*="rotate-"]) {
   transform: scaleX(-1);
@@ -292,6 +293,20 @@ html[data-locale-font] .font-sans {
 [dir="rtl"] span[data-value] {
   unicode-bidi: isolate;
   direction: ltr;
+}
+
+/* A truncated row that starts with a user-typed name (`<bdi>` first child):
+   the row takes its direction from the name, so a long Latin name is cut at
+   its end ("Example City Wat…"), not its start. The row stays right-aligned
+   (a text-* utility still wins: this sits in @layer base). */
+@layer base {
+  [dir="rtl"] .truncate:has(> bdi:first-child) {
+    unicode-bidi: plaintext;
+    text-align: right;
+  }
+  [dir="rtl"] .truncate > bdi:first-child {
+    unicode-bidi: normal;
+  }
 }
 
 /* ═══════════════════════════════════════════════

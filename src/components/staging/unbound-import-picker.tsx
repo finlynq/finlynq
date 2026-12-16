@@ -22,6 +22,7 @@
  * render normally with the now-populated account_name on every row).
  */
 
+import { flowArrow } from "@/lib/i18n/format-locale";
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -184,7 +185,7 @@ export function UnboundImportPicker({
                   <option key={tpl.id} value={tpl.id}>
                     {tpl.name}
                     {tpl.matchesHeaders ? `  ${t("matchesHeaders")}` : ""}
-                    {tpl.defaultAccount ? `  → ${tpl.defaultAccount}` : `  ${t("noDefaultAccount")}`}
+                    {tpl.defaultAccount ? `  ${flowArrow()} ${tpl.defaultAccount}` : `  ${t("noDefaultAccount")}`}
                   </option>
                 ))}
               </select>

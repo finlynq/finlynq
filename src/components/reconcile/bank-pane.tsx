@@ -16,6 +16,7 @@
  * suggestedStrategy) so downstream consumers stay typed.
  */
 
+import { flowArrow } from "@/lib/i18n/format-locale";
 import {
   Table,
   TableBody,
@@ -215,7 +216,7 @@ export function BankPane({
                       className="rounded bg-violet-500/10 text-violet-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
                       title={t("ruleWillRecord", { op: r.suggestedInvestmentOp })}
                     >
-                      → {r.suggestedInvestmentOp}
+                      {flowArrow()} {r.suggestedInvestmentOp}
                     </span>
                   )}
                 </div>

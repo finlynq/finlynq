@@ -17,7 +17,7 @@ import {
 import { formatCurrency } from "@/lib/currency";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
 import { loanHref } from "@/lib/hooks/useLinkedLoans";
-import type { BudgetGroup, BudgetLine, BudgetMonth, DebtLine, LinePlan } from "@/lib/budgets/month";
+import { isUnnamedGroupLine, type BudgetGroup, type BudgetLine, type BudgetMonth, type DebtLine, type LinePlan } from "@/lib/budgets/month";
 import { lineDirection, treeNodeLine, type BudgetTreeNode } from "@/lib/budgets/attribute-month";
 import { monthEndDate, monthStartDate } from "@/lib/budgets/lines";
 import { spendingHasCarry } from "@/lib/budgets/month-view";
@@ -495,14 +495,17 @@ function SpendingGroupBlock({
   actions: RowActions;
 }) {
   const t = useTranslations("budgets.rows");
+  const tst = useTranslations("serverText.budgets");
   const cur = data.currency;
   const rawName = group.key.slice(2);
+  // The unnamed group comes from the server as "Other" (data); show it translated.
+  const shownName = isUnnamedGroupLine(group) ? tst("otherGroup") : group.name;
   // Attribute budgets (GH #509): `v:` is a value budgeted as one line, `n:` a
   // top-level value heading over its lines. Neither is a category group.
   const valueId = valueIdOf(group.key);
   const isValue = valueId != null;
   const canMerge = group.key.startsWith("n:") && !!data.tree?.spending.concat(data.tree.income).find((n) => n.key === `v:${valueId}`)?.canBeLine;
-  const kindLabel = isValue ? group.name : t("theGroup", { name: group.name });
+  const kindLabel = isValue ? group.name : t("theGroup", { name: shownName });
   const lineSettings = (patch: { rollover?: boolean; rolloverNegative?: "carry" | "reset"; byGroup?: boolean }) =>
     isValue ? actions.valueSettings(valueId!, group.name, patch) : actions.groupSettings(rawName, patch);
   const visibleLines = visibleLinesFor(group, filter);
@@ -515,7 +518,7 @@ function SpendingGroupBlock({
         <div className={NAME}>
           <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex w-full min-w-0 items-center gap-1.5 text-start">
             {collapsed ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-            <span className="truncate text-sm font-semibold"><bdi>{group.name}</bdi></span>
+            <span className="truncate text-sm font-semibold"><bdi>{shownName}</bdi></span>
             {group.byGroup && <span className="shrink-0 rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">{t("oneBudget")}</span>}
             {group.byGroup && group.plan?.ruleCount ? <ListOrdered className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("hasRules")} /> : null}
             {group.rollover && <Repeat2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("rollsOver")} />}
@@ -533,7 +536,7 @@ function SpendingGroupBlock({
           {group.byGroup ? (
             <LineBudgetCell
               lineKey={group.key}
-              name={group.name}
+              name={shownName}
               value={group.budgeted}
               plan={group.plan}
               currency={cur}
@@ -577,8 +580,8 @@ function SpendingGroupBlock({
                 onClick={() =>
                   actions.openFill(
                     group.byGroup && isValue
-                      ? { kind: "keys", keys: [group.key], label: group.name }
-                      : { kind: "group", group: isValue ? group.name : rawName, label: group.name },
+                      ? { kind: "keys", keys: [group.key], label: shownName }
+                      : { kind: "group", group: isValue ? group.name : rawName, label: shownName },
                     "spending",
                   )
                 }
@@ -586,7 +589,7 @@ function SpendingGroupBlock({
                 {isValue ? t("fillLines") : t("fillGroup")}
               </DropdownMenuItem>
               {group.byGroup && (
-                <DropdownMenuItem onClick={() => actions.openRules(group.key, group.name)}>
+                <DropdownMenuItem onClick={() => actions.openRules(group.key, shownName)}>
                   {group.plan?.ruleCount ? t("rulesMenuCount", { count: group.plan.ruleCount }) : t("rulesMenu")}
                 </DropdownMenuItem>
               )}
@@ -598,7 +601,7 @@ function SpendingGroupBlock({
                   rollover={group.rollover}
                   negative={group.rolloverNegative}
                   carriedIn={group.carriedIn}
-                  name={group.name}
+                  name={shownName}
                   lineKey={group.key}
                   actions={actions}
                   onToggle={(on) => lineSettings({ rollover: on })}
@@ -760,13 +763,14 @@ function IncomeLineRow({
 
 export function IncomeSection({ data, actions }: { data: BudgetMonth; actions: RowActions }) {
   const t = useTranslations("budgets.rows");
+  const tst = useTranslations("serverText.budgets");
   if (!data.income.length) return null;
   return (
     <section className="rounded-xl border bg-card p-2">
       <SectionHeader title={t("income")} budgetLabel={t("colExpected")} actualLabel={t("colReceived")} leftLabel={t("colStatus")} />
       {data.income.map((g) => (
         <div key={g.key} className="border-t first:border-t-0">
-          {data.income.length > 1 && <div className="px-2 pt-1.5 text-xs font-medium text-muted-foreground"><bdi>{g.name}</bdi></div>}
+          {data.income.length > 1 && <div className="px-2 pt-1.5 text-xs font-medium text-muted-foreground"><bdi>{isUnnamedGroupLine(g) ? tst("otherGroup") : g.name}</bdi></div>}
           {(g.byGroup ? [{ ...g, categoryId: null } as unknown as BudgetLine] : g.lines).map((l) => (
             <IncomeLineRow key={l.key} line={l} data={data} actions={actions} />
           ))}

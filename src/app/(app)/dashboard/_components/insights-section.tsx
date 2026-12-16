@@ -5,12 +5,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/currency";
 import { AlertTriangle, RefreshCw, Store, TrendingUp, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { motion } from "framer-motion";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ltrIsolate } from "@/lib/i18n/format-locale";
 import type { InsightsData, RecurringData } from "./types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { insightGridClass } from "@/lib/dashboard/insight-grid";
-import { DEFAULT_INSIGHT_PERIOD, INSIGHT_PERIODS, isInsightPeriod, type InsightPeriodKey } from "@/lib/insights/period";
+import {
+  DEFAULT_INSIGHT_PERIOD,
+  INSIGHT_PERIODS,
+  isInsightPeriod,
+  periodLabelsFromRange,
+  type InsightPeriodKey,
+} from "@/lib/insights/period";
+import { monthNames } from "@/lib/i18n/format";
 
 const FREQUENCY_KEYS = ["weekly", "biweekly", "monthly", "quarterly", "semiannual", "yearly"] as const;
 type FrequencyKey = (typeof FREQUENCY_KEYS)[number];
@@ -77,6 +84,8 @@ function InsightCard({
 
 export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
   const t = useTranslations("dashboard.insights");
+  const tp = useTranslations("serverText.insightPeriod");
+  const english = useLocale() === "en";
   const [insights, setInsights] = useState<InsightsData | null>(null);
   const [recurring, setRecurring] = useState<RecurringData | null>(null);
   // null until the stored choice is read after mount (SSR-safe).
@@ -129,8 +138,20 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
   }, []);
 
   const shownCurrency = insights?.displayCurrency || currency;
-  const periodLabel = insights?.period?.label ?? "";
-  const previousLabel = insights?.period?.previousLabel ?? "";
+  // The API names the months in English; other languages rebuild the labels
+  // from the period's dates in their own words.
+  const apiPeriod = insights?.period;
+  const shownLabels =
+    !english && apiPeriod && isInsightPeriod(apiPeriod.key) && apiPeriod.from && apiPeriod.to
+      ? periodLabelsFromRange(apiPeriod.key, apiPeriod.from, apiPeriod.to, {
+          monthNames: monthNames("short"),
+          monthYear: (month, year) => tp("monthYear", { month, year: String(year) }),
+          range: (first, last) => tp("range", { first, last }),
+          soFar: (label) => tp("soFar", { label }),
+        })
+      : null;
+  const periodLabel = shownLabels?.label ?? apiPeriod?.label ?? "";
+  const previousLabel = shownLabels?.previousLabel ?? apiPeriod?.previousLabel ?? "";
 
   // GH #505: one grid for all four cards, sized to how many are showing.
   const showAlerts = !!insights && insights.anomalies.length > 0;

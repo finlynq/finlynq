@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedServerText } from "@/lib/i18n/server-message";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccountLogoEditor } from "@/components/accounts/account-logo";
@@ -166,6 +167,8 @@ export function AccountDialog({
 }: AccountDialogProps) {
   const t = useTranslations("accounts.dialog");
   const tType = useTranslations("accounts.types");
+  const tsm = useTranslations("serverMessages");
+  const english = useLocale() === "en";
   const accountTypeLabels: Record<string, string> = Object.fromEntries(
     ACCOUNT_TYPES.map((x) => [x.value, tType(x.labelKey)]),
   );
@@ -308,10 +311,14 @@ export function AccountDialog({
         obOriginal,
       );
       if (!obRes.ok) {
+        const obError = localizedServerText(
+          tsm,
+          english,
+          obRes.error,
+          obRes.code && `openingBalance.${obRes.code}`,
+        );
         setSaveError(
-          isEdit
-            ? obRes.error
-            : t("errors.createdButOpeningBalanceFailed", { error: obRes.error }),
+          isEdit ? obError : t("errors.createdButOpeningBalanceFailed", { error: obError }),
         );
         // Edit: the account update committed; surface to the parent so the page
         // refreshes, but keep the dialog open with the error.

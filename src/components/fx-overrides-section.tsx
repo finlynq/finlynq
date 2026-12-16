@@ -1,5 +1,6 @@
 "use client";
 
+import { ltrIsolate, flowArrow } from "@/lib/i18n/format-locale";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatFxRate } from "@/lib/fx/rate-view";
@@ -12,10 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { Plus, Trash2, RefreshCw } from "lucide-react";
-import {
-  currencyLabel,
-  isSupportedCurrency,
-} from "@/lib/fx/supported-currencies";
+import { isSupportedCurrency } from "@/lib/fx/supported-currencies";
+import { currencyDisplayName } from "@/lib/i18n/currency-name";
 import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
 import { todayISO } from "@/lib/utils/date";
 
@@ -32,6 +31,7 @@ type Override = {
 export function FxOverridesSection() {
   const t = useTranslations("settings.fxOverrides");
   const tc = useTranslations("common");
+  const tCur = useTranslations("serverMessages.currency");
   const { inverted: fxRatesInverted } = useFxRatesInverted();
   const [overrides, setOverrides] = useState<Override[]>([]);
   const [loading, setLoading] = useState(true);
@@ -168,7 +168,7 @@ export function FxOverridesSection() {
                     {formatFxRate(o.rateToUsd, o.currency, "USD", fxRatesInverted)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {o.dateFrom}{o.dateTo ? ` → ${o.dateTo}` : ` ${t("openEnded")}`}
+                    {ltrIsolate(o.dateFrom)}{o.dateTo ? ` ${flowArrow()} ${ltrIsolate(o.dateTo)}` : ` ${t("openEnded")}`}
                   </span>
                   {o.note ? <span className="text-xs text-muted-foreground italic truncate"><bdi>{o.note}</bdi></span> : null}
                 </div>
@@ -209,7 +209,7 @@ export function FxOverridesSection() {
                       ...sortCurrency(
                         activeCurrencies
                           .filter((c) => c !== "USD")
-                          .map((c): ComboboxItemShape => ({ value: c, label: `${c} — ${currencyLabel(c)}` })),
+                          .map((c): ComboboxItemShape => ({ value: c, label: tCur("option", { code: c, name: currencyDisplayName(c) }) })),
                         (c) => c.value,
                         (a, z) => a.label.localeCompare(z.label),
                       ),

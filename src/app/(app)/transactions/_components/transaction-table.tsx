@@ -30,7 +30,7 @@ import { ColumnFilterPopover } from "./column-filter-popover";
 import { SplitBadge } from "./split-badge";
 import { opensRow } from "@/lib/utils/row-click";
 import type { Transaction, Account, Category, ColFilterShape, SortPref, ColumnPref } from "../_types";
-import { intlTag } from "@/lib/i18n/format-locale";
+import { intlTag, flowArrow } from "@/lib/i18n/format-locale";
 import { useTranslations } from "next-intl";
 
 // Column ids map 1:1 to `transactions.columns.*` (the English values are
@@ -381,7 +381,7 @@ export function TransactionTable({
                         <span>{formatCurrency(enteredAmt, enteredCcy)}</span>
                         {showSecondary && (
                           <span className="text-[10px] font-normal text-muted-foreground">
-                            → {formatCurrency(t.amount, t.currency)}
+                            {flowArrow()} {formatCurrency(t.amount, t.currency)}
                           </span>
                         )}
                       </div>

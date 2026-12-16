@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { Info } from "lucide-react";
 import type { HealthData } from "./types";
-import { HealthInfoDialog, componentKey, gradeKey } from "./health-info-dialog";
+import { HealthInfoDialog, componentKey, gradeKey, useHealthText } from "./health-info-dialog";
 import { useTranslations } from "next-intl";
 import { EmergencyFundDialog } from "./emergency-fund-dialog";
 
@@ -128,6 +128,7 @@ export function HealthScoreCard({ health: healthProp, onReload }: { health?: Hea
   const t = useTranslations("dashboard.healthCard");
   const ti = useTranslations("dashboard.healthInfo");
   const tg = useTranslations("dashboard.healthGrade");
+  const healthText = useHealthText();
   const [healthState, setHealthState] = useState<HealthData | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [efOpen, setEfOpen] = useState(false);
@@ -189,7 +190,7 @@ export function HealthScoreCard({ health: healthProp, onReload }: { health?: Hea
                     key={c.name}
                     label={(() => { const k = componentKey(c.name); return k ? ti(`components.${k}`) : c.name; })()}
                     score={c.score}
-                    detail={c.detail}
+                    detail={healthText(c.detail, c.detailText)}
                     onClick={c.name === "Emergency Fund" && health.emergencyFund ? () => setEfOpen(true) : undefined}
                   />
                 ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -44,19 +45,20 @@ interface ExcelMapperDialogProps {
   isMapping: boolean;
 }
 
+// labelKey = catalog key under importFiles (translated at render).
 const FIELD_OPTIONS = [
-  { value: "", label: "Skip" },
-  { value: "date", label: "Date" },
-  { value: "amount", label: "Amount" },
-  { value: "account", label: "Account" },
-  { value: "payee", label: "Payee / Description" },
-  { value: "category", label: "Category" },
-  { value: "currency", label: "Currency" },
-  { value: "note", label: "Note" },
-  { value: "tags", label: "Tags" },
-  { value: "quantity", label: "Quantity" },
-  { value: "portfolioHolding", label: "Portfolio Holding" },
-];
+  { value: "", labelKey: "shared.fields.skip" },
+  { value: "date", labelKey: "shared.cols.date" },
+  { value: "amount", labelKey: "shared.cols.amount" },
+  { value: "account", labelKey: "shared.fields.account" },
+  { value: "payee", labelKey: "shared.fields.payeeDescription" },
+  { value: "category", labelKey: "shared.fields.category" },
+  { value: "currency", labelKey: "shared.fields.currency" },
+  { value: "note", labelKey: "shared.fields.note" },
+  { value: "tags", labelKey: "shared.fields.tags" },
+  { value: "quantity", labelKey: "shared.fields.quantity" },
+  { value: "portfolioHolding", labelKey: "shared.fields.portfolioHolding" },
+] as const;
 
 function autoDetectField(header: string): string {
   const h = header.toLowerCase();
@@ -79,6 +81,7 @@ export function ExcelMapperDialog({
   onMapped,
   isMapping,
 }: ExcelMapperDialogProps) {
+  const t = useTranslations("importFiles");
   const [selectedSheet, setSelectedSheet] = useState(sheets[0]?.name ?? "");
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [hasHeaders, setHasHeaders] = useState(true);
@@ -121,17 +124,17 @@ export function ExcelMapperDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
-            Map Excel Columns
+            {t("excelMapper.title")}
           </DialogTitle>
           <DialogDescription>
-            Map your spreadsheet columns to transaction fields.
+            {t("excelMapper.description")}
           </DialogDescription>
         </DialogHeader>
 
         {/* Sheet selector */}
         {sheets.length > 1 && (
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Sheet:</span>
+            <span className="text-sm text-muted-foreground">{t("excelMapper.sheet")}</span>
             <Select value={selectedSheet} onValueChange={(v) => setSelectedSheet(v ?? "")}>
               <SelectTrigger className="w-48">
                 <SelectValue />
@@ -139,7 +142,7 @@ export function ExcelMapperDialog({
               <SelectContent>
                 {sheets.map((s) => (
                   <SelectItem key={s.name} value={s.name}>
-                    {s.name} ({s.totalRows} rows)
+                    {t("excelMapper.sheetOption", { name: s.name, count: s.totalRows })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -155,12 +158,12 @@ export function ExcelMapperDialog({
             onChange={(e) => setHasHeaders(e.target.checked)}
             className="h-4 w-4 rounded border-gray-300"
           />
-          First row contains headers
+          {t("excelMapper.firstRowHeaders")}
         </label>
 
         {/* Column mapping */}
         <div className="space-y-2 overflow-auto flex-1">
-          <p className="text-xs text-muted-foreground font-medium">Column Mapping</p>
+          <p className="text-xs text-muted-foreground font-medium">{t("shared.columnMapping")}</p>
           {sheet.headers.map((header) => (
             <div key={header} className="flex items-center gap-2">
               <Badge variant="outline" className="min-w-[120px] justify-center font-mono text-xs">
@@ -169,12 +172,12 @@ export function ExcelMapperDialog({
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <Select value={mapping[header] ?? ""} onValueChange={(v) => updateMapping(header, v)}>
                 <SelectTrigger className="w-48" size="sm">
-                  <SelectValue placeholder="Skip" />
+                  <SelectValue placeholder={t("shared.fields.skip")} />
                 </SelectTrigger>
                 <SelectContent>
                   {FIELD_OPTIONS.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value || "_skip"}>
-                      {opt.label}
+                      {t(opt.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -212,17 +215,17 @@ export function ExcelMapperDialog({
         {/* Validation */}
         {!isValid && (
           <p className="text-xs text-amber-600">
-            {!hasDate && "Date mapping is required. "}
-            {!hasAmount && "Amount mapping is required."}
+            {!hasDate && t("shared.dateRequiredMsg")}
+            {!hasAmount && t("shared.amountRequiredMsg")}
           </p>
         )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isMapping}>
-            Cancel
+            {t("shared.cancel")}
           </Button>
           <Button onClick={handleSubmit} disabled={!isValid || isMapping}>
-            {isMapping ? "Processing..." : "Preview Import"}
+            {isMapping ? t("shared.processing") : t("shared.previewImport")}
           </Button>
         </DialogFooter>
       </DialogContent>

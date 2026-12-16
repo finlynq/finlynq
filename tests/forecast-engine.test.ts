@@ -283,7 +283,9 @@ describe("rolling and calendar years (GH #476)", () => {
     const page = read("src/app/(app)/forecast/page.tsx");
     expect(page).toMatch(/alignHorizonToYears\(startMonth, c\.horizonMonths, yearMode\)/);
     expect(page).toMatch(/yearlyView\(result, yearMode\)/);
-    expect(page).toMatch(/label="Years run"/);
+    // The switch's label lives in the catalog (forecast.page.yearsRun).
+    expect(page).toMatch(/label=\{t\("page\.yearsRun"\)\}/);
+    expect(JSON.parse(read("messages/en.json")).forecast.page.yearsRun).toBe("Years run");
     expect(page).toMatch(/runForecast\(data\.inputs, runConfig\)/);
   });
 });

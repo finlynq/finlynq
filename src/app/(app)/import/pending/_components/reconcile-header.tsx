@@ -10,7 +10,7 @@
  * import/pending/page.tsx; all state + callbacks owned by the page.
  */
 
-import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { ltrIsolate, flowArrow } from "@/lib/i18n/format-locale";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -83,7 +83,7 @@ export function ReconcileHeader({
               {detail.staged.dateRangeStart && detail.staged.dateRangeEnd && (
                 <>
                   {" · "}
-                  {detail.staged.dateRangeStart} → {detail.staged.dateRangeEnd}
+                  {ltrIsolate(detail.staged.dateRangeStart ?? "")} {flowArrow()} {ltrIsolate(detail.staged.dateRangeEnd ?? "")}
                 </>
               )}
             </p>

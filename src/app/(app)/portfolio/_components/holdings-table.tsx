@@ -13,6 +13,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Download, Layers } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CostBasisNote } from "@/components/portfolio/cost-basis-method";
@@ -26,12 +27,13 @@ import { exportByHoldingToCSV } from "./csv";
 import { holdingDescription } from "./holding-description";
 import {
   ASSET_TYPE_CONFIG,
+  type AssetType,
   type ByHoldingRow,
   type EnrichedHolding,
   type FilterType,
   type OverviewData,
 } from "../_types";
-import { intlTag } from "@/lib/i18n/format-locale";
+import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 
 type SortField =
   | "name"
@@ -105,6 +107,7 @@ export function HoldingsTable({
   toggleRow: (key: string) => void;
   setEditingHolding: (h: EnrichedHolding) => void;
 }) {
+  const t = useTranslations("portfolio");
   const { summary, byType } = data;
 
   // FINLYNQ-176 — read-only lot inspector (opened per-account-holding row).
@@ -121,26 +124,26 @@ export function HoldingsTable({
       <CardHeader className="pb-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-base">All Holdings</CardTitle>
+            <CardTitle className="text-base">{t("holdingsTable.title")}</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Live prices from Yahoo Finance &amp; CoinGecko
+              {t("holdingsTable.livePrices")}
             </p>
             {/* Which cost-basis method these figures use, with the explanation. */}
             <CostBasisNote />
           </div>
           <div className="flex items-center gap-2">
             <div className="flex gap-1 flex-wrap">
-              {(["all", "etf", "stock", "crypto", "metal", "cash"] as const).map(t => (
+              {(["all", "etf", "stock", "crypto", "metal", "cash"] as const).map(ft => (
                 <Button
-                  key={t}
-                  variant={filter === t ? "default" : "outline"}
+                  key={ft}
+                  variant={filter === ft ? "default" : "outline"}
                   size="sm"
                   className="text-xs h-7 px-2.5"
-                  onClick={() => setFilter(t)}
+                  onClick={() => setFilter(ft)}
                 >
-                  {t === "all" ? "All" : ASSET_TYPE_CONFIG[t]?.label ?? t}
+                  {ft === "all" ? t("holdingsTable.filterAll") : t(`assetTypes.${ft}`)}
                   <Badge variant="secondary" className="ms-1 text-[10px] h-4 px-1 bg-transparent">
-                    {t === "all" ? summary.totalHoldings : byType[t]?.count ?? 0}
+                    {ft === "all" ? summary.totalHoldings : byType[ft]?.count ?? 0}
                   </Badge>
                 </Button>
               ))}
@@ -150,18 +153,18 @@ export function HoldingsTable({
               size="sm"
               className="text-xs gap-1.5 h-7"
               onClick={() => setHideEmpty(!hideEmpty)}
-              title="Hide holdings with no current position (quantity = 0, e.g. fully-sold)"
+              title={t("holdingsTable.hideEmptyTitle")}
             >
-              {hideEmpty ? "Hiding empty" : "Showing all"}
+              {hideEmpty ? t("holdingsTable.hidingEmpty") : t("holdingsTable.showingAll")}
             </Button>
             <Button
               variant={showNative ? "default" : "outline"}
               size="sm"
               className="text-xs gap-1.5 h-7"
               onClick={() => setShowNative(!showNative)}
-              title={`Show each holding in its own currency instead of your display currency (${data.displayCurrency ?? displayCurrency})`}
+              title={t("holdingsTable.nativeTitle", { currency: data.displayCurrency ?? displayCurrency })}
             >
-              {showNative ? "Holding currency" : `In ${data.displayCurrency ?? displayCurrency}`}
+              {showNative ? t("holdingsTable.holdingCurrency") : t("holdingsTable.inCurrency", { currency: data.displayCurrency ?? displayCurrency })}
             </Button>
             <Button
               variant="outline"
@@ -182,40 +185,40 @@ export function HoldingsTable({
               <TableRow>
                 <TableHead className="w-8" />
                 <TableHead className="cursor-pointer select-none" aria-sort={sortField === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("name")}>
-                  Holding <SortIcon field="name" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colHolding")} <SortIcon field="name" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "totalQty" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("totalQty")}>
-                  Total Qty <SortIcon field="totalQty" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colTotalQty")} <SortIcon field="totalQty" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "avgCost" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("avgCost")}>
-                  Avg Cost <SortIcon field="avgCost" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colAvgCost")} <SortIcon field="avgCost" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "price" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("price")}>
-                  Price <SortIcon field="price" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colPrice")} <SortIcon field="price" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "marketValueDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("marketValueDisplay")}>
-                  Mkt Value <SortIcon field="marketValueDisplay" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colMktValue")} <SortIcon field="marketValueDisplay" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "totalCost" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("totalCost")}>
-                  Total Cost <SortIcon field="totalCost" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colTotalCost")} <SortIcon field="totalCost" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "dayChangeDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("dayChangeDisplay")}>
-                  Day G/L $ <SortIcon field="dayChangeDisplay" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colDayGL")} <SortIcon field="dayChangeDisplay" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "dayChangePct" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("dayChangePct")}>
-                  Day % <SortIcon field="dayChangePct" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colDayPct")} <SortIcon field="dayChangePct" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "unrealizedGainDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("unrealizedGainDisplay")}>
-                  Unreal G/L $ <SortIcon field="unrealizedGainDisplay" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colUnrealGL")} <SortIcon field="unrealizedGainDisplay" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "unrealizedGainPct" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("unrealizedGainPct")}>
-                  Unreal % <SortIcon field="unrealizedGainPct" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colUnrealPct")} <SortIcon field="unrealizedGainPct" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "realizedGain" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("realizedGain")}>
-                  Realized G/L <SortIcon field="realizedGain" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colRealizedGL")} <SortIcon field="realizedGain" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
                 <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "accounts" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("accounts")}>
-                  Accounts <SortIcon field="accounts" sortField={sortField} sortDir={sortDir} />
+                  {t("holdingsTable.colAccounts")} <SortIcon field="accounts" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -279,7 +282,7 @@ export function HoldingsTable({
                           {r.image && <img src={r.image} alt="" className="h-5 w-5 rounded-full flex-shrink-0" />}
                           {r.symbol && <Badge variant="secondary" className="font-mono text-[10px] h-4 px-1">{r.symbol}</Badge>}
                           {description ? (
-                            <span className="font-medium text-sm">{description}</span>
+                            <span className="font-medium text-sm"><bdi>{description}</bdi></span>
                           ) : (
                             <span className="text-muted-foreground text-xs">--</span>
                           )}
@@ -293,15 +296,15 @@ export function HoldingsTable({
                               }
                             }}
                           >
-                            {typeConf?.label ?? r.assetType}
+                            {typeConf ? t(`assetTypes.${r.assetType as AssetType}`) : r.assetType}
                           </Badge>
                           {r.totalQty < 0 && (
                             <Badge
                               variant="outline"
                               className="text-[10px] h-4 px-1 border-rose-500 text-rose-600 dark:border-rose-400 dark:text-rose-400"
-                              title="Net-short position — sales exceeded buys. Lots are tracked via holding_lots.side='short'; close by buying to cover."
+                              title={t("holdingsTable.shortTitle")}
                             >
-                              Short
+                              {t("holdingsTable.shortBadge")}
                             </Badge>
                           )}
                         </div>
@@ -335,7 +338,7 @@ export function HoldingsTable({
                       <TableCell className="text-end font-mono text-sm">
                         {r.dayChangePct != null ? (
                           <span className={`${r.dayChangePct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                            {r.dayChangePct >= 0 ? "+" : ""}{r.dayChangePct.toFixed(2)}%
+                            {ltrIsolate(`${r.dayChangePct >= 0 ? "+" : ""}${r.dayChangePct.toFixed(2)}%`)}
                           </span>
                         ) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
@@ -349,7 +352,7 @@ export function HoldingsTable({
                       <TableCell className="text-end font-mono text-sm">
                         {r.unrealizedGainPct != null ? (
                           <span className={`font-medium ${r.unrealizedGainPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                            {r.unrealizedGainPct >= 0 ? "+" : ""}{r.unrealizedGainPct.toFixed(2)}%
+                            {ltrIsolate(`${r.unrealizedGainPct >= 0 ? "+" : ""}${r.unrealizedGainPct.toFixed(2)}%`)}
                           </span>
                         ) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
@@ -374,33 +377,33 @@ export function HoldingsTable({
                               accounts inside this canonical position). */}
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-xs">
                             <div>
-                              <p className="text-muted-foreground">First Purchase</p>
+                              <p className="text-muted-foreground">{t("holdingsTable.firstPurchase")}</p>
                               <p className="font-medium">{earliestPurchase ?? "--"}</p>
                             </div>
                             <div>
-                              <p className="text-muted-foreground">Days Held</p>
-                              <p className="font-medium">{daysHeld != null ? `${daysHeld.toLocaleString(intlTag(null))} days` : "--"}</p>
+                              <p className="text-muted-foreground">{t("holdingsTable.daysHeld")}</p>
+                              <p className="font-medium">{daysHeld != null ? t("holdingsTable.daysCount", { count: daysHeld, days: daysHeld.toLocaleString(intlTag(null)) }) : "--"}</p>
                             </div>
                             <div>
-                              <p className="text-muted-foreground">% of Portfolio</p>
-                              <p className="font-medium">{r.pctOfPortfolio != null ? `${r.pctOfPortfolio.toFixed(2)}%` : "--"}</p>
+                              <p className="text-muted-foreground">{t("holdingsTable.pctOfPortfolio")}</p>
+                              <p className="font-medium">{r.pctOfPortfolio != null ? ltrIsolate(`${r.pctOfPortfolio.toFixed(2)}%`) : "--"}</p>
                             </div>
                             <div>
-                              <p className="text-muted-foreground">Cost Basis</p>
+                              <p className="text-muted-foreground">{t("holdingsTable.costBasis")}</p>
                               <p className="font-medium font-mono">{totalCost !== 0 ? formatCurrencyAdaptive(totalCost, ccy) : "--"}</p>
                             </div>
                             <div>
-                              <p className="text-muted-foreground">Dividends</p>
+                              <p className="text-muted-foreground">{t("holdingsTable.dividends")}</p>
                               <p className="font-medium font-mono text-emerald-600 dark:text-emerald-400">
                                 {divs > 0 ? `+${formatCurrencyAdaptive(divs, ccy)}` : "--"}
                               </p>
                             </div>
                             <div>
-                              <p className="text-muted-foreground">Total Return</p>
+                              <p className="text-muted-foreground">{t("holdingsTable.totalReturn")}</p>
                               <p className={`font-medium font-mono ${totalReturn >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                 {totalReturn !== 0 ? `${totalReturn >= 0 ? "+" : ""}${formatCurrencyAdaptive(totalReturn, ccy)}` : "--"}
                                 {r.totalReturnPct != null && (
-                                  <span className="ms-1 text-[10px]">({r.totalReturnPct >= 0 ? "+" : ""}{r.totalReturnPct.toFixed(1)}%)</span>
+                                  <span className="ms-1 text-[10px]">({ltrIsolate(`${r.totalReturnPct >= 0 ? "+" : ""}${r.totalReturnPct.toFixed(1)}%`)})</span>
                                 )}
                               </p>
                             </div>
@@ -417,12 +420,12 @@ export function HoldingsTable({
                               <Table>
                                 <TableHeader className="bg-muted/40">
                                   <TableRow className="hover:bg-transparent border-border">
-                                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground">Account</TableHead>
-                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Qty</TableHead>
-                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Avg Cost</TableHead>
-                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Mkt Value</TableHead>
-                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Unrealized G/L</TableHead>
-                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Realized G/L</TableHead>
+                                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("holdingsTable.subAccount")}</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">{t("holdingsTable.subQty")}</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">{t("holdingsTable.colAvgCost")}</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">{t("holdingsTable.colMktValue")}</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">{t("holdingsTable.subUnrealizedGL")}</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">{t("holdingsTable.colRealizedGL")}</TableHead>
                                     <TableHead className="text-end" />
                                   </TableRow>
                                 </TableHeader>
@@ -456,9 +459,9 @@ export function HoldingsTable({
                                             type="button"
                                             className="text-start hover:underline"
                                             onClick={(e) => { e.stopPropagation(); setEditingHolding(h); }}
-                                            title="Edit this per-account holding row"
+                                            title={t("holdingsTable.editRowTitle")}
                                           >
-                                            {h.accountName}
+                                            <bdi>{h.accountName}</bdi>
                                           </button>
                                         </TableCell>
                                         <TableCell className={`text-end font-mono text-xs ${hasMetrics && h.quantity != null && h.quantity < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
@@ -466,7 +469,7 @@ export function HoldingsTable({
                                             ? h.quantity.toLocaleString(intlTag("en-CA"), { minimumFractionDigits: 0, maximumFractionDigits: magnitudeDecimals(h.quantity) })
                                             : <span className="text-muted-foreground">--</span>}
                                           {hasMetrics && h.quantity != null && h.quantity < 0 && (
-                                            <span className="ms-1 text-[9px] uppercase tracking-wider text-rose-500" title="Short position">short</span>
+                                            <span className="ms-1 text-[9px] uppercase tracking-wider text-rose-500" title={t("holdingsTable.shortPosition")}>{t("holdingsTable.shortLower")}</span>
                                           )}
                                         </TableCell>
                                         <TableCell className="text-end font-mono text-xs">
@@ -507,17 +510,17 @@ export function HoldingsTable({
                                                 });
                                               }}
                                               className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground hover:underline"
-                                              title="Inspect lots: see how this holding's lots are consumed"
+                                              title={t("holdingsTable.inspectLotsTitle")}
                                             >
-                                              <Layers className="h-3 w-3" /> Lots
+                                              <Layers className="h-3 w-3" /> {t("holdingsTable.lots")}
                                             </button>
                                             <Link
                                               href={buildTxDrillUrl({ portfolioHolding: h.name, accountId: h.accountId ? String(h.accountId) : undefined })}
                                               onClick={(e) => e.stopPropagation()}
                                               className="text-[11px] text-primary hover:underline"
-                                              title="View transactions for this holding in this account"
+                                              title={t("holdingsTable.viewTxnsTitle")}
                                             >
-                                              View txns →
+                                              {t("holdingsTable.viewTxns")} <span className="inline-block rtl-mirror">→</span>
                                             </Link>
                                           </div>
                                         </TableCell>
@@ -543,7 +546,7 @@ export function HoldingsTable({
                               onClick={(e) => e.stopPropagation()}
                               className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
                             >
-                              View transactions →
+                              {t("holdingsTable.viewTransactions")} <span className="inline-block rtl-mirror">→</span>
                             </Link>
                           </div>
                         </TableCell>
@@ -555,15 +558,15 @@ export function HoldingsTable({
               {filteredHoldings.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={13} className="text-center text-muted-foreground py-8">
-                    No {filter === "all" ? "" : ASSET_TYPE_CONFIG[filter]?.label} holdings found.
+                    {filter === "all" ? t("holdingsTable.emptyAll") : t("holdingsTable.emptyType", { type: t(`assetTypes.${filter}`) })}
                     {hideEmpty && data.holdings.length > 0 && (
                       <span className="block mt-1 text-xs">
-                        Showing only positions with quantity &gt; 0.
+                        {t("holdingsTable.onlyPositive")}
                         <button
                           onClick={() => setHideEmpty(false)}
                           className="ms-1 underline hover:text-foreground"
                         >
-                          Show all
+                          {t("holdingsTable.showAll")}
                         </button>
                       </span>
                     )}

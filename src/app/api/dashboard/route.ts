@@ -182,7 +182,7 @@ async function handleGet(request: NextRequest) {
     }
     const rankRows = (members: BreakdownMember[]) => {
       const { rows, other } = rankBreakdown(members, { maxMembers: 10 });
-      const list = (other ? [...rows, other] : rows).map((m) => ({ name: m.name, value: m.value }));
+      const list = (other ? [...rows, other] : rows).map((m) => ({ name: m.name, value: m.value, ...(m.isOther ? { isOther: true } : {}) }));
       return list;
     };
     const incomeExpenseBreakdown = Object.fromEntries(

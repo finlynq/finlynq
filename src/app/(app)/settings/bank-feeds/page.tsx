@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,7 @@ import { formatCurrency } from "@/lib/currency";
 import { fetchPendingCharges, PendingChargesList, type PendingCharge } from "@/components/pending-charges";
 import { Landmark, Loader2, RefreshCw, CheckCircle2, ExternalLink, Link2, Plus, Clock, AlertTriangle } from "lucide-react";
 import { intlTag } from "@/lib/i18n/format-locale";
+import { localizedServerText } from "@/lib/i18n/server-message";
 
 /** Mirrors SimplefinSyncStatus (src/lib/external-import/simplefin-sync-status.ts). */
 interface SyncStatus {
@@ -35,6 +36,8 @@ interface SyncStatus {
   trigger: "auto" | "manual";
   at: string;
   message?: string;
+  code?: string;
+  count?: number;
 }
 
 interface SimplefinStatus {
@@ -139,6 +142,15 @@ function formatDateTime(iso: string): string {
 export default function BankFeedsSettingsPage() {
   const t = useTranslations("settingsTools.bankFeeds");
   const tc = useTranslations("common");
+  const tsm = useTranslations("serverMessages");
+  const english = useLocale() === "en";
+  // The stored status keeps a code + count next to its English message:
+  // English shows the message as stored, other languages rebuild it.
+  const syncMessage = (s: SyncStatus): string | undefined =>
+    s.message &&
+    localizedServerText(tsm, english, s.message, s.code && `simplefinSync.${s.code}`, {
+      count: s.count ?? 0,
+    });
   const [status, setStatus] = useState<SimplefinStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -397,7 +409,7 @@ export default function BankFeedsSettingsPage() {
                           : "lastSyncProblem.manualFailed",
                       { date: formatDateTime(status.lastSync.at) },
                     )}
-                    {status.lastSync.message ? ` ${status.lastSync.message}` : ""}{" "}
+                    {syncMessage(status.lastSync) ? ` ${syncMessage(status.lastSync)}` : ""}{" "}
                     {t.rich(
                       status.lastSync.partial
                         ? "lastSyncProblem.seeWhat"
@@ -533,16 +545,13 @@ export default function BankFeedsSettingsPage() {
                     {newTotal > 0 ? t("result.ready") : t("result.nothingNew")}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {t("result.newTransactions", { count: newTotal })}
-                    {duplicateTotal > 0 ? t("result.alreadyIn", { count: duplicateTotal }) : ""}
-                    {t("result.fromAccounts", { count: stageResult.staged.length })}
-                    {stageResult.accountsCreated > 0
-                      ? t("result.accountsCreated", { count: stageResult.accountsCreated })
-                      : ""}
-                    {stageResult.skippedPending > 0
-                      ? t("result.pendingSkipped", { count: stageResult.skippedPending })
-                      : ""}
-                    {t("result.end")}
+                    {tsm("bankFeeds.syncSummary", {
+                      newCount: newTotal,
+                      duplicates: duplicateTotal,
+                      accounts: stageResult.staged.length,
+                      created: stageResult.accountsCreated,
+                      pending: stageResult.skippedPending,
+                    })}
                   </p>
                   {stageResult.skippedNoChoice.length > 0 && (
                     <p className="text-xs text-amber-600">

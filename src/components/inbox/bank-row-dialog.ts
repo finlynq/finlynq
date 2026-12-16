@@ -83,16 +83,29 @@ export function bankRowLinkTransactionId(
 /**
  * Primary-links what the dialog saved to the bank row, so the row leaves its
  * tab. Returns a message for the user when the row could not be linked (the
- * save itself already went through), else null.
+ * save itself already went through), else null. `words` gives those messages
+ * in the user's language (English when omitted).
  */
+export interface LinkSavedWords {
+  notThisAccount: string;
+  notLinked: (error: string) => string;
+}
+
+const ENGLISH_LINK_WORDS: LinkSavedWords = {
+  notThisAccount:
+    "The transfer was saved, but neither side of it is this row's account, so the row is still waiting to be booked.",
+  notLinked: (error) => `Saved, but the row could not be linked to it: ${error}`,
+};
+
 export async function linkSavedToBankRow(
   bank: { id: string; accountId: number },
   savedTxId: number,
   ctx: TransactionSavedContext,
+  words: LinkSavedWords = ENGLISH_LINK_WORDS,
 ): Promise<string | null> {
   const transactionId = bankRowLinkTransactionId(savedTxId, ctx, bank.accountId);
   if (transactionId == null) {
-    return "The transfer was saved, but neither side of it is this row's account, so the row is still waiting to be booked.";
+    return words.notThisAccount;
   }
   try {
     const res = await fetch("/api/reconcile/links", {
@@ -106,7 +119,7 @@ export async function linkSavedToBankRow(
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      return `Saved, but the row could not be linked to it: ${body.error ?? `HTTP ${res.status}`}`;
+      return words.notLinked(body.error ?? `HTTP ${res.status}`);
     }
     return null;
   } catch (e) {

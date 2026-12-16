@@ -212,7 +212,13 @@ export function buildLoanPayload(form: LoanFormState, ownRows: readonly ManualSc
 
 export type LoanFormSummary =
   | { kind: "empty" }
-  | { kind: "error"; message: string }
+  | {
+      kind: "error";
+      message: string;
+      /** `message` as `serverMessages.loanErrors.<code>` + params, for other languages. */
+      code?: string;
+      params?: Record<string, string | number>;
+    }
   | { kind: "own"; payments: number | null; firstDate: string | null; lastDate: string | null }
   | {
       kind: "ok";
@@ -261,7 +267,14 @@ export function loanFormSummary(form: LoanFormState, ownRows: readonly ManualSch
       effectiveAnnualRate: s.effectiveAnnualRate,
     };
   } catch (err) {
-    if (err instanceof LoanValidationError) return { kind: "error", message: err.message };
+    if (err instanceof LoanValidationError) {
+      return {
+        kind: "error",
+        message: err.message,
+        ...(err.code ? { code: err.code } : {}),
+        ...(err.params ? { params: err.params } : {}),
+      };
+    }
     return { kind: "empty" };
   }
 }

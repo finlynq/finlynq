@@ -115,6 +115,9 @@ describe("wiring", () => {
     const page = readFileSync("src/app/(app)/whats-new/page.tsx", "utf8");
     expect(page).toMatch(/fetch\("\/api\/whats-new\/releases"\)/);
     expect(page).toMatch(/fetch\("\/api\/announcements"\)/);
-    expect(page).toMatch(/You&apos;re on v/);
+    // The "You're on v…" line is a catalog message (localization).
+    expect(page).toContain('t("releases.running", { version: self.running })');
+    const en = JSON.parse(readFileSync("messages/en.json", "utf8"));
+    expect(en.whatsNew.releases.running).toBe("You're on v{version}");
   });
 });

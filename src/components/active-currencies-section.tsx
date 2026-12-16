@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Globe, Plus, X, Check, AlertTriangle, Loader2 } from "lucide-react";
-import { currencyLabel, isSupportedCurrency } from "@/lib/fx/supported-currencies";
+import { isSupportedCurrency } from "@/lib/fx/supported-currencies";
+import { currencyDisplayName } from "@/lib/i18n/currency-name";
 
 /**
  * Active currencies — which codes appear in the app's dropdowns (transaction
@@ -190,10 +191,10 @@ export function ActiveCurrenciesSection() {
                   onClick={() => removeCode(c)}
                   disabled={saving}
                   className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs hover:border-destructive/50 hover:bg-destructive/10 transition-colors"
-                  title={isSupportedCurrency(c) ? currencyLabel(c) : t("customChipTitle", { label: currencyLabel(c) })}
+                  title={isSupportedCurrency(c) ? currencyDisplayName(c) : t("customChipTitle", { label: currencyDisplayName(c) })}
                 >
                   <span className="font-mono font-semibold">{c}</span>
-                  <span className="text-muted-foreground">{currencyLabel(c)}</span>
+                  <span className="text-muted-foreground">{currencyDisplayName(c)}</span>
                   <X className="h-3 w-3 opacity-50 group-hover:opacity-100" />
                 </button>
               ))}
@@ -239,7 +240,7 @@ export function ActiveCurrenciesSection() {
                         <Check className="h-3.5 w-3.5" /> {t("supported")}
                       </span>
                       <span className="ms-2 font-mono font-semibold">{lookup.code}</span>
-                      <span className="ms-1 text-muted-foreground">{currencyLabel(lookup.code)}</span>
+                      <span className="ms-1 text-muted-foreground">{currencyDisplayName(lookup.code)}</span>
                       <span className="block text-muted-foreground mt-0.5">
                         {lookup.code === "USD"
                           ? t("anchorCurrency")
@@ -281,7 +282,7 @@ export function ActiveCurrenciesSection() {
                           className="inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-background px-2.5 py-1 text-xs hover:border-primary/60 hover:bg-primary/5 transition-colors"
                         >
                           <span className="font-mono font-semibold">{c}</span>
-                          <span className="text-muted-foreground">{currencyLabel(c)}</span>
+                          <span className="text-muted-foreground">{currencyDisplayName(c)}</span>
                         </button>
                       ))}
                     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ltrIsolate, flowArrow } from "@/lib/i18n/format-locale";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { NO_CATEGORY_FILTER_LABEL, NO_CATEGORY_FILTER_VALUE } from "@/lib/transactions/category-filter";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -997,7 +998,7 @@ export function TransactionsWorkspace({
                 const label = colLabel(f.columnId);
                 let summary: string;
                 if (f.type === "date") {
-                  summary = `${f.from ?? "…"} → ${f.to ?? "…"}`;
+                  summary = `${ltrIsolate(f.from ?? "…")} ${flowArrow()} ${ltrIsolate(f.to ?? "…")}`;
                 } else if (f.type === "text") {
                   summary = `“${f.value}”`;
                 } else if (f.type === "numeric") {

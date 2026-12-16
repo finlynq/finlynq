@@ -17,6 +17,7 @@
 
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { Wallet, ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ import { safeName } from "@/lib/safe-name";
 import { DayChange } from "./portfolio-ui";
 import { holdingDescription } from "./holding-description";
 import { ASSET_TYPE_CONFIG, type EnrichedHolding } from "../_types";
-import { intlTag } from "@/lib/i18n/format-locale";
+import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 
 /** No current position: no units and no value (the All Holdings rule). */
 export const isEmptyHoldingRow = (h: Pick<EnrichedHolding, "quantity" | "marketValueDisplay">) =>
@@ -49,6 +50,7 @@ export function HoldingsByAccount({
   hideEmpty: boolean;
   setHideEmpty: (v: boolean) => void;
 }) {
+  const t = useTranslations("portfolio");
   const groups = accountGroups
     .map(([accountName, all]) => {
       const visible = hideEmpty ? all.filter((h) => !isEmptyHoldingRow(h)) : all;
@@ -62,31 +64,31 @@ export function HoldingsByAccount({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Wallet className="h-4 w-4 text-indigo-500" />
-            <CardTitle className="text-base">Holdings by Account</CardTitle>
+            <CardTitle className="text-base">{t("byAccount.title")}</CardTitle>
           </div>
           <Button
             variant={hideEmpty ? "default" : "outline"}
             size="sm"
             className="text-xs h-7"
             onClick={() => setHideEmpty(!hideEmpty)}
-            title="Hide holdings with no current position (no units and no value, e.g. fully sold)"
+            title={t("byAccount.hideEmptyTitle")}
           >
-            {hideEmpty ? "Hiding empty" : "Showing all"}
+            {hideEmpty ? t("holdingsTable.hidingEmpty") : t("holdingsTable.showingAll")}
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Click to expand account details
+          {t("byAccount.clickToExpand")}
           {hideEmpty && hiddenAccounts > 0
-            ? ` · ${hiddenAccounts} account${hiddenAccounts === 1 ? "" : "s"} with nothing held hidden`
+            ? t("byAccount.hiddenAccounts", { count: hiddenAccounts })
             : ""}
         </p>
       </CardHeader>
       <CardContent className="space-y-1">
         {groups.length === 0 && (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Nothing is held in any account right now.{" "}
+            {t("byAccount.nothingHeld")}{" "}
             <button type="button" className="text-primary hover:underline" onClick={() => setHideEmpty(false)}>
-              Show all
+              {t("holdingsTable.showAll")}
             </button>
           </p>
         )}
@@ -116,12 +118,12 @@ export function HoldingsByAccount({
                 onClick={() => toggleAccount(accountName)}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-medium text-sm truncate">{accountName}</span>
+                  <span className="font-medium text-sm truncate"><bdi>{accountName}</bdi></span>
                   <Badge variant="outline" className="text-[10px] flex-shrink-0">
-                    {items.length} holding{items.length !== 1 ? "s" : ""}
+                    {t("byAccount.holdingCount", { count: items.length })}
                   </Badge>
                   {hidden > 0 && (
-                    <span className="text-[10px] text-muted-foreground flex-shrink-0">{hidden} empty hidden</span>
+                    <span className="text-[10px] text-muted-foreground flex-shrink-0">{t("byAccount.emptyHidden", { count: hidden })}</span>
                   )}
                   <div className="hidden sm:flex items-center gap-1.5">
                     {etfs > 0 && (
@@ -135,7 +137,7 @@ export function HoldingsByAccount({
                           }
                         }}
                       >
-                        {etfs} ETF
+                        {t("byAccount.etfBadge", { count: etfs })}
                       </Badge>
                     )}
                     {stocks > 0 && (
@@ -149,7 +151,7 @@ export function HoldingsByAccount({
                           }
                         }}
                       >
-                        {stocks} Stock
+                        {t("byAccount.stockBadge", { count: stocks })}
                       </Badge>
                     )}
                     {cryptos > 0 && (
@@ -163,7 +165,7 @@ export function HoldingsByAccount({
                           }
                         }}
                       >
-                        {cryptos} Crypto
+                        {t("byAccount.cryptoBadge", { count: cryptos })}
                       </Badge>
                     )}
                     {cash > 0 && (
@@ -177,7 +179,7 @@ export function HoldingsByAccount({
                           }
                         }}
                       >
-                        {cash} Cash
+                        {t("byAccount.cashBadge", { count: cash })}
                       </Badge>
                     )}
                     {metals > 0 && (
@@ -191,7 +193,7 @@ export function HoldingsByAccount({
                           }
                         }}
                       >
-                        {metals} Metal
+                        {t("byAccount.metalBadge", { count: metals })}
                       </Badge>
                     )}
                   </div>
@@ -199,17 +201,17 @@ export function HoldingsByAccount({
                 <div className="flex items-center gap-4">
                   <div className="hidden md:flex items-center gap-3 text-xs">
                     <div className="text-end">
-                      <p className="text-muted-foreground text-[10px]">Mkt Value</p>
+                      <p className="text-muted-foreground text-[10px]">{t("holdingsTable.colMktValue")}</p>
                       <p className="font-mono font-medium">{formatCurrency(acctMktValue, displayCurrency)}</p>
                     </div>
                     <div className="text-end">
-                      <p className="text-muted-foreground text-[10px]">Unrealized</p>
+                      <p className="text-muted-foreground text-[10px]">{t("byAccount.unrealized")}</p>
                       <p className={`font-mono font-medium ${acctUnrealized >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                         {acctUnrealized >= 0 ? "+" : ""}{formatCurrency(acctUnrealized, displayCurrency)}
                       </p>
                     </div>
                     <div className="text-end">
-                      <p className="text-muted-foreground text-[10px]">Realized</p>
+                      <p className="text-muted-foreground text-[10px]">{t("byAccount.realized")}</p>
                       <p className={`font-mono font-medium ${acctRealized >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                         {acctRealized !== 0 ? `${acctRealized >= 0 ? "+" : ""}${formatCurrency(acctRealized, displayCurrency)}` : "--"}
                       </p>
@@ -231,13 +233,13 @@ export function HoldingsByAccount({
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Holding</TableHead>
-                            <TableHead className="text-end">Qty</TableHead>
-                            <TableHead className="text-end">Avg Cost</TableHead>
-                            <TableHead className="text-end">Price</TableHead>
-                            <TableHead className="text-end">Mkt Value</TableHead>
-                            <TableHead className="text-end">Unrealized G/L</TableHead>
-                            <TableHead className="text-end">Day Chg</TableHead>
+                            <TableHead>{t("holdingsTable.colHolding")}</TableHead>
+                            <TableHead className="text-end">{t("holdingsTable.subQty")}</TableHead>
+                            <TableHead className="text-end">{t("holdingsTable.colAvgCost")}</TableHead>
+                            <TableHead className="text-end">{t("holdingsTable.colPrice")}</TableHead>
+                            <TableHead className="text-end">{t("holdingsTable.colMktValue")}</TableHead>
+                            <TableHead className="text-end">{t("holdingsTable.subUnrealizedGL")}</TableHead>
+                            <TableHead className="text-end">{t("byAccount.dayChg")}</TableHead>
                             <TableHead className="text-end" />
                           </TableRow>
                         </TableHeader>
@@ -255,16 +257,16 @@ export function HoldingsByAccount({
                             const secName = (h.securityName ?? "").trim();
                             const label = (secName.length > 0 ? secName : null)
                               ?? holdingDescription({ quoteName: h.quoteName, name: h.name, symbol: h.symbol })
-                              ?? safeName(h.name, "Holding", h.id);
+                              ?? safeName(h.name, t("byAccount.holdingKind"), h.id);
                             return (
                               <TableRow key={h.id} className="hover:bg-muted/30 transition-colors">
                                 <TableCell>
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     {h.image && <img src={h.image} alt="" className="h-5 w-5 rounded-full flex-shrink-0" />}
                                     {h.symbol && <Badge variant="secondary" className="font-mono text-[10px] h-4 px-1">{h.symbol}</Badge>}
-                                    <span className="font-medium text-sm">{label}</span>
+                                    <span className="font-medium text-sm"><bdi>{label}</bdi></span>
                                     {hasMetrics && h.quantity != null && h.quantity < 0 && (
-                                      <Badge variant="outline" className="text-[10px] h-4 px-1 border-rose-500 text-rose-600 dark:border-rose-400 dark:text-rose-400" title="Net-short position">Short</Badge>
+                                      <Badge variant="outline" className="text-[10px] h-4 px-1 border-rose-500 text-rose-600 dark:border-rose-400 dark:text-rose-400" title={t("byAccount.netShort")}>{t("holdingsTable.shortBadge")}</Badge>
                                     )}
                                   </div>
                                 </TableCell>
@@ -309,7 +311,7 @@ export function HoldingsByAccount({
                                           </p>
                                           {pct != null && (
                                             <p className={`text-[10px] font-mono ${pct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                                              {pct >= 0 ? "+" : ""}{pct.toFixed(2)}%
+                                              {ltrIsolate(`${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`)}
                                             </p>
                                           )}
                                         </div>
@@ -325,9 +327,9 @@ export function HoldingsByAccount({
                                     href={buildTxDrillUrl({ portfolioHolding: h.name, accountId: h.accountId ? String(h.accountId) : undefined })}
                                     onClick={(e) => e.stopPropagation()}
                                     className="text-[11px] text-primary hover:underline whitespace-nowrap"
-                                    title="View transactions for this holding in this account"
+                                    title={t("holdingsTable.viewTxnsTitle")}
                                   >
-                                    View txns →
+                                    {t("holdingsTable.viewTxns")} <span className="inline-block rtl-mirror">→</span>
                                   </Link>
                                 </TableCell>
                               </TableRow>

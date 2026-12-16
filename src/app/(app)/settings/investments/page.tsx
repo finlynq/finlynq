@@ -23,7 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,7 +73,8 @@ import {
   AlertTriangle,
   DollarSign,
 } from "lucide-react";
-import { resolveTickerAdvisory } from "@/lib/securities/ticker-advisories";
+import { resolveTickerAdvisory, type TickerAdvisory } from "@/lib/securities/ticker-advisories";
+import { localizedServerText } from "@/lib/i18n/server-message";
 import { ManagePricesDialog } from "./_components/manage-prices-dialog";
 
 type SecurityAccount = {
@@ -152,6 +153,11 @@ type LinkDialogState =
 export default function InvestmentsSettingsPage() {
   const t = useTranslations("settingsTools.investments");
   const tc = useTranslations("common");
+  const tAdv = useTranslations("serverMessages.tickerAdvisories");
+  const english = useLocale() === "en";
+  // English keeps the advisory's own sentence; other languages use its key.
+  const advisoryText = (a: TickerAdvisory): string =>
+    localizedServerText(tAdv, english, a.message, a.messageKey, a.messageValues);
   // base-ui Select needs an items value→label map so the trigger shows the label
   // (not the raw value). FINLYNQ-201: user-settable asset type for tradable
   // securities. Cosmetic — never re-clusters.
@@ -872,7 +878,7 @@ export default function InvestmentsSettingsPage() {
                                 <span className="font-mono font-semibold">{a.suggestedSymbol}</span>
                               </>
                             )}
-                            {`: ${a.message}`}
+                            {`: ${advisoryText(a)}`}
                           </span>
                           {a.suggestedSymbol ? (
                             <Button
@@ -974,7 +980,7 @@ export default function InvestmentsSettingsPage() {
                           {advisoryFor(r.s) && (
                             <span
                               className="ms-1.5 inline-flex align-text-bottom"
-                              title={advisoryFor(r.s)!.message}
+                              title={advisoryText(advisoryFor(r.s)!)}
                             >
                               <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                             </span>

@@ -22,9 +22,10 @@ import { formatCurrency, getMonthLabel } from "@/lib/currency";
 import { monthNames } from "@/lib/i18n/format";
 import { shiftMonth } from "@/lib/budgets/lines";
 import { describeIncrease } from "@/lib/budgets/rules";
+import { isUnnamedGroupLine } from "@/lib/budgets/month";
 import type { FillAdjust, FillSource } from "@/lib/budgets/fill";
 import { useBudgetApi, type FillRulePreview } from "./budget-api";
-import { ruleRange } from "./rules-dialog";
+import { ruleRange, useIncreaseWords } from "./rules-dialog";
 
 export type FillScope =
   | { kind: "all"; label: string }
@@ -77,6 +78,10 @@ export function FillDialog({
   const tr = useTranslations("budgets.shared");
   const budgetApi = useBudgetApi();
   const MONTH_NAMES = monthNames("long");
+  const increaseWords = useIncreaseWords();
+  const tst = useTranslations("serverText.budgets");
+  // A group line of the unnamed group comes back named "Other" (data).
+  const lineName = (r: { key: string; name: string }) => (isUnnamedGroupLine(r) ? tst("otherGroup") : r.name);
   const [mode, setMode] = useState<Mode>("rules");
   const [source, setSource] = useState<SourceKey>("average3");
   const [fixed, setFixed] = useState("");
@@ -323,7 +328,7 @@ export function FillDialog({
                 <tbody>
                   {preview.rows.slice(0, 300).map((r) => (
                     <tr key={r.key} className="border-t">
-                      <td className="px-2 py-1"><bdi>{r.name}</bdi></td>
+                      <td className="px-2 py-1"><bdi>{lineName(r)}</bdi></td>
                       <td className="px-2 py-1 text-end font-mono">{r.previous == null ? "—" : fmt(r.previous)}</td>
                       <td className="px-2 py-1 text-end font-mono">{fmt(r.amount)}</td>
                     </tr>
@@ -347,12 +352,12 @@ export function FillDialog({
                 {preview.rules.slice(0, 200).map((r) => (
                   <div key={r.key} className="rounded border-b pb-1.5 last:border-b-0 last:pb-0">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-medium"><bdi>{r.name}</bdi></span>
+                      <span className="font-medium"><bdi>{lineName(r)}</bdi></span>
                       <span className="font-mono text-xs">{tr("perMonth", { amount: fmt(r.amount) })}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {ruleRange(tr, r.startMonth, r.endMonth)}
-                      {r.increase && ` · ${describeIncrease(r.increase, fmt)}`}
+                      {r.increase && ` · ${describeIncrease(r.increase, fmt, increaseWords)}`}
                     </div>
                     {r.increase && r.months.length > 1 && (
                       <div className="text-[11px] text-muted-foreground">

@@ -16,7 +16,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrency, getMonthLabel } from "@/lib/currency";
 import { monthNames } from "@/lib/i18n/format";
-import { describeIncrease, type RuleIncrease } from "@/lib/budgets/rules";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { describeIncrease, type IncreaseWords, type RuleIncrease } from "@/lib/budgets/rules";
 import { useBudgetApi, type LineRulesView, type RuleInput } from "./budget-api";
 import { parseSignedAmount } from "./rule-budget-cell";
 
@@ -53,6 +54,16 @@ export function ruleRange(t: RuleRangeT, startMonth: string, endMonth: string | 
     : t("rangeNoEnd", { start: getMonthLabel(startMonth) });
 }
 
+/** `describeIncrease`'s words in the active language ("+3% every January"). */
+export function useIncreaseWords(): IncreaseWords {
+  const tw = useTranslations("serverText.budgetRules");
+  return {
+    monthNames: monthNames("long"),
+    everyMonth: (size) => tw("everyMonth", { size: ltrIsolate(size) }),
+    everyYear: (size, month) => tw("everyYear", { size: ltrIsolate(size), month }),
+  };
+}
+
 export function RulesDialog({
   target,
   month,
@@ -68,6 +79,7 @@ export function RulesDialog({
   const tr = useTranslations("budgets.shared");
   const budgetApi = useBudgetApi();
   const MONTH_NAMES = monthNames("long");
+  const increaseWords = useIncreaseWords();
   const [view, setView] = useState<LineRulesView | null>(null);
   const [loadError, setLoadError] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -186,7 +198,7 @@ export function RulesDialog({
                     <div className="min-w-0">
                       <div className="font-medium">
                         {tr("perMonth", { amount: formatCurrency(r.amount, r.currency) })}
-                        {r.increase && <span className="font-normal text-muted-foreground"> · {describeIncrease(r.increase, fmt)}</span>}
+                        {r.increase && <span className="font-normal text-muted-foreground"> · {describeIncrease(r.increase, fmt, increaseWords)}</span>}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {ruleRange(tr, r.startMonth, r.endMonth)}

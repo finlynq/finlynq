@@ -9,6 +9,7 @@ import {
   buildCashFlowColumns,
   groupKey,
   hasGroups,
+  UNGROUPED_LABEL,
   type CashFlowItem,
   type CashFlowLevel,
   type CashFlowNode,
@@ -72,6 +73,9 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
   const [level, setLevel] = useState<CashFlowLevel>(initialLevel);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const t = useTranslations("charts.sankey");
+  const tst = useTranslations("serverText.sankey");
+  // Categories with no group are gathered under the lib's English "Ungrouped".
+  const groupShown = (g: string | undefined): string => (g === UNGROUPED_LABEL ? tst("ungrouped") : (g ?? ""));
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -200,6 +204,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
     if (n.kind === "surplus") return t("surplus");
     if (n.kind === "deficit") return t("deficit");
     if (n.kind === "other") return side === "income" ? t("otherIncome") : t("otherSpending");
+    if (n.role === "group") return groupShown(n.name);
     return n.name;
   };
   const sourcesShown = sources.map((n) => ({ ...n, name: displayName(n, "income") }));
@@ -258,7 +263,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
 
   const nodeTitle = (n: CashFlowNode) => (expandable(n) ? t("groupTitle", { name: n.name, count: n.childCount ?? 0 }) : n.name);
   const nodeHint = (n: CashFlowNode) =>
-    expandable(n) ? t("hintExpand") : n.role === "child" ? t("hintFold", { group: n.group ?? "" }) : undefined;
+    expandable(n) ? t("hintExpand") : n.role === "child" ? t("hintFold", { group: groupShown(n.group) }) : undefined;
   const onNodeClick = (side: Side, n: CashFlowNode) => {
     if (expandable(n) || n.role === "child") toggleGroup(side, n.group ?? n.name);
   };
@@ -278,7 +283,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
         onMouseLeave={() => setHover(null)}
         onClick={() => onNodeClick(side, n)}
         role={clickable(n) ? "button" : undefined}
-        aria-label={clickable(n) ? (expandable(n) ? t("ariaExpand", { name: n.name }) : t("ariaFold", { group: n.group ?? "" })) : undefined}
+        aria-label={clickable(n) ? (expandable(n) ? t("ariaExpand", { name: n.name }) : t("ariaFold", { group: groupShown(n.group) })) : undefined}
       >
         {n.caption && (
           <text
@@ -287,7 +292,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
             textAnchor={isLeft ? "end" : "start"}
             className="fill-muted-foreground text-[10px] font-semibold uppercase tracking-wide"
           >
-            {isLeft ? `${truncateLabel(n.group ?? "", maxLabelChars)} ‹` : `‹ ${truncateLabel(n.group ?? "", maxLabelChars)}`}
+            {isLeft ? `${truncateLabel(groupShown(n.group), maxLabelChars)} ‹` : `‹ ${truncateLabel(groupShown(n.group), maxLabelChars)}`}
           </text>
         )}
         <rect x={x} y={n.y} width={nodeWidth} height={h} rx={3} fill={n.color} />

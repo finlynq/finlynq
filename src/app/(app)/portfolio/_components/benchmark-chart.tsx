@@ -11,13 +11,14 @@
  */
 
 import { LineChart, Line, XAxis, YAxis, Legend, ResponsiveContainer, Tooltip } from "recharts";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ColorDot } from "@/components/csp-safe-bar";
 import { GlassTooltip } from "./portfolio-ui";
 import type { BenchmarkData } from "../_types";
 import { prepareTimeSeries } from "@/lib/chart-series";
-import { intlTag } from "@/lib/i18n/format-locale";
+import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 
 // ── Helper ──────────────────────────────────────────────────────────
 export function buildBenchmarkChartData(benchmarks: BenchmarkData[]): Record<string, unknown>[] {
@@ -45,6 +46,7 @@ export function BenchmarkChart({
   benchmarkPeriod: string;
   setBenchmarkPeriod: (p: string) => void;
 }) {
+  const t = useTranslations("portfolio");
   const rawBenchmarkChartData = buildBenchmarkChartData(benchmarks);
   const valueKeys = benchmarks.map((b) => b.name) as (keyof (typeof rawBenchmarkChartData)[number])[];
   const { data: benchmarkChartData, domain } = prepareTimeSeries(
@@ -62,9 +64,9 @@ export function BenchmarkChart({
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-base">Performance vs Benchmarks</CardTitle>
+            <CardTitle className="text-base">{t("benchmark.title")}</CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Compare major indices over time (% change)
+              {t("benchmark.subtitle")}
             </p>
           </div>
           <div className="flex gap-1">
@@ -76,7 +78,7 @@ export function BenchmarkChart({
                 className="text-xs h-7 px-2"
                 onClick={() => setBenchmarkPeriod(p)}
               >
-                {p.toUpperCase()}
+                {t(`benchmark.period.${p}`)}
               </Button>
             ))}
           </div>
@@ -137,7 +139,7 @@ export function BenchmarkChart({
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted-foreground truncate">{b.name}</p>
                     <p className={`text-sm font-mono font-semibold ${b.returnPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                      {b.returnPct >= 0 ? "+" : ""}{b.returnPct.toFixed(2)}%
+                      {ltrIsolate(`${b.returnPct >= 0 ? "+" : ""}${b.returnPct.toFixed(2)}%`)}
                     </p>
                   </div>
                 </div>
@@ -146,7 +148,7 @@ export function BenchmarkChart({
           </>
         ) : (
           <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">
-            Unable to load benchmark data. Try again later.
+            {t("benchmark.loadFailed")}
           </div>
         )}
       </CardContent>

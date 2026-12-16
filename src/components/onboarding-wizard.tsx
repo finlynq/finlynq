@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { currencyLabel } from "@/lib/fx/supported-currencies";
+import { currencyDisplayName } from "@/lib/i18n/currency-name";
 import { Combobox } from "@/components/ui/combobox";
 import { useDisplayCurrencyOptions } from "@/lib/hooks/useDisplayCurrencyOptions";
 import { formatCurrency } from "@/lib/currency";
@@ -404,7 +404,7 @@ export function OnboardingWizard({
                       {t.rich("accounts.createdIn", {
                         b: (c) => <span className="font-medium text-foreground">{c}</span>,
                         currency,
-                        label: currencyLabel(currency),
+                        label: currencyDisplayName(currency),
                       })}
                     </span>
                     <button

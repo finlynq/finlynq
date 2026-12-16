@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ import {
   type UnlockOutcome,
 } from "@/lib/auth/passkey-client";
 import { intlTag } from "@/lib/i18n/format-locale";
+import { localizedServerText } from "@/lib/i18n/server-message";
 
 type Passkey = {
   id: number;
@@ -49,9 +50,11 @@ function unlockMessage(outcome: UnlockOutcome | null, msg: PasskeyMsg): string {
   return msg("unlockAskPassword");
 }
 
-function friendlyError(err: unknown, fallback: string, m: PasskeyMsg): string {
+function friendlyError(err: unknown, fallback: string, m: PasskeyMsg, demoMessage?: string): string {
   if (isPasskeyCancel(err)) return m("promptCancelled");
   const msg = err instanceof Error ? err.message : "";
+  // The register route refuses the demo accounts with DEMO_PASSKEY_MESSAGE.
+  if (demoMessage && msg === DEMO_PASSKEY_MESSAGE) return demoMessage;
   if (/session_locked|423/.test(msg)) return dekLockedMessage();
   return msg || fallback;
 }
@@ -59,6 +62,8 @@ function friendlyError(err: unknown, fallback: string, m: PasskeyMsg): string {
 export function PasskeysCard() {
   const t = useTranslations("settings.passkeys");
   const tc = useTranslations("common");
+  const tsm = useTranslations("serverMessages");
+  const demoMessage = localizedServerText(tsm, useLocale() === "en", DEMO_PASSKEY_MESSAGE, "demoPasskey");
   const msg: PasskeyMsg = (key) => t(key);
   const [supported, setSupported] = useState(true);
   const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
@@ -108,7 +113,7 @@ export function PasskeysCard() {
       setPassword("");
       await load();
     } catch (err) {
-      setError(friendlyError(err, t("addFailed"), msg));
+      setError(friendlyError(err, t("addFailed"), msg, demoMessage));
     } finally {
       setBusy(false);
     }
@@ -213,7 +218,7 @@ export function PasskeysCard() {
           </p>
         )}
 
-        {passkeys && !canAdd && <p className="text-sm text-muted-foreground">{DEMO_PASSKEY_MESSAGE}</p>}
+        {passkeys && !canAdd && <p className="text-sm text-muted-foreground">{demoMessage}</p>}
 
         {passkeys && passkeys.length === 0 && !adding && canAdd && (
           <p className="text-sm text-muted-foreground">{t("empty")}</p>

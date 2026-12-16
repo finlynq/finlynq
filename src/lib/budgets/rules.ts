@@ -150,11 +150,31 @@ export function planRuleReplacement(
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
+/**
+ * The words `describeIncrease` builds its phrase from, so a translated UI can
+ * pass its own (English by default). `size` is the signed step ("+3%", "−$25").
+ */
+export interface IncreaseWords {
+  /** Twelve month names, January first. */
+  monthNames: readonly string[];
+  everyMonth: (size: string) => string;
+  everyYear: (size: string, month: string) => string;
+}
+
+export const INCREASE_WORDS_EN: IncreaseWords = {
+  monthNames: MONTH_NAMES,
+  everyMonth: (size) => `${size} every month`,
+  everyYear: (size, month) => `${size} every ${month}`,
+};
+
 /** "+3% every January", "+25 every month", or "" for no increase. */
-export function describeIncrease(inc: RuleIncrease | null, formatAmount: (n: number) => string): string {
+export function describeIncrease(
+  inc: RuleIncrease | null,
+  formatAmount: (n: number) => string,
+  words: IncreaseWords = INCREASE_WORDS_EN,
+): string {
   if (!inc || !inc.value) return "";
   const sign = inc.value > 0 ? "+" : "−";
-  const size = inc.mode === "percent" ? `${Math.abs(inc.value)}%` : formatAmount(Math.abs(inc.value));
-  const when = inc.every === "month" ? "every month" : `every ${MONTH_NAMES[(inc.stepMonth ?? 1) - 1]}`;
-  return `${sign}${size} ${when}`;
+  const size = `${sign}${inc.mode === "percent" ? `${Math.abs(inc.value)}%` : formatAmount(Math.abs(inc.value))}`;
+  return inc.every === "month" ? words.everyMonth(size) : words.everyYear(size, words.monthNames[(inc.stepMonth ?? 1) - 1]);
 }

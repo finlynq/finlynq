@@ -22,6 +22,8 @@ export type ParsedLineKey =
 
 export const categoryKey = (id: number): LineKey => `c:${id}`;
 export const groupKey = (name: string): LineKey => `g:${name}`;
+/** The name of the unnamed category group (data, stays English; see `isUnnamedGroupLine` in month.ts). */
+export const OTHER_GROUP_NAME = "Other";
 export const valueKey = (id: number): LineKey => `v:${id}`;
 
 export function parseLineKey(key: string): ParsedLineKey | null {

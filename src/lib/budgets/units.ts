@@ -18,7 +18,7 @@
  * Categories left out of the budget (their own or their group's setting)
  * count nowhere.
  */
-import { categoryKey, groupKey, valueKey } from "./lines";
+import { categoryKey, groupKey, OTHER_GROUP_NAME, valueKey } from "./lines";
 import type { MonthCategoryInput, MonthGroupSetting } from "./month";
 import type { BudgetSide, BudgetStructure } from "./structure";
 
@@ -156,7 +156,7 @@ export function budgetUnits(input: UnitsInput): UnitsResult {
     }
     if (input.structure.kind === "groups" && c.type === "E" && gs?.byGroup) {
       const key = groupKey(c.group);
-      add({ key, name: c.group || "Other", type: "expense", section: c.group });
+      add({ key, name: c.group || OTHER_GROUP_NAME, type: "expense", section: c.group });
       unitOf.set(c.id, { key, sign: 1 });
       continue;
     }

@@ -8,8 +8,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/currency";
-import type { HealthData } from "./types";
-import { useTranslations } from "next-intl";
+import type { HealthData, HealthText } from "./types";
+import { useLocale, useTranslations } from "next-intl";
 import { ltrIsolate } from "@/lib/i18n/format-locale";
 
 interface HealthInfoDialogProps {
@@ -47,6 +47,27 @@ type GradeKey = (typeof HEALTH_GRADE_KEYS)[keyof typeof HEALTH_GRADE_KEYS];
 
 export function gradeKey(grade: string): GradeKey | null {
   return (HEALTH_GRADE_KEYS as Record<string, GradeKey>)[grade] ?? null;
+}
+
+/**
+ * The server writes each component's detail and the net-worth note in
+ * English and also sends them as `serverText.health` message keys. English
+ * shows the server's own sentence; any other language renders the key.
+ */
+export function useHealthText(): (english: string, text: HealthText | undefined) => string {
+  const th = useTranslations("serverText.health");
+  const english = useLocale() === "en";
+  return (sentence, text) => {
+    if (english || !text || !th.has(text.key as never)) return sentence;
+    const values: Record<string, string | number> = {};
+    for (const [k, v] of Object.entries(text.values ?? {})) {
+      // Percentages and signed day counts read left to right inside the sentence.
+      values[k] = k === "pct" ? ltrIsolate(`${v}%`) : k === "trend" ? ltrIsolate(String(v)) : v;
+    }
+    const detail = th(text.key as never, values as never);
+    if (!text.caveat || !th.has(text.caveat as never)) return detail;
+    return th(text.caveat as never, { detail } as never);
+  };
 }
 
 function fmtMoney(amount: number, currency: string): string {
@@ -113,6 +134,7 @@ function ComponentBlock({
 export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogProps) {
   const t = useTranslations("dashboard.healthInfo");
   const tg = useTranslations("dashboard.healthGrade");
+  const healthText = useHealthText();
   const componentName = (name: string) => {
     const key = componentKey(name);
     return key ? t(`components.${key}`) : name;
@@ -136,10 +158,10 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
 
   const byName = new Map<string, { score?: number; weight?: number; detail: string; excluded: boolean }>();
   for (const c of data.components) {
-    byName.set(c.name, { score: c.score, weight: c.weight, detail: c.detail, excluded: false });
+    byName.set(c.name, { score: c.score, weight: c.weight, detail: healthText(c.detail, c.detailText), excluded: false });
   }
   for (const e of excluded) {
-    byName.set(e.name, { detail: e.detail, excluded: true });
+    byName.set(e.name, { detail: healthText(e.detail, e.detailText), excluded: true });
   }
 
   return (
@@ -296,7 +318,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                   price holdings; say so rather than let a smaller number look
                   like a disagreement between two screens. */}
               {data.netWorthBasis === "ledger" && data.netWorthNote ? (
-                <p className="text-xs text-muted-foreground">{data.netWorthNote}</p>
+                <p className="text-xs text-muted-foreground">{healthText(data.netWorthNote, data.netWorthNoteText)}</p>
               ) : null}
             </div>
           ) : null}

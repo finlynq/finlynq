@@ -10,6 +10,7 @@
  * flow as the List view.
  */
 
+import { flowArrow } from "@/lib/i18n/format-locale";
 import { useMemo, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
@@ -229,7 +230,7 @@ export function TransactionsByDay({
                           <span className="block">{formatCurrency(enteredAmt, enteredCcy)}</span>
                           {enteredCcy !== t.currency && (
                             <span className="block text-[10px] font-normal text-muted-foreground">
-                              → {formatCurrency(t.amount, t.currency)}
+                              {flowArrow()} {formatCurrency(t.amount, t.currency)}
                             </span>
                           )}
                         </span>

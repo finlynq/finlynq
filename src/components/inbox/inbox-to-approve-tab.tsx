@@ -27,7 +27,7 @@
  * suggested rows.
  */
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -117,6 +117,15 @@ export function InboxToApproveTab({
 }) {
   const t = useTranslations("import.toApprove");
   const tr = useTranslations("import.reconcileTab");
+  const tLink = useTranslations("serverMessages.bankRowLink");
+  const english = useLocale() === "en";
+  // linkSavedToBankRow's messages: English stays the helper's own text.
+  const linkWords = english
+    ? undefined
+    : {
+        notThisAccount: tLink("notThisAccount"),
+        notLinked: (error: string) => tLink("notLinked", { error }),
+      };
   const tc = useTranslations("common");
   const [snapshot, setSnapshot] = useState<SnapshotShape | null>(null);
   const [loading, setLoading] = useState(false);
@@ -719,7 +728,7 @@ export function InboxToApproveTab({
           // primary-link the new tx to the bank row so it leaves "To
           // approve" and shows up in "Reconciled."
           const linkError = materializeBank
-            ? await linkSavedToBankRow(materializeBank, txId, ctx)
+            ? await linkSavedToBankRow(materializeBank, txId, ctx, linkWords)
             : null;
           setMaterializeBank(null);
           // refresh() clears the error, so report a failed link after it.

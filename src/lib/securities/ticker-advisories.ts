@@ -56,6 +56,13 @@ export interface TickerAdvisory {
   suggestedSymbol?: string;
   /** One-line, user-facing explanation + the suggested action. */
   message: string;
+  /**
+   * `message` as a catalog key under `serverMessages.tickerAdvisories` (+ its
+   * values), so the page can show it in the user's language. English UI and
+   * every other reader keep using `message`.
+   */
+  messageKey: string;
+  messageValues?: Record<string, string>;
   /** `curated` = known symbol with a named replacement; `unpriced` = detected. */
   kind: TickerAdvisoryKind;
 }
@@ -66,18 +73,21 @@ const ADVISORIES: Record<string, Omit<TickerAdvisory, "kind">> = {
   // the same, so a ticker change is the whole fix.
   SQ: {
     symbol: "SQ",
+    messageKey: "sq",
     suggestedSymbol: "XYZ",
     message:
       "Block (formerly Square) changed its ticker from SQ to XYZ in January 2025 — SQ no longer prices. Change this holding's ticker to XYZ (same shares) for live and historical pricing.",
   },
   VIAC: {
     symbol: "VIAC",
+    messageKey: "viac",
     suggestedSymbol: "PSKY",
     message:
       "ViacomCBS became Paramount Global (PARA, 2022) and then Paramount Skydance (PSKY, August 2025) — VIAC no longer prices, and PARA now belongs to a different company. Change this holding's ticker to PSKY (one PSKY share per share, unless you took the cash election in the merger).",
   },
   HCP: {
     symbol: "HCP",
+    messageKey: "hcp",
     suggestedSymbol: "DOC",
     message:
       "Healthpeak Properties changed its ticker from HCP to PEAK (2019) and then to DOC (2024) — HCP no longer prices. Change this holding's ticker to DOC (same shares) for live and historical pricing.",
@@ -88,12 +98,14 @@ const ADVISORIES: Record<string, Omit<TickerAdvisory, "kind">> = {
   // suggestion the user confirms rather than a toYahooSymbol() rewrite.
   "03690": {
     symbol: "03690",
+    messageKey: "hk03690",
     suggestedSymbol: "3690.HK",
     message:
       "Hong Kong tickers need the .HK suffix and no leading zero — Yahoo doesn't recognize 03690. Change this holding's ticker to 3690.HK (Meituan, same shares).",
   },
   "9633": {
     symbol: "9633",
+    messageKey: "hk9633",
     suggestedSymbol: "9633.HK",
     message:
       "Hong Kong tickers need the .HK suffix — Yahoo doesn't recognize a bare 9633. Change this holding's ticker to 9633.HK (Nongfu Spring, same shares).",
@@ -103,6 +115,7 @@ const ADVISORIES: Record<string, Omit<TickerAdvisory, "kind">> = {
   // ticker swap would keep the SWN quantity and overstate the position ~11x.
   SWN: {
     symbol: "SWN",
+    messageKey: "swn",
     message:
       "Southwestern Energy was acquired by Chesapeake (now Expand Energy, EXE) in October 2024 at 0.0867 EXE shares per SWN share — SWN no longer prices. Record the conversion (sell SWN, buy 0.0867 EXE per SWN share), or fix the symbol to EXE and adjust the quantity to match; changing the ticker alone would overstate the position about 11 times.",
   },
@@ -134,6 +147,8 @@ export function unpricedTickerAdvisory(symbol: string): TickerAdvisory {
   return {
     symbol: s,
     kind: "unpriced",
+    messageKey: "unpriced",
+    messageValues: { symbol: s },
     message: `We've never been able to fetch a price for ${s} — our market-data providers don't recognize this ticker. Check the symbol is correct, or switch this security to manual pricing and enter your own prices.`,
   };
 }

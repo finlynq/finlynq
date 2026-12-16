@@ -10,6 +10,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useReturnTo } from "@/lib/hooks/useReturnTo";
 import Link from "next/link";
 import {
@@ -39,6 +41,8 @@ import { amountInputValue } from "@/lib/currency";
 
 export default function DepositForm() {
   const router = useRouter();
+  const t = useTranslations("portfolioForms");
+  const tc = useTranslations("common");
   // GH #512 — Cancel / Save go back to the list this was opened from.
   const returnTo = useReturnTo();
   const { editId, isEdit } = useEditId();
@@ -173,10 +177,10 @@ export default function DepositForm() {
       Object.fromEntries(
         eligibleSleeves.map((s) => [
           String(s.id),
-          s.name ?? `Cash ${s.currency}`,
+          s.name ?? t("deposit.cashFallbackName", { currency: s.currency }),
         ]),
       ),
-    [eligibleSleeves],
+    [eligibleSleeves, t],
   );
 
   const currencyMismatch = useMemo(() => {
@@ -188,16 +192,16 @@ export default function DepositForm() {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!sourceAccountId) e.sourceAccountId = "Pick a source (non-investment) account";
-    if (!destAccountId) e.destAccountId = "Pick a brokerage account";
+    if (!sourceAccountId) e.sourceAccountId = t("deposit.pickSourceNonInvestment");
+    if (!destAccountId) e.destAccountId = t("deposit.pickBrokerageAccount");
     if (sourceAccountId && destAccountId && sourceAccountId === destAccountId) {
-      e.destAccountId = "Source and destination must differ";
+      e.destAccountId = t("validation.sourceDestDiffer");
     }
     if (!destCashSleeveHoldingId && !currencyMismatch)
-      e.destCashSleeveHoldingId = "Pick a cash sleeve";
+      e.destCashSleeveHoldingId = t("validation.pickCashSleeve");
     const amt = parseFloat(amount);
-    if (!amount || Number.isNaN(amt) || amt <= 0) e.amount = "Amount must be > 0";
-    if (!date) e.date = "Pick a date";
+    if (!amount || Number.isNaN(amt) || amt <= 0) e.amount = t("validation.amountPositive");
+    if (!date) e.date = t("validation.pickDate");
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -228,13 +232,13 @@ export default function DepositForm() {
         const data: { error?: string; code?: string } = await res
           .json()
           .catch(() => ({}));
-        setSubmitError(data.error ?? `Save failed (${res.status})`);
+        setSubmitError(data.error ?? t("errors.saveFailedStatus", { status: res.status }));
         return;
       }
       // GH #488: opened from a bank row → link the new entry to it and go back.
       router.push(await bankRow.finish(res));
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error ? err.message : "Save failed");
+      setSubmitError(err instanceof Error ? err.message : t("errors.saveFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -244,7 +248,7 @@ export default function DepositForm() {
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground">
-          Loading…
+          {tc("loading")}
         </CardContent>
       </Card>
     );
@@ -260,15 +264,14 @@ export default function DepositForm() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Need both account types</CardTitle>
+          <CardTitle>{t("deposit.needBothTitle")}</CardTitle>
           <CardDescription>
-            Deposits move cash from a non-investment account into a brokerage
-            cash sleeve. You need at least one of each.
+            {t("deposit.noAccountsDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Link href="/accounts" className="text-sm text-primary underline">
-            Go to Accounts →
+            {t("common.goToAccounts")} <span className="inline-block rtl-mirror">→</span>
           </Link>
         </CardContent>
       </Card>
@@ -278,29 +281,27 @@ export default function DepositForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{isEdit ? "Edit Deposit" : "Brokerage deposit"}</CardTitle>
+        <CardTitle>{isEdit ? t("deposit.editTitle") : t("deposit.title")}</CardTitle>
         <CardDescription>
-          Cash moves from a non-investment account (e.g. chequing) into a
-          brokerage&apos;s cash sleeve. The currency on both sides must match;
-          FX-convert separately if needed.
+          {t("deposit.description")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>From account (non-investment)</Label>
+            <Label>{t("deposit.fromAccount")}</Label>
             <Select
               items={sourceAccountLabelById}
               value={sourceAccountId}
               onValueChange={(v) => setSourceAccountId(v ?? "")}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Pick a source account" />
+                <SelectValue placeholder={t("placeholders.pickSourceAccount")} />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} side="bottom">
                 {nonInvestmentAccounts.map((a) => (
                   <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name ?? `#${a.id}`} ({a.currency})
+                    <bdi>{a.name ?? `#${a.id}`}</bdi> ({a.currency})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -311,19 +312,19 @@ export default function DepositForm() {
           </div>
 
           <div className="space-y-1.5">
-            <Label>To brokerage</Label>
+            <Label>{t("deposit.toBrokerage")}</Label>
             <Select
               items={destAccountLabelById}
               value={destAccountId}
               onValueChange={(v) => setDestAccountId(v ?? "")}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Pick an investment account" />
+                <SelectValue placeholder={t("placeholders.pickInvestmentAccount")} />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} side="bottom">
                 {investmentAccounts.map((a) => (
                   <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name ?? `#${a.id}`} ({a.currency})
+                    <bdi>{a.name ?? `#${a.id}`}</bdi> ({a.currency})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -336,25 +337,29 @@ export default function DepositForm() {
           {sourceAcct && destAcct && currencyMismatch && (
             <div className="rounded-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800/60 p-3 text-xs">
               <p className="font-medium text-amber-900 dark:text-amber-200 mb-1">
-                No {sourceAcct.currency} cash sleeve in this brokerage
+                {t("deposit.noSleeveTitle", {
+                  currency: ltrIsolate(sourceAcct.currency),
+                })}
               </p>
               <p className="text-amber-800/80 dark:text-amber-300/80">
-                Either create a {sourceAcct.currency} sleeve on the brokerage
-                via its Cash sleeves panel, or{" "}
-                <Link
-                  href="/portfolio/new?op=fx-conversion"
-                  className="underline font-medium hover:no-underline"
-                >
-                  FX-convert
-                </Link>{" "}
-                to the destination currency first.
+                {t.rich("deposit.noSleeveBody", {
+                  currency: ltrIsolate(sourceAcct.currency),
+                  link: (chunks) => (
+                    <Link
+                      href="/portfolio/new?op=fx-conversion"
+                      className="underline font-medium hover:no-underline"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                })}
               </p>
             </div>
           )}
 
           {eligibleSleeves.length > 1 && (
             <div className="space-y-1.5">
-              <Label>Cash sleeve</Label>
+              <Label>{t("fields.cashSleeve")}</Label>
               <Select
                 items={sleeveLabelById}
                 value={destCashSleeveHoldingId}
@@ -366,7 +371,7 @@ export default function DepositForm() {
                 <SelectContent alignItemWithTrigger={false} side="bottom">
                   {eligibleSleeves.map((s) => (
                     <SelectItem key={s.id} value={String(s.id)}>
-                      {s.name ?? `Cash ${s.currency}`}
+                      {s.name ? <bdi>{s.name}</bdi> : t("deposit.cashFallbackName", { currency: s.currency })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -377,7 +382,7 @@ export default function DepositForm() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>
-                Amount{" "}
+                {t("fields.amount")}{" "}
                 {sourceAcct && (
                   <span className="text-muted-foreground text-xs">
                     ({sourceAcct.currency})
@@ -397,7 +402,7 @@ export default function DepositForm() {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Date</Label>
+              <Label>{t("fields.date")}</Label>
               <Input
                 type="date"
                 value={date}
@@ -411,27 +416,27 @@ export default function DepositForm() {
 
           <div className="space-y-1.5">
             <Label>
-              Payee{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.payee")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input value={payee} onChange={(e) => setPayee(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label>
-              Note{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.note")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label>
-              Tags{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.tags")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <TagInput
               value={tags}
               onValueChange={setTags}
-              placeholder="tag1, tag2"
+              placeholder={t("placeholders.tags")}
             />
           </div>
 
@@ -447,14 +452,14 @@ export default function DepositForm() {
               onClick={() => router.push(returnTo ?? "/portfolio/new")}
               disabled={submitting}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button
               type="submit"
               className="flex-1"
               disabled={submitting || currencyMismatch}
             >
-              {submitting ? "Saving…" : isEdit ? "Save edit" : "Record deposit"}
+              {submitting ? tc("saving") : isEdit ? t("common.saveEdit") : t("deposit.submit")}
             </Button>
           </div>
         </form>

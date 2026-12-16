@@ -26,6 +26,11 @@ export interface BreakdownMember {
   name: string;
   /** Contribution in the chart's display currency. May be negative (liabilities). */
   value: number;
+  /**
+   * True only on the collapsed residual row, whose `name` is the English
+   * `otherLabel`; a translated UI shows its own word for it.
+   */
+  isOther?: boolean;
 }
 
 export interface RankBreakdownOptions {
@@ -88,7 +93,7 @@ export function rankBreakdown(
   const otherValue = tail.reduce((s, m) => s + m.value, 0);
   return {
     rows,
-    other: { name: otherLabel, value: otherValue },
+    other: { name: otherLabel, value: otherValue, isOther: true },
     total,
   };
 }

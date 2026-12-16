@@ -82,7 +82,7 @@ import { lookupUrl } from "@/lib/transactions/lookup";
 import type { Condition, Action } from "@/lib/rules/schema";
 import { LotReallocationNotice } from "@/components/portfolio/lot-reallocation-notice";
 import type { LotReallocationPreview } from "@/lib/portfolio/lots/types";
-import { intlTag } from "@/lib/i18n/format-locale";
+import { intlTag, flowArrow } from "@/lib/i18n/format-locale";
 import { useTranslations } from "next-intl";
 
 // ─── Public types ──────────────────────────────────────────────────────
@@ -2260,7 +2260,7 @@ export function TransactionDialog({
                   {showMarketRef && transferFxPreview.state === "ok" && (
                     <p className="text-[11px] text-muted-foreground">
                       {tr("fx.marketRateOn", { date: formatDate(transferFxPreview.date) })}{" "}
-                      {formatFxRate(transferFxPreview.rate, fromAcct!.currency, toAcct!.currency, fxRatesInverted)} ({transferFxPreview.source}) →{" "}
+                      {formatFxRate(transferFxPreview.rate, fromAcct!.currency, toAcct!.currency, fxRatesInverted)} ({transferFxPreview.source}) {flowArrow()}{" "}
                       {formatCurrency(transferFxPreview.converted, transferFxPreview.to)}
                     </p>
                   )}

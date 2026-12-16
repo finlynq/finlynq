@@ -26,6 +26,8 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -40,18 +42,19 @@ type ChatMessage = {
 
 // ─── Suggestion chips ───────────────────────────────────────────────
 
+// Message keys under chat.suggestions; the translated text is what gets sent.
 const SUGGESTIONS = [
-  "What's my net worth?",
-  "How much did I spend this month?",
-  "Am I over budget?",
-  "Show me spending trends",
-  "Goal progress",
-  "What are my account balances?",
-  "Largest expense this month",
-  "Give me a summary",
-  "Upcoming bills",
-  "How much did I spend last month?",
-];
+  "netWorth",
+  "spentThisMonth",
+  "overBudget",
+  "spendingTrends",
+  "goalProgress",
+  "accountBalances",
+  "largestExpense",
+  "summary",
+  "upcomingBills",
+  "spentLastMonth",
+] as const;
 
 // ─── Storage helpers ────────────────────────────────────────────────
 
@@ -82,6 +85,7 @@ function saveHistory(messages: ChatMessage[]) {
 // ─── Inline chart components ────────────────────────────────────────
 
 function InlineBarChart({ data, currency = "CAD" }: { data: Record<string, unknown>[]; currency?: string }) {
+  const t = useTranslations("chat.series");
   // Detect if data has budgeted/spent keys (budget comparison)
   const isBudgetChart = data.length > 0 && "budgeted" in data[0] && "spent" in data[0];
   // Detect if data has income/expenses keys (summary)
@@ -116,20 +120,20 @@ function InlineBarChart({ data, currency = "CAD" }: { data: Record<string, unkno
         />
         {isBudgetChart ? (
           <>
-            <Bar dataKey="budgeted" fill={CHART_COLORS.neutral} radius={[4, 4, 0, 0]} name="Budget" />
-            <Bar dataKey="spent" fill={CHART_COLORS.negative} radius={[4, 4, 0, 0]} name="Spent" />
+            <Bar dataKey="budgeted" fill={CHART_COLORS.neutral} radius={[4, 4, 0, 0]} name={t("budget")} />
+            <Bar dataKey="spent" fill={CHART_COLORS.negative} radius={[4, 4, 0, 0]} name={t("spent")} />
             <Legend />
           </>
         ) : isSummaryChart ? (
           <>
-            <Bar dataKey="income" fill={CHART_COLORS.positive} radius={[4, 4, 0, 0]} name="Income" />
-            <Bar dataKey="expenses" fill={CHART_COLORS.negative} radius={[4, 4, 0, 0]} name="Expenses" />
+            <Bar dataKey="income" fill={CHART_COLORS.positive} radius={[4, 4, 0, 0]} name={t("income")} />
+            <Bar dataKey="expenses" fill={CHART_COLORS.negative} radius={[4, 4, 0, 0]} name={t("expenses")} />
             <Legend />
           </>
         ) : isGoalChart ? (
           <>
-            <Bar dataKey="current" fill={CHART_COLORS.neutral} radius={[4, 4, 0, 0]} name="Current" />
-            <Bar dataKey="target" fill={CHART_COLORS.categories[4]} radius={[4, 4, 0, 0]} name="Target" />
+            <Bar dataKey="current" fill={CHART_COLORS.neutral} radius={[4, 4, 0, 0]} name={t("current")} />
+            <Bar dataKey="target" fill={CHART_COLORS.categories[4]} radius={[4, 4, 0, 0]} name={t("target")} />
             <Legend />
           </>
         ) : (
@@ -157,7 +161,7 @@ function InlinePieChart({ data, currency = "CAD" }: { data: Record<string, unkno
           outerRadius={80}
           innerRadius={40}
           paddingAngle={2}
-          label={({ name, percent }) => `${name} ${Math.round((percent ?? 0) * 100)}%`}
+          label={({ name, percent }) => `${name} ${ltrIsolate(`${Math.round((percent ?? 0) * 100)}%`)}`}
           labelLine={false}
           className="text-[10px]"
         >
@@ -180,6 +184,7 @@ function InlinePieChart({ data, currency = "CAD" }: { data: Record<string, unkno
 }
 
 function InlineLineChart({ data, currency = "CAD" }: { data: Record<string, unknown>[]; currency?: string }) {
+  const t = useTranslations("chat.series");
   const hasIncome = data.length > 0 && "income" in data[0];
 
   return (
@@ -209,8 +214,8 @@ function InlineLineChart({ data, currency = "CAD" }: { data: Record<string, unkn
         />
         {hasIncome ? (
           <>
-            <Line type="monotone" dataKey="income" stroke={CHART_COLORS.positive} strokeWidth={2} dot={{ r: 3 }} name="Income" />
-            <Line type="monotone" dataKey="expenses" stroke={CHART_COLORS.negative} strokeWidth={2} dot={{ r: 3 }} name="Expenses" />
+            <Line type="monotone" dataKey="income" stroke={CHART_COLORS.positive} strokeWidth={2} dot={{ r: 3 }} name={t("income")} />
+            <Line type="monotone" dataKey="expenses" stroke={CHART_COLORS.negative} strokeWidth={2} dot={{ r: 3 }} name={t("expenses")} />
             <Legend />
           </>
         ) : (
@@ -256,6 +261,7 @@ function InlineTable({ data }: { data: Record<string, unknown>[] }) {
 // ─── Main chat page ─────────────────────────────────────────────────
 
 function ChatPageContent() {
+  const t = useTranslations("chat");
   const { displayCurrency } = useDisplayCurrency();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -308,7 +314,7 @@ function ChatPageContent() {
       const assistantMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: "assistant",
-        text: data.text ?? data.error ?? "Something went wrong.",
+        text: data.text ?? data.error ?? t("somethingWentWrong"),
         chartType: data.chartType,
         chartData: data.chartData,
         timestamp: Date.now(),
@@ -321,7 +327,7 @@ function ChatPageContent() {
         {
           id: crypto.randomUUID(),
           role: "assistant",
-          text: "Sorry, I couldn't process that request. Please try again.",
+          text: t("requestFailed"),
           timestamp: Date.now(),
         },
       ]);
@@ -329,7 +335,7 @@ function ChatPageContent() {
       setLoading(false);
       inputRef.current?.focus();
     }
-  }, [loading]);
+  }, [loading, t]);
 
   const clearHistory = () => {
     setMessages([]);
@@ -356,18 +362,18 @@ function ChatPageContent() {
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/30">
           <Sparkles className="h-8 w-8 text-primary-foreground" />
         </div>
-        <h2 className="text-xl font-semibold text-foreground mb-2">Ask about your finances</h2>
+        <h2 className="text-xl font-semibold text-foreground mb-2">{t("emptyTitle")}</h2>
         <p className="text-sm text-muted-foreground mb-6">
-          I can help you understand your spending, balances, budgets, goals, and more. Try one of these:
+          {t("emptyIntro")}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          {SUGGESTIONS.map((s) => (
+          {SUGGESTIONS.map((k) => (
             <button
-              key={s}
-              onClick={() => sendMessage(s)}
+              key={k}
+              onClick={() => sendMessage(t(`suggestions.${k}`))}
               className="px-3 py-1.5 text-xs font-medium rounded-full border border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
             >
-              {s}
+              {t(`suggestions.${k}`)}
             </button>
           ))}
         </div>
@@ -386,8 +392,8 @@ function ChatPageContent() {
             <MessageSquare className="h-4 w-4 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="text-base font-semibold text-foreground">AI Chat</h1>
-            <p className="text-[11px] text-muted-foreground leading-none">Ask about your finances</p>
+            <h1 className="text-base font-semibold text-foreground">{t("title")}</h1>
+            <p className="text-[11px] text-muted-foreground leading-none">{t("subtitle")}</p>
           </div>
         </div>
         {messages.length > 0 && (
@@ -398,7 +404,7 @@ function ChatPageContent() {
             className="text-muted-foreground hover:text-destructive text-xs gap-1.5"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Clear
+            {t("clear")}
           </Button>
         )}
       </div>
@@ -435,7 +441,7 @@ function ChatPageContent() {
                         : "bg-muted text-foreground rounded-es-md"
                     }`}
                   >
-                    {msg.text}
+                    <bdi>{msg.text}</bdi>
                   </div>
 
                   {/* Inline visualization */}
@@ -489,13 +495,13 @@ function ChatPageContent() {
         {/* Quick suggestions when there are messages */}
         {messages.length > 0 && !loading && (
           <div className="flex gap-1.5 overflow-x-auto pb-2 scrollbar-none mb-1">
-            {SUGGESTIONS.slice(0, 5).map((s) => (
+            {SUGGESTIONS.slice(0, 5).map((k) => (
               <button
-                key={s}
-                onClick={() => sendMessage(s)}
+                key={k}
+                onClick={() => sendMessage(t(`suggestions.${k}`))}
                 className="px-2.5 py-1 text-[11px] font-medium rounded-full border border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors whitespace-nowrap shrink-0"
               >
-                {s}
+                {t(`suggestions.${k}`)}
               </button>
             ))}
           </div>
@@ -506,7 +512,7 @@ function ChatPageContent() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about your finances..."
+            placeholder={t("inputPlaceholder")}
             disabled={loading}
             className="flex-1"
           />
@@ -514,7 +520,7 @@ function ChatPageContent() {
             onClick={() => sendMessage(input)}
             disabled={!input.trim() || loading}
             size="icon"
-            aria-label="Send message"
+            aria-label={t("send")}
             className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
           >
             <Send className="h-4 w-4" />

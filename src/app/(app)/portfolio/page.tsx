@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -20,6 +22,7 @@ import { buttonVariants } from "@/components/ui/button";
 import {
   ASSET_TYPE_CONFIG, REGION_COLORS, SECTOR_COLORS,
   clientCanonicalKey,
+  type AssetType,
   type EnrichedHolding, type EtfXrayTab, type FilterType,
 } from "./_types";
 import { usePortfolioOverview, useBenchmarks } from "./_hooks/use-portfolio";
@@ -32,6 +35,7 @@ import { HoldingsByAccount } from "./_components/holdings-by-account";
 
 // ── Main Page ───────────────────────────────────────────────────────
 export default function PortfolioPage() {
+  const t = useTranslations("portfolio");
   const devMode = useDevMode();
   const { displayCurrency } = useDisplayCurrency();
   const { data, loading, reload } = usePortfolioOverview(displayCurrency);
@@ -150,7 +154,7 @@ export default function PortfolioPage() {
   };
 
   if (loading) return <PortfolioSkeleton />;
-  if (!data) return <div className="text-center py-12 text-muted-foreground">Unable to load portfolio data.</div>;
+  if (!data) return <div className="text-center py-12 text-muted-foreground">{t("page.loadFailed")}</div>;
 
   // Empty state — no holdings yet
   if (data.summary.totalHoldings === 0) {
@@ -160,17 +164,17 @@ export default function PortfolioPage() {
           <TrendingUp className="h-8 w-8" />
         </div>
         <div>
-          <h3 className="text-lg font-semibold">No holdings yet</h3>
+          <h3 className="text-lg font-semibold">{t("page.emptyTitle")}</h3>
           <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-            Add investment accounts and holdings to track your portfolio performance.
+            {t("page.emptyBody")}
           </p>
         </div>
         <div className="flex gap-3">
           <Link href="/accounts" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
-            Add Account
+            {t("page.addAccount")}
           </Link>
           <Link href="/import" className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-accent transition-colors">
-            Import Data
+            {t("page.importData")}
           </Link>
         </div>
       </div>
@@ -185,7 +189,7 @@ export default function PortfolioPage() {
   const allocationByType = Object.entries(byType)
     .filter(([, v]) => v.count > 0 && (!hideEmpty || v.value > 0.005))
     .map(([type, v]) => ({
-      name: ASSET_TYPE_CONFIG[type]?.label ?? type,
+      name: ASSET_TYPE_CONFIG[type] ? t(`assetTypes.${type as AssetType}`) : type,
       value: v.value,
       pct: summary.totalValueDisplay > 0
         ? Math.round((v.value / summary.totalValueDisplay) * 100)
@@ -222,9 +226,9 @@ export default function PortfolioPage() {
       {/* ── Header ────────────────────────────────────────────── */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Portfolio</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t("page.title")}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            {summary.totalHoldings} holdings across {summary.totalAccounts} accounts
+            {t("page.subtitle", { holdings: summary.totalHoldings, accounts: summary.totalAccounts })}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -239,13 +243,13 @@ export default function PortfolioPage() {
             href="/portfolio/realized-gains"
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            Realized gains
+            {t("page.realizedGainsLink")}
           </Link>
           <Link
             href="/portfolio/dividends"
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            Dividends
+            {t("page.dividendsLink")}
           </Link>
           {/* Add holding → the consolidated /settings/investments page (the old
               inline create dialog was removed; securities are defined + linked
@@ -254,7 +258,7 @@ export default function PortfolioPage() {
             href="/settings/investments"
             className={buttonVariants({ size: "sm" })}
           >
-            <Plus className="h-4 w-4 me-1.5" /> Add holding
+            <Plus className="h-4 w-4 me-1.5" /> {t("page.addHolding")}
           </Link>
         </div>
       </div>
@@ -275,12 +279,12 @@ export default function PortfolioPage() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
-              {data.undecryptedTxCount} transaction{data.undecryptedTxCount === 1 ? "" : "s"} couldn&apos;t be decrypted
+              {t("page.undecryptedTitle", { count: data.undecryptedTxCount ?? 0 })}
             </p>
             <p className="text-xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">
-              Your session needs to refresh after the last deploy.{" "}
-              <Link href="/login" className="underline font-medium">Sign in again</Link>{" "}
-              to unlock your portfolio data.
+              {t.rich("page.undecryptedBody", {
+                link: (chunks) => <Link href="/login" className="underline font-medium">{chunks}</Link>,
+              })}
             </p>
           </div>
         </div>
@@ -292,9 +296,9 @@ export default function PortfolioPage() {
           <CardContent className="pt-5">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Total Holdings</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("page.totalHoldings")}</p>
                 <p className="text-2xl font-bold tracking-tight hero-number">{summary.totalHoldings}</p>
-                <p className="text-xs text-muted-foreground">{summary.totalAccounts} accounts</p>
+                <p className="text-xs text-muted-foreground">{t("page.accountsCount", { count: summary.totalAccounts })}</p>
               </div>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
                 <Briefcase className="h-5 w-5" />
@@ -307,7 +311,7 @@ export default function PortfolioPage() {
           <CardContent className="pt-5">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Day Change</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("page.dayChange")}</p>
                 <div className="flex items-baseline gap-1.5">
                   <ChangeBadge value={summary.dayChangePct} className="text-lg font-bold" />
                 </div>
@@ -326,12 +330,12 @@ export default function PortfolioPage() {
           <CardContent className="pt-5">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">ETFs / Stocks</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("page.etfsStocks")}</p>
                 <p className="text-2xl font-bold tracking-tight hero-number">
                   {byType.etf.count + byType.stock.count}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {byType.etf.count} ETFs, {byType.stock.count} stocks
+                  {t("page.etfsStocksCount", { etfs: byType.etf.count, stocks: byType.stock.count })}
                 </p>
               </div>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-400">
@@ -345,9 +349,9 @@ export default function PortfolioPage() {
           <CardContent className="pt-5">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Crypto</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("page.crypto")}</p>
                 <p className="text-2xl font-bold tracking-tight hero-number">{byType.crypto.count}</p>
-                <p className="text-xs text-muted-foreground">{byType.cash.count} cash positions</p>
+                <p className="text-xs text-muted-foreground">{t("page.cashPositions", { count: byType.cash.count })}</p>
               </div>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
                 <Coins className="h-5 w-5" />
@@ -363,53 +367,53 @@ export default function PortfolioPage() {
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-indigo-500" />
-              <CardTitle className="text-base">Investment Returns</CardTitle>
+              <CardTitle className="text-base">{t("page.investmentReturns")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
               {/* Market Value */}
               <div className="space-y-0.5">
-                <p className="text-xs text-muted-foreground">Market Value</p>
+                <p className="text-xs text-muted-foreground">{t("page.marketValue")}</p>
                 <p className="text-sm font-bold font-mono hero-number">{formatCurrency(summary.totalValueDisplay, displayCurrency)}</p>
               </div>
               {/* Cost Basis */}
               <div className="space-y-0.5">
-                <p className="text-xs text-muted-foreground">Cost Basis</p>
+                <p className="text-xs text-muted-foreground">{t("page.costBasis")}</p>
                 <p className="text-sm font-bold font-mono hero-number">{formatCurrency(summary.totalCostBasisDisplay, displayCurrency)}</p>
               </div>
               {/* Unrealized G/L */}
               <div className="space-y-0.5">
-                <p className="text-xs text-muted-foreground">Unrealized G/L</p>
+                <p className="text-xs text-muted-foreground">{t("page.unrealizedGL")}</p>
                 <p className={`text-sm font-bold font-mono hero-number ${summary.totalUnrealizedGainDisplay >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                   {summary.totalUnrealizedGainDisplay >= 0 ? "+" : ""}{formatCurrency(summary.totalUnrealizedGainDisplay, displayCurrency)}
                 </p>
                 <p className={`text-xs font-mono ${summary.totalUnrealizedGainPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                  {summary.totalUnrealizedGainPct >= 0 ? "+" : ""}{summary.totalUnrealizedGainPct.toFixed(2)}%
+                  {ltrIsolate(`${summary.totalUnrealizedGainPct >= 0 ? "+" : ""}${summary.totalUnrealizedGainPct.toFixed(2)}%`)}
                 </p>
               </div>
               {/* Realized G/L */}
               <div className="space-y-0.5">
-                <p className="text-xs text-muted-foreground">Realized G/L</p>
+                <p className="text-xs text-muted-foreground">{t("page.realizedGL")}</p>
                 <p className={`text-sm font-bold font-mono hero-number ${summary.totalRealizedGainDisplay >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                   {summary.totalRealizedGainDisplay >= 0 ? "+" : ""}{formatCurrency(summary.totalRealizedGainDisplay, displayCurrency)}
                 </p>
               </div>
               {/* Dividends */}
               <div className="space-y-0.5">
-                <p className="text-xs text-muted-foreground">Dividends</p>
+                <p className="text-xs text-muted-foreground">{t("page.dividends")}</p>
                 <p className="text-sm font-bold font-mono hero-number text-emerald-600 dark:text-emerald-400">
                   +{formatCurrency(summary.totalDividendsDisplay, displayCurrency)}
                 </p>
               </div>
               {/* Total Return */}
               <div className="space-y-0.5">
-                <p className="text-xs text-muted-foreground">Total Return</p>
+                <p className="text-xs text-muted-foreground">{t("page.totalReturn")}</p>
                 <p className={`text-sm font-bold font-mono hero-number ${summary.totalReturnDisplay >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                   {summary.totalReturnDisplay >= 0 ? "+" : ""}{formatCurrency(summary.totalReturnDisplay, displayCurrency)}
                 </p>
                 <p className={`text-xs font-mono ${summary.totalReturnPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                  {summary.totalReturnPct >= 0 ? "+" : ""}{summary.totalReturnPct.toFixed(2)}%
+                  {ltrIsolate(`${summary.totalReturnPct >= 0 ? "+" : ""}${summary.totalReturnPct.toFixed(2)}%`)}
                 </p>
               </div>
             </div>
@@ -425,7 +429,7 @@ export default function PortfolioPage() {
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
                   <Flame className="h-4 w-4 text-emerald-500" />
-                  <CardTitle className="text-sm font-medium">Top Gainers</CardTitle>
+                  <CardTitle className="text-sm font-medium">{t("page.topGainers")}</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
@@ -434,9 +438,9 @@ export default function PortfolioPage() {
                     <div key={m.key} className="flex items-center justify-between py-1">
                       <div className="flex items-center gap-2">
                         {m.image && <img src={m.image} alt="" className="h-5 w-5 rounded-full" />}
-                        <span className="text-sm font-medium">{m.symbol ?? m.name}</span>
+                        <span className="text-sm font-medium"><bdi>{m.symbol ?? m.name}</bdi></span>
                         {m.name !== (m.symbol ?? m.name) && (
-                          <span className="text-xs text-muted-foreground hidden sm:inline">{m.name}</span>
+                          <span className="text-xs text-muted-foreground hidden sm:inline"><bdi>{m.name}</bdi></span>
                         )}
                       </div>
                       <DayChange pct={m.changePct} amount={m.dayChangeDisplay} currency={displayCurrency} />
@@ -451,7 +455,7 @@ export default function PortfolioPage() {
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
                   <Snowflake className="h-4 w-4 text-rose-500" />
-                  <CardTitle className="text-sm font-medium">Top Losers</CardTitle>
+                  <CardTitle className="text-sm font-medium">{t("page.topLosers")}</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
@@ -460,9 +464,9 @@ export default function PortfolioPage() {
                     <div key={m.key} className="flex items-center justify-between py-1">
                       <div className="flex items-center gap-2">
                         {m.image && <img src={m.image} alt="" className="h-5 w-5 rounded-full" />}
-                        <span className="text-sm font-medium">{m.symbol ?? m.name}</span>
+                        <span className="text-sm font-medium"><bdi>{m.symbol ?? m.name}</bdi></span>
                         {m.name !== (m.symbol ?? m.name) && (
-                          <span className="text-xs text-muted-foreground hidden sm:inline">{m.name}</span>
+                          <span className="text-xs text-muted-foreground hidden sm:inline"><bdi>{m.name}</bdi></span>
                         )}
                       </div>
                       <DayChange pct={m.changePct} amount={m.dayChangeDisplay} currency={displayCurrency} />
@@ -557,7 +561,7 @@ export default function PortfolioPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Edit Holding</DialogTitle>
+            <DialogTitle>{t("page.editHolding")}</DialogTitle>
           </DialogHeader>
           {editingHolding !== null && (
             <HoldingEditForm

@@ -65,6 +65,14 @@ export function localeIsolate(text: string): string {
   return active.dir === "rtl" ? `${RLI}${text}${PDI}` : text;
 }
 
+/**
+ * The arrow for "from X to Y" in the reading direction: "→" in left-to-right
+ * languages, "←" in right-to-left ones. English is unchanged.
+ */
+export function flowArrow(): string {
+  return active.dir === "rtl" ? "\u2190" : "\u2192";
+}
+
 /** Remove the isolate marks again (for code that parses a formatted value). */
 export function stripIsolates(text: string): string {
   return text.replace(/[\u2066-\u2069]/g, "");
