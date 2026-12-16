@@ -162,12 +162,18 @@ export default function GeneralSettingsPage() {
                 list is open, never before. */}
             <Select items={fontItems} value={font} onValueChange={(v) => v && setFont(v as FontKey)}>
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
-              <SelectContent>
+              {/* Wider than the trigger (each option carries a sample): position it
+                  like a popover so it stays on screen instead of over the trigger. */}
+              <SelectContent
+                alignItemWithTrigger={false}
+                align="end"
+                className="w-auto min-w-(--anchor-width) max-w-[min(20rem,calc(100vw-2rem))]"
+              >
                 {fonts.map((o) => (
                   <SelectItem key={o.key} value={o.key}>
-                    <span className="flex flex-col py-0.5" style={{ fontFamily: locale.fontFallback ? `${o.family}, ${locale.fontFallback}` : o.family }}>
+                    <span className="flex min-w-0 flex-col py-0.5" style={{ fontFamily: locale.fontFallback ? `${o.family}, ${locale.fontFallback}` : o.family }}>
                       <span>{fontLabel(o)}</span>
-                      <span className="text-xs text-muted-foreground">{t("fontSample")}</span>
+                      <span className="truncate text-xs text-muted-foreground">{t("fontSample")}</span>
                     </span>
                   </SelectItem>
                 ))}

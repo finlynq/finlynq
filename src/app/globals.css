@@ -281,7 +281,7 @@ html[data-font="noto-nastaliq-urdu"] {
 html[data-font="noto-nastaliq-urdu"] :is(.leading-none, .leading-tight) {
   line-height: 1.7;
 }
-html[data-font="noto-nastaliq-urdu"] :is(.truncate, [class*="line-clamp-"]) {
+html[data-font="noto-nastaliq-urdu"] :is(.truncate, [class*="line-clamp-"], [data-slot="select-value"]) {
   padding-block: 0.4em;
   margin-block: -0.4em;
 }
