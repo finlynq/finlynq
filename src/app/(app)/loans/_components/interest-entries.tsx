@@ -12,6 +12,7 @@
  * from the calculated one.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -351,11 +352,11 @@ export function LoanInterestEntries({
               <p className="text-muted-foreground">
                 {t.rich("verdict.window", {
                   count: assessment.periods,
-                  from: assessment.from,
-                  to: assessment.to,
+                  from: ltrIsolate(assessment.from),
+                  to: ltrIsolate(assessment.to),
                   booked: formatCurrency(assessment.booked, loan.currency),
                   calculated: formatCurrency(assessment.calculated, loan.currency),
-                  mono: (c) => <span className="font-mono text-foreground">{c}</span>,
+                  mono: (c) => <bdi className="font-mono text-foreground">{c}</bdi>,
                 })}
                 {assessment.status === "inconsistent"
                   ? t("verdict.notSteady")
@@ -372,7 +373,7 @@ export function LoanInterestEntries({
                     {t.rich("verdict.suggestedRate", {
                       suggested: assessment.suggestedRate,
                       current: loan.annualRate,
-                      mono: (c) => <span className="font-mono text-foreground">{c}</span>,
+                      mono: (c) => <bdi className="font-mono text-foreground">{c}</bdi>,
                     })}
                   </p>
                   <Button size="sm" variant="outline" onClick={() => setRateToApply(assessment.suggestedRate)}>

@@ -43,6 +43,7 @@ export function intlTag(englishTag: string | null = active.intlTag): string | un
 
 /** Unicode LEFT-TO-RIGHT ISOLATE ... POP DIRECTIONAL ISOLATE. */
 const LRI = "\u2066";
+const RLI = "\u2067";
 const PDI = "\u2069";
 
 /**
@@ -53,6 +54,15 @@ const PDI = "\u2069";
  */
 export function ltrIsolate(text: string): string {
   return active.dir === "rtl" ? `${LRI}${text}${PDI}` : text;
+}
+
+/**
+ * Isolate text that mixes a number with words of the active language (compact
+ * numbers like "17.5 ألف") in that language's own direction, so it reads in
+ * order even inside a left-to-right chart. A no-op in left-to-right languages.
+ */
+export function localeIsolate(text: string): string {
+  return active.dir === "rtl" ? `${RLI}${text}${PDI}` : text;
 }
 
 /** Remove the isolate marks again (for code that parses a formatted value). */

@@ -976,7 +976,7 @@ export function InboxReconcileTab({
           }}
           className="h-7 px-2 text-xs border border-input rounded-md bg-background"
         />
-        <span className="text-muted-foreground">→</span>
+        <span className="text-muted-foreground inline-block rtl-mirror">→</span>
         <label className="text-muted-foreground" htmlFor="inbox-date-to">
           {t("to")}
         </label>

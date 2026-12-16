@@ -13,7 +13,7 @@
  * it here.
  */
 
-import { formatLocale, isEnglishFormat, ltrIsolate } from "../i18n/format-locale";
+import { formatLocale, isEnglishFormat, localeIsolate } from "../i18n/format-locale";
 
 /** Round a number to 2 decimal places (currency precision). */
 export const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -51,10 +51,11 @@ export const isReasonableAmount = (n: number): boolean =>
  * 0-safe ("0").
  */
 export function formatCompactNumber(value: number): string {
-  // Another UI language: the language's own compact form ("1.2 مليون"). The
+  // Another UI language: the language's own compact form ("1.2 مليون"), isolated in
+  // the language's direction so the word stays on the reading side. The
   // English rules below are pinned byte-for-byte by tests.
   if (!isEnglishFormat()) {
-    return ltrIsolate(
+    return localeIsolate(
       new Intl.NumberFormat(formatLocale().intlTag, {
         notation: "compact",
         maximumFractionDigits: 1,

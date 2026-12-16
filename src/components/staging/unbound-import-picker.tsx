@@ -116,7 +116,7 @@ export function UnboundImportPicker({
           <Mail className="h-3 w-3 inline me-1" />
           {t.rich("from", {
             address: fromAddress ?? t("unknown"),
-            mono: (chunks) => <span className="font-mono">{chunks}</span>,
+            mono: (chunks) => <bdi className="font-mono">{chunks}</bdi>,
           })}
           {subject ? <> · “<bdi>{subject}</bdi>”</> : null}
           {" · "}

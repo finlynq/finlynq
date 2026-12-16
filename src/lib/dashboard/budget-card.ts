@@ -23,6 +23,30 @@ export function budgetCardMonth(currentMonth: string, mode: SpendMonthMode): str
   return mode === "current" ? currentMonth : shiftMonth(currentMonth, -1);
 }
 
+/** The card's words, so a translated UI can pass its own (English by default). */
+export interface BudgetCardWords {
+  loading: string;
+  failed: string;
+  noBudget: string;
+  leftToSpend: string;
+  overBudget: string;
+  leftOver: string;
+  overspent: string;
+  /** "{word} · {planned} budgeted" */
+  budgeted: (word: string, planned: string) => string;
+}
+
+export const BUDGET_CARD_WORDS_EN: BudgetCardWords = {
+  loading: "Loading…",
+  failed: "Couldn't load your budget",
+  noBudget: "No spending budget set",
+  leftToSpend: "Left to spend",
+  overBudget: "Over budget",
+  leftOver: "Left over",
+  overspent: "Overspent",
+  budgeted: (word, planned) => `${word} · ${planned} budgeted`,
+};
+
 /**
  * The card's figure and subtitle. `summary` undefined = still loading, null =
  * the request failed.
@@ -31,14 +55,15 @@ export function budgetCardView(
   summary: BudgetCardSummary | null | undefined,
   showingCurrent: boolean,
   fmt: (n: number) => string,
+  words: BudgetCardWords = BUDGET_CARD_WORDS_EN,
 ): { value: number; sub: string } {
-  if (summary === undefined) return { value: 0, sub: "Loading…" };
-  if (summary === null) return { value: 0, sub: "Couldn't load your budget" };
+  if (summary === undefined) return { value: 0, sub: words.loading };
+  if (summary === null) return { value: 0, sub: words.failed };
   const planned = summary.plannedSpending;
-  if (planned <= 0.005) return { value: 0, sub: "No spending budget set" };
+  if (planned <= 0.005) return { value: 0, sub: words.noBudget };
   const left = Math.round((planned - summary.spent) * 100) / 100;
   const word = showingCurrent
-    ? left >= 0 ? "Left to spend" : "Over budget"
-    : left >= 0 ? "Left over" : "Overspent";
-  return { value: left, sub: `${word} · ${fmt(planned)} budgeted` };
+    ? left >= 0 ? words.leftToSpend : words.overBudget
+    : left >= 0 ? words.leftOver : words.overspent;
+  return { value: left, sub: words.budgeted(word, fmt(planned)) };
 }

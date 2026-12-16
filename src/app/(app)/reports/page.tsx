@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { isEnglishFormat, intlTag } from "@/lib/i18n/format-locale";
+import { isEnglishFormat, intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 import { monthNames } from "@/lib/i18n/format";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -805,7 +805,7 @@ export default function ReportsPage() {
                 </div>
                 <div>
                   <CardTitle className="text-base">{t("trend.title")}</CardTitle>
-                  <CardDescription>{t("trend.description", { period, start: startDate, end: endDate })}</CardDescription>
+                  <CardDescription>{t("trend.description", { period, start: ltrIsolate(startDate), end: ltrIsolate(endDate) })}</CardDescription>
                 </div>
               </div>
             </div>
@@ -1327,7 +1327,7 @@ export default function ReportsPage() {
                     </div>
                     <div>
                       <CardTitle className="text-base">{t("balanceSheet.title")}</CardTitle>
-                      <p className="text-xs text-muted-foreground">{t("balanceSheet.asOf", { date: balanceSheet.date })}</p>
+                      <p className="text-xs text-muted-foreground">{t("balanceSheet.asOf", { date: ltrIsolate(balanceSheet.date) })}</p>
                     </div>
                   </div>
                   <Button
@@ -1417,7 +1417,7 @@ export default function ReportsPage() {
                 <div>
                   <CardTitle className="text-base">{t("cashflow.title")}</CardTitle>
                   <CardDescription>
-                    {t("cashflow.description", { start: startDate, end: endDate })}
+                    {t("cashflow.description", { start: ltrIsolate(startDate), end: ltrIsolate(endDate) })}
                   </CardDescription>
                 </div>
               </div>

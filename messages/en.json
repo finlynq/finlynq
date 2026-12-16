@@ -2227,7 +2227,17 @@
       "uncategorized": "Uncategorized",
       "monthlyIncome": "Monthly Income",
       "monthlyExpenses": "Monthly Expenses",
-      "budgets": "Budgets"
+      "budgets": "Budgets",
+      "budgetCard": {
+        "loading": "Loading…",
+        "failed": "Couldn't load your budget",
+        "noBudget": "No spending budget set",
+        "leftToSpend": "Left to spend",
+        "overBudget": "Over budget",
+        "leftOver": "Left over",
+        "overspent": "Overspent",
+        "budgeted": "{word} · {planned} budgeted"
+      }
     },
     "quickImport": {
       "title": "Quick Import",

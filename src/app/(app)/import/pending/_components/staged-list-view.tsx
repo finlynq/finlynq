@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { RecentUploadsPanel } from "@/components/reconcile/recent-uploads-panel";
 import { daysUntil, type StagedRow } from "../_types";
-import { intlTag } from "@/lib/i18n/format-locale";
+import { intlTag, ltrIsolate, localeIsolate } from "@/lib/i18n/format-locale";
 
 export function StagedListView({
   list,
@@ -223,7 +223,7 @@ export function StagedListView({
               ? t("sublineEmail", { address: row.fromAddress || th("unknown"), received: receivedStr })
               : isConnector
                 ? t("sublineFeed", { synced: receivedStr })
-                : t("sublineUpload", { format: (row.fileFormat ?? "file").toUpperCase(), received: receivedStr });
+                : t("sublineUpload", { format: ltrIsolate((row.fileFormat ?? "file").toUpperCase()), received: localeIsolate(receivedStr) });
             return (
               <Card
                 key={row.id}

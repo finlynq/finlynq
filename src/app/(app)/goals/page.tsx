@@ -1,5 +1,6 @@
 "use client";
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useEffect, useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
@@ -783,7 +784,7 @@ export default function GoalsPage() {
                       {g.progressMode === "growth" && g.startDate && (
                         <Badge variant="outline" className="gap-1">
                           <TrendingUp className="h-3 w-3" />
-                          {t("card.growthSince", { date: g.startDate })}
+                          {t("card.growthSince", { date: ltrIsolate(String(g.startDate ?? "")) })}
                         </Badge>
                       )}
                       {g.currency && g.currency !== displayCurrency && (

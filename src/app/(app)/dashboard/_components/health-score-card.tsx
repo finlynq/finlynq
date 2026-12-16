@@ -72,7 +72,7 @@ function HealthRing({ score, size = 100 }: { score: number; size?: number }) {
         >
           {score}
         </span>
-        <span className="text-[9px] text-muted-foreground font-medium tracking-wide">/ 100</span>
+        <span dir="ltr" className="text-[9px] text-muted-foreground font-medium tracking-wide">/ 100</span>
       </div>
     </div>
   );

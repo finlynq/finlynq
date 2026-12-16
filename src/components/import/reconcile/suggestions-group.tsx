@@ -17,6 +17,7 @@
  * row flips to 'linked'.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -91,7 +92,7 @@ export function SuggestionsGroup({
                 <span className="text-muted-foreground">
                   {t.rich("existingTx", {
                     id: s.transactionId,
-                    date: s.dbDate,
+                    date: ltrIsolate(s.dbDate),
                     amount: formatCurrency(s.dbAmount, s.dbCurrency),
                     payee: () => <bdi>{s.dbPayee || "—"}</bdi>,
                   })}

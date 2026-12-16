@@ -304,6 +304,16 @@ export default function DashboardPage() {
     budgetSummaries[budgetMonthKey],
     budgetsMode === "current",
     (n) => formatCurrency(n, apiDisplayCurrency),
+    {
+      loading: t("budgetCard.loading"),
+      failed: t("budgetCard.failed"),
+      noBudget: t("budgetCard.noBudget"),
+      leftToSpend: t("budgetCard.leftToSpend"),
+      overBudget: t("budgetCard.overBudget"),
+      leftOver: t("budgetCard.leftOver"),
+      overspent: t("budgetCard.overspent"),
+      budgeted: (word, planned) => t("budgetCard.budgeted", { word, planned }),
+    },
   );
   const expensePct = expensesCard.figures.income > 0 && expensesCard.figures.expenses > 0
     ? t("pctOfIncome", { pct: String(Math.round((expensesCard.figures.expenses / expensesCard.figures.income) * 100)) })

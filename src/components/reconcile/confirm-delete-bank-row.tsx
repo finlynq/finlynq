@@ -20,6 +20,7 @@
  * pure presentation + a 3-way callback.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/currency";
@@ -78,7 +79,7 @@ export function ConfirmDeleteBankRow({
                   </span>
                 ),
               })
-            : t.rich("deleting", { amount, date: bankDate, b })}
+            : t.rich("deleting", { amount, date: ltrIsolate(bankDate), b })}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
           {t.rich("linkedTo", { count, b })}

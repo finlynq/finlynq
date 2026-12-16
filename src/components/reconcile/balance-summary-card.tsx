@@ -115,7 +115,7 @@ export function BalanceSummaryCard({
                 {latestAnchor ? (
                   t.rich("bankSaysAsOf", {
                     date: latestAnchor.date,
-                    mono: (chunks) => <span className="font-mono">{chunks}</span>,
+                    mono: (chunks) => <bdi className="font-mono">{chunks}</bdi>,
                   })
                 ) : (
                   t("bankSaysNoAnchor")

@@ -407,7 +407,7 @@ export function RuleEditorDialog({
               <p>
                 {t.rich("preview.patch", {
                   patch: JSON.stringify(livePatch),
-                  mono: (c) => <span className="font-mono">{c}</span>,
+                  mono: (c) => <bdi className="font-mono">{c}</bdi>,
                 })}
               </p>
               <p className="italic">{t("preview.sideEffectNote")}</p>

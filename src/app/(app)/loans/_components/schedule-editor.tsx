@@ -18,6 +18,7 @@
  * resulting schedule. The parent re-fetches the schedule after every change.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -246,8 +247,8 @@ export function LoanScheduleEditor({
           ? t("confirm.upload.body", {
               count: pending.rows.length,
               file: pending.file,
-              from: pending.rows[0].date,
-              to: pending.rows[pending.rows.length - 1].date,
+              from: ltrIsolate(pending.rows[0].date),
+              to: ltrIsolate(pending.rows[pending.rows.length - 1].date),
             })
           : "",
       label: t("confirm.upload.label"),
@@ -353,7 +354,7 @@ export function LoanScheduleEditor({
           {t.rich("stopsEarly", {
             date: schedule[schedule.length - 1].date,
             amount: fmt(schedule[schedule.length - 1].balance),
-            mono: (c) => <span className="font-mono">{c}</span>,
+            mono: (c) => <bdi className="font-mono">{c}</bdi>,
           })}
         </p>
       )}

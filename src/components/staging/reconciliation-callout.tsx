@@ -33,6 +33,7 @@
  * numerically. Cross-currency FX of the bank-ledger figure is out of scope.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -107,7 +108,7 @@ export function ReconciliationCallout(props: ReconciliationCalloutProps) {
             {t.rich(statementBalanceDate ? "noLedgerBalanceAsOf" : "noLedgerBalance", {
               amount: formatCurrency(statementBalance, ccy),
               date: statementBalanceDate ?? "",
-              mono: (chunks) => <span className="font-mono">{chunks}</span>,
+              mono: (chunks) => <bdi className="font-mono">{chunks}</bdi>,
             })}
           </span>
         </CardContent>
@@ -144,7 +145,7 @@ export function ReconciliationCallout(props: ReconciliationCalloutProps) {
               </p>
               {statementBalanceDate && (
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {t("asOf", { date: statementBalanceDate })}
+                  {t("asOf", { date: ltrIsolate(statementBalanceDate) })}
                 </p>
               )}
             </div>
@@ -189,7 +190,7 @@ export function ReconciliationCallout(props: ReconciliationCalloutProps) {
           <p className="text-xs text-muted-foreground mt-3">
             {t.rich("difference", {
               amount: formatCurrency(Math.abs(result - statementBalance), ccy),
-              mono: (chunks) => <span className="font-mono">{chunks}</span>,
+              mono: (chunks) => <bdi className="font-mono">{chunks}</bdi>,
             })}
           </p>
         )}

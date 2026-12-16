@@ -65,6 +65,8 @@ describe("Arabic", () => {
   it("uses the language's compact numbers, month and weekday names", () => {
     expect(stripIsolates(formatCompactNumber(1_240_000))).toBe(new Intl.NumberFormat("ar-u-nu-latn", { notation: "compact", maximumFractionDigits: 1 }).format(1_240_000));
     expect(formatCompactNumber(1_240_000)).not.toBe("1.2m");
+    // Number + Arabic word: isolated right to left so "1.2 مليون" reads in order in an LTR chart.
+    expect(formatCompactNumber(1_240_000).startsWith("\u2067")).toBe(true);
     expect(getMonthLabel("2026-03")).toContain("2026");
     expect(getMonthLabel("2026-03")).toContain("مارس");
     expect(formatDateLocale("2026-03-05", { year: "numeric", month: "short", day: "numeric" })).toContain("مارس");

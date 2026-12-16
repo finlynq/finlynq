@@ -25,6 +25,7 @@
  *    fetch the FK option lists once for the editor.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,7 +86,7 @@ function describeCondition(t: RulesT, c: Condition, fkNames?: RuleRow["actionFKN
     case "date":
       if (c.op === "weekday") return t("summary.cond.weekday", { weekday: String(c.weekday) });
       if (c.op === "day_of_month") return t("summary.cond.dayOfMonth", { day: String(c.day) });
-      return t("summary.cond.dateRange", { from: c.from, to: c.to });
+      return t("summary.cond.dateRange", { from: ltrIsolate(String(c.from ?? "")), to: ltrIsolate(String(c.to ?? "")) });
     case "ticker":
       return t("summary.cond.ticker", { op: t("summary.op", { op: c.op }), value: c.value });
     case "security_name":

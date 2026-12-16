@@ -703,12 +703,12 @@ export function TransactionsWorkspace({
       {showHeader && (
         <>
           <OnboardingTips page="transactions" />
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold">{tr("page.title")}</h1>
               <p className="text-sm text-muted-foreground mt-0.5">{tr("page.subtitle")}</p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {/* Split button: main click → quick Transaction dialog. Chevron →
                   dropdown with every kind (Transfer + the 6 portfolio operations).
                   Phase 2 portfolio-ops UX (2026-05-25). */}

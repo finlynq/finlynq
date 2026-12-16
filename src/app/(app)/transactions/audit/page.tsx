@@ -184,7 +184,7 @@ export default function CurrencyAuditPage() {
                     <div className="flex items-center gap-2">
                       <span className="text-muted-foreground">{tr("audit.previewAt", { date: row.txDate ?? "" })}</span>
                       <span className="font-mono">{formatCurrency(p.oldAmount, p.oldCurrency)}</span>
-                      <span className="text-muted-foreground">→</span>
+                      <span className="text-muted-foreground inline-block rtl-mirror">→</span>
                       <span className="font-mono font-semibold">{formatCurrency(p.newAmount, p.newCurrency)}</span>
                       <span className="text-muted-foreground">({formatFxRate(p.rate, p.oldCurrency, p.newCurrency, fxRatesInverted)} · {p.source})</span>
                     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -193,7 +194,7 @@ export function ReconcilePreviewTable({
                     )}
                     {row.match && (
                       <span className="text-[10px] text-muted-foreground">
-                        {t("matches", { id: row.match.transactionId, date: row.match.date })}
+                        {t("matches", { id: row.match.transactionId, date: ltrIsolate(row.match.date) })}
                       </span>
                     )}
                   </div>

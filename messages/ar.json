@@ -2227,7 +2227,17 @@
       "uncategorized": "غير مصنفة",
       "monthlyIncome": "الدخل الشهري",
       "monthlyExpenses": "المصروفات الشهرية",
-      "budgets": "الميزانيات"
+      "budgets": "الميزانيات",
+      "budgetCard": {
+        "loading": "جارٍ التحميل…",
+        "failed": "تعذّر تحميل ميزانيتك",
+        "noBudget": "لا توجد ميزانية إنفاق",
+        "leftToSpend": "المتبقي للإنفاق",
+        "overBudget": "تجاوز الميزانية",
+        "leftOver": "المتبقي",
+        "overspent": "إنفاق زائد",
+        "budgeted": "{word} · ميزانية {planned}"
+      }
     },
     "quickImport": {
       "title": "استيراد سريع",

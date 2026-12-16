@@ -10,6 +10,7 @@
  * import/pending/page.tsx; all state + callbacks owned by the page.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -75,7 +76,7 @@ export function ReconcileHeader({
           {detail && (
             <p className="text-xs text-muted-foreground mt-0.5">
               {detail.staged.source === "upload" && detail.staged.fileFormat
-                ? t("formatUpload", { format: detail.staged.fileFormat.toUpperCase() })
+                ? t("formatUpload", { format: ltrIsolate(detail.staged.fileFormat.toUpperCase()) })
                 : t("from", { address: detail.staged.fromAddress || t("unknown") })}
               {" · "}
               {t("rows", { count: detail.rows.length })}
