@@ -45,6 +45,7 @@ import { useAccountHoldingSelection } from "@/lib/hooks/useAccountHoldingSelecti
 import { useSeedAccountFromParam } from "@/lib/hooks/useSeedAccountFromParam";
 import { useBankRowPrefill } from "@/lib/hooks/useBankRowPrefill";
 import { amountInputValue } from "@/lib/currency";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 export default function SellForm() {
   const router = useRouter();
@@ -403,7 +404,7 @@ export default function SellForm() {
             )}
             {selectedHolding && (
               <p className="text-xs text-muted-foreground">
-                Currently holding {Number(selectedHolding.currentShares ?? 0).toLocaleString()} shares.
+                Currently holding {Number(selectedHolding.currentShares ?? 0).toLocaleString(intlTag(null))} shares.
               </p>
             )}
           </div>
@@ -613,11 +614,11 @@ export default function SellForm() {
           <>
             This will open a short position of{" "}
             <span className="font-medium text-foreground">
-              {shortUnits.toLocaleString()}
+              {shortUnits.toLocaleString(intlTag(null))}
             </span>{" "}
             {selectedHolding?.symbol ?? "units"} (you hold{" "}
-            {heldQty.toLocaleString()}, selling{" "}
-            {effectiveSellQty.toLocaleString()}). Short positions are supported —
+            {heldQty.toLocaleString(intlTag(null))}, selling{" "}
+            {effectiveSellQty.toLocaleString(intlTag(null))}). Short positions are supported —
             continue?
           </>
         }

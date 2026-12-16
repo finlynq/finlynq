@@ -25,6 +25,7 @@ import { GUIDE_MODULES } from "@/lib/guides/registry";
 import { checkNote, NOTE_MAX_TOKENS } from "@/lib/guides/notes-rules";
 import { estimateTokens } from "@/lib/guides/registry";
 import { Bot, BookOpen, History, NotebookPen, Plus, User } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 interface NoteSummary {
   id: number;
@@ -56,7 +57,7 @@ function who(by: "user" | "assistant") {
 
 function when(iso: string) {
   try {
-    return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    return new Date(iso).toLocaleString(intlTag(null), { dateStyle: "medium", timeStyle: "short" });
   } catch {
     return iso;
   }

@@ -20,6 +20,7 @@ import type { ScenarioConfig } from "@/lib/forecast/config";
 import type { ForecastResult } from "@/lib/forecast/types";
 import type { Revision, useForecastScenarios } from "./use-forecast-scenarios";
 import { Bot, Camera, ChevronDown, History, Save } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type Hook = ReturnType<typeof useForecastScenarios>;
 
@@ -233,7 +234,7 @@ export function ScenarioBar({
               <li key={r.version} className="flex items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-sm">
                 <div className="min-w-0">
                   <p className="font-medium">Version {r.version}{r.updatedBy === "assistant" ? " · by your assistant" : ""}</p>
-                  <p className="text-xs text-muted-foreground">{r.summary ?? "Saved"} · {new Date(r.createdAt).toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground">{r.summary ?? "Saved"} · {new Date(r.createdAt).toLocaleString(intlTag(null))}</p>
                 </div>
                 {isSaved && r.version !== open.version && (
                   <Button size="sm" variant="outline" className="h-7 text-xs" onClick={async () => {
@@ -258,7 +259,7 @@ export function ScenarioBar({
                 <li key={s.id} className="flex items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium">{s.unreadable ? "(can't be read with your key)" : s.name}</p>
-                    <p className="text-xs text-muted-foreground">Data of {new Date(s.inputsAsOf).toLocaleDateString()}{s.months ? ` · ${s.months} months` : ""}{s.currency ? ` · ${s.currency}` : ""}</p>
+                    <p className="text-xs text-muted-foreground">Data of {new Date(s.inputsAsOf).toLocaleDateString(intlTag(null))}{s.months ? ` · ${s.months} months` : ""}{s.currency ? ` · ${s.currency}` : ""}</p>
                   </div>
                   <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={async () => {
                     const r = await hook.deleteSnapshot(s.id);
@@ -337,7 +338,7 @@ export function CompareSelect({
           <SelectItem key={`s${s.id}`} value={`scenario:${s.id}`}><TreeLabel name={s.name} depth={depth} prefix="Scenario: " /></SelectItem>
         ))}
         {snapshots.filter((s) => !s.unreadable).map((s) => (
-          <SelectItem key={`n${s.id}`} value={`snapshot:${s.id}`}>Snapshot: {s.name} ({new Date(s.createdAt).toLocaleDateString()})</SelectItem>
+          <SelectItem key={`n${s.id}`} value={`snapshot:${s.id}`}>Snapshot: {s.name} ({new Date(s.createdAt).toLocaleDateString(intlTag(null))})</SelectItem>
         ))}
       </SelectContent>
     </Select>

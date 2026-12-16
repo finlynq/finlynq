@@ -15,6 +15,7 @@ import {
 import type { Subscription } from "./types";
 import { CalendarDays, Plus, TrendingDown, TrendingUp, Scale } from "lucide-react";
 import { MonthCalendar, MonthStat, isoDay } from "@/components/month-calendar";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 /** Chip / dot styling per event kind. Legend reads the same map. */
 function eventTone(ev: Pick<ScheduleEvent, "type" | "source">) {
@@ -150,7 +151,7 @@ export function SubscriptionsCalendar({
           <CardContent className="pt-5">
             <h3 className="font-semibold mb-3 flex items-center gap-2">
               <CalendarDays className="h-4 w-4" />
-              {new Date(Date.UTC(year, month, selectedDay)).toLocaleDateString(undefined, {
+              {new Date(Date.UTC(year, month, selectedDay)).toLocaleDateString(intlTag(null), {
                 weekday: "long",
                 month: "long",
                 day: "numeric",

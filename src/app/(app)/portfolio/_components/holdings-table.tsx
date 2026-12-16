@@ -31,6 +31,7 @@ import {
   type FilterType,
   type OverviewData,
 } from "../_types";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type SortField =
   | "name"
@@ -307,7 +308,7 @@ export function HoldingsTable({
                       </TableCell>
                       <TableCell className={`text-right font-mono text-sm ${r.totalQty < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
                         {r.totalQty !== 0
-                          ? r.totalQty.toLocaleString("en-CA", { minimumFractionDigits: 0, maximumFractionDigits: magnitudeDecimals(r.totalQty) })
+                          ? r.totalQty.toLocaleString(intlTag("en-CA"), { minimumFractionDigits: 0, maximumFractionDigits: magnitudeDecimals(r.totalQty) })
                           : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
                       <TableCell className="text-right font-mono text-sm">
@@ -378,7 +379,7 @@ export function HoldingsTable({
                             </div>
                             <div>
                               <p className="text-muted-foreground">Days Held</p>
-                              <p className="font-medium">{daysHeld != null ? `${daysHeld.toLocaleString()} days` : "--"}</p>
+                              <p className="font-medium">{daysHeld != null ? `${daysHeld.toLocaleString(intlTag(null))} days` : "--"}</p>
                             </div>
                             <div>
                               <p className="text-muted-foreground">% of Portfolio</p>
@@ -462,7 +463,7 @@ export function HoldingsTable({
                                         </TableCell>
                                         <TableCell className={`text-right font-mono text-xs ${hasMetrics && h.quantity != null && h.quantity < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
                                           {hasMetrics && h.quantity != null
-                                            ? h.quantity.toLocaleString("en-CA", { minimumFractionDigits: 0, maximumFractionDigits: magnitudeDecimals(h.quantity) })
+                                            ? h.quantity.toLocaleString(intlTag("en-CA"), { minimumFractionDigits: 0, maximumFractionDigits: magnitudeDecimals(h.quantity) })
                                             : <span className="text-muted-foreground">--</span>}
                                           {hasMetrics && h.quantity != null && h.quantity < 0 && (
                                             <span className="ml-1 text-[9px] uppercase tracking-wider text-rose-500" title="Short position">short</span>

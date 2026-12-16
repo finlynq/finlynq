@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Announcement } from "@shared/types";
 import { SEEN_RELEASE_KEY, type LatestRelease, type WhatsNewRelease } from "@/lib/releases/whats-new";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type ReleasesResponse =
   | { selfHosted: false }
@@ -30,7 +31,7 @@ function fmtDate(iso: string | null): string {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    : d.toLocaleDateString(intlTag(null), { year: "numeric", month: "short", day: "numeric" });
 }
 
 export default function WhatsNewPage() {

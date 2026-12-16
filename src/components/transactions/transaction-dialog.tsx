@@ -82,6 +82,7 @@ import { lookupUrl } from "@/lib/transactions/lookup";
 import type { Condition, Action } from "@/lib/rules/schema";
 import { LotReallocationNotice } from "@/components/portfolio/lot-reallocation-notice";
 import type { LotReallocationPreview } from "@/lib/portfolio/lots/types";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 // ─── Public types ──────────────────────────────────────────────────────
 
@@ -1732,8 +1733,8 @@ export function TransactionDialog({
             )}
 
             {editingTx && (() => {
-              const created = editingTx.createdAt ? new Date(editingTx.createdAt).toLocaleString() : null;
-              const updated = editingTx.updatedAt ? new Date(editingTx.updatedAt).toLocaleString() : null;
+              const created = editingTx.createdAt ? new Date(editingTx.createdAt).toLocaleString(intlTag(null)) : null;
+              const updated = editingTx.updatedAt ? new Date(editingTx.updatedAt).toLocaleString(intlTag(null)) : null;
               const sourceLabel = editingTx.source ? labelForSource(editingTx.source) : null;
               const externalId = editingTx.externalId || null;
               const merchantCategory = formatMerchantCategory(editingTx.merchantCategoryCode);
@@ -2017,13 +2018,13 @@ export function TransactionDialog({
                                     if (!sourceName) return "Same as source";
                                     const matchShares = Number(destExactMatch?.currentShares ?? 0);
                                     return destExactMatch
-                                      ? `${sourceName} (existing · ${matchShares.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares)`
+                                      ? `${sourceName} (existing · ${matchShares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 })} shares)`
                                       : `${sourceName} (will create)`;
                                   }
                                   if (val === "__custom__") return transferForm.destHoldingName || "Custom name";
                                   const h = destHoldings.find((x) => x.name === val);
                                   const shares = Number(h?.currentShares ?? 0);
-                                  return `${val} · ${shares.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares`;
+                                  return `${val} · ${shares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 })} shares`;
                                 }}
                               </SelectValue>
                             </SelectTrigger>
@@ -2033,7 +2034,7 @@ export function TransactionDialog({
                                   ? destExactMatch
                                     ? `Same as source — binds to existing "${sourceName}" (${Number(
                                         destExactMatch.currentShares ?? 0,
-                                      ).toLocaleString(undefined, { maximumFractionDigits: 4 })} shares)`
+                                      ).toLocaleString(intlTag(null), { maximumFractionDigits: 4 })} shares)`
                                     : `Same as source — auto-create "${sourceName}"`
                                   : "Same as source"}
                               </SelectItem>
@@ -2041,7 +2042,7 @@ export function TransactionDialog({
                                 .filter((h) => h.name !== sourceName)
                                 .map((h) => {
                                   const shares = Number(h.currentShares ?? 0);
-                                  const qty = ` · ${shares.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares`;
+                                  const qty = ` · ${shares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 })} shares`;
                                   return (
                                     <SelectItem key={h.id} value={h.name}>
                                       {h.symbol ? `${h.name} (${h.symbol})${qty}` : `${h.name}${qty}`}
@@ -2298,10 +2299,10 @@ export function TransactionDialog({
                 .map((v) => new Date(v).getTime())
                 .filter((v) => !Number.isNaN(v));
               const created = createdCandidates.length
-                ? new Date(Math.min(...createdCandidates)).toLocaleString()
+                ? new Date(Math.min(...createdCandidates)).toLocaleString(intlTag(null))
                 : null;
               const updated = updatedCandidates.length
-                ? new Date(Math.max(...updatedCandidates)).toLocaleString()
+                ? new Date(Math.max(...updatedCandidates)).toLocaleString(intlTag(null))
                 : null;
               const src = debit?.source ?? credit?.source ?? null;
               const sourceLabel = src ? labelForSource(src) : null;

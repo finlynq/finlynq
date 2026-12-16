@@ -17,6 +17,7 @@ import { ColorDot } from "@/components/csp-safe-bar";
 import { GlassTooltip } from "./portfolio-ui";
 import type { BenchmarkData } from "../_types";
 import { prepareTimeSeries } from "@/lib/chart-series";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 // ── Helper ──────────────────────────────────────────────────────────
 export function buildBenchmarkChartData(benchmarks: BenchmarkData[]): Record<string, unknown>[] {
@@ -97,7 +98,7 @@ export function BenchmarkChart({
                   axisLine={false}
                   tickFormatter={v => {
                     const d = new Date(v + "T00:00:00");
-                    return d.toLocaleDateString("en-CA", { month: "short", year: "2-digit" });
+                    return d.toLocaleDateString(intlTag("en-CA"), { month: "short", year: "2-digit" });
                   }}
                   interval="preserveStartEnd"
                 />
@@ -112,7 +113,7 @@ export function BenchmarkChart({
                   content={<GlassTooltip formatter={(v) => `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(2)}%`} />}
                   labelFormatter={label => {
                     const d = new Date(label + "T00:00:00");
-                    return d.toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" });
+                    return d.toLocaleDateString(intlTag("en-CA"), { month: "long", day: "numeric", year: "numeric" });
                   }}
                 />
                 <Legend />

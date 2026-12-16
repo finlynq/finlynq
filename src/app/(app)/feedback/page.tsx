@@ -28,6 +28,7 @@ import type {
   FeedbackThread,
   FeedbackThreadSummary,
 } from "@shared/types";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -46,7 +47,7 @@ function fmt(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleString(undefined, {
+    : d.toLocaleString(intlTag(null), {
         month: "short",
         day: "numeric",
         hour: "numeric",

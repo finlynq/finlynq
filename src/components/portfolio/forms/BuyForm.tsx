@@ -42,6 +42,7 @@ import { useAccountHoldingSelection } from "@/lib/hooks/useAccountHoldingSelecti
 import { useSeedAccountFromParam } from "@/lib/hooks/useSeedAccountFromParam";
 import { useBankRowPrefill } from "@/lib/hooks/useBankRowPrefill";
 import { amountInputValue } from "@/lib/currency";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 export default function BuyForm() {
   const router = useRouter();
@@ -342,7 +343,7 @@ export default function BuyForm() {
             )}
             {selectedHolding && (
               <p className="text-xs text-muted-foreground">
-                Currently holding {Number(selectedHolding.currentShares ?? 0).toLocaleString()} shares.
+                Currently holding {Number(selectedHolding.currentShares ?? 0).toLocaleString(intlTag(null))} shares.
               </p>
             )}
           </div>

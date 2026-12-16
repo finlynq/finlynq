@@ -35,6 +35,7 @@ import {
 } from "@/lib/portfolio/lots/allocate";
 import { shortOpenedBySale } from "@/lib/portfolio/lots/sale-lot-choices";
 import { coveredShortMessage } from "@/lib/portfolio/lots/reassign-errors";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 interface LotRow {
   id: number;
@@ -59,7 +60,7 @@ interface ClosureRow {
 }
 
 const EPS = 1e-6;
-const qf = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 4 });
+const qf = (n: number) => n.toLocaleString(intlTag(null), { maximumFractionDigits: 4 });
 
 export function LotAllocationMatrix({
   holdingId,

@@ -24,6 +24,7 @@ import {
   registerPasskey,
   type UnlockOutcome,
 } from "@/lib/auth/passkey-client";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type Passkey = {
   id: number;
@@ -36,7 +37,7 @@ type Passkey = {
 
 function shortDate(iso: string | null): string {
   if (!iso) return "never";
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString(intlTag(null), { year: "numeric", month: "short", day: "numeric" });
 }
 
 function unlockMessage(outcome: UnlockOutcome | null): string {

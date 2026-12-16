@@ -55,6 +55,7 @@ import { exportCsv, type CsvColumn } from "@/lib/csv-export";
 import { localDateISO, todayISO } from "@/lib/utils/date";
 import { LotReallocationNotice } from "@/components/portfolio/lot-reallocation-notice";
 import type { LotReallocationPreview } from "@/lib/portfolio/lots/types";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 /**
  * TransactionsWorkspace — the full transactions surface (filters, per-column
@@ -1216,7 +1217,7 @@ export function TransactionsWorkspace({
           {txns.length > 0 ? (
             <span className="text-muted-foreground">
               {/* `total` can arrive as a string from the route. */}
-              {Number(total) === 1 ? "1 row" : `${Number(total).toLocaleString()} rows`} arrived by bank feed, import, an
+              {Number(total) === 1 ? "1 row" : `${Number(total).toLocaleString(intlTag(null))} rows`} arrived by bank feed, import, an
               Auto-pilot rule{reviewInbox.includeMcp ? " or an AI assistant" : ""} since you last reviewed, newest first.
               Editing a row also marks it reviewed.
             </span>

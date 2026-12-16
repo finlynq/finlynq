@@ -42,6 +42,7 @@ import { useAccountHoldingSelection } from "@/lib/hooks/useAccountHoldingSelecti
 import { useSeedAccountFromParam } from "@/lib/hooks/useSeedAccountFromParam";
 import { useBankRowPrefill } from "@/lib/hooks/useBankRowPrefill";
 import { amountInputValue } from "@/lib/currency";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type Direction = "income" | "expense";
 
@@ -646,7 +647,7 @@ export default function IncomeExpenseForm() {
             )}
             {sharesMode && impliedPricePerShare != null && (
               <p className="text-xs text-muted-foreground">
-                ≈ {impliedPricePerShare.toLocaleString(undefined, {
+                ≈ {impliedPricePerShare.toLocaleString(intlTag(null), {
                   maximumFractionDigits: 6,
                 })}{" "}
                 per share

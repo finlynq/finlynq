@@ -50,6 +50,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { layerSchema } from "@/lib/forecast/config";
 import { useForecastScenarios } from "./_components/use-forecast-scenarios";
 import { CalendarDays, ChevronRight, Clock, RefreshCw, TrendingDown } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type RunResponse = { inputs: ForecastInputs; scenario: ScenarioConfig; result: ForecastResult };
 
@@ -206,7 +207,7 @@ export default function ForecastPage() {
             label: snap ? `snapshot "${snap.name}"` : "snapshot",
             config: null,
             result: r,
-            note: snap ? `Frozen on ${new Date(snap.createdAt).toLocaleDateString()} from data of ${new Date(snap.inputsAsOf).toLocaleDateString()}.` : undefined,
+            note: snap ? `Frozen on ${new Date(snap.createdAt).toLocaleDateString(intlTag(null))} from data of ${new Date(snap.inputsAsOf).toLocaleDateString(intlTag(null))}.` : undefined,
           });
         }
         return;
@@ -470,7 +471,7 @@ export default function ForecastPage() {
         <h1 className="text-2xl font-bold tracking-tight">Forecast</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           From {monthLong(result.startMonth)}, starting from today&apos;s balances, your budgets and loan schedules. Data as of{" "}
-          {new Date(data.inputs.inputsAsOf).toLocaleString()}.
+          {new Date(data.inputs.inputsAsOf).toLocaleString(intlTag(null))}.
         </p>
       </div>
 

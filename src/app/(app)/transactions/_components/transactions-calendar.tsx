@@ -17,6 +17,7 @@ import {
   type CalendarMonth,
 } from "@/lib/transactions/calendar";
 import { Scale, TrendingDown, TrendingUp } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 const CALENDAR_KEY_PREFIX = "/api/transactions/calendar";
 
@@ -32,7 +33,7 @@ export function refreshTransactionsCalendar() {
 
 const utcDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-  utcDate(iso).toLocaleDateString(undefined, { ...opts, timeZone: "UTC" });
+  utcDate(iso).toLocaleDateString(intlTag(null), { ...opts, timeZone: "UTC" });
 
 /** Heading for the visible period. */
 export function periodTitle(mode: CalendarMode, anchor: string): string {

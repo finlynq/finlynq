@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/currency";
 import { fetchPendingCharges, PendingChargesList, type PendingCharge } from "@/components/pending-charges";
 import { Landmark, Loader2, RefreshCw, CheckCircle2, ExternalLink, Link2, Plus, Clock, AlertTriangle } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 /** Mirrors SimplefinSyncStatus (src/lib/external-import/simplefin-sync-status.ts). */
 interface SyncStatus {
@@ -124,7 +125,7 @@ function SyncProblems({ problems }: { problems: string[] }) {
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(intlTag(null), {
     year: "numeric",
     month: "short",
     day: "numeric",

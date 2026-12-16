@@ -1,3 +1,5 @@
+import { intlTag, ltrIsolate } from "./i18n/format-locale";
+
 /**
  * Custom symbols for the "dollar family" so CAD renders as `C$` and USD as the
  * bare `$`. `Intl.NumberFormat` can only produce `$` / `CA$` / `CAD` for CAD —
@@ -55,7 +57,21 @@ export function amountInputValue(amount: number | string, currency: string): str
   return typedDecimals >= decimals ? raw : Number(raw).toFixed(decimals);
 }
 
+/**
+ * THE money formatter. Formats in the active UI language (en-CA in English,
+ * byte-identical to before localization; src/lib/i18n/format-locale.ts). In
+ * a right-to-left language the result is wrapped in a left-to-right isolate
+ * (`ltrIsolate`), so the sign and symbol stay put inside Arabic text.
+ */
 export function formatCurrency(
+  amount: number,
+  currency: string = "USD",
+  opts?: { decimals?: number }
+): string {
+  return ltrIsolate(formatCurrencyRaw(amount, currency, opts));
+}
+
+function formatCurrencyRaw(
   amount: number,
   currency: string = "USD",
   opts?: { decimals?: number }
@@ -63,14 +79,14 @@ export function formatCurrency(
   const decimals = opts?.decimals ?? currencyDecimals(currency);
   const symbol = DOLLAR_SYMBOLS[currency];
   if (symbol) {
-    const num = new Intl.NumberFormat("en-CA", {
+    const num = new Intl.NumberFormat(intlTag(), {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     }).format(Math.abs(amount));
     return `${amount < 0 ? "-" : ""}${symbol}${num}`;
   }
   try {
-    return new Intl.NumberFormat("en-CA", {
+    return new Intl.NumberFormat(intlTag(), {
       style: "currency",
       currency,
       minimumFractionDigits: decimals,
@@ -83,7 +99,7 @@ export function formatCurrency(
     // `RangeError: Invalid currency code` for codes that aren't well-formed
     // ISO 4217 (e.g. a 4-letter "TEST"). Fall back to a plain decimal with the
     // code as a prefix so a custom-currency row never crashes the page.
-    const num = new Intl.NumberFormat("en-CA", {
+    const num = new Intl.NumberFormat(intlTag(), {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     }).format(Math.abs(amount));
@@ -120,14 +136,14 @@ export function formatCurrencyAdaptive(value: number, currency: string): string 
 }
 
 export function formatNumber(amount: number): string {
-  return new Intl.NumberFormat("en-CA", {
+  return new Intl.NumberFormat(intlTag(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
 }
 
 export function formatDate(date: string): string {
-  return new Date(date + "T00:00:00").toLocaleDateString("en-CA", {
+  return new Date(date + "T00:00:00").toLocaleDateString(intlTag(), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -142,5 +158,5 @@ export function getCurrentMonth(): string {
 export function getMonthLabel(month: string): string {
   const [year, m] = month.split("-");
   const date = new Date(parseInt(year), parseInt(m) - 1);
-  return date.toLocaleDateString("en-CA", { year: "numeric", month: "short" });
+  return date.toLocaleDateString(intlTag(), { year: "numeric", month: "short" });
 }

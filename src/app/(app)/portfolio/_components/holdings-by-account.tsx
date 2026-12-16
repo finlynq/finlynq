@@ -28,6 +28,7 @@ import { safeName } from "@/lib/safe-name";
 import { DayChange } from "./portfolio-ui";
 import { holdingDescription } from "./holding-description";
 import { ASSET_TYPE_CONFIG, type EnrichedHolding } from "../_types";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 /** No current position: no units and no value (the All Holdings rule). */
 export const isEmptyHoldingRow = (h: Pick<EnrichedHolding, "quantity" | "marketValueDisplay">) =>
@@ -269,7 +270,7 @@ export function HoldingsByAccount({
                                 </TableCell>
                                 <TableCell className={`text-right font-mono text-sm ${hasMetrics && h.quantity != null && h.quantity < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
                                   {hasMetrics && h.quantity != null
-                                    ? h.quantity.toLocaleString("en-CA", { minimumFractionDigits: 0, maximumFractionDigits: h.quantity % 1 === 0 ? 0 : 4 })
+                                    ? h.quantity.toLocaleString(intlTag("en-CA"), { minimumFractionDigits: 0, maximumFractionDigits: h.quantity % 1 === 0 ? 0 : 4 })
                                     : <span className="text-muted-foreground text-xs">--</span>}
                                 </TableCell>
                                 {/* FINLYNQ-279: this panel always renders Mkt Value in the

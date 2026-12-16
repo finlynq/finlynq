@@ -48,6 +48,7 @@ import {
   type CategoryYearlyDetail,
 } from "@/lib/reports/category-detail";
 import { ArrowLeft, ArrowDownRight, ArrowUpRight, Receipt, Store } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type CategoryInfo = { id: number; name: string | null; type: "E" | "I" | "R"; group: string };
 type Common = { category: CategoryInfo; displayCurrency: string; payeesLocked: boolean; range: CategoryRange };
@@ -65,7 +66,7 @@ const DEFAULT_RANGE: Record<Period, CategoryRange> = { month: 12, year: "all" };
 
 function monthLabel(key: string, style: "short" | "long" = "short"): string {
   const [y, m] = key.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, {
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(intlTag(null), {
     month: style === "short" ? "short" : "long",
     year: style === "short" ? "2-digit" : "numeric",
     timeZone: "UTC",

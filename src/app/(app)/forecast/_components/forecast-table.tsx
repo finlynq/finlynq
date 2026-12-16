@@ -13,6 +13,7 @@
 import { Fragment, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 export type TableLine = { key: string; label: string; type: string; group: string; amounts: Array<number | null> };
 export type TableModel = {
@@ -25,13 +26,14 @@ export type TableModel = {
 
 // Whole amounts with no currency sign (the currency is named once above the
 // table), so more columns fit.
-const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+// Built per call: the UI language is known only once the app renders.
+const whole = () => new Intl.NumberFormat(intlTag("en-US"), { maximumFractionDigits: 0 });
 
 /** A table amount: whole number, grouped, no currency sign; "–" for blank. */
 export function formatTableAmount(v: number | null): string {
   if (v == null) return "–";
   const r = Math.round(v);
-  return r === 0 ? "0" : WHOLE.format(r).replace("-", "−");
+  return r === 0 ? "0" : whole().format(r).replace("-", "−");
 }
 
 /** Per column, the sum of the lines' amounts; null where every line is blank. */

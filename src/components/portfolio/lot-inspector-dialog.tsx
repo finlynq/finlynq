@@ -46,6 +46,7 @@ import { formatCurrency } from "@/lib/currency";
 import { saleLotChoices, shortOpenedBySale } from "@/lib/portfolio/lots/sale-lot-choices";
 import { SHORT_LOT_ID } from "@/lib/portfolio/lots/allocate";
 import { coveredShortMessage } from "@/lib/portfolio/lots/reassign-errors";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 interface LotRow {
   id: number;
@@ -455,12 +456,12 @@ export function LotInspectorDialog({
               <span
                 className={`text-xs font-mono ${sumMatches ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
               >
-                {allocTotal.toLocaleString()} / {saleTotalForEdit.toLocaleString()} sh
+                {allocTotal.toLocaleString(intlTag(null))} / {saleTotalForEdit.toLocaleString(intlTag(null))} sh
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
               Choose how many shares to close from each lot. The total must
-              equal {saleTotalForEdit.toLocaleString()} shares. Only lots
+              equal {saleTotalForEdit.toLocaleString(intlTag(null))} shares. Only lots
               bought on or before the sale date are offered. Requesting more
               than a lot holds opens a short for the overflow.
             </p>
@@ -489,9 +490,9 @@ export function LotInspectorDialog({
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <span className="font-medium">Lot #{lot.id}</span>
                       <span className="text-muted-foreground">
-                        bought {lot.openDate} · up to {available.toLocaleString()} sh @{" "}
+                        bought {lot.openDate} · up to {available.toLocaleString(intlTag(null))} sh @{" "}
                         {formatCurrency(lot.costPerShare, lot.currency)}
-                        {current > EPS ? ` · this sale takes ${current.toLocaleString()} now` : ""}
+                        {current > EPS ? ` · this sale takes ${current.toLocaleString(intlTag(null))} now` : ""}
                       </span>
                     </span>
                     <Input
@@ -512,7 +513,7 @@ export function LotInspectorDialog({
                   {boughtAfterSale && (
                     <p className="text-amber-700 dark:text-amber-400">
                       ⚠ Bought after this sale (trades entered out of date order).
-                      It can keep up to {available.toLocaleString()} sh but cannot
+                      It can keep up to {available.toLocaleString(intlTag(null))} sh but cannot
                       take more; move the rest to an earlier lot or rebuild the lots.
                     </p>
                   )}
@@ -526,7 +527,7 @@ export function LotInspectorDialog({
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span className="font-medium text-rose-700 dark:text-rose-400">Sold short</span>
                     <span className="text-muted-foreground">
-                      beyond the shares held · this sale sold {editShort.qty.toLocaleString()} sh short now
+                      beyond the shares held · this sale sold {editShort.qty.toLocaleString(intlTag(null))} sh short now
                     </span>
                   </span>
                   <Input
@@ -558,7 +559,7 @@ export function LotInspectorDialog({
                   <p>
                     Opens {preview.openedShortLots.length} short lot
                     {preview.openedShortLots.length > 1 ? "s" : ""} (
-                    {preview.openedShortLots.map((s) => s.qty.toLocaleString()).join(", ")} sh).
+                    {preview.openedShortLots.map((s) => s.qty.toLocaleString(intlTag(null))).join(", ")} sh).
                   </p>
                 ) : (
                   <p>No short lots opened.</p>
@@ -567,7 +568,7 @@ export function LotInspectorDialog({
                   <p>
                     Restates realized gain:{" "}
                     {Object.entries(preview.realizedGainDeltaByYear)
-                      .map(([y, d]) => `${y}: ${d >= 0 ? "+" : ""}${d.toLocaleString()}`)
+                      .map(([y, d]) => `${y}: ${d >= 0 ? "+" : ""}${d.toLocaleString(intlTag(null))}`)
                       .join(", ")}
                   </p>
                 ) : (
@@ -628,7 +629,7 @@ export function LotInspectorDialog({
                       </span>
                     </div>
                     <div className="text-xs font-mono text-muted-foreground">
-                      {lot.qtyRemaining.toLocaleString()} / {lot.qtyOriginal.toLocaleString()} sh
+                      {lot.qtyRemaining.toLocaleString(intlTag(null))} / {lot.qtyOriginal.toLocaleString(intlTag(null))} sh
                       {" @ "}
                       {formatCurrency(lot.costPerShare, lot.currency)}
                     </div>
@@ -652,7 +653,7 @@ export function LotInspectorDialog({
                             {c.closeKind} · tx #{c.closeTxId} · {c.closeDate}
                           </span>
                           <span className="flex items-center gap-3 font-mono">
-                            <span>{c.qtyClosed.toLocaleString()} sh</span>
+                            <span>{c.qtyClosed.toLocaleString(intlTag(null))} sh</span>
                             <span className="text-muted-foreground">
                               @ {formatCurrency(c.proceedsPerShare, c.currency)}
                             </span>

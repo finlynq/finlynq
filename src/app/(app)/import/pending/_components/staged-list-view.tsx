@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { RecentUploadsPanel } from "@/components/reconcile/recent-uploads-panel";
 import { daysUntil, type StagedRow } from "../_types";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 export function StagedListView({
   list,
@@ -212,7 +213,7 @@ export function StagedListView({
             const isEmail = row.source === "email";
             const isConnector = row.source === "connector";
             const Icon = isConnector ? Landmark : isEmail ? Mail : Upload;
-            const receivedStr = new Date(row.receivedAt).toLocaleString();
+            const receivedStr = new Date(row.receivedAt).toLocaleString(intlTag(null));
             const headline = isEmail
               ? row.subject || "(no subject)"
               : row.originalFilename || (isConnector ? "Bank feed" : "Uploaded file");

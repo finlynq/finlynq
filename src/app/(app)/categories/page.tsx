@@ -22,6 +22,7 @@ import { localDateISO } from "@/lib/utils/date";
 import { shiftMonth } from "@/lib/reports/category-detail";
 import type { CategoryOverview } from "@/lib/reports/category-overview";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type OverviewResponse = CategoryOverview & { type: "E" | "I"; displayCurrency: string };
 
@@ -30,7 +31,7 @@ const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function monthName(key: string, style: "long" | "short" = "long"): string {
   const [y, m] = key.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, {
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(intlTag(null), {
     month: style,
     year: style === "long" ? "numeric" : "2-digit",
     timeZone: "UTC",

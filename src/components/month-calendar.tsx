@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -84,7 +85,7 @@ export function MonthCalendar({
 }) {
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay();
-  const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(undefined, {
+  const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(intlTag(null), {
     year: "numeric",
     month: "long",
     timeZone: "UTC",

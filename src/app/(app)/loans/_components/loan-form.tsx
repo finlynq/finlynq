@@ -31,6 +31,7 @@ import {
 } from "@/lib/loans/form-model";
 import { Upload, CalendarDays, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 export type LoanFormProps = {
   form: LoanFormState;
@@ -132,7 +133,7 @@ function Choice<T extends string>({ label, value, options, onChange, stackOnPhon
 
 function fmtDate(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(intlTag(null), { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function LoanForm(p: LoanFormProps) {

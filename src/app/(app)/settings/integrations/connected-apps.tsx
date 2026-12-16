@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { parseSaveError } from "@/lib/save-error";
 import { Plug, Loader2 } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 interface ConnectedApp {
   id: number;
@@ -33,7 +34,7 @@ interface ConnectedApp {
 function formatDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString(intlTag(null), { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function ConnectedApps() {
