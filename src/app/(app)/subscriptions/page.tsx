@@ -32,7 +32,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { useDisplayCurrency } from "@/components/currency-provider";
-import { formatCurrency, formatDate } from "@/lib/currency";
+import { amountInputValue, formatCurrency, formatDate } from "@/lib/currency";
 import { parseSaveError } from "@/lib/save-error";
 import { localDateISO } from "@/lib/utils/date";
 import {
@@ -46,6 +46,8 @@ import {
 } from "@/lib/subscriptions/schedule";
 import {
   detectedSuggestions,
+  detectedType,
+  subscriptionType,
   effectiveNextDate,
   subDisplayAmount,
   subscriptionTotals,
@@ -246,8 +248,9 @@ function SubscriptionsPageContent() {
     const frequency = frequencyOrMonthly(r.frequency);
     return {
       ...EMPTY_DRAFT,
+      type: detectedType(r),
       name: r.payee,
-      amount: String(Math.abs(r.avgAmount)),
+      amount: amountInputValue(Math.abs(r.avgAmount), r.currency),
       currency: r.currency,
       frequency,
       nextDate: rollForwardNextDate(r.nextDate, frequency, today) ?? "",
@@ -295,6 +298,7 @@ function SubscriptionsPageContent() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            type: d.type,
             name: d.name,
             amount: Math.abs(r.avgAmount),
             // Carry the detected native currency (feedback #7).
@@ -410,6 +414,7 @@ function SubscriptionsPageContent() {
           icon={<Wallet className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
           label="Per month"
           value={formatCurrency(totals.monthly, displayCurrency)}
+          sub={totals.incomeMonthly > 0 ? `+${formatCurrency(totals.incomeMonthly, displayCurrency)} income` : undefined}
         />
         <StatCard
           icon={<CalendarDays className="h-4 w-4 text-rose-600 dark:text-rose-400" />}
@@ -574,7 +579,8 @@ function SubscriptionsPageContent() {
                 <h3 className="text-lg font-semibold mb-1">No subscriptions tracked yet</h3>
                 <p className="text-sm text-muted-foreground max-w-sm mb-4">
                   Add streaming services, insurance, memberships and other repeating bills (weekly to annual)
-                  to see what they cost you and when each one is due.
+                  to see what they cost you and when each one is due. Recurring income, like a salary, can go
+                  here too.
                 </p>
                 <Button onClick={openAdd}>
                   <Plus className="h-4 w-4 mr-1" /> Add subscription
@@ -697,6 +703,7 @@ function SubscriptionRowCard({
   const monthly = monthlyEquivalent(Math.abs(subDisplayAmount(sub)), freq);
   const showMonthly = freq !== "monthly" || sub.currency !== displayCurrency;
   const statusBadge = STATUS_BADGE[sub.status];
+  const isIncome = subscriptionType(sub) === "income";
   const initial = (sub.name ?? "?").trim().charAt(0).toUpperCase() || "?";
 
   const meta = [
@@ -717,6 +724,11 @@ function SubscriptionRowCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
             <h3 className="font-semibold truncate">{sub.name ?? "Subscription"}</h3>
+            {isIncome && (
+              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60">
+                Income
+              </Badge>
+            )}
             {statusBadge && <Badge className={statusBadge.className}>{statusBadge.label}</Badge>}
             {rel === "today" || rel === "tomorrow" ? (
               <Badge className="bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60">
@@ -732,7 +744,8 @@ function SubscriptionRowCard({
           )}
         </div>
         <div className="text-right shrink-0">
-          <p className="font-semibold tabular-nums">
+          <p className={`font-semibold tabular-nums ${isIncome ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
+            {isIncome ? "+" : ""}
             {formatCurrency(sub.amount, sub.currency)}
             <span className="text-xs font-normal text-muted-foreground"> / {FREQUENCY_SUFFIX[freq]}</span>
           </p>
@@ -753,11 +766,13 @@ function SubscriptionRowCard({
               <DropdownMenuItem onClick={onEdit}><Pencil /> Edit</DropdownMenuItem>
               {sub.status === "active" && (
                 <>
-                  <DropdownMenuItem onClick={onToggleReminder}>
-                    {sub.cancelReminderDate ? <><BellOff /> Remove cancel reminder</> : <><Bell /> Remind me to cancel</>}
-                  </DropdownMenuItem>
+                  {(!isIncome || sub.cancelReminderDate) && (
+                    <DropdownMenuItem onClick={onToggleReminder}>
+                      {sub.cancelReminderDate ? <><BellOff /> Remove cancel reminder</> : <><Bell /> Remind me to cancel</>}
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={() => onStatus("paused")}><Pause /> Pause</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onStatus("cancelled")}><XCircle /> Mark cancelled</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onStatus("cancelled")}><XCircle /> {isIncome ? "Mark ended" : "Mark cancelled"}</DropdownMenuItem>
                 </>
               )}
               {sub.status === "paused" && (

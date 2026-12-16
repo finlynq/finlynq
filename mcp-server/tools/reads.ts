@@ -1196,7 +1196,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
       // Stream D Phase 4 — plaintext name dropped; ciphertext only.
       const rawSubs = await q(db, sql`
         SELECT name_ct, amount, next_date, frequency FROM subscriptions
-        WHERE user_id = ${userId} AND status = 'active' AND next_date >= ${today} AND next_date <= ${weekAhead}
+        WHERE user_id = ${userId} AND status = 'active' AND type = 'bill' AND next_date >= ${today} AND next_date <= ${weekAhead}
       `) as { name_ct: string | null; amount: number; next_date: string; frequency: string }[];
       const subs = rawSubs.map((s) => ({
         ...s,

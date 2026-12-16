@@ -171,7 +171,9 @@ export function SubscriptionsCalendar({
                           <p className="text-sm font-medium truncate">{ev.name}</p>
                           <div className="flex flex-wrap gap-1.5 mt-0.5">
                             <Badge variant="secondary" className="text-xs">
-                              {ev.source === "subscription" ? "Subscription" : ev.type === "income" ? "Expected income" : "Detected"}
+                              {ev.source === "subscription"
+                                ? ev.type === "income" ? "Tracked income" : "Subscription"
+                                : ev.type === "income" ? "Expected income" : "Detected"}
                             </Badge>
                             <Badge variant="outline" className="text-xs">{FREQUENCY_LABELS[ev.frequency]}</Badge>
                           </div>
@@ -185,7 +187,8 @@ export function SubscriptionsCalendar({
                         {ev.source === "subscription" && ev.subscriptionId != null && (
                           <Button variant="outline" size="sm" onClick={() => onEdit(ev.subscriptionId!)}>Edit</Button>
                         )}
-                        {ev.source === "detected" && ev.type === "bill" && ev.detected && (
+                        {/* Feedback #36: detected income can be tracked too (as an income row). */}
+                        {ev.source === "detected" && ev.detected && (
                           <Button variant="outline" size="sm" onClick={() => onTrack(ev.detected!)}>
                             <Plus className="h-3.5 w-3.5 mr-1" /> Track
                           </Button>
@@ -211,7 +214,7 @@ export function SubscriptionsCalendar({
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Income and untracked bills are projected from repeating transactions in your history. Totals are in {displayCurrency} at today&apos;s rates.
+        Untracked bills and income are projected from repeating transactions in your history; use Track to keep one on the list. Totals are in {displayCurrency} at today&apos;s rates.
       </p>
     </div>
   );

@@ -241,6 +241,8 @@ export async function generateWeeklyRecap(userId: string, endDate?: string, dek?
       and(
         eq(schema.subscriptions.userId, userId),
         eq(schema.subscriptions.status, "active"),
+        // Feedback #36: upcoming BILLS only; recurring income is money in.
+        eq(schema.subscriptions.type, "bill"),
         gte(schema.subscriptions.nextDate, weekEnd),
         lte(schema.subscriptions.nextDate, weekAhead)
       )

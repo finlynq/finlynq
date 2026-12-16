@@ -6,6 +6,7 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **Subscriptions: recurring income** (feedback #36). Add a salary, rent received or a pension on the Subscriptions page as **Income (money in)**. It shows in green on the list and the calendar (and the calendar's Track button now works for detected income too), and stays out of the monthly and yearly cost, the "Due in next 7 days" total, the weekly recap's upcoming bills and the large-bill alerts. The Per month card shows the income beside the cost. MCP `manage_subscriptions` takes `type: "income"` on add and update, and its summary adds `totalMonthlyIncome`.
 - **MCP: spending trends and the income statement convert each currency** (GH #518). `get_spending_trends` and `get_income_statement` added up amounts in different currencies as if they were one (10 USD + 1,000 JPY came out as 1,010 USD). Each currency is now converted before it is added, the same way the web Reports do: a transaction's stored amount at its own date's rate when it is already in the reporting currency, otherwise today's rate. Pinned by `tests/mcp-flow-currency.test.ts`.
 - **Transactions › New includes rows an AI assistant added** (GH #519). Rows recorded through MCP (for example by a scheduled assistant job) now show in the New list alongside bank feed, import and Auto-pilot rows, so you can review them the same way. Only rows added from today on count. Untick **Include rows added by AI assistants** on the New list to leave them out. Pinned by `tests/transactions-review-inbox.test.ts`.
 

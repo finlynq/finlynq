@@ -1310,9 +1310,13 @@ export const subscriptions = pgTable("subscriptions", {
   // Stream D (2026-04-24) — dual-write.
   nameCt: text("name_ct"),
   nameLookup: text("name_lookup"),
+  // Feedback #36 (2026-12-16): 'bill' (money out) or 'income' (money in).
+  // The amount stays positive; this carries the direction.
+  type: text("type").notNull().default("bill"),
 }, (t) => [
   index("idx_subscriptions_user_id").on(t.userId),
   uniqueIndex("subscriptions_user_name_lookup_uniq").on(t.userId, t.nameLookup),
+  check("subscriptions_type_check", sql`${t.type} IN ('bill', 'income')`),
 ]);
 
 export const settings = pgTable(
