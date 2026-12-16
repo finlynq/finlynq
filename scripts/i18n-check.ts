@@ -1,7 +1,9 @@
 /**
- * npm run i18n:check — every messages/<code>.json matches messages/en.json
- * (same keys, same ICU arguments, valid syntax) and every registry language
- * has a catalog. Exits 1 on any problem. Same checks as
+ * npm run i18n:check — every messages/<code>.json agrees with messages/en.json
+ * (no extra keys, same ICU arguments, valid syntax, every plural form the
+ * language has) and every registry language has a catalog. Exits 1 on any
+ * error. Keys a translation hasn't reached yet are listed as warnings (the
+ * app shows them in English); `--verbose` names each one. Same checks as
  * tests/i18n-catalogs.test.ts. See docs/localization.md.
  */
 
@@ -28,9 +30,25 @@ for (const code of files) {
   }
 }
 
+const verbose = process.argv.includes("--verbose");
 const en = read("en");
+const untranslated: string[] = [];
 for (const code of files) {
-  for (const p of checkCatalog(code, read(code), en)) errors.push(`${p.locale}: ${p.key}: ${p.problem}`);
+  const problems = checkCatalog(code, read(code), en);
+  for (const p of problems) {
+    if (p.severity === "error") errors.push(`${p.locale}: ${p.key}: ${p.problem}`);
+  }
+  const missing = problems.filter((p) => p.severity === "warning");
+  if (missing.length) {
+    untranslated.push(`${code}: ${missing.length} key(s) not translated yet (shown in English)`);
+    if (verbose) for (const p of missing) untranslated.push(`  ${p.key}`);
+  }
+}
+
+if (untranslated.length) {
+  console.warn("i18n:check warnings:");
+  for (const w of untranslated) console.warn(`  ${w}`);
+  if (!verbose) console.warn("  (npm run i18n:check -- --verbose lists the keys)");
 }
 
 if (errors.length) {
@@ -38,4 +56,4 @@ if (errors.length) {
   for (const e of errors) console.error(`  ${e}`);
   process.exit(1);
 }
-console.log(`i18n:check OK: ${files.join(", ")} match en.json.`);
+console.log(`i18n:check OK: ${files.join(", ")} agree with en.json.`);

@@ -3,7 +3,8 @@
 /**
  * Settings → Display Preferences → Language (docs/localization.md).
  *
- * Lists every language in the locale registry. Saving writes
+ * Lists every language in the locale registry, with a "Beta" badge on the ones
+ * whose translation hasn't been reviewed yet (`beta` in the registry). Saving writes
  * `settings.locale` (and the `pf-locale` cookie) through
  * PUT /api/settings/locale, then reloads so the server renders the app in the
  * new language and text direction.
@@ -11,6 +12,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LOCALES, isLocaleCode } from "@/lib/i18n/locales";
@@ -67,6 +69,9 @@ export function LanguagePicker() {
                 <span lang={l.code} dir={l.dir}>{l.nativeName}</span>
                 {l.nativeName !== l.englishName ? (
                   <span className="text-xs text-muted-foreground">{l.englishName}</span>
+                ) : null}
+                {l.beta ? (
+                  <Badge variant="outline" className="ms-auto text-[10px] font-normal">{t("beta")}</Badge>
                 ) : null}
               </SelectItem>
             ))}

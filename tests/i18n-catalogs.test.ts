@@ -9,8 +9,8 @@
 import { describe, expect, it } from "vitest";
 import path from "node:path";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { checkCatalog, parseIcu, type Catalog } from "@/lib/i18n/catalog-check";
-import { LOCALES, LOCALE_CODES, negotiateLocale, getLocaleDef } from "@/lib/i18n/locales";
+import { checkCatalog, parseIcu, pluralForms, type Catalog } from "@/lib/i18n/catalog-check";
+import { LOCALES, LOCALE_CODES, negotiateLocale, getLocaleDef, localeFontFamily } from "@/lib/i18n/locales";
 import { LOCALIZED_ROUTE_PREFIXES, isLocalizedPath } from "@/lib/i18n/scope";
 import { mergeOverFallback } from "@/i18n/messages";
 
@@ -28,16 +28,29 @@ describe("message catalogs", () => {
   });
 
   for (const code of files) {
-    it(`${code}.json matches en.json (keys, ICU syntax, arguments)`, () => {
-      expect(checkCatalog(code, read(code), read("en"))).toEqual([]);
+    it(`${code}.json agrees with en.json (no extra keys, ICU syntax, arguments, plural forms)`, () => {
+      const problems = checkCatalog(code, read(code), read("en"));
+      const missing = problems.filter((p) => p.severity === "warning");
+      if (missing.length) {
+        // Not a failure: the app shows English for these (mergeOverFallback).
+        console.warn(`${code}.json: ${missing.length} key(s) not translated yet`);
+      }
+      expect(problems.filter((p) => p.severity === "error")).toEqual([]);
     });
   }
+
+  it("en.json itself has no problems", () => {
+    expect(checkCatalog("en", read("en"), read("en"))).toEqual([]);
+  });
 
   it("flags a missing key, an extra key and a dropped argument", () => {
     const en = { a: { b: "Hi {name}", c: "x" } };
     const bad = { a: { b: "مرحبا", d: "y" } };
     const problems = checkCatalog("xx", bad, en).map((p) => `${p.key}: ${p.problem}`);
     expect(problems).toContain("a.c: missing");
+    const severity = Object.fromEntries(checkCatalog("xx", bad, en).map((p) => [p.key, p.severity]));
+    expect(severity["a.c"]).toBe("warning"); // a missing translation shows in English
+    expect(severity["a.d"]).toBe("error");
     expect(problems).toContain("a.d: extra key (not in en.json)");
     expect(problems).toContain("a.b: drops {name}");
   });
@@ -51,15 +64,22 @@ describe("message catalogs", () => {
     expect(() => parseIcu("{oops")).toThrow();
   });
 
-  it("Arabic plurals cover the categories Arabic uses", () => {
-    // Arabic has six plural forms; any `plural` in ar.json must at least have
-    // the ones Intl actually selects for whole numbers it's likely to see.
-    const ar = read("ar");
-    const flat = JSON.stringify(ar);
-    const plurals = [...flat.matchAll(/plural,/g)].length;
-    if (plurals === 0) return;
-    for (const [key, value] of Object.entries(flattenStrings(ar))) {
+  it("a translation's plurals must carry every form its language has", () => {
+    expect([...pluralForms("ru")].sort()).toEqual(["few", "many", "one", "other"]);
+    expect([...pluralForms("ar")].sort()).toEqual(["few", "many", "one", "other", "two", "zero"]);
+    expect(pluralForms("zh-Hans")).toEqual(["other"]);
+    const en = { k: "{count, plural, one {# row} other {# rows}}" };
+    const ru = { k: "{count, plural, one {# строка} other {# строки}}" };
+    expect(checkCatalog("ru", ru, en).map((p) => p.problem)).toEqual(["plural {count} lacks few, many"]);
+    const ruOk = { k: "{count, plural, one {# строка} few {# строки} many {# строк} other {# строки}}" };
+    expect(checkCatalog("ru", ruOk, en)).toEqual([]);
+    expect(checkCatalog("zh-Hans", { k: "{count, plural, other {# 行}}" }, en)).toEqual([]);
+  });
+
+  it("Arabic plurals cover the six Arabic forms", () => {
+    for (const [key, value] of Object.entries(flattenStrings(read("ar")))) {
       for (const p of parseIcu(value).plurals) {
+        if (p.ordinal) continue;
         for (const form of ["zero", "one", "two", "few", "many", "other"]) {
           expect(p.branches, `${key}: ${form}`).toContain(form);
         }
@@ -105,11 +125,26 @@ describe("locale registry", () => {
 
   it("negotiates Accept-Language by primary subtag and q-weight", () => {
     expect(negotiateLocale("ar-SA,ar;q=0.9,en;q=0.8")).toBe("ar");
-    expect(negotiateLocale("fr-FR,fr;q=0.9,en;q=0.5,ar;q=0.4")).toBe("en");
+    expect(negotiateLocale("fr-FR,fr;q=0.9,en;q=0.5,ar;q=0.4")).toBe("fr");
     expect(negotiateLocale("en;q=0.2, ar;q=0.8")).toBe("ar");
-    expect(negotiateLocale("fr")).toBeNull();
+    expect(negotiateLocale("pt-BR")).toBe("pt-BR");
+    expect(negotiateLocale("pt-PT,pt;q=0.9")).toBe("pt-BR");
+    expect(negotiateLocale("zh-CN,zh;q=0.9")).toBe("zh-Hans");
+    expect(negotiateLocale("zh-Hans-SG")).toBe("zh-Hans");
+    expect(negotiateLocale("zh-TW,en;q=0.5")).toBe("en");
+    expect(negotiateLocale("de-AT")).toBe("de");
+    expect(negotiateLocale("ja")).toBeNull();
     expect(negotiateLocale("")).toBeNull();
     expect(negotiateLocale(null)).toBeNull();
+  });
+
+  it("every language but English is marked Beta, and Chinese brings a system CJK font stack", () => {
+    for (const l of LOCALES) expect(l.beta, l.code).toBe(l.code !== "en");
+    const zh = getLocaleDef("zh-Hans");
+    expect(zh.font).toBeNull();
+    expect(localeFontFamily(zh)).toMatch(/^var\(--font-sans\), "PingFang SC"/);
+    expect(localeFontFamily(getLocaleDef("ar"))).toBe("var(--font-ibm-plex-sans-arabic)");
+    expect(localeFontFamily(getLocaleDef("fr"))).toBeNull();
   });
 
   it("messages are loaded by code with no per-language import list", () => {

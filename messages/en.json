@@ -2875,7 +2875,7 @@
       "kindPendingTitle": "{kind} — pending canonicalization, visit /settings/backfill",
       "canonicalTitle": "Row has a canonical Phase-2 shape — kind set AND (pair-less kind OR trade_link_id OR link_id).",
       "canonical": "canonical",
-      "pendingTitle": "Kind is '{kind}' but row lacks the canonical pair shape — visit /settings/backfill to canonicalize.",
+      "pendingTitle": "Kind is ''{kind}'' but row lacks the canonical pair shape — visit /settings/backfill to canonicalize.",
       "pending": "pending",
       "noKindTitle": "No kind set — row predates Phase-2 portfolio ops or has no portfolio-op classification.",
       "markReviewed": "Mark reviewed",
@@ -4237,6 +4237,13 @@
           "enterPrice": "Enter a price (0 or more)",
           "save": "Failed to save price"
         }
+      },
+      "assetTypeBadge": {
+        "stock": "stock",
+        "etf": "etf",
+        "crypto": "crypto",
+        "cash": "cash",
+        "metal": "metal"
       }
     }
   },
@@ -5260,10 +5267,10 @@
       "rowPayment": "Row {row} ({date}): payment must be 0 or more",
       "rowInterest": "Row {row} ({date}): interest must be 0 or more",
       "dateRepeated": "{date} appears more than once",
-      "overridesShape": "{what} overrides must be a date to amount map",
+      "overridesShape": "{what, select, Interest {Interest overrides must be a date to amount map} other {Payment overrides must be a date to amount map}}",
       "overridesTooMany": "{what, select, Interest {At most {max} interest overrides} other {At most {max} payment overrides}}",
       "overrideDate": "{date} is not a real date in YYYY-MM-DD form",
-      "overrideNegative": "{what} for {date} must be 0 or more",
+      "overrideNegative": "{what, select, Interest {Interest for {date} must be 0 or more} other {Payment for {date} must be 0 or more}}",
       "principal": "Principal must be greater than 0",
       "residual": "Residual value must be less than the principal",
       "flatNeedsInterest": "Enter the interest charged with each payment",

@@ -1,15 +1,16 @@
 # Localization
 
 Finlynq's signed-in web app can render in more than one language. English is
-the source language; Arabic is the first translation and the first
-right-to-left one. The library is [next-intl](https://next-intl.dev) in its
+the source language. Translations: Arabic (right to left), French, Spanish,
+Brazilian Portuguese, German, Russian and Simplified Chinese, all marked
+"Beta" in the picker until a native speaker has reviewed them. The library is [next-intl](https://next-intl.dev) in its
 no-routing mode: URLs never carry a locale.
 
 ## The pieces
 
 | What | Where |
 |---|---|
-| Locale registry (code, native name, direction, Intl tag, font) | `src/lib/i18n/locales.ts` |
+| Locale registry (code, native name, direction, Intl tag, font, Beta flag) | `src/lib/i18n/locales.ts` |
 | Message catalogs, one per language | `messages/<code>.json` (`en.json` is the source) |
 | Which pages are translated | `src/lib/i18n/scope.ts` (the `(app)` folders minus `/admin`) |
 | Locale resolution for a request | `src/i18n/request.ts` |
@@ -31,21 +32,36 @@ catalogs live at the repo root so the mobile app can read them later.
 ## Adding a phrase
 
 1. Add the key to `messages/en.json` under the namespace of the area
-   (`nav`, `dashboard`, `transactions`, ...), and the translation to every
-   other `messages/<code>.json` at the same key. Keys are typed: `t("x.y")`
+   (`nav`, `dashboard`, `transactions`, ...). Keys are typed: `t("x.y")`
    fails the typecheck when `x.y` is not in `en.json`.
+
+   **You don't need to know the other languages.** Add the English only.
+   Every other catalog is merged over English when it loads
+   (`src/i18n/messages.ts`), so a key a language doesn't have yet shows in
+   English there instead of breaking. `npm run i18n:check` lists it as a
+   warning ("de: 1 key(s) not translated yet"), not an error, and a
+   translator picks it up later (`npm run i18n:check -- --verbose` names the
+   keys). If you do speak one of the languages, add that translation too.
 2. In a client component: `const t = useTranslations("transactions");`
    then `t("title")`. In a server component: `await getTranslations(...)`.
 3. **Counts are ICU plurals, never `n === 1 ? a : b`.** English:
-   `"{count, plural, one {# row} other {# rows}}"`. Arabic has six forms
-   and needs all of them: `zero`, `one`, `two`, `few`, `many`, `other`.
+   `"{count, plural, one {# row} other {# rows}}"`. A translation must carry
+   every plural form its language has (CLDR, as `Intl.PluralRules` reports
+   them; checked): Arabic `zero one two few many other`, Russian
+   `one few many other`, French/Spanish/Portuguese `one many other`, German
+   `one other`, Chinese `other`.
 4. Variables are ICU arguments (`"Switch to {currency}?"`); every language
    must use the same arguments (checked).
 5. Rich text: `t.rich("key", { b: (chunks) => <b>{chunks}</b> })` with
    `<b>...</b>` in the message.
 6. Run `npm run i18n:check`. CI runs it, and `tests/i18n-catalogs.test.ts`
-   checks the same: same keys in every catalog, valid ICU, same arguments,
-   every plural has `other`, and Arabic plurals have all six forms.
+   checks the same. It **fails** on: a problem in `en.json` itself, a key in
+   a translation that `en.json` doesn't have (a renamed or deleted English
+   key: delete or rename it in every catalog too), invalid ICU, a changed
+   `{argument}`, or a plural missing one of its language's forms. It
+   **warns** about keys not translated yet.
+   Renaming a key: rename it in every catalog in the same change, or the old
+   translation becomes an "extra key" error.
 7. Once a file has no hardcoded English left, add it to
    `scripts/i18n-converted-files.ts`; `tests/i18n-literal-text.test.ts` then
    stops it regaining any. Mark a deliberate literal with an `i18n-ignore`
@@ -62,21 +78,31 @@ direction. Text fields do this by themselves (`unicode-bidi: plaintext` in
 
 ## Adding a language
 
-1. Copy `messages/en.json` to `messages/<code>.json` and translate every value
-   (keep the keys and the `{arguments}`; plurals use the language's CLDR
-   categories).
+1. Create `messages/<code>.json` (the file name is the code, for example
+   `pt-BR.json`) and translate as much as you can: same keys and nesting as
+   `en.json`, same `{arguments}`, plurals with the language's CLDR forms.
+   Anything left out shows in English.
 2. Add one entry to `LOCALES` in `src/lib/i18n/locales.ts`: `code`,
    `nativeName`, `englishName`, `dir` (`"ltr"` or `"rtl"`), `intlTag` (the
    tag `Intl` formats with, for example `"fr-FR"`, or `"ar-u-nu-latn"` for
-   Arabic with Western digits), and `font`.
-3. `font` is `null` when the picker fonts (Geist, Inter, ...) cover the
-   script (Latin, Cyrillic, Greek, Vietnamese). For another script, add a
-   self-hosted font under `src/fonts/` the way `src/fonts/README.md`
-   describes and name its CSS variable here.
+   Arabic with Western digits), `font`, `fontFallback` and `beta: true`.
+3. `font` is `null` when the picker fonts (Geist, Inter, IBM Plex Sans cover
+   Latin, Cyrillic, Greek, Vietnamese) cover the script. For another script,
+   either add a self-hosted font under `src/fonts/` the way
+   `src/fonts/README.md` describes and name its CSS variable in `font`
+   (Arabic), or, for a script whose fonts are too large to ship (Chinese,
+   Japanese, Korean), leave `font` null and list system fonts in
+   `fontFallback`: Latin text keeps the picker font and the script falls
+   through to them (Simplified Chinese).
+   Atkinson Hyperlegible has no Cyrillic: in Russian that picker choice shows
+   Cyrillic in its fallback (Arial).
 4. `npm run i18n:check`.
 
 Nothing else lists languages: the picker, `<html lang dir>`, Accept-Language
-negotiation and the formatters all read the registry.
+negotiation (exact tag first, then the same language: `pt-PT` → `pt-BR`,
+`zh-CN` → `zh-Hans`, never Traditional Chinese) and the formatters all read
+the registry. Set `beta: false` once a native speaker has reviewed the
+translation.
 
 ## Numbers, money and dates
 
@@ -130,26 +156,33 @@ error text without a known code stays English.
 
 ## Text the server writes
 
-Most server-built sentences are still English. The pattern for translating one
-is the Action Center (`src/lib/spotlight.ts`): the server keeps its English
+Server-built sentences the app shows carry a message key next to their English
+text. The pattern is the Action Center (`src/lib/spotlight.ts`): the server keeps its English
 `title`/`description` and also sends `text: { title, description }`, each a
 message key with `values` (plain ICU arguments) and `money` (amounts the
 client formats in the item's currency). The card renders the key in any
 language other than English and the server's own text in English, so English
 stays byte-identical. Use the same shape for the next server message you
-translate.
+translate; `localizedServerText` (`src/lib/i18n/server-message.ts`) does the
+"key outside English, server text in English" choice. Converted this way:
+SimpleFIN sync status and the sync summary, ticker advisories, financial-health
+details and the net-worth note, loan validation and schedule-CSV errors
+(`LoanValidationError.code`), opening-balance errors, bank-row link errors.
+Lib helpers that build text in the browser take an optional words argument with
+English defaults instead (`describeIncrease`, `rangeLabel`, `budgetCardView`,
+`linkSavedToBankRow`). Currency names outside English come from
+`Intl.DisplayNames` (`currencyDisplayName`, `src/lib/i18n/currency-name.ts`).
+MCP tool output stays English.
 
 ## What is translated
 
-The (app) shell and shared controls, Dashboard, Transactions, Accounts,
-Categories, Budgets, Subscriptions, Goals, Reports, Loans, Import (overview,
-queues, Reconcile, staging review), onboarding and Settings.
-`scripts/i18n-converted-files.ts` is the exact list. Still English: Portfolio,
-Forecast, FIRE, Tax, AI Chat, Connect (MCP guide), API docs, What's New,
-Feedback, the backfill run page, the file-importer mapping/preview dialogs
-under `src/app/(app)/import/components/`, and most server-built text
-(Action Center excepted). Starter category and account names the onboarding
-wizard creates are stored data and stay English.
+Every page of the signed-in app except: Connect (MCP guide), API docs,
+`/admin/*` and the backfill run page. `scripts/i18n-converted-files.ts` is the
+exact list of files the literal-text gate guards. Still English by design:
+release-note bodies and announcements (content), AI chat replies and MCP
+output, the Tax page's server recommendations, raw provider/API error text,
+names the app stores (starter categories and accounts, "Dividends",
+"Transfer"), and CSV export headers.
 
 ## Commands
 

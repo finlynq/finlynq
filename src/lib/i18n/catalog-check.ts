@@ -4,10 +4,17 @@
  * tests/i18n-catalogs.test.ts, so CI and a local run agree.
  *
  * For every locale file against `messages/en.json`:
- *   - no key missing, no extra key, every leaf a string;
+ *   - no extra key, every leaf a string;
  *   - each message parses as ICU MessageFormat;
  *   - each message uses the same arguments ({count}, {name}, ...) as English;
- *   - a plural keeps an `other` branch (every language needs it).
+ *   - a plural keeps an `other` branch (every language needs it), and in a
+ *     translation carries every plural form the language has (CLDR, read
+ *     from `Intl.PluralRules`: Russian one/few/many/other, Arabic six).
+ *
+ * A key missing from a translation is a WARNING, not an error: the app shows
+ * the English text for it (src/i18n/messages.ts merges every catalog over
+ * English), so adding a phrase to en.json never needs every language at once.
+ * Everything else is an error.
  */
 
 export type Catalog = { [key: string]: string | Catalog };
@@ -16,6 +23,17 @@ export interface CatalogProblem {
   locale: string;
   key: string;
   problem: string;
+  /** "warning" = a missing translation (shown in English); "error" fails the gate. */
+  severity: "error" | "warning";
+}
+
+/** The CLDR cardinal plural forms of a language ("ru" → one, few, many, other). */
+export function pluralForms(locale: string): string[] {
+  try {
+    return new Intl.PluralRules(locale).resolvedOptions().pluralCategories as string[];
+  } catch {
+    return ["other"];
+  }
 }
 
 /** Flatten nested keys: { a: { b: "x" } } → { "a.b": "x" }. */
@@ -34,7 +52,7 @@ export function flattenCatalog(tree: Catalog, prefix = ""): Map<string, unknown>
 
 interface ParsedMessage {
   args: Set<string>;
-  plurals: { arg: string; branches: string[] }[];
+  plurals: { arg: string; branches: string[]; ordinal?: boolean }[];
 }
 
 /**
@@ -44,7 +62,7 @@ interface ParsedMessage {
  */
 export function parseIcu(message: string): ParsedMessage {
   const args = new Set<string>();
-  const plurals: { arg: string; branches: string[] }[] = [];
+  const plurals: ParsedMessage["plurals"] = [];
   let i = 0;
 
   function skipWs() {
@@ -117,7 +135,7 @@ export function parseIcu(message: string): ParsedMessage {
         i++;
         branches.push(key);
       }
-      if (type !== "select") plurals.push({ arg: name, branches });
+      if (type !== "select") plurals.push({ arg: name, branches, ...(type === "selectordinal" ? { ordinal: true } : {}) });
       return;
     }
     // number / date / time with an optional style: skip to the closing brace.
@@ -134,29 +152,35 @@ export function checkCatalog(locale: string, catalog: Catalog, source: Catalog):
   const problems: CatalogProblem[] = [];
   const src = flattenCatalog(source);
   const cur = flattenCatalog(catalog);
+  const forms = pluralForms(locale);
 
   for (const key of src.keys()) {
-    if (!cur.has(key)) problems.push({ locale, key, problem: "missing" });
+    if (!cur.has(key)) problems.push({ locale, key, problem: "missing", severity: "warning" });
   }
   for (const [key, value] of cur) {
     if (!src.has(key)) {
-      problems.push({ locale, key, problem: "extra key (not in en.json)" });
+      problems.push({ locale, key, problem: "extra key (not in en.json)", severity: "error" });
       continue;
     }
     if (typeof value !== "string") {
-      problems.push({ locale, key, problem: "not a string" });
+      problems.push({ locale, key, problem: "not a string", severity: "error" });
       continue;
     }
     let parsed: ParsedMessage;
     try {
       parsed = parseIcu(value);
     } catch (err) {
-      problems.push({ locale, key, problem: `ICU syntax: ${(err as Error).message}` });
+      problems.push({ locale, key, problem: `ICU syntax: ${(err as Error).message}`, severity: "error" });
       continue;
     }
     for (const p of parsed.plurals) {
       if (!p.branches.includes("other")) {
-        problems.push({ locale, key, problem: `plural {${p.arg}} has no "other" branch` });
+        problems.push({ locale, key, problem: `plural {${p.arg}} has no "other" branch`, severity: "error" });
+      } else if (locale !== "en" && !p.ordinal) {
+        const lacking = forms.filter((f) => !p.branches.includes(f));
+        if (lacking.length) {
+          problems.push({ locale, key, problem: `plural {${p.arg}} lacks ${lacking.join(", ")}`, severity: "error" });
+        }
       }
     }
     const english = src.get(key);
@@ -169,8 +193,8 @@ export function checkCatalog(locale: string, catalog: Catalog, source: Catalog):
       }
       const missing = [...srcArgs].filter((a) => !parsed.args.has(a));
       const extra = [...parsed.args].filter((a) => !srcArgs.has(a));
-      if (missing.length) problems.push({ locale, key, problem: `drops {${missing.join("}, {")}}` });
-      if (extra.length) problems.push({ locale, key, problem: `adds {${extra.join("}, {")}}` });
+      if (missing.length) problems.push({ locale, key, problem: `drops {${missing.join("}, {")}}`, severity: "error" });
+      if (extra.length) problems.push({ locale, key, problem: `adds {${extra.join("}, {")}}`, severity: "error" });
     }
   }
   return problems;

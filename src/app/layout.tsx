@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/seo/site";
 import { fontVariables } from "@/fonts/fonts";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
-import { getLocaleDef } from "@/lib/i18n/locales";
+import { getLocaleDef, localeFontFamily } from "@/lib/i18n/locales";
 import { LocaleSync } from "@/components/locale-sync";
 import "./globals.css";
 
@@ -73,8 +73,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   const messages = await getMessages();
   const localeDef = getLocaleDef(locale);
-  const localeFontStyle = localeDef.font
-    ? ({ "--font-locale": `var(${localeDef.font})` } as React.CSSProperties)
+  const localeFont = localeFontFamily(localeDef);
+  const localeFontStyle = localeFont
+    ? ({ "--font-locale": localeFont } as React.CSSProperties)
     : undefined;
 
   return (
@@ -90,7 +91,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
       className={fontVariables}
       style={localeFontStyle}
-      data-locale-font={localeDef.font ? "" : undefined}
+      data-locale-font={localeFont ? "" : undefined}
     >
       {/* FOUC-prevention for font preference (FINLYNQ-225).
           Runs before paint, sets data-font on <html> from localStorage.

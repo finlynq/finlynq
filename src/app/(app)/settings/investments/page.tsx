@@ -991,7 +991,7 @@ export default function InvestmentsSettingsPage() {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-[10px]">
-                            {r.type}
+                            {t.has(`assetTypeBadge.${r.type}` as "assetTypeBadge.stock") ? t(`assetTypeBadge.${r.type}` as "assetTypeBadge.stock") : r.type}
                           </Badge>
                         </TableCell>
                         <TableCell>

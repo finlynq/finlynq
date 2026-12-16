@@ -14,7 +14,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale, useMessages } from "next-intl";
-import { DEFAULT_LOCALE, getLocaleDef } from "@/lib/i18n/locales";
+import { DEFAULT_LOCALE, getLocaleDef, localeFontFamily } from "@/lib/i18n/locales";
 import { isLocalizedPath } from "@/lib/i18n/scope";
 import { setFormatLocale } from "@/lib/i18n/format-locale";
 import { setSaveErrorMessages } from "@/lib/save-error";
@@ -43,8 +43,9 @@ export function LocaleSync() {
     const html = document.documentElement;
     if (html.lang !== def.code) html.lang = def.code;
     if (html.dir !== def.dir) html.dir = def.dir;
-    if (def.font) {
-      html.style.setProperty("--font-locale", `var(${def.font})`);
+    const font = localeFontFamily(def);
+    if (font) {
+      html.style.setProperty("--font-locale", font);
       html.setAttribute("data-locale-font", "");
     } else {
       html.style.removeProperty("--font-locale");

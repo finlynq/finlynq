@@ -2875,7 +2875,7 @@
       "kindPendingTitle": "{kind}: بانتظار التوحيد القياسي، انتقل إلى /settings/backfill",
       "canonicalTitle": "للصف شكل قياسي من المرحلة 2: النوع محدد و(نوع بلا زوج أو trade_link_id أو link_id).",
       "canonical": "قياسي",
-      "pendingTitle": "النوع هو '{kind}' لكن الصف يفتقد شكل الزوج القياسي، انتقل إلى /settings/backfill لتوحيده.",
+      "pendingTitle": "النوع هو «{kind}» لكن الصف يفتقد شكل الزوج القياسي، انتقل إلى /settings/backfill لتوحيده.",
       "pending": "معلّق",
       "noKindTitle": "لم يُحدَّد نوع: الصف أقدم من عمليات المحفظة في المرحلة 2 أو ليس له تصنيف عملية محفظة.",
       "markReviewed": "وضع علامة تمت المراجعة",
@@ -4237,6 +4237,13 @@
           "enterPrice": "أدخل سعرًا (0 أو أكثر)",
           "save": "تعذّر حفظ السعر"
         }
+      },
+      "assetTypeBadge": {
+        "stock": "سهم",
+        "etf": "صندوق ETF",
+        "crypto": "عملة مشفرة",
+        "cash": "نقد",
+        "metal": "معدن"
       }
     }
   },
