@@ -4,10 +4,12 @@
  * chosen (the cookie or the browser's Accept-Language decides).
  *
  * The `pf-locale` cookie mirrors it for server rendering: PUT
- * /api/settings/locale writes both, and GET /api/auth/session re-sets the
- * cookie on a device that doesn't have it yet.
+ * /api/settings/locale writes both, every sign-in sets the cookie
+ * (applyUserLocaleCookie), and GET /api/auth/session re-sets it when it
+ * differs.
  */
 
+import type { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import {
@@ -46,5 +48,15 @@ export const LOCALE_COOKIE_OPTIONS = {
   httpOnly: false,
   secure: process.env.NODE_ENV === "production",
 };
+
+/**
+ * At sign-in: put the user's saved language in the cookie, so the first page
+ * after signing in on a new device already renders in it. A failed read or a
+ * never-chosen language leaves the cookie as it is.
+ */
+export async function applyUserLocaleCookie(response: NextResponse, userId: string): Promise<void> {
+  const locale = await getUserLocale(userId).catch(() => null);
+  if (locale) response.cookies.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
+}
 
 export { LOCALE_COOKIE };

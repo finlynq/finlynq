@@ -43,6 +43,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { deriveKEK, unwrapDEK, wrapDEK, createWrappedDEKForPassword } from "@/lib/crypto/envelope";
 import { putDEK } from "@/lib/crypto/dek-cache";
 import { startSession, setSessionCookie } from "@/lib/auth/finish-login";
+import { applyUserLocaleCookie } from "@/lib/settings/locale";
 // Stream D Phase 4 (2026-05-03): plaintext display-name columns dropped.
 // `stream-d-backfill` (encrypts plaintext into ct) and
 // `stream-d-phase3-null` (NULLs plaintext after backfill) are obsolete with
@@ -257,6 +258,7 @@ export async function POST(request: NextRequest) {
     const { token } = await startSession(user.id, dek);
     const response = NextResponse.json({ success: true });
     setSessionCookie(response, token);
+    await applyUserLocaleCookie(response, user.id);
 
     return response;
   } catch (error) {

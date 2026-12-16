@@ -33,6 +33,7 @@ import { enqueueBackfillSecurities } from "@/lib/securities/backfill";
 import { enqueueUpgradeStagingEncryption } from "@/lib/email-import/upgrade-staging-encryption";
 import { enqueueProcessPendingInbox } from "@/lib/email-import/process-pending-inbox";
 import { enqueueUpgradeUserFieldEncryption } from "@/lib/crypto/upgrade-user-fields";
+import { applyUserLocaleCookie } from "@/lib/settings/locale";
 
 export interface ZeroClickAccount {
   /** Username or email of the fixture account. HARDCODED by the caller. */
@@ -169,6 +170,7 @@ export async function zeroClickLogin(
       maxAge: 60 * 60 * 24,
       path: "/",
     });
+    await applyUserLocaleCookie(response, user.id);
     return response;
   } catch (error) {
     await logApiError("GET", `/${account.slug}`, error);

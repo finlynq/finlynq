@@ -20,6 +20,7 @@ import { z } from "zod";
 import { getDialect } from "@/db";
 import { getUserById } from "@/lib/auth/queries";
 import { startSession, setSessionCookie } from "@/lib/auth/finish-login";
+import { applyUserLocaleCookie } from "@/lib/settings/locale";
 import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
 import { checkRateLimit } from "@/lib/rate-limit";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
@@ -101,6 +102,7 @@ export async function POST(request: NextRequest) {
     const { token } = await startSession(user.id, unlocked.dek);
     const response = NextResponse.json({ success: true, unlockedWith: unlocked.via });
     setSessionCookie(response, token);
+    await applyUserLocaleCookie(response, user.id);
     return response;
   } catch (error) {
     await logApiError("POST", "/api/auth/passkey/login", error);
