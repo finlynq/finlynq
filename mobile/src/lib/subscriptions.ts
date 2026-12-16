@@ -259,6 +259,7 @@ export interface SubscriptionRow {
 }
 
 export type SubscriptionType = "bill" | "income";
+export const SUBSCRIPTION_TYPES: readonly SubscriptionType[] = ["bill", "income"];
 
 /** Feedback #36: an income row is money in; every other row (and old rows without a type) is a bill. */
 export function subscriptionType(s: { type?: string | null }): SubscriptionType {

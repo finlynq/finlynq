@@ -106,6 +106,7 @@ describe("subscription payloads", () => {
   it("Track sends the detected series, rolled forward, omitting empty optionals", () => {
     const r: RecurringItem = { ...rec({}), payee: "Domain", avgAmount: -20, frequency: "yearly", nextDate: "2026-03-01", categoryId: null };
     expect(trackPayload(r, "2026-10-01")).toEqual({
+      type: "bill",
       name: "Domain",
       amount: 20,
       currency: "USD",
@@ -118,12 +119,13 @@ describe("subscription payloads", () => {
   it("create omits empty optionals; edit sends null to clear them", () => {
     const form = { ...subscriptionFormInit(null, null), name: " Gym ", amount: "40", currency: "USD" };
     const created = buildSubscriptionPayload(form, false);
-    expect(created).toEqual({ ok: true, body: { name: "Gym", amount: 40, frequency: "monthly", currency: "USD" } });
+    expect(created).toEqual({ ok: true, body: { type: "bill", name: "Gym", amount: 40, frequency: "monthly", currency: "USD" } });
 
     const existing = { id: 3, name: "Gym", amount: 40, currency: "USD", frequency: "monthly", categoryId: 5, accountId: null, nextDate: "2026-10-12", status: "paused", cancelReminderDate: null, notes: null } as Subscription;
     const editForm = { ...subscriptionFormInit(existing, null), categoryId: null };
     const edited = buildSubscriptionPayload(editForm, true);
     expect(edited.ok && edited.body).toEqual({
+      type: "bill",
       name: "Gym",
       amount: 40,
       frequency: "monthly",
@@ -144,7 +146,32 @@ describe("subscription payloads", () => {
     expect(buildSubscriptionPayload({ ...base, nextDate: "15/10/2026" }, false).ok).toBe(false);
     expect(buildSubscriptionPayload({ ...base, frequency: "semiannual" }, false)).toEqual({
       ok: true,
-      body: { name: "X", amount: 5, frequency: "semiannual" },
+      body: { type: "bill", name: "X", amount: 5, frequency: "semiannual" },
     });
+  });
+
+  it("carries the income type and never sends a cancel reminder for income (feedback #36)", () => {
+    const base = { ...subscriptionFormInit(null, null), name: "Salary", amount: "4000", currency: "USD" };
+    const created = buildSubscriptionPayload({ ...base, type: "income", cancelReminderDate: "2026-12-01" }, false);
+    expect(created).toEqual({ ok: true, body: { type: "income", name: "Salary", amount: 4000, frequency: "monthly", currency: "USD" } });
+
+    // An existing income row loads as income; edit clears any stale reminder.
+    const existing = { id: 7, type: "income", name: "Salary", amount: 4000, currency: "USD", frequency: "biweekly", categoryId: null, accountId: 2, nextDate: "2026-12-19", status: "active", cancelReminderDate: "2027-01-01", notes: null } as Subscription;
+    const init = subscriptionFormInit(existing, null);
+    expect(init.type).toBe("income");
+    const edited = buildSubscriptionPayload(init, true);
+    expect(edited.ok && edited.body).toMatchObject({ type: "income", cancelReminderDate: null, accountId: 2 });
+
+    // Rows from a server without the column are bills; switching back to a bill keeps the reminder.
+    const legacy = { ...existing, type: undefined } as Subscription;
+    expect(subscriptionFormInit(legacy, null).type).toBe("bill");
+    expect(buildSubscriptionPayload({ ...init, type: "bill" }, true).ok && buildSubscriptionPayload({ ...init, type: "bill" }, true)).toMatchObject({
+      body: { type: "bill", cancelReminderDate: "2027-01-01" },
+    });
+  });
+
+  it("Track records detected money in as income", () => {
+    const r: RecurringItem = { ...rec({}), payee: "Employer", avgAmount: 2500, nextDate: "2026-10-15", categoryId: null };
+    expect(trackPayload(r, "2026-10-01")).toMatchObject({ type: "income", name: "Employer", amount: 2500 });
   });
 });

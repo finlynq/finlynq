@@ -1,6 +1,8 @@
 // Add / edit a subscription. One screen + one payload builder for both modes
 // (create drifting from edit is how loans broke on web). Edit mode also
-// carries the status switch and Delete. Mirrors the web SubscriptionDialog.
+// carries the status switch and Delete. Mirrors the web SubscriptionDialog,
+// including its Type choice (feedback #36): a row is a bill or subscription
+// (money out) or recurring income such as a salary (money in).
 import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -26,8 +28,11 @@ import { DateField } from "../components/DateField";
 import {
   FREQUENCY_LABELS,
   SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_TYPES,
   frequencyOrMonthly,
   isValidIsoDate,
+  subscriptionType,
+  type SubscriptionType,
 } from "../lib/subscriptions";
 import type {
   Account,
@@ -44,7 +49,14 @@ const STATUSES: { value: Subscription["status"]; label: string }[] = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
+const TYPE_LABELS: Record<SubscriptionType, string> = {
+  bill: "Bill or subscription",
+  income: "Income",
+};
+
 export interface SubscriptionFormState {
+  /** Feedback #36: money out ("bill") or money in ("income"). */
+  type: SubscriptionType;
   name: string;
   amount: string;
   currency: string;
@@ -64,6 +76,7 @@ export function subscriptionFormInit(
 ): SubscriptionFormState {
   const src = sub ?? prefill ?? {};
   return {
+    type: subscriptionType(src),
     name: (sub ? sub.name : prefill?.name) ?? "",
     amount: src.amount != null ? String(src.amount) : "",
     currency: src.currency ?? "",
@@ -92,10 +105,11 @@ export function buildSubscriptionPayload(
   if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: "Please enter an amount greater than 0" };
   const nextDate = f.nextDate.trim();
   if (nextDate && !isValidIsoDate(nextDate)) return { ok: false, error: "Next payment must be a date like 2026-10-15" };
-  const reminder = f.cancelReminderDate.trim();
+  // A reminder to cancel only makes sense for money going out (web parity).
+  const reminder = f.type === "bill" ? f.cancelReminderDate.trim() : "";
   if (reminder && !isValidIsoDate(reminder)) return { ok: false, error: "Cancel reminder must be a date like 2026-10-15" };
 
-  const body: SubscriptionFormData = { name, amount, frequency: f.frequency };
+  const body: SubscriptionFormData = { type: f.type, name, amount, frequency: f.frequency };
   if (f.currency) body.currency = f.currency;
   const optional: [keyof SubscriptionFormData, string | number | null][] = [
     ["nextDate", nextDate || null],
@@ -168,6 +182,7 @@ export default function AddSubscriptionScreen() {
     () => categories.map((c) => ({ id: c.id, label: safeName(c.name) })),
     [categories],
   );
+  const isIncome = form.type === "income";
   const accountLabel = form.accountId ? accounts.find((a) => a.id === form.accountId) : null;
   const categoryLabel = form.categoryId ? categories.find((c) => c.id === form.categoryId) : null;
 
@@ -271,7 +286,11 @@ export default function AddSubscriptionScreen() {
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: colors.foreground }]}>{isEdit ? "Edit subscription" : "New subscription"}</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>
+            {isEdit
+              ? isIncome ? "Edit recurring income" : "Edit subscription"
+              : isIncome ? "New recurring income" : "New subscription"}
+          </Text>
           <TouchableOpacity onPress={handleSave} disabled={saving}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
@@ -284,12 +303,21 @@ export default function AddSubscriptionScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={fieldStyles.container}>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TYPE</Text>
+              {chips(
+                SUBSCRIPTION_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] })),
+                form.type,
+                (v) => set("type", v),
+              )}
+            </View>
+
+            <View style={fieldStyles.container}>
               <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NAME</Text>
               <TextInput
                 style={input}
                 value={form.name}
                 onChangeText={(v) => set("name", v)}
-                placeholder="e.g. Netflix, car insurance"
+                placeholder={isIncome ? "e.g. Salary, rent received, pension" : "e.g. Netflix, car insurance"}
                 placeholderTextColor={colors.mutedForeground}
                 autoFocus={!isEdit && !prefill}
               />
@@ -324,8 +352,8 @@ export default function AddSubscriptionScreen() {
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NEXT PAYMENT</Text>
-              <DateField title="Next payment" value={form.nextDate} onChange={(d) => set("nextDate", d)} style={input} />
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{isIncome ? "NEXT EXPECTED" : "NEXT PAYMENT"}</Text>
+              <DateField title={isIncome ? "Next expected" : "Next payment"} value={form.nextDate} onChange={(d) => set("nextDate", d)} style={input} />
             </View>
 
             <View style={fieldStyles.container}>
@@ -334,21 +362,23 @@ export default function AddSubscriptionScreen() {
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>PAID FROM (OPTIONAL)</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{isIncome ? "PAID INTO (OPTIONAL)" : "PAID FROM (OPTIONAL)"}</Text>
               {selectField(accountLabel ? safeAccountName(accountLabel) : null, "None", () => setOpenPicker("account"), () => set("accountId", null))}
             </View>
 
-            <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>REMIND ME TO CANCEL ON (OPTIONAL)</Text>
-              <DateField
-                title="Remind me to cancel on"
-                value={form.cancelReminderDate}
-                onChange={(d) => set("cancelReminderDate", d)}
-                allowClear
-                placeholder="No reminder"
-                style={input}
-              />
-            </View>
+            {!isIncome && (
+              <View style={fieldStyles.container}>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>REMIND ME TO CANCEL ON (OPTIONAL)</Text>
+                <DateField
+                  title="Remind me to cancel on"
+                  value={form.cancelReminderDate}
+                  onChange={(d) => set("cancelReminderDate", d)}
+                  allowClear
+                  placeholder="No reminder"
+                  style={input}
+                />
+              </View>
+            )}
 
             <View style={[fieldStyles.container, { marginBottom: isEdit ? 16 : 0 }]}>
               <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NOTES (OPTIONAL)</Text>
@@ -365,7 +395,12 @@ export default function AddSubscriptionScreen() {
             {isEdit && (
               <View style={[fieldStyles.container, { marginBottom: 0 }]}>
                 <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>STATUS</Text>
-                {chips(STATUSES, form.status, (v) => set("status", v))}
+                {chips(
+                  // Income stops rather than gets cancelled (web: "Mark ended").
+                  STATUSES.map((st) => (isIncome && st.value === "cancelled" ? { ...st, label: "Ended" } : st)),
+                  form.status,
+                  (v) => set("status", v),
+                )}
               </View>
             )}
           </View>
@@ -379,7 +414,7 @@ export default function AddSubscriptionScreen() {
               {deleting ? (
                 <ActivityIndicator size="small" color={colors.destructive} />
               ) : (
-                <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete subscription</Text>
+                <Text style={[styles.deleteText, { color: colors.destructive }]}>{isIncome ? "Delete recurring income" : "Delete subscription"}</Text>
               )}
             </TouchableOpacity>
           )}
@@ -395,7 +430,7 @@ export default function AddSubscriptionScreen() {
         />
         <PickerSheet
           visible={openPicker === "account"}
-          title="Paid from"
+          title={isIncome ? "Paid into" : "Paid from"}
           options={accountOptions}
           selectedId={form.accountId}
           onSelect={(id) => set("accountId", id)}

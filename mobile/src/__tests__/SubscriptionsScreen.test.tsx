@@ -93,6 +93,19 @@ describe("SubscriptionsScreen", () => {
     expect(getByText("Income this month")).toBeTruthy();
   });
 
+  it("shows recurring income with a badge and a + amount, outside the monthly cost (feedback #36)", async () => {
+    const salary = { id: 4, type: "income", name: "Salary", amount: 3000, currency: "USD", frequency: "monthly", nextDate: addDays(today, 5), status: "active", categoryId: null, accountId: null, cancelReminderDate: null, notes: null, displayAmount: 3000, displayCurrency: "USD" };
+    (endpoints.getSubscriptions as jest.Mock).mockResolvedValue({ success: true, data: [...subs, salary] });
+    const { getByText } = renderScreen();
+    await waitFor(() => expect(getByText("Salary")).toBeTruthy());
+    expect(getByText("Income")).toBeTruthy();
+    expect(getByText(/^\+\$3,000\.00 \/mo$/)).toBeTruthy();
+    // The per-month cost is unchanged; income sits beside it.
+    expect(getByText("$115.99")).toBeTruthy();
+    expect(getByText("+$3,000.00 income")).toBeTruthy();
+    expect(getByText("ACTIVE (3)")).toBeTruthy();
+  });
+
   it("explains a server that predates the merged feature", async () => {
     (endpoints.getSubscriptions as jest.Mock).mockResolvedValue({ success: false, error: "Not found" });
     const { getByText } = renderScreen();

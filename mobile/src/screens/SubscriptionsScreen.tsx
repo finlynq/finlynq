@@ -1,5 +1,7 @@
 // Subscriptions — tracked recurring bills plus the ones detected in the user's
-// transactions, as a List or a month Calendar. Mirrors the web /subscriptions
+// transactions, as a List or a month Calendar. Since feedback #36 a row can
+// also be recurring income (money in): it gets an Income badge and a +amount,
+// and never counts toward the monthly cost. Mirrors the web /subscriptions
 // page (merged Subscriptions + Bill Calendar, 2026-10). All schedule / total /
 // suggestion math comes from ../lib/subscriptions (a mirror of the web
 // lib/subscriptions/*), so the app and the web agree on what is due when.
@@ -32,6 +34,7 @@ import {
   buildScheduleEvents,
   daysBetween,
   detectedSuggestions,
+  detectedType,
   effectiveNextDate,
   frequencyOrMonthly,
   localDateISO,
@@ -39,6 +42,7 @@ import {
   rollForwardNextDate,
   subDisplayAmount,
   subscriptionTotals,
+  subscriptionType,
   type ScheduleEvent,
 } from "../lib/subscriptions";
 import type { RecurringItem, Subscription, SubscriptionFormData } from "../../../shared/types";
@@ -64,6 +68,8 @@ export function trackPayload(r: RecurringItem, today: string): SubscriptionFormD
   const frequency = frequencyOrMonthly(r.frequency);
   const nextDate = rollForwardNextDate(r.nextDate, frequency, today);
   return {
+    // Money in is tracked as income (feedback #36); older servers ignore the key.
+    type: detectedType(r),
     name: r.payee,
     amount: Math.abs(r.avgAmount),
     currency: r.currency,
@@ -174,11 +180,12 @@ export default function SubscriptionsScreen() {
 
   const openActions = (s: Subscription) => {
     const name = safeName(s.name, "Subscription");
+    const isIncome = subscriptionType(s) === "income";
     // Android Alerts show at most 3 buttons — delete lives on the edit screen.
     if (s.status === "active") {
       Alert.alert(name, undefined, [
         { text: "Pause", onPress: () => setStatus(s, "paused") },
-        { text: "Mark cancelled", style: "destructive", onPress: () => setStatus(s, "cancelled") },
+        { text: isIncome ? "Mark ended" : "Mark cancelled", style: "destructive", onPress: () => setStatus(s, "cancelled") },
         { text: "Close", style: "cancel" },
       ]);
     } else {
@@ -238,6 +245,7 @@ export default function SubscriptionsScreen() {
     const rel = next && s.status === "active" ? relativeDue(next, today) : null;
     const monthly = monthlyEquivalent(Math.abs(subDisplayAmount(s)), freq);
     const showMonthly = freq !== "monthly" || s.currency !== displayCurrency;
+    const isIncome = subscriptionType(s) === "income";
     const meta = [
       FREQUENCY_LABELS[freq],
       s.status === "active" ? (next ? `next ${formatShortDate(next)}${rel ? ` (${rel})` : ""}` : "no date set") : null,
@@ -262,9 +270,16 @@ export default function SubscriptionsScreen() {
           <Text style={[styles.avatarText, { color: colors.mutedForeground }]}>{initial(s.name)}</Text>
         </View>
         <View style={styles.rowText}>
-          <Text style={[styles.rowName, { color: colors.foreground }]} numberOfLines={1}>
-            {safeName(s.name, "Subscription")}
-          </Text>
+          <View style={styles.nameLine}>
+            <Text style={[styles.rowName, styles.nameText, { color: colors.foreground }]} numberOfLines={1}>
+              {safeName(s.name, "Subscription")}
+            </Text>
+            {isIncome && (
+              <View style={[styles.badge, { borderColor: colors.pos }]}>
+                <Text style={[styles.badgeText, { color: colors.pos }]}>Income</Text>
+              </View>
+            )}
+          </View>
           <Text style={[styles.rowMeta, { color: rel === "today" || rel === "tomorrow" ? colors.primary : colors.mutedForeground }]} numberOfLines={1}>
             {meta}
           </Text>
@@ -275,7 +290,8 @@ export default function SubscriptionsScreen() {
           ) : null}
         </View>
         <View style={styles.rowAmount}>
-          <Text style={[styles.amount, { color: colors.foreground }]}>
+          <Text style={[styles.amount, { color: isIncome ? colors.pos : colors.foreground }]}>
+            {isIncome ? "+" : ""}
             {formatCurrency(s.amount, s.currency)}
             <Text style={[styles.amountSuffix, { color: colors.mutedForeground }]}> /{FREQUENCY_SUFFIX[freq]}</Text>
           </Text>
@@ -356,7 +372,7 @@ export default function SubscriptionsScreen() {
       {subs.length === 0 ? (
         <View style={styles.emptyWrap}>
           <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-            No subscriptions tracked yet. Add streaming, insurance, memberships and other repeating bills — weekly to annual.
+            No subscriptions tracked yet. Add streaming, insurance, memberships and other repeating bills, weekly to annual. Recurring income, like a salary, can go here too.
           </Text>
           <TouchableOpacity
             style={[styles.ctaBtn, { backgroundColor: colors.primary }]}
@@ -436,7 +452,10 @@ export default function SubscriptionsScreen() {
                 <View style={styles.rowText}>
                   <Text style={[styles.rowName, { color: colors.foreground }]} numberOfLines={1}>{ev.name}</Text>
                   <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>
-                    {ev.source === "subscription" ? "Subscription" : ev.type === "income" ? "Expected income" : "Detected"} · {FREQUENCY_LABELS[ev.frequency]}
+                    {ev.source === "subscription"
+                      ? ev.type === "income" ? "Tracked income" : "Subscription"
+                      : ev.type === "income" ? "Expected income" : "Detected"}{" "}
+                    · {FREQUENCY_LABELS[ev.frequency]}
                   </Text>
                 </View>
                 <Text style={[styles.amount, { color: ev.type === "income" ? colors.pos : colors.neg }]}>
@@ -453,7 +472,8 @@ export default function SubscriptionsScreen() {
                   >
                     <Text style={[styles.ghostBtnText, { color: colors.primary }]}>Edit</Text>
                   </TouchableOpacity>
-                ) : ev.source === "detected" && ev.type === "bill" && ev.detected ? (
+                ) : ev.source === "detected" && ev.detected ? (
+                  // Feedback #36: detected income can be tracked too (as an income row).
                   <TouchableOpacity style={styles.ghostBtn} onPress={() => track(ev.detected as RecurringItem)} disabled={busyKey !== null}>
                     <Text style={[styles.ghostBtnText, { color: colors.primary }]}>Track</Text>
                   </TouchableOpacity>
@@ -469,7 +489,7 @@ export default function SubscriptionsScreen() {
         <Tile label="Income this month" value={formatCurrency(monthIncome, displayCurrency, { decimals: 0 })} color={colors.pos} />
       </View>
       <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-        Income and untracked bills are projected from repeating transactions. Totals in {displayCurrency} at today's rates.
+        Untracked bills and income are projected from repeating transactions. Totals in {displayCurrency} at today's rates.
       </Text>
     </>
   );
@@ -498,7 +518,11 @@ export default function SubscriptionsScreen() {
         ) : (
           <>
             <View style={styles.tiles}>
-              <Tile label="Per month" value={formatCurrency(totals.monthly, displayCurrency)} />
+              <Tile
+                label="Per month"
+                value={formatCurrency(totals.monthly, displayCurrency)}
+                sub={totals.incomeMonthly > 0 ? `+${formatCurrency(totals.incomeMonthly, displayCurrency)} income` : undefined}
+              />
               <Tile label="Per year" value={formatCurrency(totals.annual, displayCurrency, { decimals: 0 })} />
               <Tile
                 label={`Next ${DUE_SOON_DAYS} days`}
@@ -558,6 +582,10 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 15, fontWeight: "700" },
   rowText: { flex: 1, marginRight: 8 },
   rowName: { fontSize: 15, fontWeight: "600" },
+  nameLine: { flexDirection: "row", alignItems: "center" },
+  nameText: { flexShrink: 1 },
+  badge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 },
+  badgeText: { fontSize: 11, fontWeight: "700" },
   rowMeta: { fontSize: 12, marginTop: 2 },
   rowAmount: { alignItems: "flex-end" },
   amount: { fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },

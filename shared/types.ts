@@ -204,6 +204,8 @@ export interface Subscription {
   status: "active" | "paused" | "cancelled";
   cancelReminderDate: string | null;
   notes: string | null;
+  /** Feedback #36: "income" = money in; missing (older servers) or "bill" = money out. */
+  type?: "bill" | "income";
   /** Additive, server-computed at the CURRENT rate (FINLYNQ-123) — totals only. */
   displayCurrency?: string;
   displayAmount?: number;
@@ -211,6 +213,8 @@ export interface Subscription {
 
 /** POST /api/subscriptions body. Omit (don't null) empty optionals on create. */
 export interface SubscriptionFormData {
+  /** Feedback #36: money out ("bill", the server default) or money in ("income"). */
+  type?: "bill" | "income";
   name: string;
   amount: number;
   currency?: string;
