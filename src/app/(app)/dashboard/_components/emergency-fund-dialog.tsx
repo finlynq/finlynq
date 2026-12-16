@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/currency";
 import { settingForTick } from "@/lib/accounts/emergency-fund";
 import { parseSaveError } from "@/lib/save-error";
+import { useTranslations } from "next-intl";
 import type { EmergencyFundData } from "./types";
 
 type AccountName = { id: number; name: string; group?: string | null; isInvestment?: boolean };
@@ -34,6 +35,8 @@ export function EmergencyFundDialog({
   currency: string;
   onSaved: () => void;
 }) {
+  const t = useTranslations("dashboard.emergencyFund");
+  const tc = useTranslations("common");
   const [names, setNames] = useState<Map<number, AccountName>>(new Map());
   const [ticked, setTicked] = useState<Map<number, boolean>>(new Map());
   const [saving, setSaving] = useState(false);
@@ -70,14 +73,14 @@ export function EmergencyFundDialog({
           body: JSON.stringify({ settings }),
         });
         if (!res.ok) {
-          setError(await parseSaveError(res, "Could not save your choice."));
+          setError(await parseSaveError(res, t("saveFailed")));
           return;
         }
       }
       onSaved();
       onOpenChange(false);
     } catch {
-      setError("Could not reach the server. Try again.");
+      setError(t("networkError"));
     } finally {
       setSaving(false);
     }
@@ -89,17 +92,16 @@ export function EmergencyFundDialog({
     <Dialog open={open} onOpenChange={(o) => { if (!saving) onOpenChange(o); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Emergency fund accounts</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            Tick the accounts you would use in an emergency. Investment accounts count at market value. You can
-            also change this on each account&apos;s Edit dialog.
+            {t("description")}
           </DialogDescription>
         </DialogHeader>
 
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">You have no asset accounts yet.</p>
+          <p className="text-sm text-muted-foreground">{t("noAccounts")}</p>
         ) : (
-          <ul className="max-h-[50vh] space-y-1 overflow-y-auto pe-1" aria-label="Accounts">
+          <ul className="max-h-[50vh] space-y-1 overflow-y-auto pe-1" aria-label={t("accounts")}>
             {rows.map((a) => {
               const n = names.get(a.accountId);
               const id = `ef-${a.accountId}`;
@@ -114,11 +116,11 @@ export function EmergencyFundDialog({
                   />
                   <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer">
                     <span className="block truncate text-sm">
-                      {n?.name ?? `Account ${a.accountId}`}
-                      {a.archived && <span className="text-muted-foreground"> (archived)</span>}
+                      <bdi>{n?.name ?? t("accountFallback", { id: String(a.accountId) })}</bdi>
+                      {a.archived && <span className="text-muted-foreground"> {t("archived")}</span>}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {[n?.group, n?.isInvestment ? "Investment" : null, a.setting === null ? "Automatic" : null].filter(Boolean).join(" · ")}
+                      {[n?.group, n?.isInvestment ? t("investment") : null, a.setting === null ? t("automatic") : null].filter(Boolean).join(" · ")}
                     </span>
                   </label>
                   <span className="shrink-0 text-sm tabular-nums">{money(a.balance)}</span>
@@ -129,22 +131,19 @@ export function EmergencyFundDialog({
         )}
 
         <div className="rounded-md bg-muted/50 px-3 py-2 text-sm">
-          <span className="font-medium">{money(total)}</span>
-          {months != null ? (
-            <> covers {months.toFixed(1)} months of spending ({money(data.monthlyExpenses)} a month).</>
-          ) : (
-            <> counted. No spending in the last 3 months to compare with.</>
-          )}
+          {months != null
+            ? t.rich("covers", { b: (c) => <span className="font-medium">{c}</span>, total: money(total), months: months.toFixed(1), perMonth: money(data.monthlyExpenses) })
+            : t.rich("countedNoSpending", { b: (c) => <span className="font-medium">{c}</span>, total: money(total) })}
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" disabled={saving} onClick={() => onOpenChange(false)}>
-            Cancel
+            {tc("cancel")}
           </Button>
           <Button className="flex-1" disabled={saving} onClick={save}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? tc("saving") : tc("save")}
           </Button>
         </div>
       </DialogContent>

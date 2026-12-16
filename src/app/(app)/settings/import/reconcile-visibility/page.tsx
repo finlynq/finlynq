@@ -12,9 +12,11 @@
 
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ReconcileHideAccountsCard } from "@/components/inbox/reconcile-hide-accounts-card";
 
 export default function ReconcileVisibilityPage() {
+  const t = useTranslations("settingsTools.import.reconcileVisibility");
   return (
     <div className="max-w-2xl space-y-6">
       <div>
@@ -23,11 +25,11 @@ export default function ReconcileVisibilityPage() {
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3"
         >
           <ChevronLeft className="h-4 w-4" />
-          Import settings
+          {t("back")}
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Reconcile dropdown visibility</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Choose which accounts appear in the account picker on the Import page.
+          {t("description")}
         </p>
       </div>
 

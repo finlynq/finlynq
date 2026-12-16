@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import {
   ACCOUNT_GROUP_DEFAULTS,
+  OTHER_GROUP,
   orderGroups,
   parseGroupOrder,
   type AccountGroupOrder,
@@ -24,7 +26,8 @@ import { AccountDialog } from "./_components/account-dialog";
 import { AccountAvatar, useAccountLogos } from "@/components/accounts/account-logo";
 import { CreditUsageBar } from "@/components/accounts/credit-usage";
 import { balanceTone } from "@/lib/accounts/balance-tone";
-import { nextPaymentDue, paymentDueLabel } from "@/lib/accounts/payment-due";
+import { nextPaymentDue, type PaymentDue } from "@/lib/accounts/payment-due";
+import { intlTag } from "@/lib/i18n/format-locale";
 import { localDateISO } from "@/lib/utils/date";
 import { AccountNoteButton } from "./_components/account-note-button";
 import {
@@ -57,22 +60,15 @@ type AccountBalance = {
  *  GET /api/accounts (note decrypted there). */
 type AccountExtras = { note: string; paymentDueDay: number | null };
 
-const ACCOUNT_TYPES = [
-  { value: "A", label: "Asset" },
-  { value: "L", label: "Liability" },
-];
-// value→label map for base-ui Select trigger (FINLYNQ-197).
-const ACCOUNT_TYPE_LABELS: Record<string, string> = Object.fromEntries(
-  ACCOUNT_TYPES.map((t) => [t.value, t.label]),
-);
-
 // FINLYNQ-179: the default group suggestions now live in the shared
 // src/lib/accounts/groups.ts (single source of truth, also used by the
 // settings route + management dialog). The group field is free-text — these
 // are seed suggestions, NOT an allow-list.
 const ACCOUNT_GROUPS: Record<string, string[]> = ACCOUNT_GROUP_DEFAULTS;
 
-function aliasWarning(list: AccountBalance[], alias: string, excludeId: number | null): string {
+type AccountsT = ReturnType<typeof useTranslations<"accounts">>;
+
+function aliasWarning(t: AccountsT, list: AccountBalance[], alias: string, excludeId: number | null): string {
   const a = alias.trim().toLowerCase();
   if (!a) return "";
   const clash = list.find((acc) => {
@@ -82,7 +78,7 @@ function aliasWarning(list: AccountBalance[], alias: string, excludeId: number |
     return otherAlias === a || otherName === a;
   });
   return clash
-    ? `Another account ("${clash.accountName}") already uses this name or alias — matches may be ambiguous.`
+    ? t("list.aliasClash", { name: clash.accountName })
     : "";
 }
 
@@ -135,7 +131,21 @@ function SummarySkeleton() {
   );
 }
 
+/** "Due today", "Due tomorrow", "Due in 3 days" when soon, else "Due Jan 14" (mirrors paymentDueLabel). */
+function paymentDueText(t: AccountsT, due: PaymentDue): string {
+  if (due.days === 0) return t("list.dueToday");
+  if (due.days === 1) return t("list.dueTomorrow");
+  if (due.soon) return t("list.dueInDays", { count: due.days });
+  const short = new Date(`${due.date}T00:00:00Z`).toLocaleDateString(intlTag(null), {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  return t("list.dueOn", { date: short });
+}
+
 export default function AccountsPage() {
+  const t = useTranslations("accounts");
   const { displayCurrency } = useDisplayCurrency();
   const [accounts, setAccounts] = useState<AccountBalance[]>([]);
   // GH #420 — which accounts have a logo (letter avatar otherwise).
@@ -264,7 +274,7 @@ export default function AccountsPage() {
   };
 
   const renderSection = (
-    title: string,
+    isLiability: boolean,
     list: AccountBalance[],
     color: string,
     SectionIcon: typeof TrendingUp,
@@ -273,7 +283,7 @@ export default function AccountsPage() {
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <SectionIcon className={`h-5 w-5 ${color}`} />
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2 className="text-xl font-semibold">{isLiability ? t("list.liabilities") : t("list.assets")}</h2>
       </div>
       {groups(list).map(([group, accts]) => (
         <Card key={group} size="sm">
@@ -283,15 +293,15 @@ export default function AccountsPage() {
               card (same basis as the page totals). */}
           <CardHeader className="-mt-3 flex flex-row items-center justify-between gap-2 border-b border-border/60 bg-muted/60 py-2.5">
             <CardTitle className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wider text-foreground/80">
-              {group}
+              {group === OTHER_GROUP ? t("manageGroups.otherGroup") : <bdi>{group}</bdi>}
               <span className="text-[11px] font-normal normal-case tracking-normal text-muted-foreground">
-                {accts.length} {accts.length === 1 ? "account" : "accounts"}
+                {t("list.accountCount", { count: accts.length })}
               </span>
             </CardTitle>
             {(() => {
               const total = Math.round(accts.reduce((s, a) => s + (a.convertedBalance ?? a.balance), 0) * 100) / 100;
               return (
-                <span className={`font-mono text-sm font-bold me-2 ${balanceTone(total, title === "Liabilities")}`}>
+                <span className={`font-mono text-sm font-bold me-2 ${balanceTone(total, isLiability)}`}>
                   {formatCurrency(total, displayCurrency)}
                 </span>
               );
@@ -315,11 +325,11 @@ export default function AccountsPage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 min-w-0">
                         <p className="font-medium text-sm truncate">
-                          {a.accountName}
-                          {a.alias && <span className="ms-1.5 text-xs text-muted-foreground font-normal">({a.alias})</span>}
+                          <bdi>{a.accountName}</bdi>
+                          {a.alias && <span className="ms-1.5 text-xs text-muted-foreground font-normal">(<bdi>{a.alias}</bdi>)</span>}
                         </p>
                         <Badge variant="outline" className="text-[10px] shrink-0">{a.currency}</Badge>
-                        {a.archived && <Badge variant="secondary" className="text-[10px] shrink-0">Archived</Badge>}
+                        {a.archived && <Badge variant="secondary" className="text-[10px] shrink-0">{t("list.archived")}</Badge>}
                         {(() => {
                           // GH #510 — next payment due date; amber within a week.
                           const due = nextPaymentDue(
@@ -329,12 +339,12 @@ export default function AccountsPage() {
                           if (!due) return null;
                           return (
                             <span
-                              title={`Payment due ${due.date}`}
+                              title={t("list.paymentDueTitle", { date: due.date })}
                               className={`shrink-0 text-[11px] ${
                                 due.soon ? "font-semibold text-amber-600 dark:text-amber-400" : "text-muted-foreground"
                               }`}
                             >
-                              {paymentDueLabel(due)}
+                              {paymentDueText(t, due)}
                             </span>
                           );
                         })()}
@@ -354,7 +364,7 @@ export default function AccountsPage() {
                       remain reporting-only (a cross-currency sum has no native
                       basis). */}
                   <span className="shrink-0 me-2 text-end">
-                    <span className={`font-mono text-sm font-semibold block ${balanceTone(a.balance, title === "Liabilities")}`}>
+                    <span className={`font-mono text-sm font-semibold block ${balanceTone(a.balance, isLiability)}`}>
                       {formatCurrency(a.balance, a.currency)}
                     </span>
                     {a.convertedBalance != null &&
@@ -386,11 +396,11 @@ export default function AccountsPage() {
                   <Link
                     key={l.id}
                     href={loanHref(l.id)}
-                    title={`Open the loan "${l.name}" and its schedule`}
-                    aria-label={`Open the loan ${l.name}`}
+                    title={t("list.openLoanTitle", { name: l.name })}
+                    aria-label={t("list.openLoanAria", { name: l.name })}
                     className="shrink-0 me-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-primary"
                   >
-                    <Landmark className="h-3.5 w-3.5" /> Loan
+                    <Landmark className="h-3.5 w-3.5" /> {t("list.loan")}
                   </Link>
                 ))}
               </div>
@@ -413,7 +423,7 @@ export default function AccountsPage() {
         className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-sm"
         onClick={() => setDialogOpen(true)}
       >
-        <Plus className="h-4 w-4 me-1.5" /> Create Account
+        <Plus className="h-4 w-4 me-1.5" /> {t("dialog.createAccount")}
       </Button>
       <AccountDialog
         mode="create"
@@ -421,7 +431,7 @@ export default function AccountsPage() {
         onOpenChange={setDialogOpen}
         defaultCurrency={displayCurrency}
         existingGroups={existingGroups}
-        aliasWarning={(alias, excludeId) => aliasWarning(accounts, alias, excludeId)}
+        aliasWarning={(alias, excludeId) => aliasWarning(t, accounts, alias, excludeId)}
         onCreated={() => { loadAccounts(); loadExtras(); }}
       />
     </>
@@ -430,7 +440,7 @@ export default function AccountsPage() {
   if (loading) return <SummarySkeleton />;
 
   if (error) {
-    return <ErrorState title="Couldn't load accounts" message="We had trouble loading your account data." onRetry={loadAccounts} />;
+    return <ErrorState title={t("list.loadErrorTitle")} message={t("list.loadErrorMessage")} onRetry={loadAccounts} />;
   }
 
   if (accounts.length === 0) {
@@ -439,16 +449,16 @@ export default function AccountsPage() {
         <OnboardingTips page="accounts" />
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Accounts</h1>
-            <p className="text-sm text-muted-foreground mt-1">Overview of your assets, liabilities, and net worth</p>
+            <h1 className="text-2xl font-bold">{t("list.title")}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{t("list.subtitle")}</p>
           </div>
           {createAccountDialog}
         </div>
         <EmptyState
           icon={Wallet}
-          title="No accounts yet"
-          description="Create your first account or import bank data to start tracking your net worth."
-          action={{ label: "Import data", href: "/import" }}
+          title={t("list.emptyTitle")}
+          description={t("list.emptyDescription")}
+          action={{ label: t("list.importData"), href: "/import" }}
         />
       </div>
     );
@@ -459,9 +469,9 @@ export default function AccountsPage() {
       <OnboardingTips page="accounts" />
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Accounts</h1>
+          <h1 className="text-2xl font-bold">{t("list.title")}</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Overview of your assets, liabilities, and net worth
+            {t("list.subtitle")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -469,19 +479,19 @@ export default function AccountsPage() {
             variant="outline"
             size="sm"
             onClick={() => setManageGroupsOpen(true)}
-            title="Rename, reorder, or merge account groups"
+            title={t("list.manageGroupsTitle")}
           >
             <FolderCog className="h-4 w-4 me-1.5" />
-            Manage groups
+            {t("list.manageGroups")}
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setShowArchived((v) => !v)}
-            title={showArchived ? "Hide archived accounts" : "Show archived accounts"}
+            title={showArchived ? t("list.hideArchivedTitle") : t("list.showArchivedTitle")}
           >
             <Archive className="h-4 w-4 me-1.5" />
-            {showArchived ? "Hide archived" : "Show archived"}
+            {showArchived ? t("list.hideArchived") : t("list.showArchived")}
           </Button>
           {createAccountDialog}
         </div>
@@ -489,8 +499,8 @@ export default function AccountsPage() {
 
       <div className="grid grid-cols-2 gap-3">
         {[
-          { label: "Total Assets", value: totalAssetsConverted, Icon: TrendingUp, color: "emerald" },
-          { label: "Total Liabilities", value: totalLiabilitiesConverted, Icon: TrendingDown, color: "rose" },
+          { label: t("list.totalAssets"), value: totalAssetsConverted, Icon: TrendingUp, color: "emerald" },
+          { label: t("list.totalLiabilities"), value: totalLiabilitiesConverted, Icon: TrendingDown, color: "rose" },
         ].map(({ label, value, Icon, color }) => (
           <Card key={label}>
             <CardContent className="pt-3 pb-3">
@@ -507,8 +517,8 @@ export default function AccountsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {renderSection("Assets", assets, "text-emerald-600", ArrowUpRight, "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300")}
-        {renderSection("Liabilities", liabilities, "text-rose-600", ArrowDownRight, "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300")}
+        {renderSection(false, assets, "text-emerald-600", ArrowUpRight, "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300")}
+        {renderSection(true, liabilities, "text-rose-600", ArrowDownRight, "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300")}
       </div>
 
       {/* FINLYNQ-179 — rename / reorder / merge-into-Other account groups */}

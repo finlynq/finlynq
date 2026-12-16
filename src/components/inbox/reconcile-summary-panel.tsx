@@ -22,6 +22,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { formatCurrency } from "@/lib/currency";
@@ -63,6 +64,8 @@ export function ReconcileSummaryPanel({
   /** Bump to force a refetch (e.g. after an upload). */
   reloadKey?: number;
 }) {
+  const t = useTranslations("import.summary");
+  const tc = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<ReconcileSummaryApiRow[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -92,11 +95,11 @@ export function ReconcileSummaryPanel({
     () => [
       {
         key: "account",
-        header: "Account",
+        header: t("account"),
         accessor: (r) => r.accountName,
         render: (r) => (
           <>
-            <span className="font-medium">{r.accountName}</span>
+            <span className="font-medium"><bdi>{r.accountName}</bdi></span>
             <span className="ms-1 text-xs text-muted-foreground">
               {r.currency}
             </span>
@@ -105,14 +108,14 @@ export function ReconcileSummaryPanel({
       },
       {
         key: "balance",
-        header: "Current balance",
+        header: t("currentBalance"),
         align: "right",
         accessor: (r) => r.currentBalance,
         render: (r) => formatCurrency(r.currentBalance, r.currency),
       },
       {
         key: "lastImport",
-        header: "Last import",
+        header: t("lastImport"),
         accessor: (r) => r.lastImportAt,
         render: (r) => (
           <span className="text-muted-foreground">{fmtDate(r.lastImportAt)}</span>
@@ -120,7 +123,7 @@ export function ReconcileSummaryPanel({
       },
       {
         key: "lastReconciled",
-        header: "Last reconciled",
+        header: t("lastReconciled"),
         accessor: (r) => r.lastReconciledAt,
         render: (r) => (
           <span className="text-muted-foreground">
@@ -130,7 +133,7 @@ export function ReconcileSummaryPanel({
       },
       {
         key: "pending",
-        header: "Pending",
+        header: t("pending"),
         align: "right",
         accessor: (r) => r.pendingCount,
         render: (r) =>
@@ -155,12 +158,12 @@ export function ReconcileSummaryPanel({
             className="h-7 px-2 text-xs"
             onClick={() => onOpenAccount(r.accountId)}
           >
-            Open
+            {t("open")}
           </Button>
         ),
       },
     ],
-    [onOpenAccount],
+    [onOpenAccount, t],
   );
 
   return (
@@ -177,9 +180,9 @@ export function ReconcileSummaryPanel({
           ) : (
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           )}
-          <span className="text-sm font-medium">Reconciliation summary</span>
+          <span className="text-sm font-medium">{t("title")}</span>
           <span className="text-xs text-muted-foreground">
-            balance, last import &amp; reconcile per account
+            {t("subtitle")}
           </span>
         </div>
         {open && (
@@ -199,7 +202,7 @@ export function ReconcileSummaryPanel({
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
+            {t("refresh")}
           </span>
         )}
       </button>
@@ -212,11 +215,11 @@ export function ReconcileSummaryPanel({
             </p>
           )}
           {!error && loading && !rows && (
-            <p className="py-3 text-sm text-muted-foreground">Loading…</p>
+            <p className="py-3 text-sm text-muted-foreground">{tc("loading")}</p>
           )}
           {!error && rows && rows.length === 0 && (
             <p className="py-3 text-sm text-muted-foreground">
-              No accounts to summarize yet.
+              {t("empty")}
             </p>
           )}
           {!error && rows && rows.length > 0 && (

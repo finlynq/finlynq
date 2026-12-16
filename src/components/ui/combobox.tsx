@@ -43,6 +43,7 @@
  */
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react"
 
@@ -159,10 +160,11 @@ function ComboboxContent({
  */
 function ComboboxInput({
   className,
-  placeholder = "Search…",
+  placeholder,
   autoFocus = true,
   ...props
 }: ComboboxPrimitive.Input.Props) {
+  const t = useTranslations("ui.combobox")
   const inputRef = React.useRef<HTMLInputElement | null>(null)
   React.useEffect(() => {
     if (autoFocus) inputRef.current?.focus({ preventScroll: true })
@@ -173,7 +175,7 @@ function ComboboxInput({
       <ComboboxPrimitive.Input
         ref={inputRef}
         data-slot="combobox-input"
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("searchPlaceholder")}
         className={cn(
           "flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
           className
@@ -309,9 +311,9 @@ function Combobox({
   value,
   onValueChange,
   items,
-  placeholder = "Select…",
-  searchPlaceholder = "Search…",
-  emptyMessage = "No matches",
+  placeholder,
+  searchPlaceholder,
+  emptyMessage,
   disabled,
   required,
   className,
@@ -322,6 +324,7 @@ function Combobox({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
 }: ComboboxProps) {
+  const t = useTranslations("ui.combobox")
   // base-ui passes objects ({value,label}) through onValueChange; we use the
   // raw string IDs as item values so handlers stay simple, and pass the items
   // array for built-in label-based filtering.
@@ -390,17 +393,17 @@ function Combobox({
       >
         <ComboboxValue>
           {selectedLabel ?? (
-            <span className="text-muted-foreground">{placeholder}</span>
+            <span className="text-muted-foreground">{placeholder ?? t("placeholder")}</span>
           )}
         </ComboboxValue>
       </ComboboxTrigger>
       <ComboboxContent className={contentClassName}>
-        <ComboboxInput placeholder={searchPlaceholder} />
-        <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
+        <ComboboxInput placeholder={searchPlaceholder ?? t("searchPlaceholder")} />
+        <ComboboxEmpty>{emptyMessage ?? t("empty")}</ComboboxEmpty>
         <ComboboxList>
           {(item: ComboboxItemShape) => (
             <ComboboxItem key={item.value} value={item.value} disabled={item.disabled}>
-              {renderItem ? renderItem(item) : item.label}
+              {renderItem ? renderItem(item) : <bdi>{item.label}</bdi>}
             </ComboboxItem>
           )}
         </ComboboxList>

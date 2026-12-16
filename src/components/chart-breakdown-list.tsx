@@ -88,7 +88,7 @@ export function TooltipBreakdownList({
               }
               title={r.name}
             >
-              {r.name}
+              <bdi>{r.name}</bdi>
             </span>
             <span className="font-medium tabular-nums ms-auto whitespace-nowrap">
               {formatCurrency(Number(r.value), currency)}

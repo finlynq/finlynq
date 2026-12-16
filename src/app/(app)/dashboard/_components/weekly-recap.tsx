@@ -9,6 +9,8 @@ import { Calendar, ChevronDown, ChevronUp, ArrowUpRight, ArrowDownRight } from "
 import { motion, AnimatePresence } from "framer-motion";
 import type { WeeklyRecapData } from "./types";
 import { CspSafeBar } from "@/components/csp-safe-bar";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 
 const itemVariants = {
   hidden: { opacity: 0, y: 16 },
@@ -16,6 +18,7 @@ const itemVariants = {
 };
 
 export function WeeklyRecap() {
+  const t = useTranslations("dashboard.weeklyRecap");
   // [lib/weekly-recap.ts](../../../../lib/weekly-recap.ts) already converts every
   // figure to the user's display currency (FINLYNQ-123) — this card was just
   // LABELLING them "CAD" unconditionally, so a EUR/USD user read correct numbers
@@ -61,15 +64,15 @@ export function WeeklyRecap() {
                 <Calendar className="h-4 w-4" />
               </div>
               <div>
-                <CardTitle className="text-sm font-semibold">Weekly Recap</CardTitle>
+                <CardTitle className="text-sm font-semibold">{t("title")}</CardTitle>
                 <p className="text-[11px] text-muted-foreground">
-                  {recap.weekStart} — {recap.weekEnd}
+                  {t("range", { start: ltrIsolate(recap.weekStart), end: ltrIsolate(recap.weekEnd) })}
                 </p>
               </div>
             </div>
             <button
               onClick={() => setExpanded(!expanded)}
-              aria-label={expanded ? "Collapse weekly recap" : "Expand weekly recap"}
+              aria-label={expanded ? t("collapse") : t("expand")}
               aria-expanded={expanded}
               className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors"
             >
@@ -89,23 +92,23 @@ export function WeeklyRecap() {
               wraps to a new row. Fixed thirds made them overlap and cut off. */}
           <div className="flex flex-wrap gap-x-5 gap-y-3 mb-4">
             <div className="grow">
-              <p className="text-[11px] text-muted-foreground mb-0.5">Spent</p>
+              <p className="text-[11px] text-muted-foreground mb-0.5">{t("spent")}</p>
               <p className="text-lg font-bold tracking-tight tabular-nums whitespace-nowrap">
                 {formatCurrency(recap.spending.total, displayCurrency)}
               </p>
               <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${spendingUp ? "text-rose-500" : "text-emerald-500"}`}>
                 {spendingUp ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                {Math.abs(recap.spending.changePercent)}%
+                {ltrIsolate(`${Math.abs(recap.spending.changePercent)}%`)}
               </span>
             </div>
             <div className="grow">
-              <p className="text-[11px] text-muted-foreground mb-0.5">Income</p>
+              <p className="text-[11px] text-muted-foreground mb-0.5">{t("income")}</p>
               <p className="text-lg font-bold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">
                 {formatCurrency(recap.income.total, displayCurrency)}
               </p>
             </div>
             <div className="grow">
-              <p className="text-[11px] text-muted-foreground mb-0.5">Net Flow</p>
+              <p className="text-[11px] text-muted-foreground mb-0.5">{t("netFlow")}</p>
               <p className={`text-lg font-bold tracking-tight tabular-nums whitespace-nowrap ${recap.netCashFlow >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"}`}>
                 {formatCurrency(recap.netCashFlow, displayCurrency)}
               </p>
@@ -115,7 +118,7 @@ export function WeeklyRecap() {
           {/* Top categories bar chart */}
           {chartData.length > 0 && (
             <div>
-              <p className="text-[11px] font-medium text-muted-foreground mb-2">Top categories</p>
+              <p className="text-[11px] font-medium text-muted-foreground mb-2">{t("topCategories")}</p>
               <ResponsiveContainer width="100%" height={110} minWidth={0}>
                 <BarChart data={chartData} layout="vertical" barSize={12}>
                   <XAxis type="number" hide />
@@ -137,7 +140,7 @@ export function WeeklyRecap() {
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey="amount" fill="var(--color-primary)" radius={[0, 6, 6, 0]} name="Spent" />
+                  <Bar dataKey="amount" fill="var(--color-primary)" radius={[0, 6, 6, 0]} name={t("spent")} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -157,12 +160,12 @@ export function WeeklyRecap() {
                   {/* Budget status */}
                   {recap.budgetStatus.length > 0 && (
                     <div>
-                      <p className="text-[11px] font-medium text-muted-foreground mb-2">Budget Status (MTD)</p>
+                      <p className="text-[11px] font-medium text-muted-foreground mb-2">{t("budgetStatus")}</p>
                       <div className="space-y-2.5">
                         {recap.budgetStatus.slice(0, 5).map((b) => (
                           <div key={b.category}>
                             <div className="flex items-center justify-between text-[11px] mb-1">
-                              <span>{b.category}</span>
+                              <span><bdi>{b.category}</bdi></span>
                               <span className={`font-semibold tabular-nums ${b.pctUsed > 100 ? "text-rose-500" : b.pctUsed > 80 ? "text-amber-500" : "text-muted-foreground"}`}>
                                 {b.pctUsed}%
                               </span>
@@ -187,16 +190,16 @@ export function WeeklyRecap() {
                   {/* Notable transactions */}
                   {recap.notableTransactions.length > 0 && (
                     <div>
-                      <p className="text-[11px] font-medium text-muted-foreground mb-2">Largest Expenses</p>
+                      <p className="text-[11px] font-medium text-muted-foreground mb-2">{t("largestExpenses")}</p>
                       <div className="space-y-0.5">
-                        {recap.notableTransactions.map((t, i) => (
+                        {recap.notableTransactions.map((tx, i) => (
                           <div key={i} className="flex items-center justify-between text-[12px] py-1.5 px-2 rounded-lg hover:bg-muted/30 transition-colors">
                             <div className="min-w-0">
-                              <span className="font-medium">{t.payee || t.category}</span>
-                              <span className="text-muted-foreground ms-2 text-[11px]">{t.date}</span>
+                              <span className="font-medium"><bdi>{tx.payee || tx.category}</bdi></span>
+                              <span className="text-muted-foreground ms-2 text-[11px]">{ltrIsolate(tx.date)}</span>
                             </div>
                             <span className="font-mono font-semibold text-rose-500 tabular-nums shrink-0 ms-2">
-                              {formatCurrency(t.amount, displayCurrency)}
+                              {formatCurrency(tx.amount, displayCurrency)}
                             </span>
                           </div>
                         ))}
@@ -207,13 +210,13 @@ export function WeeklyRecap() {
                   {/* Upcoming bills */}
                   {recap.upcomingBills.length > 0 && (
                     <div>
-                      <p className="text-[11px] font-medium text-muted-foreground mb-2">Upcoming Bills</p>
+                      <p className="text-[11px] font-medium text-muted-foreground mb-2">{t("upcomingBills")}</p>
                       <div className="space-y-0.5">
                         {recap.upcomingBills.map((b, i) => (
                           <div key={i} className="flex items-center justify-between text-[12px] py-1.5 px-2 rounded-lg hover:bg-muted/30 transition-colors">
                             <div className="min-w-0">
-                              <span className="font-medium">{b.name}</span>
-                              <span className="text-muted-foreground ms-2 text-[11px]">{b.date}</span>
+                              <span className="font-medium"><bdi>{b.name}</bdi></span>
+                              <span className="text-muted-foreground ms-2 text-[11px]">{ltrIsolate(b.date)}</span>
                             </div>
                             <span className="font-mono font-semibold tabular-nums shrink-0 ms-2">
                               {formatCurrency(b.amount, displayCurrency)}
@@ -226,7 +229,7 @@ export function WeeklyRecap() {
 
                   {/* Net worth change */}
                   <div className="flex items-center justify-between text-[12px] border-t pt-2.5">
-                    <span className="text-muted-foreground">Net worth change this week</span>
+                    <span className="text-muted-foreground">{t("netWorthChange")}</span>
                     <span className={`font-semibold tabular-nums ${recap.netWorthChange >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
                       {recap.netWorthChange >= 0 ? "+" : ""}{formatCurrency(recap.netWorthChange, displayCurrency)}
                     </span>

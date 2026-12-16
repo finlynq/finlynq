@@ -1,21 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BUDGET_ROLE_LABELS, type BudgetRole } from "@/lib/budgets/lines";
+import type { BudgetRole } from "@/lib/budgets/lines";
 import type { BudgetMonth } from "@/lib/budgets/month";
-import { budgetApi } from "./budget-api";
-
-const ROLE_HELP: Record<BudgetRole, string> = {
-  categories: "Purchases and income count in their categories.",
-  debt_payment: "Payments into it are one debt-payment line; its interest is part of that line.",
-  excluded: "Nothing on it counts in the budget.",
-};
+import { useBudgetApi } from "./budget-api";
 
 function AccountRow({ account, onChanged }: { account: BudgetMonth["accounts"][number]; onChanged: () => void }) {
+  const t = useTranslations("budgets.settings");
+  const budgetApi = useBudgetApi();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [payment, setPayment] = useState(account.paymentAmount == null ? "" : String(account.paymentAmount));
@@ -28,7 +25,7 @@ function AccountRow({ account, onChanged }: { account: BudgetMonth["accounts"][n
       await budgetApi.settings({ target: { accountId: account.id }, ...body });
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save");
+      setError(e instanceof Error ? e.message : t("saveError"));
     } finally {
       setBusy(false);
     }
@@ -38,10 +35,10 @@ function AccountRow({ account, onChanged }: { account: BudgetMonth["accounts"][n
     <div className="border-t py-2 first:border-t-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{account.name}</p>
+          <p className="truncate text-sm font-medium"><bdi>{account.name}</bdi></p>
           <p className="text-xs text-muted-foreground">
-            {account.type === "L" ? "Liability" : "Asset"} · {account.currency}
-            {account.linkedLoans.length > 0 && ` · loan: ${account.linkedLoans.map((l) => l.name).join(", ")}`}
+            {account.type === "L" ? t("liability") : t("asset")} · {account.currency}
+            {account.linkedLoans.length > 0 && <> · {t("loan")} <bdi>{account.linkedLoans.map((l) => l.name).join(", ")}</bdi></>}
           </p>
         </div>
         <Select
@@ -51,17 +48,17 @@ function AccountRow({ account, onChanged }: { account: BudgetMonth["accounts"][n
         >
           <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="auto">Automatic ({BUDGET_ROLE_LABELS[account.automaticRole].toLowerCase()})</SelectItem>
-            <SelectItem value="categories">{BUDGET_ROLE_LABELS.categories}</SelectItem>
-            <SelectItem value="debt_payment">{BUDGET_ROLE_LABELS.debt_payment}</SelectItem>
-            <SelectItem value="excluded">{BUDGET_ROLE_LABELS.excluded}</SelectItem>
+            <SelectItem value="auto">{t("automatic", { role: t(`roleLower.${account.automaticRole}`) })}</SelectItem>
+            <SelectItem value="categories">{t("roles.categories")}</SelectItem>
+            <SelectItem value="debt_payment">{t("roles.debt_payment")}</SelectItem>
+            <SelectItem value="excluded">{t("roles.excluded")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">{ROLE_HELP[account.role]}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{t(`roleHelp.${account.role}`)}</p>
       {account.role === "debt_payment" && account.linkedLoans.length === 0 && (
         <div className="mt-2 flex items-center gap-2 text-xs">
-          <span className="text-muted-foreground">Planned payment per month ({account.currency})</span>
+          <span className="text-muted-foreground">{t("plannedPayment", { currency: account.currency })}</span>
           <Input
             className="h-7 w-28"
             inputMode="decimal"
@@ -70,7 +67,7 @@ function AccountRow({ account, onChanged }: { account: BudgetMonth["accounts"][n
             onBlur={() => {
               const n = payment.trim() === "" ? null : Number(payment);
               if (n != null && (!Number.isFinite(n) || n < 0)) {
-                setError("Enter 0 or more");
+                setError(t("enterZeroOrMore"));
                 return;
               }
               if (n !== account.paymentAmount) void save({ paymentAmount: n });
@@ -96,6 +93,8 @@ export function BudgetSettingsDialog({
   month: string;
   onChanged: () => void;
 }) {
+  const t = useTranslations("budgets.settings");
+  const budgetApi = useBudgetApi();
   const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState("");
   const accounts = data.accounts.filter((a) => showArchived || !a.archived);
@@ -107,7 +106,7 @@ export function BudgetSettingsDialog({
       await budgetApi.settings(body);
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save");
+      setError(e instanceof Error ? e.message : t("saveError"));
     }
   }
 
@@ -115,20 +114,19 @@ export function BudgetSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>What counts in the budget</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-5 text-sm">
           <section>
             <div className="flex items-center justify-between">
-              <h3 className="font-medium">Accounts</h3>
+              <h3 className="font-medium">{t("accounts")}</h3>
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
-                Show archived
+                {t("showArchived")}
               </label>
             </div>
             <p className="text-xs text-muted-foreground">
-              Loans you repay on a schedule (mortgage, car loan, lease, student loan) count as debt payments automatically.
-              Credit cards count by their purchases; paying the card is a transfer and counts nowhere.
+              {t("accountsHelp")}
             </p>
             <div className="mt-2 max-h-80 overflow-auto rounded-md border px-3">
               {accounts.map((a) => (
@@ -138,16 +136,16 @@ export function BudgetSettingsDialog({
           </section>
 
           <section>
-            <h3 className="font-medium">Left out of the budget</h3>
+            <h3 className="font-medium">{t("leftOut")}</h3>
             {data.excluded.length === 0 ? (
-              <p className="text-xs text-muted-foreground">Nothing. Use a line&apos;s menu to leave it out.</p>
+              <p className="text-xs text-muted-foreground">{t("nothingLeftOut")}</p>
             ) : (
               <div className="mt-2 space-y-1">
                 {groupsOut.map((g) => (
                   <div key={`g-${g}`} className="flex items-center justify-between rounded-md border px-3 py-1.5">
-                    <span>{g || "Other"} <span className="text-xs text-muted-foreground">(whole group)</span></span>
+                    <span><bdi>{g || t("otherGroup")}</bdi> <span className="text-xs text-muted-foreground">{t("wholeGroup")}</span></span>
                     <Button size="sm" variant="outline" onClick={() => void bringBack({ target: { group: g }, month, excluded: false })}>
-                      Bring back
+                      {t("bringBack")}
                     </Button>
                   </div>
                 ))}
@@ -156,10 +154,10 @@ export function BudgetSettingsDialog({
                   .map((e) => (
                     <div key={e.key} className="flex items-center justify-between rounded-md border px-3 py-1.5">
                       <span>
-                        {e.name} <span className="text-xs text-muted-foreground">{e.type === "I" ? "income" : e.group || "Other"}</span>
+                        <bdi>{e.name}</bdi> <span className="text-xs text-muted-foreground">{e.type === "I" ? t("income") : <bdi>{e.group || t("otherGroup")}</bdi>}</span>
                       </span>
                       <Button size="sm" variant="outline" onClick={() => void bringBack({ target: { categoryId: e.categoryId }, month, excluded: false })}>
-                        Bring back
+                        {t("bringBack")}
                       </Button>
                     </div>
                   ))}

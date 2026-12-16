@@ -15,6 +15,7 @@
  */
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
@@ -43,6 +44,7 @@ export function AccountSelector({
   value: number | null;
   onChange: (accountId: number) => void;
 }) {
+  const t = useTranslations("import.reconcile.accountSelector");
   // value→label map so the base-ui Select trigger shows the account name
   // rather than the raw numeric id (FINLYNQ-197). Must be above early returns.
   const accountLabelById = useMemo(
@@ -50,16 +52,16 @@ export function AccountSelector({
       Object.fromEntries(
         options.map((o) => [
           String(o.id),
-          `${o.name} · ${o.currency} (${o.rowCount} ${o.rowCount === 1 ? "row" : "rows"})`,
+          t("optionLabel", { name: o.name, currency: o.currency, count: o.rowCount }),
         ]),
       ),
-    [options],
+    [options, t],
   );
 
   if (options.length === 0) {
     return (
       <p className="text-xs text-muted-foreground italic">
-        No accounts identified in this batch yet.
+        {t("noAccounts")}
       </p>
     );
   }
@@ -71,11 +73,10 @@ export function AccountSelector({
     const only = options[0];
     return (
       <div className="flex items-center gap-2 text-sm">
-        <span className="text-muted-foreground">Account:</span>
-        <span className="font-medium">{only.name}</span>
+        <span className="text-muted-foreground">{t("account")}</span>
+        <span className="font-medium"><bdi>{only.name}</bdi></span>
         <span className="text-xs text-muted-foreground">
-          ({only.currency} · {only.rowCount}{" "}
-          {only.rowCount === 1 ? "row" : "rows"})
+          ({only.currency} · {t("rowCount", { count: only.rowCount })})
         </span>
       </div>
     );
@@ -85,7 +86,7 @@ export function AccountSelector({
   return (
     <div className="flex items-center gap-2 text-sm">
       <label htmlFor="account-selector" className="text-muted-foreground">
-        Account:
+        {t("account")}
       </label>
       <Select
         items={accountLabelById}
@@ -96,13 +97,12 @@ export function AccountSelector({
         }}
       >
         <SelectTrigger id="account-selector" className="w-[260px]">
-          <SelectValue placeholder="Select an account" />
+          <SelectValue placeholder={t("selectAccount")} />
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.id} value={String(o.id)}>
-              {o.name} · {o.currency} ({o.rowCount}{" "}
-              {o.rowCount === 1 ? "row" : "rows"})
+              <bdi>{o.name}</bdi> · {o.currency} ({t("rowCount", { count: o.rowCount })})
             </SelectItem>
           ))}
         </SelectContent>

@@ -17,6 +17,7 @@
  * row flips to 'linked'.
  */
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, X } from "lucide-react";
@@ -50,11 +51,12 @@ export function SuggestionsGroup({
    *  flight so a double-click can't double-fire. */
   busyId: string | null;
 }) {
+  const t = useTranslations("import.reconcile.suggestions");
   if (suggestions.length === 0) return null;
   return (
     <div className="mb-3 rounded-lg border border-sky-200 bg-sky-50/40 p-3 space-y-2 dark:border-sky-900 dark:bg-sky-950/30">
       <div className="text-xs font-semibold uppercase tracking-wide text-sky-900 dark:text-sky-300">
-        Suggested matches ({suggestions.length})
+        {t("title", { count: suggestions.length })}
       </div>
       <div className="space-y-1.5">
         {suggestions.map((s) => {
@@ -73,13 +75,13 @@ export function SuggestionsGroup({
                     : "text-[10px] bg-amber-50 text-amber-700 border-amber-200"
                 }
               >
-                {s.confidence}
+                {s.confidence === "exact" ? t("exact") : t("fuzzy")}
               </Badge>
               <div className="flex-1 min-w-0">
                 <span className="font-medium">
-                  {s.stagedPayee || "—"}
+                  <bdi>{s.stagedPayee || "—"}</bdi>
                 </span>
-                <span className="text-muted-foreground"> on </span>
+                <span className="text-muted-foreground"> {t("on")} </span>
                 <span className="font-mono">{s.stagedDate}</span>
                 <span className="text-muted-foreground"> · </span>
                 <span className="font-mono">
@@ -87,9 +89,12 @@ export function SuggestionsGroup({
                 </span>
                 <span className="text-muted-foreground"> ↔ </span>
                 <span className="text-muted-foreground">
-                  existing tx #{s.transactionId} ({s.dbPayee || "—"}{" "}
-                  · {s.dbDate}{" "}
-                  · {formatCurrency(s.dbAmount, s.dbCurrency)})
+                  {t.rich("existingTx", {
+                    id: s.transactionId,
+                    date: s.dbDate,
+                    amount: formatCurrency(s.dbAmount, s.dbCurrency),
+                    payee: () => <bdi>{s.dbPayee || "—"}</bdi>,
+                  })}
                 </span>
               </div>
               <Button
@@ -100,7 +105,7 @@ export function SuggestionsGroup({
                 className="h-7 px-2"
               >
                 <Check className="h-3.5 w-3.5 me-1" />
-                Link
+                {t("link")}
               </Button>
               <Button
                 size="sm"

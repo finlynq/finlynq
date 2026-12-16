@@ -16,6 +16,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   type AccountOption as EditorAccountOption,
   type HoldingOption,
@@ -26,6 +27,7 @@ import type { StagedDetail, StagedRow } from "../_types";
 /** The list view — pending batches. Loads on mount; `loadList` is the
  *  imperative reload the Refresh button / approve / reject call. */
 export function useStagedImports() {
+  const t = useTranslations("import.staging.review");
   const [list, setList] = useState<StagedRow[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,14 +38,14 @@ export function useStagedImports() {
     try {
       const res = await fetch("/api/import/staged");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load");
+      if (!res.ok) throw new Error(data.error || t("loadFailed"));
       setList(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load");
+      setError(e instanceof Error ? e.message : t("loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadList();
@@ -62,6 +64,7 @@ export function useStagedImports() {
  * page match-action callbacks mutate `detail.rows` in place.
  */
 export function useStagedDetail() {
+  const t = useTranslations("import.staging.review");
   const [detail, setDetail] = useState<StagedDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [accounts, setAccounts] = useState<EditorAccountOption[]>([]);
@@ -78,7 +81,7 @@ export function useStagedDetail() {
       ]);
       const data: StagedDetail = await detailRes.json();
       if (!detailRes.ok) {
-        throw new Error((data as unknown as { error?: string }).error || "Failed to load");
+        throw new Error((data as unknown as { error?: string }).error || t("loadFailed"));
       }
       setDetail(data);
       if (acctRes.ok) {
@@ -123,7 +126,7 @@ export function useStagedDetail() {
     } finally {
       setDetailLoading(false);
     }
-  }, []);
+  }, [t]);
 
   return {
     detail,
@@ -147,6 +150,7 @@ export function useBankLedger(
   accountId: number | null,
   onError: (msg: string) => void,
 ) {
+  const t = useTranslations("import.staging.review");
   const [dbRows, setDbRows] = useState<DbTransactionRow[]>([]);
   const [dbRowsLoading, setDbRowsLoading] = useState(false);
   // Bumped to force a re-fetch without changing the account (e.g. after an
@@ -174,9 +178,8 @@ export function useBankLedger(
         if (!ok) {
           const msg =
             status === 423
-              ? data?.message ||
-                "Your session needs to be unlocked. Reload and sign in again."
-              : data?.error || "Failed to load bank ledger";
+              ? data?.message || t("sessionLocked")
+              : data?.error || t("loadBankLedgerFailed");
           onError(msg);
           setDbRows([]);
           return;
@@ -185,7 +188,7 @@ export function useBankLedger(
       })
       .catch((e) => {
         if (cancelled) return;
-        onError(e instanceof Error ? e.message : "Failed to load");
+        onError(e instanceof Error ? e.message : t("loadFailed"));
         setDbRows([]);
       })
       .finally(() => {

@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/currency";
 
@@ -55,6 +56,8 @@ export function InvestmentOpPreviewDialog({
   onConfirm: () => void;
   busy?: boolean;
 }) {
+  const t = useTranslations("import.reconcile.investmentOp");
+  const tc = useTranslations("common");
   if (!preview) return null;
   const op = preview.op;
   const isTrade = op === "buy" || op === "sell";
@@ -74,41 +77,40 @@ export function InvestmentOpPreviewDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Record investment transaction</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
         <div className="text-sm space-y-3">
           <p className="text-muted-foreground">
-            A matching rule will record this bank row as the operation below.
-            Review it before recording — nothing is written until you confirm.
+            {t("intro")}
           </p>
           <dl className="rounded-md border bg-muted/20 p-3 grid grid-cols-[7rem_1fr] gap-y-1.5 gap-x-3">
-            <dt className="text-muted-foreground">Operation</dt>
+            <dt className="text-muted-foreground">{t("operation")}</dt>
             <dd className="font-semibold uppercase tracking-wide">{op}</dd>
             {showSecurityQty && (
               <>
-                <dt className="text-muted-foreground">Security</dt>
+                <dt className="text-muted-foreground">{t("security")}</dt>
                 <dd className="font-mono">{security}</dd>
-                <dt className="text-muted-foreground">Quantity</dt>
+                <dt className="text-muted-foreground">{t("quantity")}</dt>
                 <dd className="tabular-nums">{fmtQty(preview.quantity)}</dd>
               </>
             )}
             {!showSecurityQty && security !== "—" && (
               <>
-                <dt className="text-muted-foreground">Security</dt>
+                <dt className="text-muted-foreground">{t("security")}</dt>
                 <dd className="font-mono">{security}</dd>
               </>
             )}
-            <dt className="text-muted-foreground">Amount</dt>
+            <dt className="text-muted-foreground">{t("amount")}</dt>
             <dd className="tabular-nums">{amountAbs}</dd>
-            <dt className="text-muted-foreground">Account</dt>
-            <dd>{preview.accountName}</dd>
+            <dt className="text-muted-foreground">{t("account")}</dt>
+            <dd><bdi>{preview.accountName}</bdi></dd>
           </dl>
           <p className="text-xs text-muted-foreground italic">
             {isTrade
-              ? "Lots are matched FIFO automatically. The cash sleeve is adjusted and the bank row is linked."
+              ? t("tradeNote")
               : isShares
-                ? "Records the income AS SHARES on the holding (a lot opens at value ÷ quantity). No cash sleeve is touched; the bank row is linked."
-                : "Records the cash entry on the account's sleeve and links the bank row."}
+                ? t("sharesNote")
+                : t("cashNote")}
           </p>
         </div>
         <div className="flex gap-2 mt-2">
@@ -118,14 +120,14 @@ export function InvestmentOpPreviewDialog({
             disabled={busy}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {tc("cancel")}
           </Button>
           <Button
             className="flex-1"
             disabled={busy}
             onClick={onConfirm}
           >
-            {busy ? "Recording…" : `Record ${op}`}
+            {busy ? t("recording") : t("record", { op })}
           </Button>
         </div>
       </DialogContent>

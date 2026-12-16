@@ -29,6 +29,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -92,6 +93,7 @@ export default function ImportPage() {
 }
 
 function ImportPageInner() {
+  const t = useTranslations("import.page");
   const searchParams = useSearchParams();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
@@ -349,7 +351,7 @@ function ImportPageInner() {
   if (accountsLoading) {
     return (
       <div className="container mx-auto p-4">
-        <p className="text-sm text-muted-foreground">Loading accounts…</p>
+        <p className="text-sm text-muted-foreground">{t("loadingAccounts")}</p>
       </div>
     );
   }
@@ -357,9 +359,9 @@ function ImportPageInner() {
   if (visibleAccounts.length === 0) {
     return (
       <div className="container mx-auto p-4 space-y-3">
-        <h1 className="text-2xl font-semibold">Import</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">
-          No accounts found. Create an account first to start importing.
+          {t("noAccounts")}
         </p>
       </div>
     );
@@ -387,24 +389,24 @@ function ImportPageInner() {
          *  render prop that pulls the decrypted label out of the
          *  accounts array so the trigger always shows the
          *  account name. (Inbox v4 Phase 5, 2026-05-27.) */}
-        <SelectValue placeholder="Select an account">
+        <SelectValue placeholder={t("selectAccount")}>
           {view === "overview"
-            ? "Overview"
+            ? t("overview")
             : view === "all"
-              ? "All Auto-pilot & Approve-each"
+              ? t("allAutoApprove")
               : (() => {
                   const a = accounts.find((x) => x.id === accountId);
-                  return a ? `${safeAccountName(a)} · ${a.currency}` : "Select an account";
+                  return a ? `${safeAccountName(a)} · ${a.currency}` : t("selectAccount");
                 })()}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="overview">Overview</SelectItem>
-        <SelectItem value="all">All Auto-pilot &amp; Approve-each</SelectItem>
+        <SelectItem value="overview">{t("overview")}</SelectItem>
+        <SelectItem value="all">{t("allAutoApprove")}</SelectItem>
         {dropdownAccounts.map((a) => (
           <SelectItem key={a.id} value={String(a.id)}>
-            {safeAccountName(a)} · {a.currency}
-            {hiddenSet.has(a.id) ? " · hidden" : ""}
+            <bdi>{safeAccountName(a)}</bdi> · {a.currency}
+            {hiddenSet.has(a.id) ? ` · ${t("hidden")}` : ""}
           </SelectItem>
         ))}
       </SelectContent>
@@ -415,10 +417,9 @@ function ImportPageInner() {
     return (
       <div className="container mx-auto p-4 space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold">Import</h1>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
-            See which accounts have something waiting, then open one, or review every
-            Auto-pilot and Approve-each account in one list. Pick an account to upload a statement.
+            {t("overviewIntro")}
           </p>
         </div>
         {error && (
@@ -428,7 +429,7 @@ function ImportPageInner() {
         )}
         <div className="rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2">
-            <span className="text-xs uppercase tracking-wider text-muted-foreground">Account</span>
+            <span className="text-xs uppercase tracking-wider text-muted-foreground">{t("account")}</span>
             {accountPicker}
           </div>
         </div>
@@ -462,11 +463,9 @@ function ImportPageInner() {
     <div className="container mx-auto p-4 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Import</h1>
+          <h1 className="text-2xl font-semibold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
-            One surface per account. Upload a statement, then review it the way
-            this account is set up — pick a lens to flip the view, or change
-            the account&apos;s policy via the gear in the chip.
+            {t("accountIntro")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -475,7 +474,7 @@ function ImportPageInner() {
             className="gap-1.5"
             onClick={() => setUploadOpen(true)}
           >
-            <Upload className="h-4 w-4" /> Upload
+            <Upload className="h-4 w-4" /> {t("upload")}
           </Button>
         </div>
       </div>
@@ -490,7 +489,7 @@ function ImportPageInner() {
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">
-              Account
+              {t("account")}
             </span>
             {accountPicker}
           </div>
@@ -519,20 +518,20 @@ function ImportPageInner() {
       >
         <TabsList className="h-9">
           {visibleTabs.includes("staging") && (
-            <TabsTrigger value="staging">Staging</TabsTrigger>
+            <TabsTrigger value="staging">{t("tabs.staging")}</TabsTrigger>
           )}
           {visibleTabs.includes("reconcile") && (
-            <TabsTrigger value="reconcile">Reconcile</TabsTrigger>
+            <TabsTrigger value="reconcile">{t("tabs.reconcile")}</TabsTrigger>
           )}
           {visibleTabs.includes("to-approve") && (
-            <TabsTrigger value="to-approve">To approve</TabsTrigger>
+            <TabsTrigger value="to-approve">{t("tabs.toApprove")}</TabsTrigger>
           )}
           {visibleTabs.includes("to-categorize") && (
-            <TabsTrigger value="to-categorize">To categorize</TabsTrigger>
+            <TabsTrigger value="to-categorize">{t("tabs.toCategorize")}</TabsTrigger>
           )}
-          <TabsTrigger value="reconciled">Reconciled</TabsTrigger>
+          <TabsTrigger value="reconciled">{t("tabs.reconciled")}</TabsTrigger>
           {/* Account-agnostic — emails aren't bound to an account until recorded. */}
-          <TabsTrigger value="email">Email</TabsTrigger>
+          <TabsTrigger value="email">{t("tabs.email")}</TabsTrigger>
         </TabsList>
 
         {visibleTabs.includes("staging") && (

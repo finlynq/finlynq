@@ -11,6 +11,7 @@
  * year, a fixed amount) gives the starting amount either way.
  */
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -18,10 +19,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrency, getMonthLabel } from "@/lib/currency";
+import { monthNames } from "@/lib/i18n/format";
 import { shiftMonth } from "@/lib/budgets/lines";
 import { describeIncrease } from "@/lib/budgets/rules";
 import type { FillAdjust, FillSource } from "@/lib/budgets/fill";
-import { budgetApi, type FillRulePreview } from "./budget-api";
+import { useBudgetApi, type FillRulePreview } from "./budget-api";
 import { ruleRange } from "./rules-dialog";
 
 export type FillScope =
@@ -34,7 +36,6 @@ type IncreaseKey = "none" | "percent" | "amount";
 type EveryKey = "once" | "month" | "year";
 type Mode = "this_month" | "rules";
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const NO_END = "none";
 
 function toSource(key: SourceKey, fixed: string): FillSource {
@@ -72,6 +73,10 @@ export function FillDialog({
   section: "spending" | "income";
   onDone: (message: string) => void;
 }) {
+  const t = useTranslations("budgets.fill");
+  const tr = useTranslations("budgets.shared");
+  const budgetApi = useBudgetApi();
+  const MONTH_NAMES = monthNames("long");
   const [mode, setMode] = useState<Mode>("rules");
   const [source, setSource] = useState<SourceKey>("average3");
   const [fixed, setFixed] = useState("");
@@ -123,7 +128,7 @@ export function FillDialog({
 
   async function runPreview() {
     if (source === "fixed" && !(Number(fixed) >= 0 && fixed.trim() !== "")) {
-      setError("Enter the amount to use");
+      setError(t("enterAmount"));
       return;
     }
     setBusy(true);
@@ -132,7 +137,7 @@ export function FillDialog({
       const res = await budgetApi.fill(request(true));
       setPreview({ mode, rows: res.rows, rules: res.rules ?? [], total: res.total });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't preview");
+      setError(e instanceof Error ? e.message : t("previewError"));
     } finally {
       setBusy(false);
     }
@@ -146,14 +151,14 @@ export function FillDialog({
       const n = mode === "rules" ? (res.rules ?? []).length : res.rows.length;
       onDone(
         n === 0
-          ? "Nothing to fill."
+          ? t("doneNothing")
           : mode === "rules"
-            ? `Added ${n} rule${n === 1 ? "" : "s"}.`
-            : `Saved ${n} budget${n === 1 ? "" : "s"} for ${getMonthLabel(start)}.`,
+            ? t("doneRules", { count: n })
+            : t("doneBudgets", { count: n, month: getMonthLabel(start) }),
       );
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save");
+      setError(e instanceof Error ? e.message : t("saveError"));
     } finally {
       setBusy(false);
     }
@@ -168,14 +173,14 @@ export function FillDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Fill budgets: {scope.label}</DialogTitle>
+          <DialogTitle>{t.rich("title", { scope: scope.label, bdi: (c) => <bdi>{c}</bdi> })}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 text-sm">
-          <div className="grid grid-cols-2 gap-1 rounded-lg border p-1" role="radiogroup" aria-label="What to fill">
+          <div className="grid grid-cols-2 gap-1 rounded-lg border p-1" role="radiogroup" aria-label={t("modeAria")}>
             {(
               [
-                ["this_month", "Only this month"],
-                ["rules", "This and future months"],
+                ["this_month", t("modeThisMonth")],
+                ["rules", t("modeRules")],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -192,22 +197,22 @@ export function FillDialog({
           </div>
           <p className="-mt-2 text-xs text-muted-foreground">
             {mode === "this_month"
-              ? "Puts the amount into one month only. A line's rules are ignored for that month."
-              : "Adds a rule to each line from the month you pick. The line's rules that overlap it are ended; months that have ended keep their budgets."}
+              ? t("modeThisMonthHelp")
+              : t("modeRulesHelp")}
           </p>
 
           <div>
-            <Label>Use</Label>
+            <Label>{t("use")}</Label>
             <Select value={source} onValueChange={(v) => setSource((v ?? "average3") as SourceKey)}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="budget">{baseLabel}&apos;s budget</SelectItem>
-                <SelectItem value="spent">{baseLabel}&apos;s {section === "income" ? "income" : "spending"}</SelectItem>
-                <SelectItem value="average3">Average of the last 3 months</SelectItem>
-                <SelectItem value="average6">Average of the last 6 months</SelectItem>
-                <SelectItem value="average12">Average of the last 12 months</SelectItem>
-                <SelectItem value="same_month_last_year">The same month last year</SelectItem>
-                <SelectItem value="fixed">A fixed amount</SelectItem>
+                <SelectItem value="budget">{t("sourceBudget", { month: baseLabel })}</SelectItem>
+                <SelectItem value="spent">{section === "income" ? t("sourceIncome", { month: baseLabel }) : t("sourceSpending", { month: baseLabel })}</SelectItem>
+                <SelectItem value="average3">{t("sourceAverage", { count: 3 })}</SelectItem>
+                <SelectItem value="average6">{t("sourceAverage", { count: 6 })}</SelectItem>
+                <SelectItem value="average12">{t("sourceAverage", { count: 12 })}</SelectItem>
+                <SelectItem value="same_month_last_year">{t("sourceSameMonth")}</SelectItem>
+                <SelectItem value="fixed">{t("sourceFixed")}</SelectItem>
               </SelectContent>
             </Select>
             {source === "fixed" && (
@@ -216,41 +221,41 @@ export function FillDialog({
           </div>
 
           <div>
-            <Label>{mode === "this_month" ? "Month" : "From"}</Label>
+            <Label>{mode === "this_month" ? t("month") : t("from")}</Label>
             <div className="flex flex-wrap items-center gap-2">
               <Input type="month" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} className="w-48" />
               {mode === "rules" && (
                 <Select value={count} onValueChange={(v) => setCount(v ?? NO_END)}>
                   <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NO_END}>No end</SelectItem>
+                    <SelectItem value={NO_END}>{t("noEnd")}</SelectItem>
                     {[...new Set([1, 2, 3, 6, 12, 18, 24, ...(noEnd ? [] : [Number(count)])])].sort((a, b) => a - b).map((n) => (
-                      <SelectItem key={n} value={String(n)}>{n === 1 ? "for 1 month" : `for ${n} months`}</SelectItem>
+                      <SelectItem key={n} value={String(n)}>{t("forMonths", { count: n })}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
               {mode === "rules" && (
                 <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setCount(String(13 - Number(start.slice(5, 7))))}>
-                  Through December
+                  {t("throughDecember")}
                 </button>
               )}
             </div>
             {mode === "rules" && (
-              <p className="mt-1 text-xs text-muted-foreground">{ruleRange(start, noEnd ? null : months[months.length - 1])}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{ruleRange(tr, start, noEnd ? null : months[months.length - 1])}</p>
             )}
           </div>
 
           {mode === "rules" ? (
             <div>
-              <Label>Increase</Label>
+              <Label>{t("increase")}</Label>
               <div className="flex flex-wrap gap-2">
                 <Select value={increase} onValueChange={(v) => setIncrease((v ?? "none") as IncreaseKey)}>
                   <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No change</SelectItem>
-                    <SelectItem value="percent">By a percent</SelectItem>
-                    <SelectItem value="amount">By an amount</SelectItem>
+                    <SelectItem value="none">{t("noChange")}</SelectItem>
+                    <SelectItem value="percent">{tr("byPercent")}</SelectItem>
+                    <SelectItem value="amount">{tr("byAmount")}</SelectItem>
                   </SelectContent>
                 </Select>
                 {increase !== "none" && (
@@ -261,14 +266,14 @@ export function FillDialog({
                       placeholder={increase === "percent" ? "3" : "25"}
                       value={incValue}
                       onChange={(e) => setIncValue(e.target.value)}
-                      aria-label={increase === "percent" ? "Percent" : "Amount"}
+                      aria-label={increase === "percent" ? tr("percent") : tr("amount")}
                     />
                     <Select value={every} onValueChange={(v) => setEvery((v ?? "year") as EveryKey)}>
                       <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="once">once, from the start</SelectItem>
-                        <SelectItem value="month">every month</SelectItem>
-                        <SelectItem value="year">every year</SelectItem>
+                        <SelectItem value="once">{t("everyOnce")}</SelectItem>
+                        <SelectItem value="month">{tr("everyMonth")}</SelectItem>
+                        <SelectItem value="year">{tr("everyYear")}</SelectItem>
                       </SelectContent>
                     </Select>
                     {every === "year" && (
@@ -276,7 +281,7 @@ export function FillDialog({
                         <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {MONTH_NAMES.map((n, i) => (
-                            <SelectItem key={n} value={String(i + 1)}>in {n}</SelectItem>
+                            <SelectItem key={n} value={String(i + 1)}>{tr("inMonth", { month: n })}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -285,13 +290,13 @@ export function FillDialog({
                 )}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                Increases are counted from the start month (never in it). Use a negative number to lower.
+                {t("increaseHelp")}
               </p>
             </div>
           ) : (
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={skipBudgeted} onChange={(e) => setSkipBudgeted(e.target.checked)} />
-              Skip lines that already have a budget that month
+              {t("skipBudgeted")}
             </label>
           )}
 
@@ -300,8 +305,8 @@ export function FillDialog({
           {preview && itemCount === 0 && (
             <p className="rounded-md border p-3 text-muted-foreground">
               {preview.mode === "this_month" && skipBudgeted
-                ? "Nothing to fill: every line already has a budget that month, or the source has no amount. Untick “Skip lines…” to replace them."
-                : "Nothing to fill: the source has no amount for these lines."}
+                ? t("nothingSkipped")
+                : t("nothingNoAmount")}
             </p>
           )}
 
@@ -310,15 +315,15 @@ export function FillDialog({
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-muted text-muted-foreground">
                   <tr>
-                    <th className="px-2 py-1 text-start font-medium">Line</th>
-                    <th className="px-2 py-1 text-end font-medium">Now</th>
+                    <th className="px-2 py-1 text-start font-medium">{t("colLine")}</th>
+                    <th className="px-2 py-1 text-end font-medium">{t("colNow")}</th>
                     <th className="px-2 py-1 text-end font-medium">{getMonthLabel(start)}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {preview.rows.slice(0, 300).map((r) => (
                     <tr key={r.key} className="border-t">
-                      <td className="px-2 py-1">{r.name}</td>
+                      <td className="px-2 py-1"><bdi>{r.name}</bdi></td>
                       <td className="px-2 py-1 text-end font-mono">{r.previous == null ? "—" : fmt(r.previous)}</td>
                       <td className="px-2 py-1 text-end font-mono">{fmt(r.amount)}</td>
                     </tr>
@@ -334,8 +339,7 @@ export function FillDialog({
                 <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
-                    {replacing} existing rule{replacing === 1 ? " is" : "s are"} ended or removed (listed below). Months that have ended keep their
-                    budgets; amounts you typed stay.
+                    {t("replacing", { count: replacing })}
                   </span>
                 </div>
               )}
@@ -343,11 +347,11 @@ export function FillDialog({
                 {preview.rules.slice(0, 200).map((r) => (
                   <div key={r.key} className="rounded border-b pb-1.5 last:border-b-0 last:pb-0">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-medium">{r.name}</span>
-                      <span className="font-mono text-xs">{fmt(r.amount)} a month</span>
+                      <span className="font-medium"><bdi>{r.name}</bdi></span>
+                      <span className="font-mono text-xs">{tr("perMonth", { amount: fmt(r.amount) })}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {ruleRange(r.startMonth, r.endMonth)}
+                      {ruleRange(tr, r.startMonth, r.endMonth)}
                       {r.increase && ` · ${describeIncrease(r.increase, fmt)}`}
                     </div>
                     {r.increase && r.months.length > 1 && (
@@ -361,8 +365,10 @@ export function FillDialog({
                     )}
                     {r.replaces.map((x) => (
                       <div key={x.id} className="text-[11px] text-amber-700 dark:text-amber-300">
-                        {x.action === "end" ? "Ends" : "Removes"} {formatCurrency(x.amount, currency)} a month, {ruleRange(x.startMonth, x.endMonth)}
-                        {x.action === "end" && x.newEndMonth ? ` (now to ${getMonthLabel(x.newEndMonth)})` : ""}
+                        {x.action === "end"
+                          ? t("endsRule", { amount: formatCurrency(x.amount, currency), range: ruleRange(tr, x.startMonth, x.endMonth) })
+                          : t("removesRule", { amount: formatCurrency(x.amount, currency), range: ruleRange(tr, x.startMonth, x.endMonth) })}
+                        {x.action === "end" && x.newEndMonth ? t("nowTo", { month: getMonthLabel(x.newEndMonth) }) : ""}
                       </div>
                     ))}
                   </div>
@@ -374,26 +380,26 @@ export function FillDialog({
           {preview && itemCount > 0 && (
             <p className="text-xs text-muted-foreground">
               {preview.mode === "rules"
-                ? `${itemCount} rule${itemCount === 1 ? "" : "s"}, ${fmt(preview.total)} in ${getMonthLabel(start)}.`
-                : `${itemCount} budget${itemCount === 1 ? "" : "s"}, ${fmt(preview.total)} in total.`}
+                ? t("summaryRules", { count: itemCount, total: fmt(preview.total), month: getMonthLabel(start) })
+                : t("summaryBudgets", { count: itemCount, total: fmt(preview.total) })}
             </p>
           )}
 
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-              Cancel
+              {t("cancel")}
             </Button>
             {preview && itemCount > 0 ? (
               <Button onClick={save} disabled={busy}>
                 {busy
-                  ? "Saving…"
+                  ? t("saving")
                   : preview.mode === "rules"
-                    ? `Add ${itemCount} rule${itemCount === 1 ? "" : "s"}`
-                    : `Save ${itemCount} budget${itemCount === 1 ? "" : "s"}`}
+                    ? t("addRules", { count: itemCount })
+                    : t("saveBudgets", { count: itemCount })}
               </Button>
             ) : (
               <Button onClick={runPreview} disabled={busy}>
-                {busy ? "Working…" : "Preview"}
+                {busy ? t("working") : t("preview")}
               </Button>
             )}
           </div>

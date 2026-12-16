@@ -5,7 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { Info } from "lucide-react";
 import type { HealthData } from "./types";
-import { HealthInfoDialog } from "./health-info-dialog";
+import { HealthInfoDialog, componentKey, gradeKey } from "./health-info-dialog";
+import { useTranslations } from "next-intl";
 import { EmergencyFundDialog } from "./emergency-fund-dialog";
 
 const itemVariants = {
@@ -78,6 +79,7 @@ function HealthRing({ score, size = 100 }: { score: number; size?: number }) {
 }
 
 function ScoreBar({ label, score, detail, onClick }: { label: string; score: number; detail: string; onClick?: () => void }) {
+  const t = useTranslations("dashboard.healthCard");
   const color = score > 70 ? "bg-emerald-500" : score >= 40 ? "bg-amber-500" : "bg-rose-500";
   // GH #477: the Emergency Fund line opens the account picker.
   const Wrapper = onClick ? "button" : "div";
@@ -88,8 +90,8 @@ function ScoreBar({ label, score, detail, onClick }: { label: string; score: num
         ? {
             type: "button" as const,
             onClick,
-            title: "Choose which accounts count",
-            "aria-label": `${label}: choose which accounts count`,
+            title: t("chooseAccountsTitle"),
+            "aria-label": t("chooseAccountsAria", { label }),
             className: "group/bar block w-full cursor-pointer rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           }
         : { className: "group/bar" })}
@@ -110,7 +112,7 @@ function ScoreBar({ label, score, detail, onClick }: { label: string; score: num
       </div>
       <p className="text-[10px] text-muted-foreground/60 mt-0.5 opacity-0 group-hover/bar:opacity-100 transition-opacity">
         {detail}
-        {onClick ? " · choose accounts" : ""}
+        {onClick ? t("chooseAccountsSuffix") : ""}
       </p>
     </Wrapper>
   );
@@ -123,6 +125,9 @@ function ScoreBar({ label, score, detail, onClick }: { label: string; score: num
  * it usable standalone.
  */
 export function HealthScoreCard({ health: healthProp, onReload }: { health?: HealthData | null; onReload?: () => void } = {}) {
+  const t = useTranslations("dashboard.healthCard");
+  const ti = useTranslations("dashboard.healthInfo");
+  const tg = useTranslations("dashboard.healthGrade");
   const [healthState, setHealthState] = useState<HealthData | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [efOpen, setEfOpen] = useState(false);
@@ -144,15 +149,15 @@ export function HealthScoreCard({ health: healthProp, onReload }: { health?: Hea
         <CardContent className="relative pt-5 pb-5 h-full">
           <div className="flex items-center justify-between mb-4">
             <p className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
-              Financial Health
+              {t("title")}
             </p>
             {health ? (
               <button
                 type="button"
                 onClick={() => setDialogOpen(true)}
                 className="text-muted-foreground hover:text-foreground transition-colors rounded-md p-0.5 -m-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="How is this calculated?"
-                title="How is this calculated?"
+                aria-label={t("howCalculated")}
+                title={t("howCalculated")}
               >
                 <Info className="h-3.5 w-3.5" />
               </button>
@@ -173,7 +178,7 @@ export function HealthScoreCard({ health: healthProp, onReload }: { health?: Hea
                         : "text-rose-500"
                   }`}
                 >
-                  {health.grade}
+                  {(() => { const g = gradeKey(health.grade); return g ? tg(g) : health.grade; })()}
                 </p>
               </div>
 
@@ -182,7 +187,7 @@ export function HealthScoreCard({ health: healthProp, onReload }: { health?: Hea
                 {health.components.map((c) => (
                   <ScoreBar
                     key={c.name}
-                    label={c.name}
+                    label={(() => { const k = componentKey(c.name); return k ? ti(`components.${k}`) : c.name; })()}
                     score={c.score}
                     detail={c.detail}
                     onClick={c.name === "Emergency Fund" && health.emergencyFund ? () => setEfOpen(true) : undefined}

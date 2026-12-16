@@ -37,6 +37,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -99,56 +100,45 @@ export interface RuleEditorDialogProps {
   title?: string;
 }
 
-export const CONDITION_FIELDS: Array<{ value: Condition["field"]; label: string }> = [
-  { value: "payee", label: "Payee" },
-  { value: "note", label: "Note" },
-  { value: "tags", label: "Tags" },
-  { value: "amount", label: "Amount" },
-  { value: "account", label: "Account" },
-  { value: "currency", label: "Currency" },
-  { value: "date", label: "Date" },
+// Labels come from the catalog: settingsTools.ruleEditor.conditionFields.<value>.
+export const CONDITION_FIELDS: Array<{ value: Condition["field"] }> = [
+  { value: "payee" },
+  { value: "note" },
+  { value: "tags" },
+  { value: "amount" },
+  { value: "account" },
+  { value: "currency" },
+  { value: "date" },
   // FINLYNQ-208 — investment-import captured fields.
-  { value: "ticker", label: "Ticker" },
-  { value: "security_name", label: "Security name" },
-  { value: "quantity", label: "Quantity" },
+  { value: "ticker" },
+  { value: "security_name" },
+  { value: "quantity" },
   // GH #464 — the bank's merchant category code (SimpleFIN).
-  { value: "merchant_category_code", label: "Merchant category code" },
+  { value: "merchant_category_code" },
 ];
 
-export const ACTION_KINDS: Array<{ value: Action["kind"]; label: string; sideEffect?: true }> = [
-  { value: "set_category", label: "Set category" },
-  { value: "set_tags", label: "Set tags" },
-  { value: "rename_payee", label: "Rename payee" },
-  { value: "set_entered_currency", label: "Set entered currency" },
+// Labels come from the catalog: settingsTools.ruleEditor.actionKinds.<value>.
+export const ACTION_KINDS: Array<{ value: Action["kind"]; sideEffect?: true }> = [
+  { value: "set_category" },
+  { value: "set_tags" },
+  { value: "rename_payee" },
+  { value: "set_entered_currency" },
   // `set_portfolio_holding` ("Set holding") intentionally NOT offered — removed
   // from the new-rule menu (FINLYNQ-208 feedback). The schema member + executor
   // support stay so any pre-existing rule that uses it keeps working.
-  { value: "set_account", label: "Move to account (approve-time only)", sideEffect: true },
-  { value: "create_transfer", label: "Create transfer pair (approve-time only)", sideEffect: true },
+  { value: "set_account", sideEffect: true },
+  { value: "create_transfer", sideEffect: true },
   // FINLYNQ-208 — record a lot-aware investment op (buy/sell/dividend/…).
-  { value: "record_investment_op", label: "Record investment transaction", sideEffect: true },
+  { value: "record_investment_op", sideEffect: true },
   // GH #492 — bank rows only: set aside, never recorded.
-  { value: "skip_row", label: "Skip this row (don't record it)" },
+  { value: "skip_row" },
 ];
 
 /** Investment op types the action can record (mirrors the schema enum). */
-const INVESTMENT_OPS: Array<{ value: string; label: string }> = [
-  { value: "buy", label: "Buy" },
-  { value: "sell", label: "Sell" },
-  { value: "dividend", label: "Dividend" },
-  { value: "interest", label: "Interest" },
-  { value: "fee", label: "Fee" },
-  { value: "deposit", label: "Deposit (bank → investment)" },
-  { value: "withdrawal", label: "Withdrawal (investment → bank)" },
-];
+const INVESTMENT_OPS = ["buy", "sell", "dividend", "interest", "fee", "deposit", "withdrawal"] as const;
 
 /** Row-variable sources the user can bind a numeric param to. */
-const VAR_SOURCES: Array<{ value: string; label: string }> = [
-  { value: "row_amount", label: "Row amount" },
-  { value: "row_quantity", label: "Row quantity" },
-  { value: "row_price", label: "Row price/unit" },
-  { value: "fixed", label: "Fixed value" },
-];
+const VAR_SOURCES = ["row_amount", "row_quantity", "row_price", "fixed"] as const;
 
 /** Text typed into a number field, read as a number (blank / "-" / "." read as 0). */
 function readDecimal(text: string): number {
@@ -259,6 +249,8 @@ export function RuleEditorDialog({
   submitLabel,
   title,
 }: RuleEditorDialogProps) {
+  const t = useTranslations("settingsTools.ruleEditor");
+  const tc = useTranslations("common");
   const [name, setName] = useState(rule?.name ?? initialName ?? "");
   const [priority, setPriority] = useState(rule?.priority ?? initialPriority ?? 0);
   const [isActive, setIsActive] = useState(rule?.isActive ?? initialIsActive ?? true);
@@ -272,7 +264,7 @@ export function RuleEditorDialog({
   const [submitting, setSubmitting] = useState(false);
 
   // Live preview state.
-  const [samplePayee, setSamplePayee] = useState("Whole Foods");
+  const [samplePayee, setSamplePayee] = useState("Whole Foods"); // i18n-ignore
   const [sampleAmount, setSampleAmount] = useState(100);
   const livePatch = useMemo(() => {
     return computePureActionPatch(actions);
@@ -298,9 +290,9 @@ export function RuleEditorDialog({
 
   async function handleSave() {
     setError("");
-    if (!name.trim()) { setError("Name is required"); return; }
-    if (conditions.length === 0) { setError("At least one condition is required"); return; }
-    if (actions.length === 0) { setError("At least one action is required"); return; }
+    if (!name.trim()) { setError(t("errors.nameRequired")); return; }
+    if (conditions.length === 0) { setError(t("errors.conditionRequired")); return; }
+    if (actions.length === 0) { setError(t("errors.actionRequired")); return; }
     setSubmitting(true);
     try {
       const result = await onSubmit({
@@ -311,7 +303,7 @@ export function RuleEditorDialog({
         isActive,
       });
       if (!result.ok) {
-        setError(result.error ?? "Failed to save rule");
+        setError(result.error ?? t("errors.saveFailed"));
         return;
       }
       onClose(true);
@@ -322,8 +314,8 @@ export function RuleEditorDialog({
     }
   }
 
-  const computedTitle = title ?? (rule ? "Edit rule" : "New rule");
-  const computedSubmitLabel = submitLabel ?? (rule ? "Update rule" : "Create rule");
+  const computedTitle = title ?? (rule ? t("titleEdit") : t("titleNew"));
+  const computedSubmitLabel = submitLabel ?? (rule ? t("submitUpdate") : t("submitCreate"));
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(false); }}>
@@ -342,25 +334,25 @@ export function RuleEditorDialog({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Rule name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Grocery stores" />
+              <Label>{t("ruleName")}</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("ruleNamePlaceholder")} />
             </div>
             <div>
-              <Label>Priority</Label>
+              <Label>{t("priority")}</Label>
               <Input type="number" value={priority} onChange={(e) => setPriority(parseInt(e.target.value) || 0)} />
             </div>
           </div>
           <div className="flex items-center gap-2">
             <input type="checkbox" id="rule-active" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
-            <Label htmlFor="rule-active">Active</Label>
+            <Label htmlFor="rule-active">{t("active")}</Label>
           </div>
 
           {/* Conditions */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Conditions (AND — all must match)</Label>
+              <Label>{t("conditionsLabel")}</Label>
               <Button size="sm" variant="outline" onClick={() => setConditions([...conditions, blankCondition()])}>
-                <Plus className="h-3 w-3 me-1" /> Add condition
+                <Plus className="h-3 w-3 me-1" /> {t("addCondition")}
               </Button>
             </div>
             {conditions.map((cond, i) => (
@@ -377,9 +369,9 @@ export function RuleEditorDialog({
           {/* Actions */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Actions (applied in order)</Label>
+              <Label>{t("actionsLabel")}</Label>
               <Button size="sm" variant="outline" onClick={() => setActions([...actions, blankAction()])}>
-                <Plus className="h-3 w-3 me-1" /> Add action
+                <Plus className="h-3 w-3 me-1" /> {t("addAction")}
               </Button>
             </div>
             {actions.map((act, i) => (
@@ -399,23 +391,34 @@ export function RuleEditorDialog({
 
           {/* Live preview */}
           <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
-            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Live preview (pure actions only)</Label>
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">{t("preview.label")}</Label>
             <div className="grid grid-cols-2 gap-2">
-              <Input value={samplePayee} onChange={(e) => setSamplePayee(e.target.value)} placeholder="Sample payee" />
-              <DecimalInput value={sampleAmount} onValue={setSampleAmount} placeholder="Sample amount" />
+              <Input value={samplePayee} onChange={(e) => setSamplePayee(e.target.value)} placeholder={t("preview.samplePayee")} />
+              <DecimalInput value={sampleAmount} onValue={setSampleAmount} placeholder={t("preview.sampleAmount")} />
             </div>
             <div className="text-xs space-y-0.5 text-muted-foreground">
-              <p>Sample: <span className="font-mono">{samplePayee || "(empty)"}</span> @ ${sampleAmount}</p>
-              <p>Action patch: <span className="font-mono">{JSON.stringify(livePatch)}</span></p>
-              <p className="italic">Side-effect actions (set_account, create_transfer, record investment transaction) only fire from the staging-approve / reconcile materialize paths; they don&apos;t appear in the patch.</p>
+              <p>
+                {t.rich("preview.sample", {
+                  payee: samplePayee || t("preview.empty"),
+                  amount: String(sampleAmount),
+                  mono: (c) => <span className="font-mono"><bdi>{c}</bdi></span>,
+                })}
+              </p>
+              <p>
+                {t.rich("preview.patch", {
+                  patch: JSON.stringify(livePatch),
+                  mono: (c) => <span className="font-mono">{c}</span>,
+                })}
+              </p>
+              <p className="italic">{t("preview.sideEffectNote")}</p>
             </div>
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onClose(false)} disabled={submitting}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onClose(false)} disabled={submitting}>{tc("cancel")}</Button>
           <Button onClick={handleSave} disabled={submitting}>
-            {submitting ? "Saving…" : computedSubmitLabel}
+            {submitting ? tc("saving") : computedSubmitLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -434,6 +437,7 @@ function ConditionRow({
   onChange: (patch: Partial<Condition>) => void;
   onRemove: () => void;
 }) {
+  const t = useTranslations("settingsTools.ruleEditor");
   function setField(field: Condition["field"]) {
     // When switching field, blank to a fully-typed default for the new shape.
     // The factory map (rules/schema.ts) owns each variant's default, so a wrong
@@ -446,7 +450,7 @@ function ConditionRow({
       <Select value={cond.field} onValueChange={(v) => setField((v ?? "payee") as Condition["field"])}>
         <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
         <SelectContent>
-          {CONDITION_FIELDS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+          {CONDITION_FIELDS.map((f) => <SelectItem key={f.value} value={f.value}>{t(`conditionFields.${f.value}`)}</SelectItem>)}
         </SelectContent>
       </Select>
 
@@ -457,9 +461,9 @@ function ConditionRow({
           <Select value={cond.op} onValueChange={(v) => onChange({ op: (v ?? "contains") as "contains" | "exact" | "regex" } as Partial<Condition>)}>
             <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="contains">contains</SelectItem>
-              <SelectItem value="exact">exact</SelectItem>
-              <SelectItem value="regex">regex</SelectItem>
+              <SelectItem value="contains">{t("ops.contains")}</SelectItem>
+              <SelectItem value="exact">{t("ops.exact")}</SelectItem>
+              <SelectItem value="regex">{t("ops.regex")}</SelectItem>
             </SelectContent>
           </Select>
           <Input value={(cond as { value: string }).value ?? ""} onChange={(e) => onChange({ value: e.target.value } as Partial<Condition>)} className="flex-1" placeholder={cond.field === "ticker" ? "VTI" : ""} />
@@ -471,9 +475,9 @@ function ConditionRow({
           <Select value={cond.op} onValueChange={(v) => onChange({ op: (v ?? "is") as "is" | "starts_with" | "in" } as Partial<Condition>)}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="is">is</SelectItem>
-              <SelectItem value="starts_with">starts with</SelectItem>
-              <SelectItem value="in">is one of</SelectItem>
+              <SelectItem value="is">{t("ops.is")}</SelectItem>
+              <SelectItem value="starts_with">{t("ops.startsWith")}</SelectItem>
+              <SelectItem value="in">{t("ops.isOneOf")}</SelectItem>
             </SelectContent>
           </Select>
           <Input
@@ -481,7 +485,7 @@ function ConditionRow({
             onChange={(e) => onChange({ value: e.target.value } as Partial<Condition>)}
             className="flex-1 font-mono"
             inputMode="numeric"
-            aria-label="Merchant category code"
+            aria-label={t("conditionFields.merchant_category_code")}
             placeholder={cond.op === "in" ? "5812, 5813, 5814" : cond.op === "starts_with" ? "581" : "5812"}
             title={cond.op === "is" ? merchantCategoryName(cond.value.trim()) ?? undefined : undefined}
           />
@@ -493,10 +497,10 @@ function ConditionRow({
           <Select value={cond.op} onValueChange={(v) => onChange({ op: (v ?? "gt") as "gt" | "lt" | "eq" | "between" } as Partial<Condition>)}>
             <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="gt">&gt;</SelectItem>
-              <SelectItem value="lt">&lt;</SelectItem>
+              <SelectItem value="gt">{">"}</SelectItem>
+              <SelectItem value="lt">{"<"}</SelectItem>
               <SelectItem value="eq">=</SelectItem>
-              <SelectItem value="between">between</SelectItem>
+              <SelectItem value="between">{t("ops.between")}</SelectItem>
             </SelectContent>
           </Select>
           <DecimalInput value={(cond as { value: number }).value} onValue={(n) => onChange({ value: n } as Partial<Condition>)} className="flex-1" />
@@ -507,14 +511,14 @@ function ConditionRow({
           <Select value="between" onValueChange={(v) => onChange({ op: (v ?? "between") as "gt" | "lt" | "eq" | "between" } as Partial<Condition>)}>
             <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="gt">&gt;</SelectItem>
-              <SelectItem value="lt">&lt;</SelectItem>
+              <SelectItem value="gt">{">"}</SelectItem>
+              <SelectItem value="lt">{"<"}</SelectItem>
               <SelectItem value="eq">=</SelectItem>
-              <SelectItem value="between">between</SelectItem>
+              <SelectItem value="between">{t("ops.between")}</SelectItem>
             </SelectContent>
           </Select>
-          <DecimalInput value={(cond as { min: number }).min ?? 0} onValue={(n) => onChange({ min: n } as Partial<Condition>)} className="w-32" placeholder="min" ariaLabel="Minimum" />
-          <DecimalInput value={(cond as { max: number }).max ?? 0} onValue={(n) => onChange({ max: n } as Partial<Condition>)} className="w-32" placeholder="max" ariaLabel="Maximum" />
+          <DecimalInput value={(cond as { min: number }).min ?? 0} onValue={(n) => onChange({ min: n } as Partial<Condition>)} className="w-32" placeholder={t("minPlaceholder")} ariaLabel={t("minimum")} />
+          <DecimalInput value={(cond as { max: number }).max ?? 0} onValue={(n) => onChange({ max: n } as Partial<Condition>)} className="w-32" placeholder={t("maxPlaceholder")} ariaLabel={t("maximum")} />
         </>
       )}
 
@@ -523,10 +527,10 @@ function ConditionRow({
           <Select value={cond.op} onValueChange={(v) => onChange({ op: (v ?? "gt") as "gt" | "lt" | "eq" | "between" } as Partial<Condition>)}>
             <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="gt">&gt;</SelectItem>
-              <SelectItem value="lt">&lt;</SelectItem>
+              <SelectItem value="gt">{">"}</SelectItem>
+              <SelectItem value="lt">{"<"}</SelectItem>
               <SelectItem value="eq">=</SelectItem>
-              <SelectItem value="between">between</SelectItem>
+              <SelectItem value="between">{t("ops.between")}</SelectItem>
             </SelectContent>
           </Select>
           <DecimalInput value={(cond as { value: number }).value} onValue={(n) => onChange({ value: n } as Partial<Condition>)} className="flex-1" />
@@ -537,14 +541,14 @@ function ConditionRow({
           <Select value="between" onValueChange={(v) => onChange({ op: (v ?? "between") as "gt" | "lt" | "eq" | "between" } as Partial<Condition>)}>
             <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="gt">&gt;</SelectItem>
-              <SelectItem value="lt">&lt;</SelectItem>
+              <SelectItem value="gt">{">"}</SelectItem>
+              <SelectItem value="lt">{"<"}</SelectItem>
               <SelectItem value="eq">=</SelectItem>
-              <SelectItem value="between">between</SelectItem>
+              <SelectItem value="between">{t("ops.between")}</SelectItem>
             </SelectContent>
           </Select>
-          <DecimalInput value={(cond as { min: number }).min ?? 0} onValue={(n) => onChange({ min: n } as Partial<Condition>)} className="w-32" placeholder="min" ariaLabel="Minimum" />
-          <DecimalInput value={(cond as { max: number }).max ?? 0} onValue={(n) => onChange({ max: n } as Partial<Condition>)} className="w-32" placeholder="max" ariaLabel="Maximum" />
+          <DecimalInput value={(cond as { min: number }).min ?? 0} onValue={(n) => onChange({ min: n } as Partial<Condition>)} className="w-32" placeholder={t("minPlaceholder")} ariaLabel={t("minimum")} />
+          <DecimalInput value={(cond as { max: number }).max ?? 0} onValue={(n) => onChange({ max: n } as Partial<Condition>)} className="w-32" placeholder={t("maxPlaceholder")} ariaLabel={t("maximum")} />
         </>
       )}
 
@@ -553,17 +557,17 @@ function ConditionRow({
           <Select value={cond.op} onValueChange={(v) => onChange({ op: (v ?? "is") as "is" | "is_not" } as Partial<Condition>)}>
             <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="is">is</SelectItem>
-              <SelectItem value="is_not">is not</SelectItem>
+              <SelectItem value="is">{t("ops.is")}</SelectItem>
+              <SelectItem value="is_not">{t("ops.isNot")}</SelectItem>
             </SelectContent>
           </Select>
           <Combobox
             value={String((cond as { accountId: number }).accountId)}
             onValueChange={(v) => onChange({ accountId: parseInt(v ?? "0") } as Partial<Condition>)}
             items={accounts.map((a): ComboboxItemShape => ({ value: String(a.id), label: a.name }))}
-            placeholder="Select account"
-            searchPlaceholder="Search accounts…"
-            emptyMessage="No matches"
+            placeholder={t("selectAccount")}
+            searchPlaceholder={t("searchAccounts")}
+            emptyMessage={t("noMatches")}
             className="flex-1"
           />
         </>
@@ -574,8 +578,8 @@ function ConditionRow({
           <Select value={cond.op} onValueChange={(v) => onChange({ op: (v ?? "is") as "is" | "is_not" } as Partial<Condition>)}>
             <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="is">is</SelectItem>
-              <SelectItem value="is_not">is not</SelectItem>
+              <SelectItem value="is">{t("ops.is")}</SelectItem>
+              <SelectItem value="is_not">{t("ops.isNot")}</SelectItem>
             </SelectContent>
           </Select>
           <Input value={(cond as { value: string }).value ?? ""} onChange={(e) => onChange({ value: e.target.value.toUpperCase() } as Partial<Condition>)} placeholder="USD" className="w-24" />
@@ -587,13 +591,13 @@ function ConditionRow({
           <Select value="weekday" onValueChange={(v) => onChange({ op: (v ?? "weekday") as "weekday" | "day_of_month" | "between" } as Partial<Condition>)}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="weekday">weekday is</SelectItem>
-              <SelectItem value="day_of_month">day of month</SelectItem>
-              <SelectItem value="between">between</SelectItem>
+              <SelectItem value="weekday">{t("ops.weekdayIs")}</SelectItem>
+              <SelectItem value="day_of_month">{t("ops.dayOfMonth")}</SelectItem>
+              <SelectItem value="between">{t("ops.between")}</SelectItem>
             </SelectContent>
           </Select>
           <Input type="number" min={0} max={6} value={(cond as { weekday: number }).weekday} onChange={(e) => onChange({ weekday: parseInt(e.target.value) || 0 } as Partial<Condition>)} className="w-20" />
-          <span className="text-xs text-muted-foreground">0=Sun…6=Sat (UTC)</span>
+          <span className="text-xs text-muted-foreground">{t("weekdayHint")}</span>
         </>
       )}
       {cond.field === "date" && cond.op === "day_of_month" && (
@@ -601,9 +605,9 @@ function ConditionRow({
           <Select value="day_of_month" onValueChange={(v) => onChange({ op: (v ?? "day_of_month") as "weekday" | "day_of_month" | "between" } as Partial<Condition>)}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="weekday">weekday is</SelectItem>
-              <SelectItem value="day_of_month">day of month</SelectItem>
-              <SelectItem value="between">between</SelectItem>
+              <SelectItem value="weekday">{t("ops.weekdayIs")}</SelectItem>
+              <SelectItem value="day_of_month">{t("ops.dayOfMonth")}</SelectItem>
+              <SelectItem value="between">{t("ops.between")}</SelectItem>
             </SelectContent>
           </Select>
           <Input type="number" min={1} max={31} value={(cond as { day: number }).day} onChange={(e) => onChange({ day: parseInt(e.target.value) || 1 } as Partial<Condition>)} className="w-20" />
@@ -614,9 +618,9 @@ function ConditionRow({
           <Select value="between" onValueChange={(v) => onChange({ op: (v ?? "between") as "weekday" | "day_of_month" | "between" } as Partial<Condition>)}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="weekday">weekday is</SelectItem>
-              <SelectItem value="day_of_month">day of month</SelectItem>
-              <SelectItem value="between">between</SelectItem>
+              <SelectItem value="weekday">{t("ops.weekdayIs")}</SelectItem>
+              <SelectItem value="day_of_month">{t("ops.dayOfMonth")}</SelectItem>
+              <SelectItem value="between">{t("ops.between")}</SelectItem>
             </SelectContent>
           </Select>
           <Input type="date" value={(cond as { from: string }).from} onChange={(e) => onChange({ from: e.target.value } as Partial<Condition>)} className="w-36" />
@@ -650,6 +654,7 @@ function ActionRow({
   onMoveUp?: () => void;
   onMoveDown?: () => void;
 }) {
+  const t = useTranslations("settingsTools.ruleEditor");
   const sortCategory = useDropdownOrder("category");
 
   function setKind(kind: Action["kind"]) {
@@ -679,7 +684,7 @@ function ActionRow({
       <Select value={action.kind} onValueChange={(v) => setKind((v ?? "set_category") as Action["kind"])}>
         <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
         <SelectContent>
-          {ACTION_KINDS.map((k) => <SelectItem key={k.value} value={k.value}>{k.label}</SelectItem>)}
+          {ACTION_KINDS.map((k) => <SelectItem key={k.value} value={k.value}>{t(`actionKinds.${k.value}`)}</SelectItem>)}
         </SelectContent>
       </Select>
 
@@ -692,26 +697,26 @@ function ActionRow({
             (c) => Number(c.value),
             (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
           )}
-          placeholder="Select category"
-          searchPlaceholder="Search categories…"
-          emptyMessage="No matches"
+          placeholder={t("selectCategory")}
+          searchPlaceholder={t("searchCategories")}
+          emptyMessage={t("noMatches")}
           className="flex-1"
         />
       )}
       {action.kind === "set_tags" && (
-        <Input value={action.tags} onChange={(e) => onChange({ tags: e.target.value } as Partial<Action>)} placeholder="tag1, tag2" className="flex-1" />
+        <Input value={action.tags} onChange={(e) => onChange({ tags: e.target.value } as Partial<Action>)} placeholder={t("tagsPlaceholder")} className="flex-1" />
       )}
       {action.kind === "rename_payee" && (
-        <Input value={action.to} onChange={(e) => onChange({ to: e.target.value } as Partial<Action>)} placeholder="Clean payee" className="flex-1" />
+        <Input value={action.to} onChange={(e) => onChange({ to: e.target.value } as Partial<Action>)} placeholder={t("cleanPayeePlaceholder")} className="flex-1" />
       )}
       {action.kind === "set_account" && (
         <Combobox
           value={String(action.accountId)}
           onValueChange={(v) => onChange({ accountId: parseInt(v ?? "0") } as Partial<Action>)}
           items={accounts.map((a): ComboboxItemShape => ({ value: String(a.id), label: a.name }))}
-          placeholder="Select account"
-          searchPlaceholder="Search accounts…"
-          emptyMessage="No matches"
+          placeholder={t("selectAccount")}
+          searchPlaceholder={t("searchAccounts")}
+          emptyMessage={t("noMatches")}
           className="flex-1"
         />
       )}
@@ -723,16 +728,15 @@ function ActionRow({
           value={String(action.holdingId)}
           onValueChange={(v) => onChange({ holdingId: parseInt(v ?? "0") } as Partial<Action>)}
           items={holdings.map((h): ComboboxItemShape => ({ value: String(h.id), label: h.name }))}
-          placeholder="Select holding"
-          searchPlaceholder="Search holdings…"
-          emptyMessage="No matches"
+          placeholder={t("selectHolding")}
+          searchPlaceholder={t("searchHoldings")}
+          emptyMessage={t("noMatches")}
           className="flex-1"
         />
       )}
       {action.kind === "skip_row" && (
         <p className="flex-1 text-xs text-muted-foreground">
-          Matching bank rows are set aside: not recorded, not counted as waiting, and a later
-          sync won&apos;t bring them back.
+          {t("skipRowHelp")}
         </p>
       )}
       {action.kind === "create_transfer" && (
@@ -740,9 +744,9 @@ function ActionRow({
           value={String(action.destAccountId)}
           onValueChange={(v) => onChange({ destAccountId: parseInt(v ?? "0") } as Partial<Action>)}
           items={accounts.map((a): ComboboxItemShape => ({ value: String(a.id), label: a.name }))}
-          placeholder="Select destination account"
-          searchPlaceholder="Search accounts…"
-          emptyMessage="No matches"
+          placeholder={t("selectDestAccount")}
+          searchPlaceholder={t("searchAccounts")}
+          emptyMessage={t("noMatches")}
           className="flex-1"
         />
       )}
@@ -797,6 +801,7 @@ function InvestmentOpFields({
   categories: Category[];
   onChange: (patch: Partial<Action>) => void;
 }) {
+  const t = useTranslations("settingsTools.ruleEditor");
   const op = action.op;
   const isTrade = op === "buy" || op === "sell";
   const isCashOnAccount = op === "deposit" || op === "withdrawal";
@@ -817,7 +822,7 @@ function InvestmentOpFields({
   return (
     <div className="ms-2 grid gap-2 rounded-md border bg-muted/20 p-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Label className="w-28 text-xs text-muted-foreground">Transaction</Label>
+        <Label className="w-28 text-xs text-muted-foreground">{t("inv.transaction")}</Label>
         <Select
           value={op}
           onValueChange={(v) =>
@@ -836,14 +841,14 @@ function InvestmentOpFields({
         >
           <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {INVESTMENT_OPS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            {INVESTMENT_OPS.map((o) => <SelectItem key={o} value={o}>{t(`investmentOps.${o}`)}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
 
       {isIncomeOp && (
         <div className="flex flex-wrap items-center gap-2">
-          <Label className="w-28 text-xs text-muted-foreground">Settle as</Label>
+          <Label className="w-28 text-xs text-muted-foreground">{t("inv.settleAs")}</Label>
           <Select
             value={action.settleAs ?? "cash"}
             onValueChange={(v) =>
@@ -861,36 +866,36 @@ function InvestmentOpFields({
           >
             <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="cash">Cash sleeve</SelectItem>
-              <SelectItem value="shares">Shares (reinvested / DRIP)</SelectItem>
+              <SelectItem value="cash">{t("inv.cashSleeve")}</SelectItem>
+              <SelectItem value="shares">{t("inv.sharesDrip")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Label className="w-28 text-xs text-muted-foreground">Investment account</Label>
+        <Label className="w-28 text-xs text-muted-foreground">{t("inv.investmentAccount")}</Label>
         <Combobox
           value={String(action.investmentAccountId || "")}
           onValueChange={(v) => onChange({ investmentAccountId: parseInt(v ?? "0") } as Partial<Action>)}
           items={acctItems}
-          placeholder="Select investment account"
-          searchPlaceholder="Search accounts…"
-          emptyMessage="No matches"
+          placeholder={t("inv.selectInvestmentAccount")}
+          searchPlaceholder={t("searchAccounts")}
+          emptyMessage={t("noMatches")}
           className="flex-1 min-w-48"
         />
       </div>
 
       {isCashOnAccount && (
         <div className="flex flex-wrap items-center gap-2">
-          <Label className="w-28 text-xs text-muted-foreground">Bank account</Label>
+          <Label className="w-28 text-xs text-muted-foreground">{t("inv.bankAccount")}</Label>
           <Combobox
             value={String(action.counterpartyAccountId ?? "")}
             onValueChange={(v) => onChange({ counterpartyAccountId: parseInt(v ?? "0") } as Partial<Action>)}
             items={acctItems}
-            placeholder="Select bank (non-investment) account"
-            searchPlaceholder="Search accounts…"
-            emptyMessage="No matches"
+            placeholder={t("inv.selectBankAccount")}
+            searchPlaceholder={t("searchAccounts")}
+            emptyMessage={t("noMatches")}
             className="flex-1 min-w-48"
           />
         </div>
@@ -898,7 +903,7 @@ function InvestmentOpFields({
 
       {usesPosition && (
         <div className="flex flex-wrap items-center gap-2">
-          <Label className="w-28 text-xs text-muted-foreground">Holding</Label>
+          <Label className="w-28 text-xs text-muted-foreground">{t("inv.holding")}</Label>
           <label className="flex items-center gap-1 text-xs">
             <input
               type="checkbox"
@@ -910,27 +915,27 @@ function InvestmentOpFields({
                 } as Partial<Action>)
               }
             />
-            Resolve from row ticker
+            {t("inv.resolveFromTicker")}
           </label>
           {!action.useRowTicker && (
             <Combobox
               value={String(action.holdingId ?? "")}
               onValueChange={(v) => onChange({ holdingId: parseInt(v ?? "0") } as Partial<Action>)}
               items={holdings.map((h): ComboboxItemShape => ({ value: String(h.id), label: h.name }))}
-              placeholder="Select holding"
-              searchPlaceholder="Search holdings…"
-              emptyMessage="No matches"
+              placeholder={t("selectHolding")}
+              searchPlaceholder={t("searchHoldings")}
+              emptyMessage={t("noMatches")}
               className="flex-1 min-w-48"
             />
           )}
           {!isTrade && !isShares && action.useRowTicker && (
             <span className="text-xs text-muted-foreground italic">
-              optional — attributes the {op} to the row&apos;s security
+              {t("inv.optionalAttribution", { op })}
             </span>
           )}
           {isShares && (
             <span className="text-xs text-muted-foreground italic">
-              required — the reinvested shares land on this holding
+              {t("inv.requiredShares")}
             </span>
           )}
         </div>
@@ -938,22 +943,20 @@ function InvestmentOpFields({
 
       {usesTradeBindings ? (
         <>
-          <VarBindingRow label="Quantity" value={action.qty} onChange={(qty) => onChange({ qty } as Partial<Action>)} />
-          <VarBindingRow label={isShares ? "Dollar value" : "Total amount"} value={action.total} onChange={(total) => onChange({ total } as Partial<Action>)} />
-          <VarBindingRow label="Price/unit" value={action.price} onChange={(price) => onChange({ price } as Partial<Action>)} optional />
+          <VarBindingRow label={t("inv.quantity")} value={action.qty} onChange={(qty) => onChange({ qty } as Partial<Action>)} />
+          <VarBindingRow label={isShares ? t("inv.dollarValue") : t("inv.totalAmount")} value={action.total} onChange={(total) => onChange({ total } as Partial<Action>)} />
+          <VarBindingRow label={t("inv.priceUnit")} value={action.price} onChange={(price) => onChange({ price } as Partial<Action>)} optional />
           <p className="text-[11px] text-muted-foreground italic">
-            {isShares
-              ? "Bind any two of quantity / value / price; the third is computed. The income is recorded as shares (a lot opens at value ÷ quantity) — no cash sleeve is touched."
-              : "Bind any two of quantity / total / price; the third is computed. Lots are matched FIFO automatically."}
+            {isShares ? t("inv.helpShares") : t("inv.helpTrade")}
           </p>
         </>
       ) : (
-        <VarBindingRow label="Amount" value={action.total} onChange={(total) => onChange({ total } as Partial<Action>)} />
+        <VarBindingRow label={t("inv.amount")} value={action.total} onChange={(total) => onChange({ total } as Partial<Action>)} />
       )}
 
       {usesCategory && (
         <div className="flex flex-wrap items-center gap-2">
-          <Label className="w-28 text-xs text-muted-foreground">Category</Label>
+          <Label className="w-28 text-xs text-muted-foreground">{t("inv.category")}</Label>
           <Combobox
             value={String(action.categoryId ?? 0)}
             onValueChange={(v) => {
@@ -961,7 +964,7 @@ function InvestmentOpFields({
               onChange({ categoryId: n > 0 ? n : undefined } as Partial<Action>);
             }}
             items={[
-              { value: "0", label: `Auto — ${autoCategoryName}` },
+              { value: "0", label: t("inv.autoCategory", { name: autoCategoryName }) },
               ...categories
                 .map((c): ComboboxItemShape => ({
                   value: String(c.id),
@@ -969,9 +972,9 @@ function InvestmentOpFields({
                 }))
                 .sort((a, z) => (a.label ?? "").localeCompare(z.label ?? "")),
             ]}
-            placeholder="Select category"
-            searchPlaceholder="Search categories…"
-            emptyMessage="No matches"
+            placeholder={t("selectCategory")}
+            searchPlaceholder={t("searchCategories")}
+            emptyMessage={t("noMatches")}
             className="flex-1 min-w-48"
           />
         </div>
@@ -993,10 +996,11 @@ function VarBindingRow({
   onChange: (v: { from: string; value?: number } | undefined) => void;
   optional?: boolean;
 }) {
+  const t = useTranslations("settingsTools.ruleEditor");
   const from = value?.from ?? "";
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Label className="w-28 text-xs text-muted-foreground">{label}{optional ? " (optional)" : ""}</Label>
+      <Label className="w-28 text-xs text-muted-foreground">{optional ? t("binding.optionalLabel", { label }) : label}</Label>
       <Select
         value={from || "__unset"}
         onValueChange={(v) => {
@@ -1008,8 +1012,8 @@ function VarBindingRow({
       >
         <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
         <SelectContent>
-          {optional && <SelectItem value="__unset">— none —</SelectItem>}
-          {VAR_SOURCES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+          {optional && <SelectItem value="__unset">{t("binding.none")}</SelectItem>}
+          {VAR_SOURCES.map((s) => <SelectItem key={s} value={s}>{t(`varSources.${s}`)}</SelectItem>)}
         </SelectContent>
       </Select>
       {from === "fixed" && (
@@ -1017,7 +1021,7 @@ function VarBindingRow({
           value={value?.value ?? 0}
           onValue={(n) => onChange({ from: "fixed", value: n })}
           className="w-28"
-          placeholder="value"
+          placeholder={t("binding.valuePlaceholder")}
         />
       )}
     </div>

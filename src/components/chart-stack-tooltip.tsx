@@ -26,6 +26,7 @@ import {
   type BreakdownRow,
 } from "@/components/chart-breakdown-list";
 import type { StackLegendEntry } from "@/lib/chart-stack";
+import { useTranslations } from "next-intl";
 
 export function StackedAreaTooltip({
   active,
@@ -49,6 +50,7 @@ export function StackedAreaTooltip({
   showTotal?: boolean;
   wide?: boolean;
 }) {
+  const t = useTranslations("charts");
   if (!active || !payload?.length) return null;
   const valueByKey = new Map<string, number>();
   for (const entry of payload) {
@@ -60,7 +62,7 @@ export function StackedAreaTooltip({
   // reverse the legend (largest-first) to anchor the largest row at the bottom.
   const rows: BreakdownRow[] = [...legend]
     .reverse()
-    .map((b) => ({ name: b.name, value: valueByKey.get(b.key) ?? 0, color: b.color }))
+    .map((b) => ({ name: b.isOther ? t("other") : b.name, value: valueByKey.get(b.key) ?? 0, color: b.color }))
     .filter((r) => r.value !== 0);
   // The total is the signed sum of all bands at this point — with FINLYNQ-187
   // sign-split this equals the aggregate net-worth line (positives − liabilities).

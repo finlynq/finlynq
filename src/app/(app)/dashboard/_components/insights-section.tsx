@@ -5,10 +5,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/currency";
 import { AlertTriangle, RefreshCw, Store, TrendingUp, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import type { InsightsData, RecurringData } from "./types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { insightGridClass } from "@/lib/dashboard/insight-grid";
 import { DEFAULT_INSIGHT_PERIOD, INSIGHT_PERIODS, isInsightPeriod, type InsightPeriodKey } from "@/lib/insights/period";
+
+const FREQUENCY_KEYS = ["weekly", "biweekly", "monthly", "quarterly", "semiannual", "yearly"] as const;
+type FrequencyKey = (typeof FREQUENCY_KEYS)[number];
+function isFrequencyKey(v: string): v is FrequencyKey {
+  return (FREQUENCY_KEYS as readonly string[]).includes(v);
+}
 
 // GH #457 — the chosen period is remembered per browser.
 const PERIOD_KEY = "pf-dashboard-insights-period";
@@ -68,6 +76,7 @@ function InsightCard({
 }
 
 export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
+  const t = useTranslations("dashboard.insights");
   const [insights, setInsights] = useState<InsightsData | null>(null);
   const [recurring, setRecurring] = useState<RecurringData | null>(null);
   // null until the stored choice is read after mount (SSR-safe).
@@ -133,16 +142,16 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
   return (
     <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold">Insights</h2>
+      <h2 className="text-sm font-semibold">{t("title")}</h2>
       <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">Merchants and trends for</span>
+        <span className="text-xs text-muted-foreground">{t("periodPrefix")}</span>
         <Select value={period ?? DEFAULT_INSIGHT_PERIOD} onValueChange={choosePeriod}>
-          <SelectTrigger className="h-8 w-44 text-xs" aria-label="Insights period">
+          <SelectTrigger className="h-8 w-44 text-xs" aria-label={t("periodAria")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {INSIGHT_PERIODS.map((p) => (
-              <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>
+              <SelectItem key={p.key} value={p.key}>{t(`periods.${p.key}`)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -160,8 +169,8 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
         <InsightCard
           icon={AlertTriangle}
           iconBg="bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"
-          title="Spending Alerts"
-          subtitle="This month vs your monthly average"
+          title={t("alertsTitle")}
+          subtitle={t("alertsSubtitle")}
         >
           <div className="space-y-1.5">
             {insights.anomalies.slice(0, 5).map((a, i) => (
@@ -170,15 +179,15 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
                 className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/50 border border-amber-100/80 dark:bg-amber-950/20 dark:border-amber-900/30"
               >
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium">{a.category}</p>
-                  <p className="text-[11px] text-muted-foreground">{a.percentAbove}% above avg</p>
+                  <p className="text-[13px] font-medium"><bdi>{a.category}</bdi></p>
+                  <p className="text-[11px] text-muted-foreground">{t("aboveAvg", { pct: String(a.percentAbove) })}</p>
                 </div>
                 <div className="text-end shrink-0 ms-2">
                   <p className="text-[13px] font-mono font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
                     {formatCurrency(a.currentMonth, shownCurrency)}
                   </p>
                   <p className="text-[10px] text-muted-foreground tabular-nums">
-                    avg {formatCurrency(a.average, shownCurrency)}
+                    {t("avg", { amount: formatCurrency(a.average, shownCurrency) })}
                   </p>
                 </div>
               </div>
@@ -192,15 +201,15 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
         <InsightCard
           icon={RefreshCw}
           iconBg="bg-cyan-100 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-400"
-          title={`Recurring (${recurring.count})`}
-          subtitle={`${formatCurrency(recurring.monthlyRecurringTotal, recurring.displayCurrency || currency)}/month`}
+          title={t("recurringTitle", { count: recurring.count })}
+          subtitle={t("perMonth", { amount: formatCurrency(recurring.monthlyRecurringTotal, recurring.displayCurrency || currency) })}
         >
           <div className="divide-y divide-border/40">
             {recurring.recurring.slice(0, 8).map((r, i) => (
               <div key={i} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium">{r.payee}</p>
-                  <p className="text-[11px] text-muted-foreground">{r.frequency} &middot; next: {r.nextDate}</p>
+                  <p className="text-[13px] font-medium"><bdi>{r.payee}</bdi></p>
+                  <p className="text-[11px] text-muted-foreground">{t("recurringLine", { frequency: isFrequencyKey(r.frequency) ? t(`frequency.${r.frequency}`) : r.frequency, date: ltrIsolate(r.nextDate) })}</p>
                 </div>
                 <p className={`text-[13px] font-mono font-semibold tabular-nums shrink-0 ms-2 ${r.avgAmount < 0 ? "text-rose-500" : "text-emerald-500"}`}>
                   {formatCurrency(r.avgAmount, r.currency || currency)}
@@ -216,15 +225,15 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
         <InsightCard
           icon={Store}
           iconBg="bg-violet-100 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400"
-          title="Top Merchants"
-          subtitle={periodLabel ? `Spending, ${periodLabel}` : "Spending"}
+          title={t("merchantsTitle")}
+          subtitle={periodLabel ? t("spendingPeriod", { period: periodLabel }) : t("spending")}
         >
           <div className="divide-y divide-border/40">
             {insights.topMerchants.slice(0, 8).map((m, i) => (
               <div key={i} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium">{m.payee}</p>
-                  <p className="text-[11px] text-muted-foreground">{m.count} transactions</p>
+                  <p className="text-[13px] font-medium"><bdi>{m.payee}</bdi></p>
+                  <p className="text-[11px] text-muted-foreground">{t("transactionCount", { count: m.count })}</p>
                 </div>
                 <p className="text-[13px] font-mono font-semibold text-rose-500 tabular-nums shrink-0 ms-2">
                   {formatCurrency(m.totalSpent, shownCurrency)}
@@ -240,29 +249,29 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
         <InsightCard
           icon={TrendingUp}
           iconBg="bg-primary/10 text-primary"
-          title="Category Trends"
-          subtitle={periodLabel && previousLabel ? `${periodLabel} vs ${previousLabel}` : "Spending by category"}
+          title={t("trendsTitle")}
+          subtitle={periodLabel && previousLabel ? t("periodVs", { period: periodLabel, previous: previousLabel }) : t("spendingByCategory")}
         >
           <div className="divide-y divide-border/40">
-            {insights.trends.slice(0, 8).map((t, i) => (
+            {insights.trends.slice(0, 8).map((tr, i) => (
               <div key={i} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <p className="text-[13px]">{t.category}</p>
-                  {t.currentTotal != null && t.previousTotal != null && (
+                  <p className="text-[13px]"><bdi>{tr.category}</bdi></p>
+                  {tr.currentTotal != null && tr.previousTotal != null && (
                     <p className="text-[11px] text-muted-foreground tabular-nums">
-                      {formatCurrency(t.currentTotal, shownCurrency)} vs {formatCurrency(t.previousTotal, shownCurrency)}
+                      {t("amountVs", { current: formatCurrency(tr.currentTotal, shownCurrency), previous: formatCurrency(tr.previousTotal, shownCurrency) })}
                     </p>
                   )}
                 </div>
                 <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full ${
-                  t.trend === "rising"
+                  tr.trend === "rising"
                     ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400"
-                    : t.trend === "declining"
+                    : tr.trend === "declining"
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
                       : "bg-muted text-muted-foreground"
                 }`}>
-                  {t.trend === "rising" ? <ArrowUpRight className="h-3 w-3" /> : t.trend === "declining" ? <ArrowDownRight className="h-3 w-3" /> : null}
-                  {t.changePercent == null ? "new" : `${t.trend === "rising" ? "+" : ""}${t.changePercent}%`}
+                  {tr.trend === "rising" ? <ArrowUpRight className="h-3 w-3" /> : tr.trend === "declining" ? <ArrowDownRight className="h-3 w-3" /> : null}
+                  {tr.changePercent == null ? t("new") : ltrIsolate(`${tr.trend === "rising" ? "+" : ""}${tr.changePercent}%`)}
                 </span>
               </div>
             ))}

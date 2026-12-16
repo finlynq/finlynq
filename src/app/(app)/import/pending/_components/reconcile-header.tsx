@@ -11,6 +11,7 @@
  */
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   ArrowLeft, ArrowRight, Check, X, Sparkles,
@@ -50,6 +51,8 @@ export function ReconcileHeader({
   reject: () => void;
   approve: () => void;
 }) {
+  const t = useTranslations("import.staging.header");
+  const tc = useTranslations("common");
   return (
     <>
       <div className="flex items-start justify-between gap-4">
@@ -60,22 +63,22 @@ export function ReconcileHeader({
             className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-2"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Pending Imports
+            {t("back")}
           </button>
           <h1 className="text-xl font-semibold tracking-tight">
             {detail
               ? detail.staged.source === "upload"
-                ? detail.staged.originalFilename || "Uploaded file"
-                : detail.staged.subject || "(no subject)"
-              : "Loading…"}
+                ? detail.staged.originalFilename || t("uploadedFile")
+                : detail.staged.subject || t("noSubject")
+              : tc("loading")}
           </h1>
           {detail && (
             <p className="text-xs text-muted-foreground mt-0.5">
               {detail.staged.source === "upload" && detail.staged.fileFormat
-                ? `${detail.staged.fileFormat.toUpperCase()} upload`
-                : `From ${detail.staged.fromAddress || "(unknown)"}`}
+                ? t("formatUpload", { format: detail.staged.fileFormat.toUpperCase() })
+                : t("from", { address: detail.staged.fromAddress || t("unknown") })}
               {" · "}
-              {detail.rows.length} {detail.rows.length === 1 ? "row" : "rows"}
+              {t("rows", { count: detail.rows.length })}
               {detail.staged.dateRangeStart && detail.staged.dateRangeEnd && (
                 <>
                   {" · "}
@@ -94,17 +97,17 @@ export function ReconcileHeader({
             }
             className={buttonVariants({ variant: "outline" })}
           >
-            Open reconciliation
+            {t("openReconciliation")}
             <ArrowRight className="h-4 w-4 ms-1.5" />
           </Link>
           <Button
             variant="outline"
             onClick={() => setReapplyModalOpen(true)}
             disabled={acting || reapplying}
-            title="Re-apply all active rules over every row in this batch"
+            title={t("reapplyTitle")}
           >
             <Sparkles className="h-4 w-4 me-1.5" />
-            Re-apply rules
+            {t("reapplyRules")}
           </Button>
           <Button
             variant="ghost"
@@ -113,11 +116,11 @@ export function ReconcileHeader({
             className="text-rose-700 hover:text-rose-800 hover:bg-rose-50"
           >
             <X className="h-4 w-4 me-1.5" />
-            Discard all
+            {t("discardAll")}
           </Button>
           <Button onClick={approve} disabled={acting || selectedCount === 0}>
             <Check className="h-4 w-4 me-1.5" />
-            Send to bank ledger {selectedCount > 0 && `(${selectedCount})`}
+            {t("send")} {selectedCount > 0 && `(${selectedCount})`}
           </Button>
         </div>
       </div>
@@ -126,16 +129,13 @@ export function ReconcileHeader({
       <Dialog open={reapplyModalOpen} onOpenChange={setReapplyModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Re-apply rules?</DialogTitle>
+            <DialogTitle>{t("reapplyDialogTitle")}</DialogTitle>
             <DialogDescription className="space-y-3 pt-2">
               <span className="block">
-                This re-applies all active rules to every row in this batch. It
-                may overwrite manual edits to payee, category, tags, type, or
-                account on matched rows.
+                {t("reapplyBody1")}
               </span>
               <span className="block">
-                Rows you&apos;ve already linked to existing transactions and
-                rows marked as duplicates are skipped.
+                {t("reapplyBody2")}
               </span>
             </DialogDescription>
           </DialogHeader>
@@ -145,11 +145,11 @@ export function ReconcileHeader({
               onClick={() => setReapplyModalOpen(false)}
               disabled={reapplying}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button onClick={reapplyRules} disabled={reapplying}>
               <Sparkles className="h-4 w-4 me-1.5" />
-              {reapplying ? "Re-applying…" : "Re-apply"}
+              {reapplying ? t("reapplying") : t("reapply")}
             </Button>
           </DialogFooter>
         </DialogContent>

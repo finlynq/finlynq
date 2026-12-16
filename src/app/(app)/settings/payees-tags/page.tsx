@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,14 +57,10 @@ const KIND = {
   payees: {
     url: "/api/payees/manage",
     listKey: "payees",
-    one: "payee",
-    many: "payees",
   },
   tags: {
     url: "/api/transactions/tags/manage",
     listKey: "tags",
-    one: "tag",
-    many: "tags",
   },
 } as const;
 
@@ -85,23 +82,20 @@ function writeHidden(s: Set<string>) {
   }
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString(intlTag(null))} ${n === 1 ? one : many}`;
-
 export default function PayeesTagsPage() {
+  const t = useTranslations("settings.payeesTags");
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">Payees &amp; tags</h2>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
         <p className="text-sm text-muted-foreground">
-          Merge names that mean the same thing, rename them, move text that is not a payee into the
-          note, or remove them. Changes apply to your transactions. What your bank sent (bank
-          statement rows) is never changed.
+          {t("subtitle")}
         </p>
       </div>
       <Tabs defaultValue="payees">
         <TabsList>
-          <TabsTrigger value="payees">Payees</TabsTrigger>
-          <TabsTrigger value="tags">Tags</TabsTrigger>
+          <TabsTrigger value="payees">{t("tabPayees")}</TabsTrigger>
+          <TabsTrigger value="tags">{t("tabTags")}</TabsTrigger>
         </TabsList>
         <TabsContent value="payees" className="mt-4">
           <NamesPanel kind="payees" />
@@ -116,6 +110,10 @@ export default function PayeesTagsPage() {
 
 function NamesPanel({ kind }: { kind: Kind }) {
   const cfg = KIND[kind];
+  const t = useTranslations("settings.payeesTags");
+  const tk = (key: "locked" | "likelyDescription" | "allTitle" | "search" | "rename" | "empty" | "emptySearch") =>
+    t(`kinds.${kind}.${key}`);
+  const txs = (count: number) => t("txCount", { count });
   const [state, setState] = useState<ListState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -133,13 +131,13 @@ function NamesPanel({ kind }: { kind: Kind }) {
     setLoadError(null);
     try {
       const res = await fetch(cfg.url);
-      if (!res.ok) throw new Error(await parseSaveError(res, "Could not load the list."));
+      if (!res.ok) throw new Error(await parseSaveError(res, t("loadFailed")));
       const d = (await res.json()).data;
       setState({ items: d[cfg.listKey] ?? [], groups: d.groups ?? [], locked: !!d.locked });
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "Could not load the list.");
+      setLoadError(e instanceof Error ? e.message : t("loadFailed"));
     }
-  }, [cfg.url, cfg.listKey]);
+  }, [cfg.url, cfg.listKey, t]);
 
   useEffect(() => {
     void load();
@@ -182,7 +180,7 @@ function NamesPanel({ kind }: { kind: Kind }) {
   if (state.locked) {
     return (
       <p className="text-sm text-muted-foreground">
-        Your {cfg.many} are encrypted and your session is locked. Sign in again to manage them.
+        {tk("locked")}
       </p>
     );
   }
@@ -201,7 +199,7 @@ function NamesPanel({ kind }: { kind: Kind }) {
       {notice && (
         <div className="flex items-start justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
           <span>{notice}</span>
-          <button aria-label="Dismiss" onClick={() => setNotice(null)} className="shrink-0">
+          <button aria-label={t("dismiss")} onClick={() => setNotice(null)} className="shrink-0">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -210,17 +208,15 @@ function NamesPanel({ kind }: { kind: Kind }) {
       {merchantCodeTags.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Merchant codes in tags</CardTitle>
+            <CardTitle className="text-base">{t("merchantCodesTitle")}</CardTitle>
             <CardDescription>
-              Bank feed imports used to add the merchant category code as a tag (like
-              &ldquo;mcc:5812&rdquo;). It now has its own field, shown when you edit a transaction.{" "}
-              {plural(merchantCodeTags.length, "tag", "tags")} of this kind{" "}
-              {merchantCodeTags.length === 1 ? "is" : "are"} on {plural(merchantCodeUses, "transaction", "transactions")}.
+              {t("merchantCodesIntro")}{" "}
+              {t("merchantCodesSummary", { count: merchantCodeTags.length, uses: txs(merchantCodeUses) })}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button size="sm" onClick={() => setMoveCodes(true)}>
-              <Store className="me-1 h-3.5 w-3.5" /> Move merchant codes out of tags
+              <Store className="me-1 h-3.5 w-3.5" /> {t("moveCodesTitle")}
             </Button>
           </CardContent>
         </Card>
@@ -228,29 +224,28 @@ function NamesPanel({ kind }: { kind: Kind }) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Likely duplicates</CardTitle>
+          <CardTitle className="text-base">{t("likelyTitle")}</CardTitle>
           <CardDescription>
-            Names that look like the same {cfg.one}: other case or spacing, one starting the other,
-            singular and plural, or one typo. Nothing changes until you merge.
+            {tk("likelyDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {groups.length === 0 && (
-            <p className="text-sm text-muted-foreground">No likely duplicates found.</p>
+            <p className="text-sm text-muted-foreground">{t("noDuplicates")}</p>
           )}
           {groups.slice(0, 50).map((g) => (
             <div key={groupId(g.map((i) => i.key))} className="flex flex-wrap items-center gap-2 rounded-md border p-2">
               <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
                 {g.map((i) => (
                   <Badge key={i.key} variant="outline" className="max-w-full gap-1.5 font-normal">
-                    <span className="truncate">{i.name}</span>
+                    <span className="truncate"><bdi>{i.name}</bdi></span>
                     <span className="text-muted-foreground tabular-nums">{i.count}</span>
                   </Badge>
                 ))}
               </div>
               <div className="flex shrink-0 gap-1">
-                <Button size="sm" onClick={() => setMerge({ keys: g.map((i) => i.key), title: `Merge ${g.length} ${cfg.many}` })}>
-                  <Merge className="me-1 h-3.5 w-3.5" /> Merge
+                <Button size="sm" onClick={() => setMerge({ keys: g.map((i) => i.key), title: t(`kinds.${kind}.merge`, { count: g.length }) })}>
+                  <Merge className="me-1 h-3.5 w-3.5" /> {t("merge")}
                 </Button>
                 <Button
                   size="sm"
@@ -262,36 +257,36 @@ function NamesPanel({ kind }: { kind: Kind }) {
                     writeHidden(n);
                   }}
                 >
-                  Not duplicates
+                  {t("notDuplicates")}
                 </Button>
               </div>
             </div>
           ))}
           {groups.length > 50 && (
-            <p className="text-xs text-muted-foreground">Showing the 50 largest groups of {groups.length}.</p>
+            <p className="text-xs text-muted-foreground">{t("groupsCapped", { total: groups.length })}</p>
           )}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">All {cfg.many}</CardTitle>
+          <CardTitle className="text-base">{tk("allTitle")}</CardTitle>
           <CardDescription>
-            {plural(state.items.length, cfg.one, cfg.many)}. Tick two or more to merge them yourself.
+            {t(`kinds.${kind}.allCount`, { count: state.items.length })}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-48 flex-1">
               <Search className="absolute start-2 top-2 h-4 w-4 text-muted-foreground" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${cfg.many}`} className="ps-8" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tk("search")} className="ps-8" />
             </div>
             <Button
               size="sm"
               disabled={selected.size < 2}
-              onClick={() => setMerge({ keys: [...selected], title: `Merge ${selected.size} ${cfg.many}` })}
+              onClick={() => setMerge({ keys: [...selected], title: t(`kinds.${kind}.merge`, { count: selected.size }) })}
             >
-              <Merge className="me-1 h-3.5 w-3.5" /> Merge selected{selected.size ? ` (${selected.size})` : ""}
+              <Merge className="me-1 h-3.5 w-3.5" /> {selected.size ? t("mergeSelectedCount", { count: selected.size }) : t("mergeSelected")}
             </Button>
             {kind === "payees" && (
               <Button
@@ -299,9 +294,9 @@ function NamesPanel({ kind }: { kind: Kind }) {
                 variant="outline"
                 disabled={selected.size < 1}
                 onClick={() => setToNote([...selected].map((k) => byKey.get(k)).filter((x): x is Item => !!x))}
-                title="For text that is not a payee, like transfer details"
+                title={t("moveToNoteHint")}
               >
-                <StickyNote className="me-1 h-3.5 w-3.5" /> Move to note
+                <StickyNote className="me-1 h-3.5 w-3.5" /> {t("moveToNote")}
               </Button>
             )}
           </div>
@@ -310,9 +305,9 @@ function NamesPanel({ kind }: { kind: Kind }) {
               <thead className="bg-muted/40 text-start text-xs text-muted-foreground">
                 <tr>
                   <th className="w-8 px-2 py-2" />
-                  <th className="px-2 py-2 font-medium">Name</th>
-                  <th className="px-2 py-2 text-end font-medium">Transactions</th>
-                  <th className="hidden px-2 py-2 font-medium sm:table-cell">Last used</th>
+                  <th className="px-2 py-2 font-medium">{t("colName")}</th>
+                  <th className="px-2 py-2 text-end font-medium">{t("colTransactions")}</th>
+                  <th className="hidden px-2 py-2 font-medium sm:table-cell">{t("colLastUsed")}</th>
                   <th className="px-2 py-2" />
                 </tr>
               </thead>
@@ -322,39 +317,41 @@ function NamesPanel({ kind }: { kind: Kind }) {
                     <td className="px-2 py-1.5">
                       <input
                         type="checkbox"
-                        aria-label={`Select ${i.name}`}
+                        aria-label={t("selectName", { name: i.name })}
                         checked={selected.has(i.key)}
                         onChange={() => toggle(i.key)}
                       />
                     </td>
                     <td className="min-w-0 px-2 py-1.5">
-                      <div className="break-words">{i.name}</div>
+                      <div className="break-words"><bdi>{i.name}</bdi></div>
                       {(i.variants?.length ?? 0) > 0 && (
-                        <div className="text-xs text-muted-foreground">also written {i.variants!.join(", ")}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {t.rich("alsoWritten", { names: i.variants!.join(", "), b: (c) => <bdi>{c}</bdi> })}
+                        </div>
                       )}
                       {kind === "payees" && i.suggestionId != null && (
-                        <Badge variant="outline" className="mt-0.5 text-[10px] font-normal">suggested</Badge>
+                        <Badge variant="outline" className="mt-0.5 text-[10px] font-normal">{t("suggested")}</Badge>
                       )}
                     </td>
                     <td className="px-2 py-1.5 text-end tabular-nums">{i.count.toLocaleString(intlTag(null))}</td>
                     <td className="hidden px-2 py-1.5 text-muted-foreground sm:table-cell">{i.lastDate ?? "-"}</td>
                     <td className="whitespace-nowrap px-2 py-1.5 text-end">
-                      <Button size="icon-sm" variant="ghost" aria-label={`Rename ${i.name}`} onClick={() => setRename(i)}>
+                      <Button size="icon-sm" variant="ghost" aria-label={t("renameName", { name: i.name })} onClick={() => setRename(i)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       {kind === "payees" && i.count > 0 && (
                         <Button
                           size="icon-sm"
                           variant="ghost"
-                          aria-label={`Move ${i.name} to note`}
-                          title="Move to note"
+                          aria-label={t("moveNameToNote", { name: i.name })}
+                          title={t("moveToNote")}
                           onClick={() => setToNote([i])}
                         >
                           <StickyNote className="h-3.5 w-3.5" />
                         </Button>
                       )}
                       {(kind === "tags" || i.suggestionId != null) && (
-                        <Button size="icon-sm" variant="ghost" aria-label={`Remove ${i.name}`} onClick={() => setRemove(i)}>
+                        <Button size="icon-sm" variant="ghost" aria-label={t("removeName", { name: i.name })} onClick={() => setRemove(i)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       )}
@@ -364,7 +361,7 @@ function NamesPanel({ kind }: { kind: Kind }) {
                 {shown.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-2 py-6 text-center text-muted-foreground">
-                      No {cfg.many} {query ? "match your search" : "yet"}.
+                      {query ? tk("emptySearch") : tk("empty")}
                     </td>
                   </tr>
                 )}
@@ -372,7 +369,7 @@ function NamesPanel({ kind }: { kind: Kind }) {
             </table>
           </div>
           {visible.length > shown.length && (
-            <p className="text-xs text-muted-foreground">Showing 500 of {visible.length}. Search to find others.</p>
+            <p className="text-xs text-muted-foreground">{t("rowsCapped", { total: visible.length })}</p>
           )}
         </CardContent>
       </Card>
@@ -389,7 +386,7 @@ function NamesPanel({ kind }: { kind: Kind }) {
       {rename && (
         <MergeDialog
           kind={kind}
-          title={`Rename ${cfg.one}`}
+          title={tk("rename")}
           items={[rename]}
           renameOnly
           existing={state.items}
@@ -400,22 +397,28 @@ function NamesPanel({ kind }: { kind: Kind }) {
       <ConfirmDialog
         open={!!toNote}
         onOpenChange={(o) => !o && setToNote(null)}
-        title="Move to note"
+        title={t("moveToNote")}
         description={
           toNote ? (
             <span>
-              Move {toNote.length === 1 ? <>&ldquo;{toNote[0].name}&rdquo;</> : plural(toNote.length, "payee", "payees")} into
-              the note of {plural(toNote.reduce((n, i) => n + i.count, 0), "transaction", "transactions")}{" "}and leave their
-              payee empty. A note they already have is kept after it. Use this for text that is not a payee, like
-              &ldquo;Transfer to Savings&rdquo;. Bank statement rows are not changed.
+              {toNote.length === 1
+                ? t.rich("toNoteBodyOne", {
+                    name: toNote[0].name,
+                    b: (c) => <bdi>{c}</bdi>,
+                    txs: txs(toNote.reduce((n, i) => n + i.count, 0)),
+                  })
+                : t("toNoteBodyMany", {
+                    count: toNote.length,
+                    txs: txs(toNote.reduce((n, i) => n + i.count, 0)),
+                  })}
             </span>
           ) : (
             ""
           )
         }
-        confirmLabel="Move to note"
+        confirmLabel={t("moveToNote")}
         busy={busy}
-        busyLabel="Moving…"
+        busyLabel={t("moving")}
         onConfirm={async () => {
           if (!toNote) return;
           setBusy(true);
@@ -425,12 +428,12 @@ function NamesPanel({ kind }: { kind: Kind }) {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ action: "to_note", sources: toNote.map((i) => i.key) }),
             });
-            if (!res.ok) throw new Error(await parseSaveError(res, "Could not move it."));
+            if (!res.ok) throw new Error(await parseSaveError(res, t("moveFailed")));
             const d = (await res.json()).data as { updated: number };
             setToNote(null);
-            await afterChange(`Moved the payee into the note on ${plural(d.updated, "transaction", "transactions")}.`);
+            await afterChange(t("toNoteDone", { txs: txs(d.updated) }));
           } catch (e) {
-            setNotice(e instanceof Error ? e.message : "Could not move it.");
+            setNotice(e instanceof Error ? e.message : t("moveFailed"));
           } finally {
             setBusy(false);
           }
@@ -439,11 +442,11 @@ function NamesPanel({ kind }: { kind: Kind }) {
       <ConfirmDialog
         open={moveCodes}
         onOpenChange={(o) => !o && setMoveCodes(false)}
-        title="Move merchant codes out of tags"
-        description={`Every "mcc:" tag is taken off its transaction and the code is saved in the transaction's merchant category field. "mcc:0000" means the bank had no code, so it is removed without being saved. Rules that match "tags contains mcc:…" keep working. Bank statement rows are not changed.`}
-        confirmLabel="Move codes"
+        title={t("moveCodesTitle")}
+        description={t("moveCodesBody")}
+        confirmLabel={t("moveCodes")}
         busy={busy}
-        busyLabel="Moving…"
+        busyLabel={t("moving")}
         onConfirm={async () => {
           setBusy(true);
           try {
@@ -452,14 +455,14 @@ function NamesPanel({ kind }: { kind: Kind }) {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ action: "move_merchant_codes" }),
             });
-            if (!res.ok) throw new Error(await parseSaveError(res, "Could not move the codes."));
+            if (!res.ok) throw new Error(await parseSaveError(res, t("moveCodesFailed")));
             const d = (await res.json()).data as { updated: number; codesSaved: number };
             setMoveCodes(false);
             await afterChange(
-              `Took merchant code tags off ${plural(d.updated, "transaction", "transactions")} and saved the code on ${plural(d.codesSaved, "of them", "of them")}.`,
+              t("moveCodesDone", { txs: txs(d.updated), saved: d.codesSaved }),
             );
           } catch (e) {
-            setNotice(e instanceof Error ? e.message : "Could not move the codes.");
+            setNotice(e instanceof Error ? e.message : t("moveCodesFailed"));
           } finally {
             setBusy(false);
           }
@@ -468,17 +471,17 @@ function NamesPanel({ kind }: { kind: Kind }) {
       <ConfirmDialog
         open={!!remove}
         onOpenChange={(o) => !o && setRemove(null)}
-        title={kind === "tags" ? "Remove tag" : "Stop suggesting payee"}
+        title={kind === "tags" ? t("removeTagTitle") : t("stopSuggestingTitle")}
         description={
           remove
             ? kind === "tags"
-              ? `Remove the tag "${remove.name}" from ${plural(remove.count, "transaction", "transactions")}? The transactions stay; only the tag goes.`
-              : `Take "${remove.name}" out of the Payee suggestions? Transactions keep their payee. Using it again adds it back.`
+              ? t("removeTagBody", { name: remove.name, txs: txs(remove.count) })
+              : t("stopSuggestingBody", { name: remove.name })
             : ""
         }
-        confirmLabel="Remove"
+        confirmLabel={t("remove")}
         busy={busy}
-        busyLabel="Removing…"
+        busyLabel={t("removing")}
         onConfirm={async () => {
           if (!remove) return;
           setBusy(true);
@@ -495,12 +498,12 @@ function NamesPanel({ kind }: { kind: Kind }) {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ id: remove.suggestionId }),
                   });
-            if (!res.ok) throw new Error(await parseSaveError(res, "Could not remove it."));
+            if (!res.ok) throw new Error(await parseSaveError(res, t("removeFailed")));
             const name = remove.name;
             setRemove(null);
-            await afterChange(kind === "tags" ? `Removed the tag "${name}".` : `"${name}" is no longer suggested.`);
+            await afterChange(kind === "tags" ? t("removedTag", { name }) : t("noLongerSuggested", { name }));
           } catch (e) {
-            setNotice(e instanceof Error ? e.message : "Could not remove it.");
+            setNotice(e instanceof Error ? e.message : t("removeFailed"));
           } finally {
             setBusy(false);
           }
@@ -528,6 +531,8 @@ function MergeDialog({
   onDone: (message: string) => Promise<void>;
 }) {
   const cfg = KIND[kind];
+  const t = useTranslations("settings.payeesTags");
+  const tc = useTranslations("common");
   const ordered = useMemo(() => [...items].sort((a, b) => b.count - a.count), [items]);
   const [included, setIncluded] = useState<Set<string>>(() => new Set(items.map((i) => i.key)));
   const [target, setTarget] = useState(ordered[0]?.name ?? "");
@@ -559,15 +564,15 @@ function MergeDialog({
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        setError(await parseSaveError(res, "Could not save the change."));
+        setError(await parseSaveError(res, t("saveFailed")));
         return;
       }
       const d = (await res.json()).data as { updated: number; rulesAdded?: number };
-      const rules = d.rulesAdded ? ` Added ${plural(d.rulesAdded, "rule", "rules")} for future imports.` : "";
+      const rules = d.rulesAdded ? ` ${t("rulesAdded", { count: d.rulesAdded })}` : "";
       onClose();
-      await onDone(`Updated ${plural(d.updated, "transaction", "transactions")} to "${trimmed}".${rules}`);
+      await onDone(`${t("updatedTo", { txs: t("txCount", { count: d.updated }), name: trimmed })}${rules}`);
     } catch {
-      setError("Could not save the change. Check your connection and try again.");
+      setError(t("saveFailedNetwork"));
     } finally {
       setSaving(false);
     }
@@ -579,13 +584,13 @@ function MergeDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Changes the {cfg.one} on your transactions. Bank statement rows keep what the bank sent.
+            {t(`kinds.${kind}.mergeDescription`)}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           {!renameOnly && (
             <div className="space-y-1.5">
-              <Label>Merge these</Label>
+              <Label>{t("mergeThese")}</Label>
               <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2">
                 {ordered.map((i) => (
                   <label key={i.key} className="flex items-center gap-2 text-sm">
@@ -601,22 +606,22 @@ function MergeDialog({
                         })
                       }
                     />
-                    <button type="button" className="min-w-0 flex-1 truncate text-start hover:underline" onClick={() => setTarget(i.name)} title="Use this name">
-                      {i.name}
+                    <button type="button" className="min-w-0 flex-1 truncate text-start hover:underline" onClick={() => setTarget(i.name)} title={t("useThisName")}>
+                      <bdi>{i.name}</bdi>
                     </button>
                     <span className="text-xs text-muted-foreground tabular-nums">{i.count}</span>
                   </label>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">Click a name to keep it, or type a new one below.</p>
+              <p className="text-xs text-muted-foreground">{t("clickToKeep")}</p>
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="name-target">{renameOnly ? "New name" : "Keep as"}</Label>
+            <Label htmlFor="name-target">{renameOnly ? t("newName") : t("keepAs")}</Label>
             <Input id="name-target" value={target} onChange={(e) => setTarget(e.target.value)} autoFocus={false} />
             {clash && (
               <p className="text-xs text-amber-700 dark:text-amber-400">
-                You already have &ldquo;{clash.name}&rdquo;. Renaming will put both under one name.
+                {t.rich("clash", { name: clash.name, b: (c) => <bdi>{c}</bdi> })}
               </p>
             )}
           </div>
@@ -624,24 +629,24 @@ function MergeDialog({
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-0.5" checked={addRules} onChange={(e) => setAddRules(e.target.checked)} />
               <span>
-                Also rename these on future imports
+                {t("addRules")}
                 <span className="block text-xs text-muted-foreground">
-                  Adds a rule for each old spelling (Settings → Rules). Rules apply to rows coming from bank feeds and statements.
+                  {t("addRulesHelp")}
                 </span>
               </span>
             </label>
           )}
           <p className="text-sm">
-            {plural(affected, "transaction", "transactions")} will get the {cfg.one} &ldquo;{trimmed || "…"}&rdquo;.
+            {t.rich(`kinds.${kind}.willGet`, { txs: t("txCount", { count: affected }), name: trimmed || "…", b: (c) => <bdi>{c}</bdi> })}
           </p>
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
+            {tc("cancel")}
           </Button>
           <Button onClick={() => void save()} disabled={!canSave}>
-            {saving ? "Saving…" : renameOnly ? "Rename" : "Merge"}
+            {saving ? tc("saving") : renameOnly ? t("rename") : t("merge")}
           </Button>
         </DialogFooter>
       </DialogContent>

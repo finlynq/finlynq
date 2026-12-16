@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/currency";
@@ -37,6 +38,7 @@ export function RuleBudgetCell({
   onSave: (change: { adjustment?: number | null; override?: number | null }) => Promise<void>;
   onOpenRules: () => void;
 }) {
+  const t = useTranslations("budgets.ruleCell");
   const [open, setOpen] = useState(false);
   const [adj, setAdj] = useState("");
   const [useOnly, setUseOnly] = useState(false);
@@ -74,7 +76,7 @@ export function RuleBudgetCell({
 
   async function save() {
     if (useOnly ? onlyNum == null || Number.isNaN(onlyNum) : Number.isNaN(adjNum)) {
-      setError("Enter an amount");
+      setError(t("enterAmount"));
       return;
     }
     setBusy(true);
@@ -84,7 +86,7 @@ export function RuleBudgetCell({
       else await onSave({ ...(plan.override ? { override: null } : {}), adjustment: adjNum });
       setOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save");
+      setError(e instanceof Error ? e.message : t("saveError"));
     } finally {
       setBusy(false);
     }
@@ -97,7 +99,7 @@ export function RuleBudgetCell({
         onClick={() => (open ? setOpen(false) : start())}
         aria-label={label}
         aria-expanded={open}
-        title={plan.override ? "Only this amount this month (rules ignored)" : "From rules. Click to adjust"}
+        title={plan.override ? t("overrideTitle") : t("fromRulesTitle")}
         className={`h-6 w-full rounded-md border px-2 text-end font-mono text-xs tabular-nums transition-colors hover:border-primary ${
           plan.override ? "border-amber-400/70 bg-amber-50 dark:bg-amber-950/30" : "border-primary/30 bg-primary/5"
         } ${value != null && value < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}
@@ -113,14 +115,14 @@ export function RuleBudgetCell({
         >
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-muted-foreground">
-              From rules{plan.ruleCount ? ` (${plan.ruleCount})` : ""}
+              {plan.ruleCount ? t("fromRulesCount", { count: plan.ruleCount }) : t("fromRules")}
             </span>
             <span className={`font-mono tabular-nums ${useOnly ? "text-muted-foreground line-through" : ""}`}>
-              {plan.fromRules == null ? "none this month" : formatCurrency(fromRules, currency)}
+              {plan.fromRules == null ? t("noneThisMonth") : formatCurrency(fromRules, currency)}
             </span>
           </div>
           <label className="block space-y-1">
-            <span className="text-xs text-muted-foreground">Adjustment (+ adds, − takes off)</span>
+            <span className="text-xs text-muted-foreground">{t("adjustment")}</span>
             <Input
               inputMode="decimal"
               placeholder="0"
@@ -134,12 +136,12 @@ export function RuleBudgetCell({
           </label>
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={useOnly} onChange={(e) => setUseOnly(e.target.checked)} />
-            Use only this amount this month (ignore the rules)
+            {t("useOnly")}
           </label>
           {useOnly && (
             <Input
               inputMode="decimal"
-              aria-label="Amount for this month"
+              aria-label={t("amountThisMonth")}
               value={only}
               onChange={(e) => setOnly(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void save()}
@@ -147,7 +149,7 @@ export function RuleBudgetCell({
             />
           )}
           <div className="flex items-baseline justify-between border-t pt-2">
-            <span className="font-medium">This month</span>
+            <span className="font-medium">{t("thisMonth")}</span>
             <span className={`font-mono font-medium tabular-nums ${total != null && total < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
               {total == null || Number.isNaN(total) ? "—" : formatCurrency(total, currency)}
             </span>
@@ -155,14 +157,14 @@ export function RuleBudgetCell({
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex items-center justify-between gap-2">
             <button type="button" className="text-xs text-primary hover:underline" onClick={() => { setOpen(false); onOpenRules(); }}>
-              Rules…
+              {t("rules")}
             </button>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setOpen(false)} disabled={busy}>
-                Cancel
+                {t("cancel")}
               </Button>
               <Button size="sm" onClick={save} disabled={busy}>
-                {busy ? "Saving…" : "Save"}
+                {busy ? t("saving") : t("save")}
               </Button>
             </div>
           </div>

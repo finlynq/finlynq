@@ -12,6 +12,7 @@
  */
 import * as React from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useTagOptions } from "@/lib/hooks/useTagOptions";
 import {
@@ -42,6 +43,7 @@ export function TagInput({
   disabled,
   ...props
 }: TagInputProps) {
+  const t = useTranslations("ui.tagInput");
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [focused, setFocused] = React.useState(false);
   const [everFocused, setEverFocused] = React.useState(false);
@@ -110,11 +112,11 @@ export function TagInput({
                 : "border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300",
             )}
           >
-            <span className="truncate font-mono">{tag}</span>
+            <bdi className="truncate font-mono">{tag}</bdi>
             <button
               type="button"
               tabIndex={-1}
-              aria-label={`Remove tag ${tag}`}
+              aria-label={t("removeTag", { tag })}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => removeChip(i)}
               className="rounded p-0.5 transition-colors hover:bg-sky-100 dark:hover:bg-sky-900"
@@ -226,7 +228,7 @@ export function TagInput({
                 i === active && "bg-accent text-accent-foreground",
               )}
             >
-              <span className="truncate">{s.tag}</span>
+              <bdi className="truncate">{s.tag}</bdi>
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{s.count}</span>
             </li>
           ))}
@@ -237,7 +239,11 @@ export function TagInput({
           {near.map((n, i) => (
             <span key={n.typed}>
               {i > 0 && " "}
-              &ldquo;{n.typed}&rdquo; is close to your tag &ldquo;{n.existing}&rdquo;.
+              {t.rich("nearDuplicate", {
+                typed: n.typed,
+                existing: n.existing,
+                bdi: (chunks) => <bdi>{chunks}</bdi>,
+              })}
             </span>
           ))}
         </p>

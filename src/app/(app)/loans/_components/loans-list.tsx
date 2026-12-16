@@ -10,6 +10,7 @@
 // currencies order by what they are actually worth (FINLYNQ-123).
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { CalendarRange, Link2, Pencil, Trash2 } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -80,10 +81,14 @@ export function LoansList<T extends LoanListRow>({
   onEdit,
   onDelete,
 }: Props<T>) {
+  const t = useTranslations("loans.list");
+  // The per-period suffix, translated by frequency key (the English source lives in list-view.ts).
+  const freqShort = (freq: string) =>
+    PAYMENT_FREQUENCY_SHORT[freq] == null ? "" : t(`freqShort.${freq}` as "freqShort.monthly");
   const columns: DataTableColumn<T>[] = [
     {
       key: "name",
-      header: "Loan",
+      header: t("columns.loan"),
       accessor: (l) => l.name,
       render: (l) => {
         // A loan the server could not schedule has no schedule; its form is
@@ -95,13 +100,13 @@ export function LoansList<T extends LoanListRow>({
               <button
                 type="button"
                 className="truncate text-start font-medium hover:underline"
-                title={broken ? "Fix its details" : "Open its schedule"}
+                title={broken ? t("fixDetails") : t("openSchedule")}
                 onClick={() => (broken ? onEdit(l) : onSchedule(l))}
               >
-                {l.name}
+                <bdi>{l.name}</bdi>
               </button>
               {l.scheduleMode === "manual" && (
-                <Badge variant="outline" className="shrink-0 text-[10px]">Manual</Badge>
+                <Badge variant="outline" className="shrink-0 text-[10px]">{t("manual")}</Badge>
               )}
               {l.currency !== displayCurrency && (
                 <Badge variant="outline" className="shrink-0 font-mono text-[10px]">{l.currency}</Badge>
@@ -112,7 +117,7 @@ export function LoansList<T extends LoanListRow>({
             {!broken && (
               <div className="mt-0.5 truncate text-xs text-muted-foreground sm:hidden">
                 {formatCurrency(l.paymentPerPeriod ?? l.monthlyPayment, l.currency)}
-                {PAYMENT_FREQUENCY_SHORT[l.paymentFrequency] ?? ""} · {Math.round(loanPaidPct(l))}% paid
+                {freqShort(l.paymentFrequency)} · {t("percentPaid", { pct: Math.round(loanPaidPct(l)) })}
               </div>
             )}
           </div>
@@ -122,23 +127,23 @@ export function LoansList<T extends LoanListRow>({
     },
     {
       key: "type",
-      header: "Type",
+      header: t("columns.type"),
       accessor: (l) => loanTypeLabel(l.type),
       render: (l) => (
         <Badge variant="secondary" className={badgeClass(l.type)}>
-          {loanTypeLabel(l.type)}
+          <bdi>{loanTypeLabel(l.type)}</bdi>
         </Badge>
       ),
       className: "hidden md:table-cell",
     },
     {
       key: "remaining",
-      header: "Remaining",
+      header: t("columns.remaining"),
       align: "right",
       accessor: (l) => l.remainingBalanceDisplay ?? l.remainingBalance,
       render: (l) => {
         // The server could not build a schedule for this loan; it needs fixing.
-        if (l.remainingBalance == null) return <span className="text-xs text-destructive">Can&apos;t schedule</span>;
+        if (l.remainingBalance == null) return <span className="text-xs text-destructive">{t("cantSchedule")}</span>;
         return (
           <div>
             <span className="inline-flex items-center justify-end gap-1">
@@ -146,8 +151,8 @@ export function LoansList<T extends LoanListRow>({
                 <Link
                   href={`/accounts/${l.accountId}`}
                   className="text-emerald-600 hover:text-emerald-700"
-                  title={`Live balance from ${l.accountName ?? "the linked account"}. Open the account.`}
-                  aria-label={`Balance from ${l.accountName ?? "the linked account"}. Open the account.`}
+                  title={t("liveBalanceTitle", { account: l.accountName ?? t("linkedAccount") })}
+                  aria-label={t("balanceFromLabel", { account: l.accountName ?? t("linkedAccount") })}
                 >
                   <Link2 className="h-3.5 w-3.5" />
                 </Link>
@@ -166,14 +171,14 @@ export function LoansList<T extends LoanListRow>({
     },
     {
       key: "payment",
-      header: "Payment",
+      header: t("columns.payment"),
       align: "right",
       accessor: (l) => l.monthlyEquivalentPaymentDisplay ?? l.monthlyEquivalentPayment,
       render: (l) => (
         <span className="whitespace-nowrap font-mono">
           {formatCurrency(l.paymentPerPeriod ?? l.monthlyPayment, l.currency)}
           <span className="ms-1 font-sans text-xs text-muted-foreground">
-            {PAYMENT_FREQUENCY_SHORT[l.paymentFrequency] ?? ""}
+            {freqShort(l.paymentFrequency)}
           </span>
         </span>
       ),
@@ -181,7 +186,7 @@ export function LoansList<T extends LoanListRow>({
     },
     {
       key: "rate",
-      header: "Rate",
+      header: t("columns.rate"),
       align: "right",
       accessor: (l) => loanShownRate(l).rate,
       render: (l) => {
@@ -189,9 +194,9 @@ export function LoansList<T extends LoanListRow>({
         return (
           <span
             className="font-mono"
-            title={effective ? "Effective rate: the yearly rate, on the balance still owed, that this loan works out to" : undefined}
+            title={effective ? t("effectiveRateTitle") : undefined}
           >
-            {rate}%{effective && <span className="ms-0.5 font-sans text-xs text-muted-foreground">eff.</span>}
+            {rate}%{effective && <span className="ms-0.5 font-sans text-xs text-muted-foreground">{t("effShort")}</span>}
           </span>
         );
       },
@@ -199,11 +204,11 @@ export function LoansList<T extends LoanListRow>({
     },
     {
       key: "interest",
-      header: "Total interest",
+      header: t("columns.totalInterest"),
       align: "right",
       accessor: (l) => l.totalInterestDisplay ?? l.totalInterest,
       render: (l) => (
-        <span className="whitespace-nowrap font-mono" title="Interest over the whole loan">
+        <span className="whitespace-nowrap font-mono" title={t("totalInterestTitle")}>
           {l.totalInterest == null ? "—" : formatCurrency(l.totalInterest, l.currency)}
         </span>
       ),
@@ -211,14 +216,14 @@ export function LoansList<T extends LoanListRow>({
     },
     {
       key: "payoff",
-      header: "Payoff",
+      header: t("columns.payoff"),
       accessor: (l) => l.payoffDate,
       render: (l) => (
-        <div title={isBalloon(l) ? "Term end" : undefined}>
+        <div title={isBalloon(l) ? t("termEnd") : undefined}>
           <span className="whitespace-nowrap font-mono text-sm">{l.payoffDate ?? "—"}</span>
           {isBalloon(l) && l.residualValue != null && l.residualValue > 0 && (
             <div className="whitespace-nowrap text-xs text-muted-foreground">
-              then {formatCurrency(l.residualValue, l.currency)} at the end
+              {t("thenAtEnd", { amount: formatCurrency(l.residualValue, l.currency) })}
             </div>
           )}
         </div>
@@ -227,7 +232,7 @@ export function LoansList<T extends LoanListRow>({
     },
     {
       key: "paid",
-      header: "Paid",
+      header: t("columns.paid"),
       align: "right",
       accessor: (l) => (l.remainingBalance == null ? null : loanPaidPct(l)),
       render: (l) => {
@@ -239,7 +244,7 @@ export function LoansList<T extends LoanListRow>({
               percent={pct}
               className="hidden h-1.5 w-16 bg-rose-200 sm:block"
               fillClassName="bg-emerald-500"
-              ariaLabel={`Loan ${l.name} paid`}
+              ariaLabel={t("paidAria", { name: l.name })}
             />
             <span className="w-9 text-end">{Math.round(pct)}%</span>
           </span>
@@ -249,7 +254,7 @@ export function LoansList<T extends LoanListRow>({
     },
     {
       key: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("columns.actions")}</span>,
       sortable: false,
       accessor: () => null,
       render: (l) => (
@@ -258,22 +263,22 @@ export function LoansList<T extends LoanListRow>({
             variant="ghost"
             size="icon"
             className="hidden h-7 w-7 sm:inline-flex"
-            aria-label={`View schedule for ${l.name}`}
-            title="View schedule"
+            aria-label={t("viewScheduleFor", { name: l.name })}
+            title={t("viewSchedule")}
             disabled={l.remainingBalance == null}
             onClick={() => onSchedule(l)}
           >
             <CalendarRange className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Edit loan ${l.name}`} title="Edit" onClick={() => onEdit(l)}>
+          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t("editLoan", { name: l.name })} title={t("edit")} onClick={() => onEdit(l)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
             className="h-7 w-7 text-destructive"
-            aria-label={`Delete loan ${l.name}`}
-            title="Delete"
+            aria-label={t("deleteLoan", { name: l.name })}
+            title={t("delete")}
             onClick={() => onDelete(l)}
           >
             <Trash2 className="h-4 w-4" />

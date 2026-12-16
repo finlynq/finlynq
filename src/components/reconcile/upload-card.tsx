@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Combobox } from "@/components/ui/combobox";
 import { FileDropZone } from "@/app/(app)/import/components/file-drop-zone";
 import { Loader2 } from "lucide-react";
@@ -91,6 +92,7 @@ export function ReconcileUploadCard({
   // drawer's call-site typecheck.
   onUpload,
 }: Props) {
+  const t = useTranslations("import.reconcile.uploadCard");
   const [selectedAccountId, setSelectedAccountId] = useState<string>("");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [tolerance, setTolerance] = useState<string>("3");
@@ -117,7 +119,7 @@ export function ReconcileUploadCard({
    *  account dropdown untouched so the user can pick manually. */
   const applyTemplateKnobs = (templateId: string) => {
     if (!templateId) return;
-    const tpl = templates.find((t) => String(t.id) === templateId);
+    const tpl = templates.find((x) => String(x.id) === templateId);
     if (!tpl) return;
     setSkipHeaderRows(String(tpl.skipHeaderRows ?? 0));
     setSkipFooterRows(String(tpl.skipFooterRows ?? 0));
@@ -136,9 +138,9 @@ export function ReconcileUploadCard({
     label: `${a.name} (${a.currency})`,
   }));
 
-  const templateItems = templates.map((t) => ({
-    value: String(t.id),
-    label: t.name,
+  const templateItems = templates.map((tpl) => ({
+    value: String(tpl.id),
+    label: tpl.name,
   }));
 
   return (
@@ -146,27 +148,27 @@ export function ReconcileUploadCard({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">
-            {lockedAccount ? "Account" : "Default account (required for OFX/QFX)"}
+            {lockedAccount ? t("account") : t("defaultAccount")}
           </label>
           {lockedAccount ? (
             <div className="flex h-9 items-center rounded-md border bg-muted/30 px-3 text-sm">
-              {lockedAccount.name} ({lockedAccount.currency})
+              <bdi>{lockedAccount.name}</bdi> ({lockedAccount.currency})
             </div>
           ) : (
             <Combobox
               value={selectedAccountId}
               onValueChange={(v) => setSelectedAccountId(v ?? "")}
               items={accountItems}
-              placeholder="— Use account column from CSV —"
-              searchPlaceholder="Search…"
-              emptyMessage="No accounts"
+              placeholder={t("useCsvColumn")}
+              searchPlaceholder={t("search")}
+              emptyMessage={t("noAccounts")}
               className="w-full"
             />
           )}
         </div>
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">
-            Settlement-vs-posting fuzz (days)
+            {t("fuzz")}
           </label>
           <input
             type="number"
@@ -182,7 +184,7 @@ export function ReconcileUploadCard({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">
-            CSV template (optional — for non-standard formats like IBKR)
+            {t("template")}
           </label>
           <Combobox
             value={selectedTemplateId}
@@ -192,26 +194,26 @@ export function ReconcileUploadCard({
               applyTemplateKnobs(next);
             }}
             items={templateItems}
-            placeholder="— Auto-detect —"
-            searchPlaceholder="Search templates…"
+            placeholder={t("autoDetect")}
+            searchPlaceholder={t("searchTemplates")}
             emptyMessage={
               templates.length === 0
-                ? "No saved templates yet"
-                : "No matching templates"
+                ? t("noTemplates")
+                : t("noMatchingTemplates")
             }
             className="w-full"
           />
         </div>
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">
-            Statement balance (optional — CSV only)
+            {t("statementBalance")}
           </label>
           <input
             type="number"
             step="0.01"
             value={statementBalance}
             onChange={(e) => setStatementBalance(e.target.value)}
-            placeholder="e.g. 1234.56"
+            placeholder={t("balancePlaceholder")}
             className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
           />
         </div>
@@ -219,9 +221,7 @@ export function ReconcileUploadCard({
 
       {ofxPayeeSource && (
         <p className="rounded-md border bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
-          For OFX/QFX statements you&apos;ll get a preview to confirm how rows map
-          (and pick whether the Payee comes from the Name or Memo field) before
-          they&apos;re imported.
+          {t("ofxNote")}
         </p>
       )}
 
@@ -267,7 +267,7 @@ export function ReconcileUploadCard({
 
       {loading && (
         <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading and classifying rows…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("uploading")}
         </div>
       )}
     </div>

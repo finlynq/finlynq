@@ -2,6 +2,7 @@
 
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { ComboboxItemShape } from "@/components/ui/combobox";
@@ -116,6 +117,7 @@ function LoansSkeleton() {
 }
 
 function LoansPageContent() {
+  const t = useTranslations("loans.page");
   const { displayCurrency } = useDisplayCurrency();
   const [loans, setLoans] = useState<Loan[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -267,7 +269,7 @@ function LoansPageContent() {
       if (!res.ok) {
         // e.g. payment below the period interest, or 423 with no DEK. Keep the
         // dialog OPEN and the input intact.
-        const message = await parseSaveError(res, editing ? "Failed to save loan" : "Failed to create loan");
+        const message = await parseSaveError(res, editing ? t("errors.saveFailed") : t("errors.createFailed"));
         setErrors((prev) => ({ ...prev, form: message }));
         return;
       }
@@ -287,7 +289,7 @@ function LoansPageContent() {
         if (!sres.ok) {
           // The loan itself is saved; keep the dialog open on edit so the schedule can be retried.
           load();
-          const message = await parseSaveError(sres, "The loan was saved, but its schedule wasn't");
+          const message = await parseSaveError(sres, t("errors.scheduleNotSaved"));
           if (editing) {
             setErrors((prev) => ({ ...prev, form: message }));
             return;
@@ -306,7 +308,7 @@ function LoansPageContent() {
     } catch {
       // A thrown fetch (offline, DNS, aborted) would otherwise leave the
       // dialog sitting there looking like nothing happened.
-      setErrors((prev) => ({ ...prev, form: "Couldn't reach the server. Check your connection and try again." }));
+      setErrors((prev) => ({ ...prev, form: t("errors.network") }));
     } finally {
       setSaving(false);
     }
@@ -358,14 +360,14 @@ function LoansPageContent() {
   const hasForeignLoan = loans.some((l) => l.currency && l.currency !== displayCurrency);
 
   if (loading) return <LoansSkeleton />;
-  if (loadError) return <ErrorState title="Couldn't load loans" message="We couldn't load your loans. Please try again." onRetry={() => { setLoading(true); load(); }} />;
+  if (loadError) return <ErrorState title={t("loadError.title")} message={t("loadError.message")} onRetry={() => { setLoading(true); load(); }} />;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Loans & Debt</h1>
-          <p className="text-sm text-muted-foreground mt-1">Track balances, amortization schedules, and payoff strategies</p>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t("subtitle")}</p>
         </div>
         {/* Opening is routed through openCreate/openEdit rather than a
             DialogTrigger, so the form is seeded before the dialog paints.
@@ -373,12 +375,12 @@ function LoansPageContent() {
             /api/auth/session lands, so seeding at open (not at useState) is
             what stops a RUB user being shown USD preselected — the form SENDS
             that value, persisting the wrong currency rather than displaying it. */}
-        <Button id="add-loan-btn" onClick={openCreate}><Plus className="h-4 w-4 me-1" /> Add Loan</Button>
+        <Button id="add-loan-btn" onClick={openCreate}><Plus className="h-4 w-4 me-1" /> {t("addLoan")}</Button>
         <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingLoan(null); }}>
           <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
-              <DialogTitle>{editingLoan ? "Edit loan" : "Add loan"}</DialogTitle>
-              <p className="text-sm text-muted-foreground">Track what you owe and see every payment ahead.</p>
+              <DialogTitle>{editingLoan ? t("dialog.editTitle") : t("dialog.addTitle")}</DialogTitle>
+              <p className="text-sm text-muted-foreground">{t("dialog.description")}</p>
             </DialogHeader>
             <LoanForm
               form={form}
@@ -421,12 +423,12 @@ function LoansPageContent() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 dark:bg-rose-950/40">
                 <Landmark className="h-5 w-5 text-rose-600 dark:text-rose-400" />
               </div>
-              <CardTitle className="text-sm text-muted-foreground">Total Debt</CardTitle>
+              <CardTitle className="text-sm text-muted-foreground">{t("cards.totalDebt")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold text-rose-600">{formatCurrency(totalDebt, displayCurrency)}</p>
-            {hasForeignLoan && <p className="text-xs text-muted-foreground mt-1">converted at today&apos;s rates</p>}
+            {hasForeignLoan && <p className="text-xs text-muted-foreground mt-1">{t("cards.convertedToday")}</p>}
           </CardContent>
         </Card>
         <Card>
@@ -435,12 +437,12 @@ function LoansPageContent() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-950/40">
                 <Calendar className="h-5 w-5 text-amber-600 dark:text-amber-400" />
               </div>
-              <CardTitle className="text-sm text-muted-foreground">Monthly Payments</CardTitle>
+              <CardTitle className="text-sm text-muted-foreground">{t("cards.monthlyPayments")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{formatCurrency(totalMonthly, displayCurrency)}</p>
-            {hasForeignLoan && <p className="text-xs text-muted-foreground mt-1">converted at today&apos;s rates</p>}
+            {hasForeignLoan && <p className="text-xs text-muted-foreground mt-1">{t("cards.convertedToday")}</p>}
           </CardContent>
         </Card>
         <Card>
@@ -449,7 +451,7 @@ function LoansPageContent() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-950/40">
                 <FileText className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
               </div>
-              <CardTitle className="text-sm text-muted-foreground">Active Loans</CardTitle>
+              <CardTitle className="text-sm text-muted-foreground">{t("cards.activeLoans")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent><p className="text-2xl font-bold">{activeLoans.length}</p></CardContent>
@@ -460,9 +462,9 @@ function LoansPageContent() {
       {loans.length === 0 && (
         <EmptyState
           icon={Landmark}
-          title="No loans tracked yet"
-          description="Add a mortgage, car loan, student loan, or any other debt to see amortization schedules and payoff projections."
-          action={{ label: "Add your first loan", onClick: () => document.getElementById("add-loan-btn")?.click() }}
+          title={t("empty.title")}
+          description={t("empty.description")}
+          action={{ label: t("empty.action"), onClick: () => document.getElementById("add-loan-btn")?.click() }}
         />
       )}
 
@@ -487,8 +489,8 @@ function LoansPageContent() {
           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-muted-foreground" />
             <span className="flex-1">
-              <span className="block text-sm font-medium">Completed ({completedLoans.length})</span>
-              <span className="block text-xs text-muted-foreground">Paid-off loans</span>
+              <span className="block text-sm font-medium">{t("completed.title", { count: completedLoans.length })}</span>
+              <span className="block text-xs text-muted-foreground">{t("completed.subtitle")}</span>
             </span>
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>
@@ -510,22 +512,22 @@ function LoansPageContent() {
         <Card id="loan-schedule">
           {/* Every figure in this panel comes from the schedule the server
               computed in the loan's OWN currency — never the display one. */}
-          <CardHeader><CardTitle>Amortization: {selectedLoan.name} <span className="text-sm font-normal text-muted-foreground font-mono">({selectedLoan.currency})</span></CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("panel.title")} <bdi>{selectedLoan.name}</bdi> <span className="text-sm font-normal text-muted-foreground font-mono">({selectedLoan.currency})</span></CardTitle></CardHeader>
           <CardContent>
             <Tabs value={panelTab} onValueChange={(v) => setPanelTab(String(v ?? "chart"))}>
-              <TabsList><TabsTrigger value="chart">Chart</TabsTrigger><TabsTrigger value="table">Table</TabsTrigger><TabsTrigger value="monthly">Monthly Interest</TabsTrigger><TabsTrigger value="entries">Interest entries</TabsTrigger><TabsTrigger value="whatif">What-If</TabsTrigger></TabsList>
+              <TabsList><TabsTrigger value="chart">{t("panel.tabs.chart")}</TabsTrigger><TabsTrigger value="table">{t("panel.tabs.table")}</TabsTrigger><TabsTrigger value="monthly">{t("panel.tabs.monthly")}</TabsTrigger><TabsTrigger value="entries">{t("panel.tabs.entries")}</TabsTrigger><TabsTrigger value="whatif">{t("panel.tabs.whatif")}</TabsTrigger></TabsList>
               <TabsContent value="chart">
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={amort.schedule.filter((_, i) => i % Math.max(1, Math.floor(amort.schedule.length / 60)) === 0)}>
                     <XAxis dataKey="date" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip /><Legend />
-                    <Bar dataKey="principal" fill="#10b981" name="Principal" stackId="a" radius={[2, 2, 0, 0]} />
-                    <Bar dataKey="interest" fill="#f43f5e" name="Interest" stackId="a" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="principal" fill="#10b981" name={t("panel.principal")} stackId="a" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="interest" fill="#f43f5e" name={t("panel.interest")} stackId="a" radius={[2, 2, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
                 <ResponsiveContainer width="100%" height={200} className="mt-4">
                   <LineChart data={amort.schedule.filter((_, i) => i % Math.max(1, Math.floor(amort.schedule.length / 60)) === 0)}>
                     <XAxis dataKey="date" fontSize={10} tickLine={false} axisLine={false} /><YAxis fontSize={10} tickLine={false} axisLine={false} /><Tooltip />
-                    <Line type="monotone" dataKey="balance" stroke="#6366f1" strokeWidth={2} dot={false} name="Balance" />
+                    <Line type="monotone" dataKey="balance" stroke="#6366f1" strokeWidth={2} dot={false} name={t("panel.balance")} />
                   </LineChart>
                 </ResponsiveContainer>
               </TabsContent>
@@ -539,10 +541,10 @@ function LoansPageContent() {
                 />
               </TabsContent>
               <TabsContent value="monthly">
-                <p className="text-sm text-muted-foreground mb-4">Interest accrued per calendar month — the reportable figure, day-weighted when payments straddle month boundaries.</p>
+                <p className="text-sm text-muted-foreground mb-4">{t("panel.monthlyHint")}</p>
                 <div className="max-h-96 overflow-auto">
                   <Table>
-                    <TableHeader><TableRow><TableHead>Month</TableHead><TableHead>Interest Accrued</TableHead></TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead>{t("panel.month")}</TableHead><TableHead>{t("panel.interestAccrued")}</TableHead></TableRow></TableHeader>
                     <TableBody>
                       {(amort.monthlyAccrual ?? []).map((m) => (
                         <TableRow key={m.month}><TableCell className="font-mono">{m.month}</TableCell><TableCell className="text-rose-600 font-mono">{formatCurrency(m.interest, selectedLoan.currency)}</TableCell></TableRow>
@@ -563,12 +565,12 @@ function LoansPageContent() {
                 />
               </TabsContent>
               <TabsContent value="whatif">
-                <p className="text-sm text-muted-foreground mb-4">What if you added extra monthly payments? Amounts are in {selectedLoan.currency}.</p>
+                <p className="text-sm text-muted-foreground mb-4">{t("panel.whatIfHint", { currency: selectedLoan.currency })}</p>
                 <Table>
-                  <TableHeader><TableRow><TableHead>Extra/Month</TableHead><TableHead>Months Saved</TableHead><TableHead>Interest Saved</TableHead><TableHead>New Payoff</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>{t("panel.extraPerMonth")}</TableHead><TableHead>{t("panel.monthsSaved")}</TableHead><TableHead>{t("panel.interestSaved")}</TableHead><TableHead>{t("panel.newPayoff")}</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {whatIf.map((w) => (
-                      <TableRow key={w.extraPayment}><TableCell className="font-mono">{formatCurrency(w.extraPayment, selectedLoan.currency)}</TableCell><TableCell className="text-emerald-600 font-bold">{w.monthsSaved} months</TableCell><TableCell className="text-emerald-600 font-bold">{formatCurrency(w.interestSaved, selectedLoan.currency)}</TableCell><TableCell>{w.newPayoffDate}</TableCell></TableRow>
+                      <TableRow key={w.extraPayment}><TableCell className="font-mono">{formatCurrency(w.extraPayment, selectedLoan.currency)}</TableCell><TableCell className="text-emerald-600 font-bold">{t("panel.monthsCount", { count: w.monthsSaved })}</TableCell><TableCell className="text-emerald-600 font-bold">{formatCurrency(w.interestSaved, selectedLoan.currency)}</TableCell><TableCell>{w.newPayoffDate}</TableCell></TableRow>
                     ))}
                   </TableBody>
                 </Table>
@@ -585,16 +587,16 @@ function LoansPageContent() {
       <ConfirmDialog
         open={pendingRedenominate !== null}
         onOpenChange={(open) => { if (!open) setPendingRedenominate(null); }}
-        title="Change loan currency?"
+        title={t("redenominate.title")}
         description={
-          <>
-            This re-labels the loan from <strong>{pendingRedenominate?.from}</strong> to{" "}
-            <strong>{pendingRedenominate?.to}</strong>. The amounts are <strong>not</strong> converted —
-            a principal of {form.principal || "0"} stays {form.principal || "0"}, now read as{" "}
-            {pendingRedenominate?.to}.
-          </>
+          t.rich("redenominate.description", {
+            from: pendingRedenominate?.from ?? "",
+            to: pendingRedenominate?.to ?? "",
+            principal: form.principal || "0",
+            strong: (c) => <strong>{c}</strong>,
+          })
         }
-        confirmLabel="Change currency"
+        confirmLabel={t("redenominate.confirm")}
         busy={saving}
         onConfirm={doSave}
       />
@@ -602,9 +604,9 @@ function LoansPageContent() {
       <ConfirmDialog
         open={deleteId !== null}
         onOpenChange={(open) => { if (!open) setDeleteId(null); }}
-        title="Delete loan"
-        description={<>Are you sure you want to delete <strong>{deletingLoan?.name ?? "this loan"}</strong>? This cannot be undone.</>}
-        confirmLabel="Delete loan"
+        title={t("delete.title")}
+        description={t.rich("delete.description", { name: deletingLoan?.name ?? t("delete.thisLoan"), strong: (c) => <strong><bdi>{c}</bdi></strong> })}
+        confirmLabel={t("delete.confirm")}
         busy={deleting}
         onConfirm={handleDelete}
       />

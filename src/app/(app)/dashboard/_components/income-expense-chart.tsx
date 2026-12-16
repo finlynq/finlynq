@@ -13,6 +13,7 @@ import { ChartTooltip } from "./chart-tooltip";
 import { buildStackedSeries, type StackPoint } from "@/lib/chart-stack";
 import { StackedChartLegend } from "@/components/chart-stack-legend";
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import type { MonthlyData } from "./types";
 
 const itemVariants = {
@@ -109,6 +110,7 @@ export function IncomeExpenseChart({
   data: MonthlyData[];
   currency?: string;
 }) {
+  const t = useTranslations("dashboard.incomeExpense");
   // FINLYNQ-129 — component-only "By category" toggle (resets on reload).
   const [stacked, setStacked] = useState(false);
   // Only offer stacking when at least one month carries a category breakdown.
@@ -124,17 +126,17 @@ export function IncomeExpenseChart({
         <CardHeader className="pb-1 px-5 pt-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-sm font-semibold">Income vs Expenses</CardTitle>
-              <p className="text-[11px] text-muted-foreground">Last 12 months</p>
+              <CardTitle className="text-sm font-semibold">{t("title")}</CardTitle>
+              <p className="text-[11px] text-muted-foreground">{t("last12Months")}</p>
             </div>
             {stackable && (
               <Button
                 size="sm"
                 variant={stacked ? "default" : "outline"}
                 onClick={() => setStacked((s) => !s)}
-                title="Split into stacked top-10 category views"
+                title={t("byCategoryTitle")}
               >
-                By category
+                {t("byCategory")}
               </Button>
             )}
           </div>
@@ -143,14 +145,14 @@ export function IncomeExpenseChart({
           {showStacked ? (
             <div className="space-y-4">
               <StackedSideChart
-                title="Income by category"
+                title={t("incomeByCategory")}
                 data={data}
                 valueKey="income"
                 breakdownKey="incomeBreakdown"
                 currency={currency}
               />
               <StackedSideChart
-                title="Expenses by category"
+                title={t("expensesByCategory")}
                 data={data}
                 valueKey="expenses"
                 breakdownKey="expenseBreakdown"
@@ -192,7 +194,7 @@ export function IncomeExpenseChart({
                     stroke="#10b981"
                     strokeWidth={2}
                     fill="url(#incomeGrad)"
-                    name="Income"
+                    name={t("income")}
                     dot={false}
                     activeDot={{ r: 4, strokeWidth: 2, fill: "var(--color-card)" }}
                   />
@@ -202,7 +204,7 @@ export function IncomeExpenseChart({
                     stroke="#f43f5e"
                     strokeWidth={2}
                     fill="url(#expenseGrad)"
-                    name="Expenses"
+                    name={t("expenses")}
                     dot={false}
                     activeDot={{ r: 4, strokeWidth: 2, fill: "var(--color-card)" }}
                   />
@@ -212,10 +214,10 @@ export function IncomeExpenseChart({
               {/* Legend */}
               <div className="flex items-center justify-center gap-5 mt-2">
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <div className="h-2 w-2 rounded-full bg-emerald-500" /> Income
+                  <div className="h-2 w-2 rounded-full bg-emerald-500" /> {t("income")}
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <div className="h-2 w-2 rounded-full bg-rose-500" /> Expenses
+                  <div className="h-2 w-2 rounded-full bg-rose-500" /> {t("expenses")}
                 </div>
               </div>
             </>

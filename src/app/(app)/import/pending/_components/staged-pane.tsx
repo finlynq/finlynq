@@ -9,6 +9,7 @@
  * threaded in.
  */
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 import { Link as LinkIcon, X as XIcon } from "lucide-react";
@@ -61,6 +62,7 @@ export function StagedPane({
   unskipStagedRow: (rowId: string) => void;
   unlinkStagedRow: (rowId: string) => void;
 }) {
+  const t = useTranslations("import.staging.stagedPane");
   return (
     <FilePane
       stagedImportId={stagedImportId}
@@ -89,7 +91,7 @@ export function StagedPane({
               onClick={() => unlinkStagedRow(r.id)}
               disabled={unlinkBusy}
               className="h-7 px-2 text-muted-foreground"
-              title="Unlink"
+              title={t("unlink")}
             >
               <XIcon className="h-3.5 w-3.5" />
             </Button>
@@ -103,7 +105,7 @@ export function StagedPane({
               onClick={() => unskipStagedRow(r.id)}
               disabled={skipBusy}
               className="h-7 px-2 text-muted-foreground"
-              title="Un-skip"
+              title={t("unskip")}
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </Button>
@@ -118,7 +120,7 @@ export function StagedPane({
               onClick={() => beginLink(r.id)}
               disabled={linkBusy || linkMode != null}
               className="h-7 px-2"
-              title="Link to a DB row"
+              title={t("link")}
             >
               <LinkIcon className="h-3.5 w-3.5" />
             </Button>
@@ -128,7 +130,7 @@ export function StagedPane({
               onClick={() => skipStagedRow(r.id)}
               disabled={skipBusy}
               className="h-7 px-2 text-muted-foreground"
-              title="Mark as already imported"
+              title={t("skip")}
             >
               <XIcon className="h-3.5 w-3.5" />
             </Button>

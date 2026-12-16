@@ -17,6 +17,7 @@ import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { Badge } from "@/components/ui/badge";
 import { amountInputValue, formatCurrency } from "@/lib/currency";
 import { Plus, Trash2, Scissors } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type Category = { id: number; name: string; type: string; group: string };
 type Account = { id: number; name: string; currency: string; archived?: boolean };
@@ -51,6 +52,7 @@ export function SplitDialog({
   accounts,
   onSaved,
 }: Props) {
+  const tr = useTranslations("transactions");
   const [rows, setRows] = useState<SplitRow[]>([
     { categoryId: "", accountId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" },
   ]);
@@ -106,11 +108,11 @@ export function SplitDialog({
   async function handleSave() {
     setError("");
     if (rows.length < 2) {
-      setError("A split requires at least 2 rows.");
+      setError(tr("splitDialog.minRows"));
       return;
     }
     if (!isBalanced) {
-      setError(`Splits must sum to ${formatCurrency(Math.abs(totalAmount), currency)}. Difference: ${formatCurrency(Math.abs(remaining), currency)}`);
+      setError(tr("splitDialog.mustSum", { total: formatCurrency(Math.abs(totalAmount), currency), difference: formatCurrency(Math.abs(remaining), currency) }));
       return;
     }
 
@@ -134,13 +136,13 @@ export function SplitDialog({
       });
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error ?? "Failed to save splits");
+        setError(data.error ?? tr("splitDialog.saveFailed"));
         return;
       }
       onSaved();
       onOpenChange(false);
     } catch {
-      setError("Failed to save splits");
+      setError(tr("splitDialog.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -155,7 +157,7 @@ export function SplitDialog({
       onSaved();
       onOpenChange(false);
     } catch {
-      setError("Failed to clear splits");
+      setError(tr("splitDialog.clearFailed"));
     } finally {
       setSaving(false);
     }
@@ -167,13 +169,13 @@ export function SplitDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Scissors className="h-4 w-4" />
-            Split Transaction
+            {tr("splitDialog.title")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Total amount</span>
+            <span className="text-muted-foreground">{tr("splitDialog.totalAmount")}</span>
             <span className="font-mono font-semibold">
               {formatCurrency(Math.abs(totalAmount), currency)}
             </span>
@@ -181,11 +183,11 @@ export function SplitDialog({
 
           {/* Column headers */}
           <div className="grid grid-cols-[1fr_1fr_80px_1fr_1fr_32px] gap-1.5 text-[10px] text-muted-foreground font-medium uppercase tracking-wide px-0.5">
-            <span>Category</span>
-            <span>Account</span>
-            <span>Amount</span>
-            <span>Note</span>
-            <span>Tags</span>
+            <span>{tr("columns.category")}</span>
+            <span>{tr("columns.account")}</span>
+            <span>{tr("columns.amount")}</span>
+            <span>{tr("columns.note")}</span>
+            <span>{tr("columns.tags")}</span>
             <span />
           </div>
 
@@ -204,9 +206,9 @@ export function SplitDialog({
                     (c) => Number(c.value),
                     (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                   )}
-                  placeholder="Category"
-                  searchPlaceholder="Search categories…"
-                  emptyMessage="No matches"
+                  placeholder={tr("columns.category")}
+                  searchPlaceholder={tr("filters.searchCategories")}
+                  emptyMessage={tr("filters.noMatches")}
                   size="sm"
                   className="h-7 w-full text-xs"
                 />
@@ -223,9 +225,9 @@ export function SplitDialog({
                     (a) => Number(a.value),
                     (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                   )}
-                  placeholder="Account"
-                  searchPlaceholder="Search accounts…"
-                  emptyMessage="No matches"
+                  placeholder={tr("columns.account")}
+                  searchPlaceholder={tr("filters.searchAccounts")}
+                  emptyMessage={tr("filters.noMatches")}
                   size="sm"
                   className="h-7 w-full text-xs"
                 />
@@ -242,13 +244,13 @@ export function SplitDialog({
                   value={row.note}
                   onChange={(e) => updateRow(i, "note", e.target.value)}
                   className="h-7 text-xs"
-                  placeholder="Note"
+                  placeholder={tr("columns.note")}
                 />
                 <TagInput
                   value={row.tags}
                   onValueChange={(v) => updateRow(i, "tags", v)}
                   className="min-h-7 py-0.5 text-xs md:text-xs"
-                  placeholder="Tags"
+                  placeholder={tr("columns.tags")}
                   hideNearDuplicateNote
                 />
                 <Button
@@ -257,6 +259,7 @@ export function SplitDialog({
                   className="h-7 w-7 shrink-0 text-muted-foreground"
                   onClick={() => removeRow(i)}
                   disabled={rows.length <= 1}
+                  aria-label={tr("splitDialog.removeRow")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -266,21 +269,21 @@ export function SplitDialog({
 
           {/* Add row */}
           <Button variant="outline" size="sm" onClick={addRow} className="w-full h-7 text-xs">
-            <Plus className="h-3.5 w-3.5 me-1.5" /> Add row
+            <Plus className="h-3.5 w-3.5 me-1.5" /> {tr("splitDialog.addRow")}
           </Button>
 
           {/* Balance indicator */}
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Allocated</span>
+            <span className="text-muted-foreground">{tr("splitDialog.allocated")}</span>
             <div className="flex items-center gap-2">
               <span className="font-mono">{formatCurrency(allocated, currency)}</span>
               {isBalanced ? (
                 <Badge variant="outline" className="text-[10px] border-emerald-300 text-emerald-600 bg-emerald-50">
-                  Balanced
+                  {tr("splitDialog.balanced")}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="text-[10px] border-rose-300 text-rose-600 bg-rose-50">
-                  {remaining > 0 ? `${formatCurrency(remaining, currency)} left` : `${formatCurrency(Math.abs(remaining), currency)} over`}
+                  {remaining > 0 ? tr("splitDialog.left", { amount: formatCurrency(remaining, currency) }) : tr("splitDialog.over", { amount: formatCurrency(Math.abs(remaining), currency) })}
                 </Badge>
               )}
             </div>
@@ -291,14 +294,14 @@ export function SplitDialog({
           <div className="flex gap-2">
             {hasSplits && (
               <Button variant="outline" size="sm" onClick={handleClearSplits} disabled={saving} className="text-xs">
-                Clear splits
+                {tr("splitDialog.clearSplits")}
               </Button>
             )}
             <Button variant="outline" size="sm" className="flex-1" onClick={() => onOpenChange(false)}>
-              Cancel
+              {tr("deleteDialog.cancel")}
             </Button>
             <Button size="sm" className="flex-1" onClick={handleSave} disabled={saving || !isBalanced}>
-              {saving ? "Saving…" : "Save splits"}
+              {saving ? tr("splitDialog.saving") : tr("splitDialog.saveSplits")}
             </Button>
           </div>
         </div>

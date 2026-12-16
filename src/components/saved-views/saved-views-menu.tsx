@@ -30,7 +30,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSavedViews } from "@/lib/hooks/useSavedViews";
-import { REPORT_DATE_PRESETS, REPORT_DATE_PRESET_LABELS, type ReportDatePreset } from "@/lib/reports/presets";
+import { REPORT_DATE_PRESETS, type ReportDatePreset } from "@/lib/reports/presets";
+import { useTranslations } from "next-intl";
 import { SAVED_VIEW_NAME_MAX, type SavedView, type SavedViewConfig, type SavedViewKind } from "@/lib/saved-views/config";
 
 /**
@@ -44,7 +45,8 @@ export interface SavedViewsMenuProps<C extends SavedViewConfig> {
   kind: SavedViewKind;
   /** Menu title, e.g. "Saved reports" or "Views". */
   title: string;
-  /** What one is called in sentences: "report" or "view". */
+  /** What one is called in sentences: the token "report" or "view" (the
+   *  wording comes from `transactions.savedViews.*`, which selects on it). */
   noun: string;
   buildConfig: (opts: { previous: C | null; dateChoice: SavedViewDateChoice }) => C;
   onApply: (config: C) => void;
@@ -69,6 +71,8 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
   openDefault = false,
   ready = true,
 }: SavedViewsMenuProps<C>) {
+  const tr = useTranslations("transactions.savedViews");
+  const nounKey = noun === "report" ? "report" : "view";
   const { views, loaded, loadError, create, update, remove } = useSavedViews(kind);
   const [activeId, setActiveId] = useState<number | null>(null);
   const active = views.find((v) => v.id === activeId) ?? null;
@@ -99,7 +103,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
       (openViewId != null ? views.find((v) => v.id === openViewId) : undefined) ??
       (openViewId == null && openDefault ? views.find((v) => v.isDefault) : undefined);
     if (target) apply(target);
-    else if (openViewId != null) flash(`That saved ${noun} wasn't found.`, true);
+    else if (openViewId != null) flash(tr("notFound", { noun: nounKey }), true);
     // apply/flash are stable enough for a one-shot effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, ready, views, openViewId, openDefault]);
@@ -124,7 +128,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
     if (saving) return;
     const name = saveName.trim();
     if (!name) {
-      setSaveError("Give it a name.");
+      setSaveError(tr("nameRequired"));
       return;
     }
     setSaving(true);
@@ -137,7 +141,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
     }
     setSaveOpen(false);
     if (result.view) setActiveId(result.view.id);
-    flash(`Saved "${name}".`);
+    flash(tr("saved", { name }));
   }
 
   // ── Rename ──
@@ -150,7 +154,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
     if (!active || renaming) return;
     const name = renameName.trim();
     if (!name) {
-      setRenameError("Give it a name.");
+      setRenameError(tr("nameRequired"));
       return;
     }
     setRenaming(true);
@@ -174,7 +178,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
       config: buildConfig({ previous: (active.config as C) ?? null, dateChoice: "keep" }),
     });
     setBusy(false);
-    flash(result.ok ? `Saved changes to "${active.name}".` : result.error, !result.ok);
+    flash(result.ok ? tr("savedChanges", { name: active.name }) : result.error, !result.ok);
   }
 
   async function toggleDefault() {
@@ -183,7 +187,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
     const result = await update(active.id, { isDefault: !active.isDefault });
     setBusy(false);
     if (!result.ok) flash(result.error, true);
-    else flash(active.isDefault ? `"${active.name}" no longer opens by default.` : `"${active.name}" now opens by default.`);
+    else flash(active.isDefault ? tr("noLongerDefault", { name: active.name }) : tr("nowDefault", { name: active.name }));
   }
 
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -199,7 +203,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
       return;
     }
     setDeleteOpen(false);
-    flash(`Deleted "${active.name}".`);
+    flash(tr("deleted", { name: active.name }));
     setActiveId(null);
   }
 
@@ -210,7 +214,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
           render={
             <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 max-w-64">
               <Bookmark className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{active ? active.name : title}</span>
+              <span className="truncate">{active ? <bdi>{active.name}</bdi> : title}</span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0" />
             </Button>
           }
@@ -218,12 +222,12 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
         <DropdownMenuContent align="start" className="min-w-64 max-h-96 overflow-y-auto">
           <DropdownMenuGroup>
             <DropdownMenuLabel>{title}</DropdownMenuLabel>
-            {!loaded && <div className="px-2 py-1.5 text-xs text-muted-foreground">Loading…</div>}
+            {!loaded && <div className="px-2 py-1.5 text-xs text-muted-foreground">{tr("loading")}</div>}
             {loaded && loadError && (
-              <div className="px-2 py-1.5 text-xs text-muted-foreground">Couldn&apos;t load them. Reload the page to try again.</div>
+              <div className="px-2 py-1.5 text-xs text-muted-foreground">{tr("loadError")}</div>
             )}
             {loaded && !loadError && views.length === 0 && (
-              <div className="px-2 py-1.5 text-xs text-muted-foreground">Nothing saved yet.</div>
+              <div className="px-2 py-1.5 text-xs text-muted-foreground">{tr("empty")}</div>
             )}
             {views.map((v) => (
               <DropdownMenuItem
@@ -234,7 +238,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
               >
                 {v.isDefault ? <Star className="h-3.5 w-3.5 text-amber-500" /> : <span className="w-3.5" />}
                 <span className="truncate">
-                  {v.unreadable ? "Can't be read (sign in again)" : !v.config ? `${v.name} (settings no longer valid)` : v.name}
+                  {v.unreadable ? tr("unreadable") : !v.config ? tr("invalid", { name: v.name }) : <bdi>{v.name}</bdi>}
                 </span>
               </DropdownMenuItem>
             ))}
@@ -242,12 +246,12 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={openSave}>
-              <BookmarkPlus className="h-3.5 w-3.5" /> Save as new {noun}…
+              <BookmarkPlus className="h-3.5 w-3.5" /> {tr("saveAsNew", { noun: nounKey })}
             </DropdownMenuItem>
             {active && (
               <>
                 <DropdownMenuItem onClick={saveChanges} disabled={busy}>
-                  <Save className="h-3.5 w-3.5" /> Save changes to &quot;{active.name}&quot;
+                  <Save className="h-3.5 w-3.5" /> {tr.rich("saveChangesTo", { name: active.name, bdi: (c) => <bdi>{c}</bdi> })}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
@@ -256,16 +260,16 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
                     setRenameOpen(true);
                   }}
                 >
-                  <Pencil className="h-3.5 w-3.5" /> Rename…
+                  <Pencil className="h-3.5 w-3.5" /> {tr("renameMenu")}
                 </DropdownMenuItem>
                 {allowDefault && (
                   <DropdownMenuItem onClick={toggleDefault} disabled={busy}>
                     {active.isDefault ? <StarOff className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}
-                    {active.isDefault ? "Stop opening by default" : "Open by default"}
+                    {active.isDefault ? tr("stopDefault") : tr("openDefault")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
-                  <Trash2 className="h-3.5 w-3.5" /> Delete…
+                  <Trash2 className="h-3.5 w-3.5" /> {tr("deleteMenu")}
                 </DropdownMenuItem>
               </>
             )}
@@ -281,10 +285,9 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
       <Dialog open={saveOpen} onOpenChange={(o) => !saving && setSaveOpen(o)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Save {noun}</DialogTitle>
+            <DialogTitle>{tr("saveTitle", { noun: nounKey })}</DialogTitle>
             <DialogDescription>
-              Saves the current settings under a name. Your {noun}s are kept with your account, so they follow you to
-              any browser.
+              {tr("saveDescription", { noun: nounKey })}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -295,7 +298,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="saved-view-name">Name</Label>
+              <Label htmlFor="saved-view-name">{tr("name")}</Label>
               <Input
                 id="saved-view-name"
                 value={saveName}
@@ -306,17 +309,17 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
             </div>
             {offerDateChoice && (
               <div className="space-y-1.5">
-                <Label>Dates</Label>
+                <Label>{tr("dates")}</Label>
                 <Select value={saveDates} onValueChange={(v) => setSaveDates((v ?? "shown") as SavedViewDateChoice)}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="shown">The dates shown now</SelectItem>
-                    <SelectItem value="none">Any date</SelectItem>
+                    <SelectItem value="shown">{tr("datesShown")}</SelectItem>
+                    <SelectItem value="none">{tr("anyDate")}</SelectItem>
                     {REPORT_DATE_PRESETS.map((p) => (
                       <SelectItem key={p} value={p}>
-                        {REPORT_DATE_PRESET_LABELS[p]} (updates over time)
+                        {tr("presetUpdates", { preset: tr(`presets.${p}`) })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -326,16 +329,16 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
             {allowDefault && (
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={saveDefault} onChange={(e) => setSaveDefault(e.target.checked)} />
-                Open this {noun} when the page opens
+                {tr("openOnLoad", { noun: nounKey })}
               </label>
             )}
             {saveError && <p className="text-sm text-destructive">{saveError}</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setSaveOpen(false)} disabled={saving}>
-                Cancel
+                {tr("cancel")}
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? "Saving…" : "Save"}
+                {saving ? tr("saving") : tr("save")}
               </Button>
             </DialogFooter>
           </form>
@@ -345,7 +348,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
       <Dialog open={renameOpen} onOpenChange={(o) => !renaming && setRenameOpen(o)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Rename {noun}</DialogTitle>
+            <DialogTitle>{tr("renameTitle", { noun: nounKey })}</DialogTitle>
           </DialogHeader>
           <form
             className="space-y-4"
@@ -355,7 +358,7 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="saved-view-rename">Name</Label>
+              <Label htmlFor="saved-view-rename">{tr("name")}</Label>
               <Input
                 id="saved-view-rename"
                 value={renameName}
@@ -367,10 +370,10 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
             {renameError && <p className="text-sm text-destructive">{renameError}</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setRenameOpen(false)} disabled={renaming}>
-                Cancel
+                {tr("cancel")}
               </Button>
               <Button type="submit" disabled={renaming}>
-                {renaming ? "Saving…" : "Rename"}
+                {renaming ? tr("saving") : tr("rename")}
               </Button>
             </DialogFooter>
           </form>
@@ -380,8 +383,8 @@ export function SavedViewsMenu<C extends SavedViewConfig>({
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title={`Delete ${noun}`}
-        description={active ? `Delete "${active.name}"? Only the saved settings are removed; no transactions change.` : ""}
+        title={tr("deleteTitle", { noun: nounKey })}
+        description={active ? tr("deleteDescription", { name: active.name }) : ""}
         onConfirm={() => void confirmDelete()}
         busy={deleting}
       />

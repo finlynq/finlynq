@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/currency";
 import { localDateISO } from "@/lib/utils/date";
-import { FREQUENCY_LABELS } from "@/lib/subscriptions/schedule";
 import {
   buildScheduleEvents,
   type RecurringRow,
@@ -47,6 +47,7 @@ export function SubscriptionsCalendar({
   onEdit: (id: number) => void;
   onTrack: (r: RecurringRow) => void;
 }) {
+  const t = useTranslations("subscriptions");
   const today = localDateISO();
   const [year, setYear] = useState(() => Number(today.slice(0, 4)));
   const [month, setMonth] = useState(() => Number(today.slice(5, 7)) - 1);
@@ -105,7 +106,7 @@ export function SubscriptionsCalendar({
             onToday={goToday}
             dayLabel={(day) => {
               const n = eventsByDay.get(day)?.length ?? 0;
-              return n ? `${n} payment${n === 1 ? "" : "s"}` : "";
+              return n ? t("stats.payments", { count: n }) : "";
             }}
             renderDay={(day) => {
               const dayEvents = eventsByDay.get(day) ?? [];
@@ -126,11 +127,11 @@ export function SubscriptionsCalendar({
                         className={`truncate rounded px-1 text-[11px] leading-4 ${eventTone(ev).chip}`}
                         title={`${ev.name} · ${formatCurrency(ev.amount, ev.currency)}`}
                       >
-                        {ev.name}
+                        <bdi>{ev.name}</bdi>
                       </span>
                     ))}
                     {dayEvents.length > 2 && (
-                      <span className="text-[10px] text-muted-foreground leading-3 px-1">+{dayEvents.length - 2} more</span>
+                      <span className="text-[10px] text-muted-foreground leading-3 px-1">{t("calendar.more", { count: dayEvents.length - 2 })}</span>
                     )}
                   </div>
                 </>
@@ -139,9 +140,9 @@ export function SubscriptionsCalendar({
           />
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" /> Subscription</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" /> Detected bill</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Expected income</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-primary" /> {t("calendar.subscription")}</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" /> {t("calendar.detectedBill")}</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" /> {t("calendar.expectedIncome")}</span>
           </div>
         </CardContent>
       </Card>
@@ -159,7 +160,7 @@ export function SubscriptionsCalendar({
               })}
             </h3>
             {selectedEvents.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing expected on this day.</p>
+              <p className="text-sm text-muted-foreground">{t("calendar.nothing")}</p>
             ) : (
               <div className="divide-y">
                 {selectedEvents.map((ev, idx) => {
@@ -169,14 +170,14 @@ export function SubscriptionsCalendar({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${tone.dot}`} />
                         <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{ev.name}</p>
+                          <p className="text-sm font-medium truncate"><bdi>{ev.name}</bdi></p>
                           <div className="flex flex-wrap gap-1.5 mt-0.5">
                             <Badge variant="secondary" className="text-xs">
                               {ev.source === "subscription"
-                                ? ev.type === "income" ? "Tracked income" : "Subscription"
-                                : ev.type === "income" ? "Expected income" : "Detected"}
+                                ? ev.type === "income" ? t("calendar.trackedIncome") : t("calendar.subscription")
+                                : ev.type === "income" ? t("calendar.expectedIncome") : t("calendar.detected")}
                             </Badge>
-                            <Badge variant="outline" className="text-xs">{FREQUENCY_LABELS[ev.frequency]}</Badge>
+                            <Badge variant="outline" className="text-xs">{t(`frequency.${ev.frequency}`)}</Badge>
                           </div>
                         </div>
                       </div>
@@ -186,12 +187,12 @@ export function SubscriptionsCalendar({
                           {formatCurrency(ev.amount, ev.currency)}
                         </span>
                         {ev.source === "subscription" && ev.subscriptionId != null && (
-                          <Button variant="outline" size="sm" onClick={() => onEdit(ev.subscriptionId!)}>Edit</Button>
+                          <Button variant="outline" size="sm" onClick={() => onEdit(ev.subscriptionId!)}>{t("row.edit")}</Button>
                         )}
                         {/* Feedback #36: detected income can be tracked too (as an income row). */}
                         {ev.source === "detected" && ev.detected && (
                           <Button variant="outline" size="sm" onClick={() => onTrack(ev.detected!)}>
-                            <Plus className="h-3.5 w-3.5 me-1" /> Track
+                            <Plus className="h-3.5 w-3.5 me-1" /> {t("suggestions.track")}
                           </Button>
                         )}
                       </div>
@@ -205,17 +206,17 @@ export function SubscriptionsCalendar({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <MonthStat label="Expected bills" value={formatCurrency(totalBills, displayCurrency)} tone="text-rose-600" icon={<TrendingDown className="h-4 w-4 text-rose-600" />} />
-        <MonthStat label="Expected income" value={formatCurrency(totalIncome, displayCurrency)} tone="text-emerald-600" icon={<TrendingUp className="h-4 w-4 text-emerald-600" />} />
+        <MonthStat label={t("calendar.expectedBills")} value={formatCurrency(totalBills, displayCurrency)} tone="text-rose-600" icon={<TrendingDown className="h-4 w-4 text-rose-600" />} />
+        <MonthStat label={t("calendar.expectedIncome")} value={formatCurrency(totalIncome, displayCurrency)} tone="text-emerald-600" icon={<TrendingUp className="h-4 w-4 text-emerald-600" />} />
         <MonthStat
-          label="Net for the month"
+          label={t("calendar.net")}
           value={`${net >= 0 ? "+" : ""}${formatCurrency(net, displayCurrency)}`}
           tone={net >= 0 ? "text-emerald-600" : "text-rose-600"}
           icon={<Scale className="h-4 w-4 text-muted-foreground" />}
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Untracked bills and income are projected from repeating transactions in your history; use Track to keep one on the list. Totals are in {displayCurrency} at today&apos;s rates.
+        {t("calendar.footnote", { currency: displayCurrency })}
       </p>
     </div>
   );

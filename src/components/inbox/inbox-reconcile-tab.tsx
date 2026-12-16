@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { TwoPaneLayout } from "@/components/import/reconcile/two-pane-layout";
 import { BankPane, type BankRow } from "@/components/reconcile/bank-pane";
@@ -64,7 +65,10 @@ interface Account {
   isInvestment?: boolean;
 }
 
-const LOOKBACK_OPTIONS: Array<{ label: string; value: number | null }> = [
+const LOOKBACK_OPTIONS: Array<{
+  label: "30d" | "60d" | "90d" | "6mo" | "All";
+  value: number | null;
+}> = [
   { label: "30d", value: 30 },
   { label: "60d", value: 60 },
   { label: "90d", value: 90 },
@@ -209,6 +213,7 @@ export function InboxReconcileTab({
   const [editingTxId, setEditingTxId] = useState<number | null>(null);
   const [editAccounts, setEditAccounts] = useState<Account[] | null>(null);
   const router = useRouter();
+  const t = useTranslations("import.reconcileTab");
 
   // FINLYNQ-207 — whether the currently-reconciled account is an investment
   // account. Drives the gated Ticker / Security / Qty columns in the BankPane.
@@ -366,7 +371,7 @@ export function InboxReconcileTab({
         setCategories(
           rows.map((r) => ({
             id: r.id,
-            name: r.name?.trim() ? r.name : `Category #${r.id}`,
+            name: r.name?.trim() ? r.name : t("categoryFallback", { id: r.id }),
             type: r.type,
             group: r.group ?? "",
           })),
@@ -378,7 +383,7 @@ export function InboxReconcileTab({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -410,7 +415,7 @@ export function InboxReconcileTab({
       }
       const body = await res.json();
       if (!body.success) {
-        throw new Error(body.error ?? "Unknown error");
+        throw new Error(body.error ?? t("unknownError"));
       }
       const next = body.data as ReconcileData;
       setData(next);
@@ -422,7 +427,7 @@ export function InboxReconcileTab({
     } finally {
       setDataLoading(false);
     }
-  }, [accountId, dateFrom, dateTo, onReconcileDataChange]);
+  }, [accountId, dateFrom, dateTo, onReconcileDataChange, t]);
 
   useEffect(() => {
     void refresh();
@@ -817,7 +822,7 @@ export function InboxReconcileTab({
               r.ok ? (r.json() as Promise<Account[]>) : null,
             ),
         ]);
-        if (!tx) throw new Error("That transaction no longer exists. Reload the page.");
+        if (!tx) throw new Error(t("txGone"));
         if (allAccounts) setEditAccounts(allAccounts);
         // GH #512 — the portfolio form comes back to this tab.
         const target = await loadEditTarget(tx, {
@@ -836,7 +841,7 @@ export function InboxReconcileTab({
         setEditingTxId(null);
       }
     },
-    [editAccounts, router],
+    [editAccounts, router, t],
   );
 
   const onMaterialize = useCallback(
@@ -926,19 +931,20 @@ export function InboxReconcileTab({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.success) {
-        setError(body.error ?? `Failed to record op (HTTP ${res.status})`);
+        setError(body.error ?? t("recordOpFailed", { status: res.status }));
         return;
       }
       const per = body.data?.perRow?.[0];
       if (per?.matched && per.transactionId) {
-        setRuleNotice(`Recorded ${opPreview.preview.op} from rule.`);
+        setRuleNotice(t("recordedFromRule", { op: opPreview.preview.op }));
         setOpPreview(null);
         await refresh();
       } else {
         setError(
-          `Rule matched but did not record a transaction${
-            per?.skipReason ? ` (${per.skipReason})` : ""
-          }.${per?.skipMessage ? ` ${per.skipMessage}` : ""}`,
+          t("ruleNoRecord", {
+            reason: per?.skipReason ? ` (${per.skipReason})` : "",
+            message: per?.skipMessage ? ` ${per.skipMessage}` : "",
+          }),
         );
       }
     } catch (e) {
@@ -946,7 +952,7 @@ export function InboxReconcileTab({
     } finally {
       setRecordingOp(false);
     }
-  }, [opPreview, refresh]);
+  }, [opPreview, refresh, t]);
 
 
   return (
@@ -954,10 +960,10 @@ export function InboxReconcileTab({
       <div
         className="flex items-center gap-2 text-xs flex-wrap"
         role="group"
-        aria-label="Date window"
+        aria-label={t("dateWindow")}
       >
         <label className="text-muted-foreground" htmlFor="inbox-date-from">
-          From
+          {t("from")}
         </label>
         <input
           id="inbox-date-from"
@@ -972,7 +978,7 @@ export function InboxReconcileTab({
         />
         <span className="text-muted-foreground">→</span>
         <label className="text-muted-foreground" htmlFor="inbox-date-to">
-          To
+          {t("to")}
         </label>
         <input
           id="inbox-date-to"
@@ -988,7 +994,7 @@ export function InboxReconcileTab({
         <div
           className="flex items-center gap-1 ms-2"
           role="group"
-          aria-label="Quick presets"
+          aria-label={t("quickPresets")}
         >
           {LOOKBACK_OPTIONS.map((opt) => {
             let active = false;
@@ -1014,7 +1020,7 @@ export function InboxReconcileTab({
                 }}
                 className="h-7 px-2 text-xs"
               >
-                {opt.label}
+                {t(`lookback.${opt.label}`)}
               </Button>
             );
           })}
@@ -1040,7 +1046,7 @@ export function InboxReconcileTab({
 
       <TwoPaneLayout
         rightWide={isInvestmentAccount}
-        leftLabel="Transactions"
+        leftLabel={t("transactions")}
         left={
           <TransactionsPane
             rows={txRows}
@@ -1057,7 +1063,7 @@ export function InboxReconcileTab({
             onToggleSelectAll={onToggleAllTx}
           />
         }
-        rightLabel="Bank ledger"
+        rightLabel={t("bankLedger")}
         right={
           <BankPane
             rows={bankRows}
@@ -1084,13 +1090,13 @@ export function InboxReconcileTab({
       />
 
       <div className="flex items-center gap-4 text-xs text-muted-foreground border-t pt-3">
-        <span>{counts.linked} linked</span>
+        <span>{t("countLinked", { count: counts.linked })}</span>
         <span>·</span>
-        <span>{counts.suggested} suggested</span>
+        <span>{t("countSuggested", { count: counts.suggested })}</span>
         <span>·</span>
-        <span>{counts.bankOnly} bank-only</span>
+        <span>{t("countBankOnly", { count: counts.bankOnly })}</span>
         <span>·</span>
-        <span>{counts.txOnly} tx-only</span>
+        <span>{t("countTxOnly", { count: counts.txOnly })}</span>
       </div>
 
       {deleteConfirm && (

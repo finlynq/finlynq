@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Clock } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/currency";
@@ -50,6 +51,7 @@ export function PendingChargesList({
   rows: PendingCharge[];
   showAccount?: boolean;
 }) {
+  const t = useTranslations("accounts.pending");
   return (
     <div className="rounded-xl border divide-y">
       {rows.map((p) => (
@@ -58,10 +60,10 @@ export function PendingChargesList({
           className="flex items-center justify-between gap-3 px-4 py-3"
         >
           <div className="min-w-0">
-            <p className="text-sm font-medium truncate">{safeName(p.payee, "charge", 0)}</p>
+            <p className="text-sm font-medium truncate"><bdi>{safeName(p.payee, "charge", 0)}</bdi></p>
             <p className="text-xs text-muted-foreground truncate">
               {[p.date || null, showAccount ? p.accountName : null].filter(Boolean).join(" · ") ||
-                "Pending"}
+                t("fallbackLabel")}
             </p>
           </div>
           <span className="text-sm font-medium tabular-nums shrink-0 text-muted-foreground">
@@ -87,6 +89,7 @@ export function AccountPendingChargesCard({
   balance?: number | null;
   currency?: string | null;
 }) {
+  const t = useTranslations("accounts.pending");
   const [rows, setRows] = useState<PendingCharge[]>([]);
 
   useEffect(() => {
@@ -116,14 +119,13 @@ export function AccountPendingChargesCard({
               sits at the right edge, lined up with the amounts below. */}
           <div className="min-w-0 flex-1">
             <CardTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-base">
-              <span>Pending charges ({count})</span>
+              <span>{t("title", { count })}</span>
               <span className="ms-auto font-mono text-sm font-semibold tabular-nums">
-                Total {totals.map((t) => formatCurrency(t.total, t.currency)).join(" + ")}
+                {t("total", { amount: totals.map((x) => formatCurrency(x.total, x.currency)).join(" + ") })}
               </span>
             </CardTitle>
             <CardDescription>
-              Not posted by your bank yet, so they aren&apos;t in your transactions or this
-              balance. A charge appears there once it posts; a reversed hold just disappears.
+              {t("description")}
             </CardDescription>
           </div>
         </div>
@@ -132,7 +134,7 @@ export function AccountPendingChargesCard({
         <PendingChargesList rows={rows} showAccount={false} />
         {after != null && currency && (
           <p className="mt-3 flex items-baseline justify-between gap-3 px-4 text-sm text-muted-foreground">
-            <span>Balance after pending</span>
+            <span>{t("balanceAfter")}</span>
             <span className="font-mono tabular-nums">{formatCurrency(after, currency)}</span>
           </p>
         )}

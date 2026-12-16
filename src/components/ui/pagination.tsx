@@ -17,8 +17,10 @@
 
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { formatNumberLocale } from "@/lib/i18n/format";
 
 /**
  * The page numbers to render, with "ellipsis" gaps — 0-indexed.
@@ -74,13 +76,17 @@ export function Pagination({
 }: PaginationProps) {
   const totalPages = Math.ceil(total / limit);
   const pages = getPageNumbers(page, totalPages);
+  const t = useTranslations("ui.pagination");
+  const range = {
+    from: formatNumberLocale(total === 0 ? 0 : page * limit + 1),
+    to: formatNumberLocale(Math.min((page + 1) * limit, total)),
+    total: formatNumberLocale(total),
+  };
 
   return (
     <div className={cn("flex items-center justify-between", className)}>
       <p className="text-sm text-muted-foreground">
-        Showing {total === 0 ? 0 : page * limit + 1}–
-        {Math.min((page + 1) * limit, total)} of {total}
-        {label ? ` ${label}` : ""}
+        {label ? t("showingLabel", { ...range, label }) : t("showing", range)}
       </p>
       <div className="flex items-center gap-1">
         <Button
@@ -88,7 +94,7 @@ export function Pagination({
           size="sm"
           disabled={page === 0}
           onClick={() => onPageChange(page - 1)}
-          aria-label="Previous page"
+          aria-label={t("previousPage")}
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -107,7 +113,7 @@ export function Pagination({
               size="sm"
               className="h-8 w-8 p-0 text-sm"
               onClick={() => onPageChange(p)}
-              aria-label={`Page ${p + 1}`}
+              aria-label={t("page", { page: String(p + 1) })}
               aria-current={page === p ? "page" : undefined}
             >
               {p + 1}
@@ -119,7 +125,7 @@ export function Pagination({
           size="sm"
           disabled={page >= totalPages - 1}
           onClick={() => onPageChange(page + 1)}
-          aria-label="Next page"
+          aria-label={t("nextPage")}
         >
           <ChevronRight className="h-4 w-4" />
         </Button>

@@ -8,6 +8,7 @@
  * sticky setting they're temporarily overriding.
  */
 
+import { useTranslations } from "next-intl";
 import { Info } from "lucide-react";
 import { MODES, type Mode } from "./modes";
 
@@ -18,6 +19,8 @@ export function ModeBanner({
   lens: Mode;
   policy: Mode;
 }) {
+  const t = useTranslations("import.modePicker");
+  const tm = useTranslations("import.modes");
   const cfg = MODES[lens];
   const isLensActive = lens !== policy;
   return (
@@ -26,12 +29,12 @@ export function ModeBanner({
     >
       <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
       <div>
-        <span className="font-medium">{cfg.label}</span> · {cfg.subLabel}
+        <span className="font-medium">{tm(`${lens}.label`)}</span> · {tm(`${lens}.subLabel`)}
         {isLensActive && (
           <>
             {" · "}
             <span className="font-medium">
-              Policy is {MODES[policy].label}.
+              {t("policyIs", { mode: tm(`${policy}.label`) })}
             </span>
           </>
         )}

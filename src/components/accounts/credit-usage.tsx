@@ -4,6 +4,7 @@
  * the Balance tile of the account page. Renders nothing without a limit.
  */
 
+import { useTranslations } from "next-intl";
 import { formatCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 import { creditUsage, creditUsedLabel, type CreditLevel } from "@/lib/accounts/credit-limit";
@@ -32,18 +33,19 @@ export function CreditUsageBar({
   currency: string;
   variant: "row" | "card";
 }) {
+  const t = useTranslations("accounts.creditUsage");
   const usage = creditUsage({ type, balance, creditLimit });
   if (!usage) return null;
   const usedLabel = creditUsedLabel(usage.used);
   const limit = formatCurrency(usage.limit, currency);
   const over = usage.available < 0;
   const left = over
-    ? `${formatCurrency(-usage.available, currency)} over the limit`
-    : `${formatCurrency(usage.available, currency)} available`;
+    ? t("overLimit", { amount: formatCurrency(-usage.available, currency) })
+    : t("available", { amount: formatCurrency(usage.available, currency) });
   const bar = (
     <span
       role="img"
-      aria-label={`${usedLabel} of the ${limit} credit limit used`}
+      aria-label={t("barLabel", { used: usedLabel, limit })}
       className={cn(
         "overflow-hidden rounded-full bg-muted",
         variant === "row" ? "hidden h-1 w-12 shrink-0 sm:block" : "block h-1.5 w-full",
@@ -59,11 +61,11 @@ export function CreditUsageBar({
     return (
       <span
         className="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground"
-        title={`Credit limit ${limit}`}
+        title={t("limitTitle", { limit })}
       >
         {bar}
         <span className="truncate">
-          <span className={cn("font-medium", TEXT[usage.level])}>{usedLabel} used</span>
+          <span className={cn("font-medium", TEXT[usage.level])}>{t("used", { used: usedLabel })}</span>
           {/* A phone row has room for the share only. */}
           <span className="hidden sm:inline">
             {" · "}
@@ -77,7 +79,11 @@ export function CreditUsageBar({
     <div className="mt-3 space-y-1.5">
       {bar}
       <p className="text-xs text-muted-foreground">
-        <span className={cn("font-medium", TEXT[usage.level])}>{usedLabel}</span> of {limit} limit used
+        {t.rich("usedOfLimit", {
+          used: usedLabel,
+          limit,
+          b: (c) => <span className={cn("font-medium", TEXT[usage.level])}>{c}</span>,
+        })}
         {" · "}
         <span className={cn("font-medium", over ? TEXT.near_limit : "text-foreground")}>{left}</span>
       </p>

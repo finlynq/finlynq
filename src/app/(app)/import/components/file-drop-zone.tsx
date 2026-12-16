@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Upload, FileText, Landmark } from "lucide-react";
 
 interface FileDropZoneProps {
@@ -12,6 +13,7 @@ interface FileDropZoneProps {
 const ACCEPT = ".csv,.ofx,.qfx,.xml";
 
 export function FileDropZone({ onFileSelected, accept = ACCEPT, disabled }: FileDropZoneProps) {
+  const t = useTranslations("import.dropZone");
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -74,10 +76,10 @@ export function FileDropZone({ onFileSelected, accept = ACCEPT, disabled }: File
       </div>
       <div className="text-center">
         <p className="text-sm font-medium">
-          {isDragging ? "Drop your file here" : "Drag & drop or click to upload"}
+          {isDragging ? t("drop") : t("prompt")}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Supports CSV, OFX, and QFX files
+          {t("supports")}
         </p>
       </div>
       <div className="flex items-center gap-3 text-muted-foreground">

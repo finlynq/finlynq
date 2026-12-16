@@ -18,6 +18,7 @@
  */
 
 import { AlertTriangle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -54,13 +55,15 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Delete",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   busy = false,
-  busyLabel = "Deleting…",
+  busyLabel,
   tone = "destructive",
 }: ConfirmDialogProps) {
+  const t = useTranslations("ui.confirm");
+  const tc = useTranslations("common");
   const destructive = tone === "destructive";
   return (
     <Dialog
@@ -86,7 +89,7 @@ export function ConfirmDialog({
             disabled={busy}
             onClick={() => onOpenChange(false)}
           >
-            {cancelLabel}
+            {cancelLabel ?? tc("cancel")}
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
@@ -94,7 +97,7 @@ export function ConfirmDialog({
             disabled={busy}
             onClick={onConfirm}
           >
-            {busy ? busyLabel : confirmLabel}
+            {busy ? (busyLabel ?? t("deleting")) : (confirmLabel ?? tc("delete"))}
           </Button>
         </div>
       </DialogContent>

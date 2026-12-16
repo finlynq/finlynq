@@ -13,6 +13,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import {
   ChevronDown,
@@ -39,6 +40,8 @@ export function LensChip({
    *  /approve + /categorize routes still refuse investment accounts). */
   isInvestment?: boolean;
 }) {
+  const t = useTranslations("import.lens");
+  const tm = useTranslations("import.modes");
   const cfg = MODES[lens];
   const Icon = cfg.icon;
   const [open, setOpen] = useState(false);
@@ -58,10 +61,10 @@ export function LensChip({
         ) : (
           <Icon className="h-3.5 w-3.5" />
         )}
-        {cfg.label}
+        {tm(`${lens}.label`)}
         {isLensActive && (
           <span className="text-[9px] uppercase tracking-wider opacity-70">
-            lens
+            {t("lens")}
           </span>
         )}
         <ChevronDown className="h-3 w-3 opacity-70" />
@@ -75,11 +78,10 @@ export function LensChip({
           <div className="absolute start-0 top-full mt-2 z-30 w-[340px] rounded-lg border bg-popover shadow-xl p-1">
             <div className="px-2 py-2 border-b mb-1">
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                View lens
+                {t("viewLens")}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Temporarily see this account through a different gate model.
-                Doesn&apos;t change the account&apos;s policy.
+                {t("intro")}
               </p>
             </div>
             {MODE_ORDER.map((m) => {
@@ -111,13 +113,13 @@ export function LensChip({
                 >
                   <div className="flex items-center gap-2">
                     <I className={`h-4 w-4 ${c.tone.split(" ")[0]}`} />
-                    <span className="text-sm font-medium">{c.label}</span>
+                    <span className="text-sm font-medium">{tm(`${m}.label`)}</span>
                     {disabled && (
                       <Badge
                         variant="outline"
                         className="ms-auto text-[10px] font-mono"
                       >
-                        n/a
+                        {t("na")}
                       </Badge>
                     )}
                     {!disabled && isPolicy && (
@@ -125,7 +127,7 @@ export function LensChip({
                         variant="outline"
                         className="ms-auto text-[10px] font-mono"
                       >
-                        policy
+                        {t("policy")}
                       </Badge>
                     )}
                     {!disabled && isLens && !isPolicy && (
@@ -133,14 +135,14 @@ export function LensChip({
                         variant="outline"
                         className="ms-auto text-[10px] font-mono"
                       >
-                        current lens
+                        {t("currentLens")}
                       </Badge>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 ms-6">
                     {disabled
-                      ? "Approve-each isn't available for investment accounts yet — use Auto-pilot or Manual."
-                      : c.subLabel}
+                      ? t("approveUnavailable")
+                      : tm(`${m}.subLabel`)}
                   </p>
                 </button>
               );
@@ -157,7 +159,7 @@ export function LensChip({
                 className="w-full text-start inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors py-1"
               >
                 <SettingsIcon className="h-3.5 w-3.5" />
-                Open account settings (to change the policy)
+                {t("openSettings")}
                 <ExternalLink className="h-3 w-3 ms-auto" />
               </Link>
             </div>

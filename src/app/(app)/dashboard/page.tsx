@@ -11,6 +11,8 @@ import { niceDomain } from "@/lib/chart-series";
 import { DASHBOARD_MONTH_KEYS, pickSpendMonth, splitSpendMonths, type SpendMonthMode } from "@/lib/dashboard/spend-month";
 import { ArrowUpRight, ArrowDownRight, TrendingUp, CreditCard, Target, User, Upload, FileUp } from "lucide-react";
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { AnimatedNumber } from "./_components/animated-number";
 import { StatCard } from "./_components/stat-card";
 import { HealthScoreCard } from "./_components/health-score-card";
@@ -35,6 +37,7 @@ import type { DashboardData, HealthData } from "./_components/types";
 
 // --- Quick Import Widget ---
 function QuickImportWidget() {
+  const t = useTranslations("dashboard.quickImport");
   const router = useRouter();
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -69,15 +72,15 @@ function QuickImportWidget() {
           {dragOver ? <FileUp className="h-6 w-6" /> : <Upload className="h-6 w-6" />}
         </div>
         <div>
-          <p className="text-sm font-medium">{dragOver ? "Drop to import" : "Quick Import"}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Drop CSV, OFX, or QFX files here</p>
+          <p className="text-sm font-medium">{dragOver ? t("dropToImport") : t("title")}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t("dropHint")}</p>
         </div>
         <Link
           href="/import"
           className="text-xs text-primary hover:underline"
           onClick={(e) => e.stopPropagation()}
         >
-          Or browse files →
+          {t("browse")}
         </Link>
       </CardContent>
     </Card>
@@ -119,6 +122,7 @@ function DashboardSkeleton() {
 }
 
 export default function DashboardPage() {
+  const t = useTranslations("dashboard.page");
   const devMode = useDevMode();
   const { displayCurrency, isLoading: currencyLoading } = useDisplayCurrency();
   const [data, setData] = useState<DashboardData | null>(null);
@@ -208,7 +212,7 @@ export default function DashboardPage() {
 
   // --- Compute derived data ---
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greeting = hour < 12 ? t("goodMorning") : hour < 17 ? t("goodAfternoon") : t("goodEvening");
 
   // Sum the API's already-converted balances in the user's display currency.
   // The API converts every account's native balance via the rate map and
@@ -290,7 +294,7 @@ export default function DashboardPage() {
     return {
       showingCurrent,
       figures,
-      label: showingCurrent ? `${getMonthLabel(figures.month)} so far` : getMonthLabel(figures.month),
+      label: showingCurrent ? t("monthSoFar", { month: getMonthLabel(figures.month) }) : getMonthLabel(figures.month),
       monthSwitch: spendMonths.last ? { showingCurrent, onToggle } : undefined,
     };
   };
@@ -302,18 +306,18 @@ export default function DashboardPage() {
     (n) => formatCurrency(n, apiDisplayCurrency),
   );
   const expensePct = expensesCard.figures.income > 0 && expensesCard.figures.expenses > 0
-    ? ` · ${Math.round((expensesCard.figures.expenses / expensesCard.figures.income) * 100)}% of income`
+    ? t("pctOfIncome", { pct: String(Math.round((expensesCard.figures.expenses / expensesCard.figures.income) * 100)) })
     : "";
 
   // Dev-mode: spending by category for charts
   const spendingData = (data.spendingByCategory ?? [])
-    .map((c) => ({ name: c.categoryName ?? "Uncategorized", value: Math.abs(c.total) }))
+    .map((c) => ({ name: c.categoryName ?? t("uncategorized"), value: Math.abs(c.total) }))
     .slice(0, 8);
 
   // Stat cards config
   const summaryCards = [
     {
-      label: "Monthly Income",
+      label: t("monthlyIncome"),
       // Name the month the figure covers, so a closed month and the month so
       // far can't be mistaken for each other.
       value: incomeCard.figures.income,
@@ -327,7 +331,7 @@ export default function DashboardPage() {
       monthSwitch: incomeCard.monthSwitch,
     },
     {
-      label: "Monthly Expenses",
+      label: t("monthlyExpenses"),
       value: expensesCard.figures.expenses,
       sub: `${expensesCard.label}${expensePct}`,
       icon: CreditCard,
@@ -339,7 +343,7 @@ export default function DashboardPage() {
       monthSwitch: expensesCard.monthSwitch,
     },
     {
-      label: "Budgets",
+      label: t("budgets"),
       value: budgetsView.value,
       sub: budgetsView.sub,
       icon: Target,
@@ -374,12 +378,12 @@ export default function DashboardPage() {
       <motion.div variants={itemVariants} className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{greeting}</h1>
-          <p className="text-[13px] text-muted-foreground mt-0.5">Here&apos;s your financial overview</p>
+          <p className="text-[13px] text-muted-foreground mt-0.5">{t("subtitle")}</p>
         </div>
         <Link
           href="/settings/general"
           className="flex h-9 w-9 items-center justify-center rounded-full bg-muted/60 hover:bg-muted transition-colors"
-          title="Settings"
+          title={t("settings")}
         >
           <User className="h-4 w-4 text-muted-foreground" />
         </Link>
@@ -428,7 +432,7 @@ export default function DashboardPage() {
                   <div className="space-y-3">
                     {/* Label */}
                     <p className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
-                      Total Net Worth
+                      {t("totalNetWorth")}
                     </p>
 
                     {/* Big number */}
@@ -442,16 +446,16 @@ export default function DashboardPage() {
                       {nwChange.change >= 0 ? (
                         <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-emerald-600 bg-emerald-100/80 dark:bg-emerald-950/60 dark:text-emerald-400 px-2.5 py-0.5 rounded-full">
                           <ArrowUpRight className="h-3 w-3" />
-                          {nwChange.pct != null && `+${nwChange.pct.toFixed(1)}%`}
+                          {nwChange.pct != null && ltrIsolate(`+${nwChange.pct.toFixed(1)}%`)}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-rose-600 bg-rose-100/80 dark:bg-rose-950/60 dark:text-rose-400 px-2.5 py-0.5 rounded-full">
                           <ArrowDownRight className="h-3 w-3" />
-                          {nwChange.pct != null && `${nwChange.pct.toFixed(1)}%`}
+                          {nwChange.pct != null && ltrIsolate(`${nwChange.pct.toFixed(1)}%`)}
                         </span>
                       )}
                       <span className="text-[11px] text-muted-foreground">
-                        {nwChange.change >= 0 ? "+" : ""}{formatCurrency(nwChange.change, apiDisplayCurrency)} vs last month
+                        {t("vsLastMonth", { amount: ltrIsolate(`${nwChange.change >= 0 ? "+" : ""}${formatCurrency(nwChange.change, apiDisplayCurrency)}`) })}
                       </span>
                     </div>
                     )}

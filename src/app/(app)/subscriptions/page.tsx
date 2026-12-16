@@ -16,6 +16,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,8 +37,6 @@ import { amountInputValue, formatCurrency, formatDate } from "@/lib/currency";
 import { parseSaveError } from "@/lib/save-error";
 import { localDateISO } from "@/lib/utils/date";
 import {
-  FREQUENCY_LABELS,
-  FREQUENCY_SUFFIX,
   addDays,
   daysBetween,
   frequencyOrMonthly,
@@ -83,24 +82,20 @@ type View = "list" | "calendar";
 const SUGGESTIONS_PREVIEW = 3;
 const DUE_SOON_DAYS = 30;
 
-const STATUS_BADGE: Record<string, { label: string; className: string }> = {
+/** Badge colours; each label is `subscriptions.status.<key>`. */
+const STATUS_BADGE: Record<string, { className: string }> = {
   paused: {
-    label: "Paused",
     className: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60",
   },
   cancelled: {
-    label: "Cancelled",
     className: "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900/60",
   },
 };
 
-/** "today" / "tomorrow" / "in 5 days" for near dates, else null. */
-function relativeDue(date: string, today: string): string | null {
+/** Days until a near date (0 = today, up to 14), else null. */
+function relativeDueDays(date: string, today: string): number | null {
   const d = daysBetween(today, date);
-  if (d === 0) return "today";
-  if (d === 1) return "tomorrow";
-  if (d > 1 && d <= 14) return `in ${d} days`;
-  return null;
+  return d >= 0 && d <= 14 ? d : null;
 }
 
 export default function SubscriptionsPage() {
@@ -116,6 +111,7 @@ function SubscriptionsPageContent() {
   const searchParams = useSearchParams();
   const view: View = searchParams.get("view") === "calendar" ? "calendar" : "list";
   const { displayCurrency: ctxCurrency } = useDisplayCurrency();
+  const t = useTranslations("subscriptions");
 
   const [subs, setSubs] = useState<Subscription[]>([]);
   const [recurring, setRecurring] = useState<RecurringRow[]>([]);
@@ -222,9 +218,9 @@ function SubscriptionsPageContent() {
   }, [subs, sortField, today]);
 
   const groups: { key: string; title: string; icon: React.ReactNode; rows: Subscription[] }[] = [
-    { key: "active", title: "Active", icon: <Play className="h-4 w-4 text-emerald-500" />, rows: sorted.filter((s) => s.status === "active") },
-    { key: "paused", title: "Paused", icon: <Pause className="h-4 w-4 text-amber-500" />, rows: sorted.filter((s) => s.status === "paused") },
-    { key: "cancelled", title: "Cancelled", icon: <XCircle className="h-4 w-4 text-rose-500" />, rows: sorted.filter((s) => s.status === "cancelled") },
+    { key: "active", title: t("status.active"), icon: <Play className="h-4 w-4 text-emerald-500" />, rows: sorted.filter((s) => s.status === "active") },
+    { key: "paused", title: t("status.paused"), icon: <Pause className="h-4 w-4 text-amber-500" />, rows: sorted.filter((s) => s.status === "paused") },
+    { key: "cancelled", title: t("status.cancelled"), icon: <XCircle className="h-4 w-4 text-rose-500" />, rows: sorted.filter((s) => s.status === "cancelled") },
   ];
 
   // ── dialog openers ─────────────────────────────────────────────────────────
@@ -279,7 +275,7 @@ function SubscriptionsPageContent() {
       await loadSubs();
       return true;
     } catch {
-      setActionError("Network error. Please try again.");
+      setActionError(t("errors.network"));
       return false;
     } finally {
       setBusyKey(null);
@@ -309,7 +305,7 @@ function SubscriptionsPageContent() {
             categoryId: r.categoryId || null,
           }),
         }),
-      `Couldn't add ${r.payee}`,
+      t("errors.add", { payee: r.payee }),
     );
   }
 
@@ -323,7 +319,7 @@ function SubscriptionsPageContent() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ payees }),
         }),
-      "Couldn't dismiss the suggestion",
+      t("errors.dismiss"),
     );
     if (ok) await Promise.all([loadRecurring(), loadDismissals()]);
     return ok;
@@ -338,7 +334,7 @@ function SubscriptionsPageContent() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ids: [id] }),
         }),
-      "Couldn't bring the suggestion back",
+      t("errors.undismiss"),
     );
     if (ok) await Promise.all([loadRecurring(), loadDismissals()]);
   }
@@ -349,7 +345,7 @@ function SubscriptionsPageContent() {
   }
 
   function changeStatus(sub: Subscription, status: string) {
-    return mutate(`status:${sub.id}`, () => putSub({ id: sub.id, status }), "Couldn't update the subscription");
+    return mutate(`status:${sub.id}`, () => putSub({ id: sub.id, status }), t("errors.update"));
   }
 
   function toggleReminder(sub: Subscription) {
@@ -360,14 +356,14 @@ function SubscriptionsPageContent() {
       const candidate = next ? addDays(next, -7) : addDays(today, 7);
       cancelReminderDate = candidate < today ? today : candidate;
     }
-    return mutate(`reminder:${sub.id}`, () => putSub({ id: sub.id, cancelReminderDate }), "Couldn't update the reminder");
+    return mutate(`reminder:${sub.id}`, () => putSub({ id: sub.id, cancelReminderDate }), t("errors.reminder"));
   }
 
   async function handleDelete() {
     if (deleteId == null) return;
     setDeleting(true);
     const name = subs.find((s) => s.id === deleteId)?.name ?? "";
-    const ok = await mutate(`delete:${deleteId}`, () => fetch(`/api/subscriptions?id=${deleteId}`, { method: "DELETE" }), "Couldn't delete the subscription");
+    const ok = await mutate(`delete:${deleteId}`, () => fetch(`/api/subscriptions?id=${deleteId}`, { method: "DELETE" }), t("errors.delete"));
     // GH #428 — "Delete and don't suggest again": without it, deleting a
     // tracked payee brings its suggestion back on the next load.
     if (ok && deleteDismiss && name) await dismissPayees([name], `dismiss:${deleteId}`);
@@ -384,8 +380,8 @@ function SubscriptionsPageContent() {
   if (loadError) {
     return (
       <ErrorState
-        title="Couldn't load subscriptions"
-        message="We couldn't load your subscriptions. Please try again."
+        title={t("loadErrorTitle")}
+        message={t("loadErrorMessage")}
         onRetry={() => { setLoading(true); loadSubs(); loadRecurring(); }}
       />
     );
@@ -398,13 +394,13 @@ function SubscriptionsPageContent() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Subscriptions</h1>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Recurring bills and subscriptions: what they cost and when they&apos;re due.
+            {t("subtitle")}
           </p>
         </div>
         <Button onClick={openAdd}>
-          <Plus className="h-4 w-4 me-1" /> Add subscription
+          <Plus className="h-4 w-4 me-1" /> {t("add")}
         </Button>
       </div>
 
@@ -412,26 +408,26 @@ function SubscriptionsPageContent() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
           icon={<Wallet className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
-          label="Per month"
+          label={t("stats.perMonth")}
           value={formatCurrency(totals.monthly, displayCurrency)}
-          sub={totals.incomeMonthly > 0 ? `+${formatCurrency(totals.incomeMonthly, displayCurrency)} income` : undefined}
+          sub={totals.incomeMonthly > 0 ? t("stats.income", { amount: formatCurrency(totals.incomeMonthly, displayCurrency) }) : undefined}
         />
         <StatCard
           icon={<CalendarDays className="h-4 w-4 text-rose-600 dark:text-rose-400" />}
-          label="Per year"
+          label={t("stats.perYear")}
           value={formatCurrency(totals.annual, displayCurrency)}
         />
         <StatCard
           icon={<CalendarClock className="h-4 w-4 text-amber-600 dark:text-amber-400" />}
-          label={`Due in next ${DUE_SOON_DAYS} days`}
+          label={t("stats.dueSoon", { count: DUE_SOON_DAYS })}
           value={formatCurrency(totals.dueSoonAmount, displayCurrency)}
-          sub={`${totals.dueSoonCount} payment${totals.dueSoonCount === 1 ? "" : "s"}`}
+          sub={t("stats.payments", { count: totals.dueSoonCount })}
         />
         <StatCard
           icon={<CreditCard className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
-          label="Active"
+          label={t("stats.active")}
           value={String(totals.activeCount)}
-          sub={`of ${subs.length} tracked`}
+          sub={t("stats.ofTracked", { count: subs.length })}
         />
       </div>
 
@@ -445,21 +441,21 @@ function SubscriptionsPageContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs value={view} onValueChange={(v) => setView((v as View) ?? "list")}>
           <TabsList>
-            <TabsTrigger value="list" className="px-3"><List className="h-4 w-4" /> List</TabsTrigger>
-            <TabsTrigger value="calendar" className="px-3"><CalendarDays className="h-4 w-4" /> Calendar</TabsTrigger>
+            <TabsTrigger value="list" className="px-3"><List className="h-4 w-4" /> {t("viewList")}</TabsTrigger>
+            <TabsTrigger value="calendar" className="px-3"><CalendarDays className="h-4 w-4" /> {t("viewCalendar")}</TabsTrigger>
           </TabsList>
         </Tabs>
         {view === "list" && subs.length > 1 && (
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Sort by</span>
+            <span className="text-sm text-muted-foreground">{t("sortBy")}</span>
             <Select value={sortField} onValueChange={(v) => setSortField((v as SortField) ?? "nextDate")}>
               <SelectTrigger className="w-40">
-                <SelectValue>{(v: unknown) => (v === "name" ? "Name" : v === "cost" ? "Monthly cost" : "Next payment")}</SelectValue>
+                <SelectValue>{(v: unknown) => (v === "name" ? t("sort.name") : v === "cost" ? t("sort.cost") : t("sort.nextDate"))}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="nextDate">Next payment</SelectItem>
-                <SelectItem value="cost">Monthly cost</SelectItem>
-                <SelectItem value="name">Name</SelectItem>
+                <SelectItem value="nextDate">{t("sort.nextDate")}</SelectItem>
+                <SelectItem value="cost">{t("sort.cost")}</SelectItem>
+                <SelectItem value="name">{t("sort.name")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -485,11 +481,9 @@ function SubscriptionsPageContent() {
                     <Sparkles className="h-4 w-4 text-primary" />
                   </div>
                   <div>
-                    <h2 className="font-semibold">Found in your transactions</h2>
+                    <h2 className="font-semibold">{t("suggestions.title")}</h2>
                     <p className="text-sm text-muted-foreground">
-                      {suggestions.length === 1
-                        ? "1 payment repeats on a schedule but isn't tracked yet."
-                        : `${suggestions.length} payments repeat on a schedule but aren't tracked yet.`}
+                      {t("suggestions.intro", { count: suggestions.length })}
                     </p>
                   </div>
                 </div>
@@ -500,9 +494,9 @@ function SubscriptionsPageContent() {
                     return (
                       <div key={`${r.payee}|${r.currency}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
                         <div className="min-w-0">
-                          <p className="font-medium truncate">{r.payee}</p>
+                          <p className="font-medium truncate"><bdi>{r.payee}</bdi></p>
                           <p className="text-xs text-muted-foreground">
-                            {formatCurrency(Math.abs(r.avgAmount), r.currency)} / {FREQUENCY_SUFFIX[freq]} · seen {r.count}× · last {formatDate(r.lastDate)}
+                            {formatCurrency(Math.abs(r.avgAmount), r.currency)} / {t(`frequencySuffix.${freq}`)} · {t("suggestions.seen", { count: r.count })} · {t("suggestions.last", { date: formatDate(r.lastDate) })}
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -511,20 +505,20 @@ function SubscriptionsPageContent() {
                             size="sm"
                             onClick={() => dismissPayees([r.payee], `dismiss:${r.payee}`)}
                             disabled={busyKey !== null}
-                            title="Not a subscription: stop suggesting this payee"
+                            title={t("suggestions.dismissTitle")}
                           >
                             <EyeOff className="h-3.5 w-3.5 me-1" />
-                            {busyKey === `dismiss:${r.payee}` ? "Hiding…" : (
+                            {busyKey === `dismiss:${r.payee}` ? t("suggestions.hiding") : (
                               <>
-                                <span className="hidden sm:inline">Not a subscription</span>
-                                <span className="sm:hidden">Dismiss</span>
+                                <span className="hidden sm:inline">{t("suggestions.notSubscription")}</span>
+                                <span className="sm:hidden">{t("suggestions.dismiss")}</span>
                               </>
                             )}
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => reviewDetected(r)}>Review</Button>
+                          <Button variant="ghost" size="sm" onClick={() => reviewDetected(r)}>{t("suggestions.review")}</Button>
                           <Button size="sm" onClick={() => trackDetected(r)} disabled={busyKey !== null}>
                             <Plus className="h-3.5 w-3.5 me-1" />
-                            {busyKey === key ? "Adding…" : "Track"}
+                            {busyKey === key ? t("suggestions.adding") : t("suggestions.track")}
                           </Button>
                         </div>
                       </div>
@@ -534,12 +528,12 @@ function SubscriptionsPageContent() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {suggestions.length > SUGGESTIONS_PREVIEW ? (
                     <Button variant="link" size="sm" className="px-0" onClick={() => setShowAllSuggestions((v) => !v)}>
-                      {showAllSuggestions ? "Show fewer" : `Show all ${suggestions.length}`}
+                      {showAllSuggestions ? t("suggestions.showFewer") : t("suggestions.showAll", { count: suggestions.length })}
                     </Button>
                   ) : <span />}
                   {suggestions.length > 1 && (
                     <Button variant="link" size="sm" className="px-0 text-muted-foreground" onClick={() => setDismissAllOpen(true)} disabled={busyKey !== null}>
-                      None of these are subscriptions
+                      {t("suggestions.noneAre")}
                     </Button>
                   )}
                 </div>
@@ -551,16 +545,16 @@ function SubscriptionsPageContent() {
           {dismissals.length > 0 && (
             <div className="text-sm">
               <Button variant="link" size="sm" className="px-0 text-muted-foreground" onClick={() => setShowDismissed((v) => !v)}>
-                {showDismissed ? "Hide" : "Show"} dismissed suggestions ({dismissals.length})
+                {showDismissed ? t("dismissed.hide", { count: dismissals.length }) : t("dismissed.show", { count: dismissals.length })}
               </Button>
               {showDismissed && (
                 <div className="mt-1 divide-y rounded-lg border bg-background">
                   {dismissals.map((d) => (
                     <div key={d.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                      <span className="truncate">{d.payee ?? "(can't be read with your current sign-in)"}</span>
+                      <span className="truncate">{d.payee != null ? <bdi>{d.payee}</bdi> : t("dismissed.unreadable")}</span>
                       <Button variant="ghost" size="sm" onClick={() => undoDismissal(d.id)} disabled={busyKey !== null}>
                         <RotateCcw className="h-3.5 w-3.5 me-1" />
-                        {busyKey === `undismiss:${d.id}` ? "Restoring…" : "Suggest again"}
+                        {busyKey === `undismiss:${d.id}` ? t("dismissed.restoring") : t("dismissed.suggestAgain")}
                       </Button>
                     </div>
                   ))}
@@ -576,14 +570,12 @@ function SubscriptionsPageContent() {
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted mb-4">
                   <CreditCard className="h-7 w-7 text-muted-foreground" />
                 </div>
-                <h3 className="text-lg font-semibold mb-1">No subscriptions tracked yet</h3>
+                <h3 className="text-lg font-semibold mb-1">{t("empty.title")}</h3>
                 <p className="text-sm text-muted-foreground max-w-sm mb-4">
-                  Add streaming services, insurance, memberships and other repeating bills (weekly to annual)
-                  to see what they cost you and when each one is due. Recurring income, like a salary, can go
-                  here too.
+                  {t("empty.body")}
                 </p>
                 <Button onClick={openAdd}>
-                  <Plus className="h-4 w-4 me-1" /> Add subscription
+                  <Plus className="h-4 w-4 me-1" /> {t("add")}
                 </Button>
               </CardContent>
             </Card>
@@ -630,10 +622,13 @@ function SubscriptionsPageContent() {
       <ConfirmDialog
         open={deleteId !== null}
         onOpenChange={(open) => { if (!open && !deleting) setDeleteId(null); }}
-        title="Delete subscription"
+        title={t("delete.title")}
         description={
           <>
-            Delete <strong>{deletingSub?.name ?? "this subscription"}</strong>? Your transactions are not affected. This cannot be undone.
+            {t.rich("delete.body", {
+              name: deletingSub?.name ?? t("delete.thisSubscription"),
+              strong: (c) => <strong><bdi>{c}</bdi></strong>,
+            })}
             <label className="mt-3 flex items-center gap-2 text-sm text-foreground">
               <input
                 type="checkbox"
@@ -641,11 +636,11 @@ function SubscriptionsPageContent() {
                 checked={deleteDismiss}
                 onChange={(e) => setDeleteDismiss(e.target.checked)}
               />
-              Don&apos;t suggest this payee again
+              {t("delete.dontSuggest")}
             </label>
           </>
         }
-        confirmLabel="Delete subscription"
+        confirmLabel={t("delete.title")}
         busy={deleting}
         onConfirm={handleDelete}
       />
@@ -653,9 +648,9 @@ function SubscriptionsPageContent() {
       <ConfirmDialog
         open={dismissAllOpen}
         onOpenChange={(open) => { if (!open && busyKey !== "dismiss:all") setDismissAllOpen(false); }}
-        title="Dismiss all suggestions"
-        description={<>Stop suggesting these {suggestions.length} payees as subscriptions? You can bring any of them back from the dismissed list.</>}
-        confirmLabel="Dismiss all"
+        title={t("dismissAll.title")}
+        description={t("dismissAll.body", { count: suggestions.length })}
+        confirmLabel={t("dismissAll.confirm")}
         busy={busyKey === "dismiss:all"}
         onConfirm={dismissAllSuggestions}
       />
@@ -697,9 +692,11 @@ function SubscriptionRowCard({
   onToggleReminder: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations("subscriptions");
   const freq = frequencyOrMonthly(sub.frequency);
   const next = effectiveNextDate(sub, today);
-  const rel = next && sub.status === "active" ? relativeDue(next, today) : null;
+  const relDays = next && sub.status === "active" ? relativeDueDays(next, today) : null;
+  const rel = relDays == null ? null : t("relative", { count: relDays });
   const monthly = monthlyEquivalent(Math.abs(subDisplayAmount(sub)), freq);
   const showMonthly = freq !== "monthly" || sub.currency !== displayCurrency;
   const statusBadge = STATUS_BADGE[sub.status];
@@ -707,8 +704,8 @@ function SubscriptionRowCard({
   const initial = (sub.name ?? "?").trim().charAt(0).toUpperCase() || "?";
 
   const meta = [
-    FREQUENCY_LABELS[freq],
-    sub.status === "active" ? (next ? `next ${formatDate(next)}${rel ? ` (${rel})` : ""}` : "no date set") : null,
+    t(`frequency.${freq}`),
+    sub.status === "active" ? (next ? (rel ? t("row.nextRel", { date: formatDate(next), rel }) : t("row.next", { date: formatDate(next) })) : t("row.noDate")) : null,
     sub.categoryName,
   ].filter(Boolean).join(" · ");
 
@@ -723,23 +720,23 @@ function SubscriptionRowCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <h3 className="font-semibold truncate">{sub.name ?? "Subscription"}</h3>
+            <h3 className="font-semibold truncate">{sub.name != null ? <bdi>{sub.name}</bdi> : t("row.fallbackName")}</h3>
             {isIncome && (
               <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60">
-                Income
+                {t("row.income")}
               </Badge>
             )}
-            {statusBadge && <Badge className={statusBadge.className}>{statusBadge.label}</Badge>}
-            {rel === "today" || rel === "tomorrow" ? (
+            {statusBadge && <Badge className={statusBadge.className}>{t(`status.${sub.status as "paused" | "cancelled"}`)}</Badge>}
+            {relDays === 0 || relDays === 1 ? (
               <Badge className="bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60">
-                Due {rel}
+                {t("row.due", { count: relDays })}
               </Badge>
             ) : null}
           </div>
           <p className="text-xs text-muted-foreground mt-0.5 truncate">{meta}</p>
           {sub.cancelReminderDate && (
             <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5 flex items-center gap-1">
-              <Bell className="h-3 w-3" /> Cancel reminder {formatDate(sub.cancelReminderDate)}
+              <Bell className="h-3 w-3" /> {t("row.cancelReminder", { date: formatDate(sub.cancelReminderDate) })}
             </p>
           )}
         </div>
@@ -747,42 +744,42 @@ function SubscriptionRowCard({
           <p className={`font-semibold tabular-nums ${isIncome ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
             {isIncome ? "+" : ""}
             {formatCurrency(sub.amount, sub.currency)}
-            <span className="text-xs font-normal text-muted-foreground"> / {FREQUENCY_SUFFIX[freq]}</span>
+            <span className="text-xs font-normal text-muted-foreground"> / {t(`frequencySuffix.${freq}`)}</span>
           </p>
           {showMonthly && (
-            <p className="text-xs text-muted-foreground tabular-nums">≈ {formatCurrency(monthly, displayCurrency)} / mo</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{t("row.monthlyApprox", { amount: formatCurrency(monthly, displayCurrency) })}</p>
           )}
         </div>
         <div onClick={(e) => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Actions for ${sub.name ?? "subscription"}`} disabled={busy}>
+                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t("row.actionsFor", { name: sub.name ?? t("row.subscriptionLower") })} disabled={busy}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               }
             />
             <DropdownMenuContent align="end" className="min-w-48">
-              <DropdownMenuItem onClick={onEdit}><Pencil /> Edit</DropdownMenuItem>
+              <DropdownMenuItem onClick={onEdit}><Pencil /> {t("row.edit")}</DropdownMenuItem>
               {sub.status === "active" && (
                 <>
                   {(!isIncome || sub.cancelReminderDate) && (
                     <DropdownMenuItem onClick={onToggleReminder}>
-                      {sub.cancelReminderDate ? <><BellOff /> Remove cancel reminder</> : <><Bell /> Remind me to cancel</>}
+                      {sub.cancelReminderDate ? <><BellOff /> {t("row.removeReminder")}</> : <><Bell /> {t("row.remindCancel")}</>}
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onClick={() => onStatus("paused")}><Pause /> Pause</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onStatus("cancelled")}><XCircle /> {isIncome ? "Mark ended" : "Mark cancelled"}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onStatus("paused")}><Pause /> {t("row.pause")}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onStatus("cancelled")}><XCircle /> {isIncome ? t("row.markEnded") : t("row.markCancelled")}</DropdownMenuItem>
                 </>
               )}
               {sub.status === "paused" && (
-                <DropdownMenuItem onClick={() => onStatus("active")}><Play /> Resume</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onStatus("active")}><Play /> {t("row.resume")}</DropdownMenuItem>
               )}
               {sub.status === "cancelled" && (
-                <DropdownMenuItem onClick={() => onStatus("active")}><RotateCcw /> Reactivate</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onStatus("active")}><RotateCcw /> {t("row.reactivate")}</DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={onDelete}><Trash2 /> Delete</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={onDelete}><Trash2 /> {t("row.delete")}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

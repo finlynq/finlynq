@@ -146,7 +146,9 @@ describe("#457 wiring", () => {
 
   it("the period picker says it covers merchants and trends only (GH #505 put every card in one grid)", () => {
     const src = read("src/app/(app)/dashboard/_components/insights-section.tsx");
-    expect(src).toContain("Merchants and trends for");
+    // The label is in the message catalog since localization.
+    expect(src).toContain('t("periodPrefix")');
+    expect(read("messages/en.json")).toContain('"periodPrefix": "Merchants and trends for"');
     // Alerts and Recurring never read the period.
     const alerts = src.slice(src.indexOf("{/* Spending Alerts */}"), src.indexOf("{/* Recurring */}"));
     const recurring = src.slice(src.indexOf("{/* Recurring */}"), src.indexOf("{/* Top Merchants */}"));

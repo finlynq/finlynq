@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
@@ -84,10 +85,11 @@ export function FilePane({
   highlightedStagedIds,
   matchStatus,
 }: FilePaneProps) {
+  const t = useTranslations("import.pane");
   if (rows.length === 0) {
     return (
       <p className="p-6 text-sm text-muted-foreground text-center">
-        No staged rows for this account.
+        {t("fileEmpty")}
       </p>
     );
   }
@@ -144,25 +146,25 @@ export function FilePane({
                         .forEach((r) => onToggleSelect(r.id));
                     }
                   }}
-                  aria-label="Select all sendable rows"
+                  aria-label={t("selectAllSendable")}
                 />
               </TableHead>
               <TableHead />
-              <TableHead>Date</TableHead>
-              <TableHead>Payee</TableHead>
+              <TableHead>{t("date")}</TableHead>
+              <TableHead>{t("payee")}</TableHead>
               <TableHead className="text-end">
-                Amount
+                {t("amount")}
                 {/* In a narrow pane the balance goes under the amount. */}
                 {hasAnyAnchor && (
                   <span className="block text-[10px] leading-none font-normal text-muted-foreground @[36rem]/pane:hidden">
-                    Balance
+                    {t("balance")}
                   </span>
                 )}
               </TableHead>
               {hasAnyAnchor && (
-                <TableHead className="hidden text-end @[36rem]/pane:table-cell">Balance</TableHead>
+                <TableHead className="hidden text-end @[36rem]/pane:table-cell">{t("balance")}</TableHead>
               )}
-              {rowActions && <TableHead className="text-end">Actions</TableHead>}
+              {rowActions && <TableHead className="text-end">{t("actions")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -220,15 +222,15 @@ export function FilePane({
                         checked={selected.has(r.id)}
                         onChange={() => onToggleSelect(r.id)}
                         disabled={isImported}
-                        title={isImported ? "Already loaded into the bank ledger" : undefined}
-                        aria-label={`Select row ${r.rowIndex}`}
+                        title={isImported ? t("alreadyLoaded") : undefined}
+                        aria-label={t("selectRow", { index: r.rowIndex })}
                       />
                     </TableCell>
                     <TableCell>
                       <button
                         type="button"
                         onClick={() => onToggleExpand(r.id)}
-                        aria-label={isExpanded ? "Collapse row editor" : "Edit row"}
+                        aria-label={isExpanded ? t("collapseEditor") : t("editRow")}
                         className="text-muted-foreground hover:text-foreground p-1 -m-1"
                       >
                         {isExpanded ? (
@@ -246,28 +248,28 @@ export function FilePane({
                       title={[r.payee, r.category].filter(Boolean).join(" · ")}
                     >
                       <div className="truncate">
-                        {r.payee || <span className="text-muted-foreground">—</span>}
+                        {r.payee ? <bdi>{r.payee}</bdi> : <span className="text-muted-foreground">—</span>}
                       </div>
                       <div className="flex items-center gap-1">
                         {r.txType === "R" ? (
                           <Badge variant="outline" className="text-[10px]">
-                            Transfer
+                            {t("typeTransfer")}
                           </Badge>
                         ) : r.txType === "I" ? (
                           <Badge
                             variant="outline"
                             className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
                           >
-                            Income
+                            {t("typeIncome")}
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="text-[10px]">
-                            Expense
+                            {t("typeExpense")}
                           </Badge>
                         )}
                         {r.isDuplicate && r.reconcileState !== "skipped_duplicate" && (
                           <Badge variant="outline" className="text-[10px]">
-                            dupe
+                            {t("dupe")}
                           </Badge>
                         )}
                         {isImported && (
@@ -275,7 +277,7 @@ export function FilePane({
                             variant="outline"
                             className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
                           >
-                            imported
+                            {t("imported")}
                           </Badge>
                         )}
                         <RowBadge
@@ -284,7 +286,7 @@ export function FilePane({
                         />
                         {r.category && (
                           <span className="min-w-0 truncate text-[11px] text-muted-foreground">
-                            {r.category}
+                            <bdi>{r.category}</bdi>
                           </span>
                         )}
                       </div>
@@ -294,7 +296,7 @@ export function FilePane({
                       {showBalance && dayBalance !== undefined && (
                         <span
                           className="block text-muted-foreground @[36rem]/pane:hidden"
-                          title={`Bank-stated balance from file on ${r.date}`}
+                          title={t("fileBalanceOn", { date: r.date })}
                         >
                           {formatCurrency(dayBalance, r.currency || "CAD")}
                         </span>
@@ -305,7 +307,7 @@ export function FilePane({
                         className="hidden text-end font-mono text-xs @[36rem]/pane:table-cell"
                         title={
                           showBalance
-                            ? `Bank-stated balance from file on ${r.date}`
+                            ? t("fileBalanceOn", { date: r.date })
                             : undefined
                         }
                       >

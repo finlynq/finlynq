@@ -18,6 +18,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, AlertCircle, Landmark, Loader2 } from "lucide-react";
 import { FileDropZone } from "./file-drop-zone";
@@ -28,6 +29,7 @@ import {
 import type { RawTransaction } from "@/lib/import-pipeline";
 
 export function InvestmentStatementImporter() {
+  const t = useTranslations("import.investmentImporter");
   const [accountNames, setAccountNames] = useState<string[]>([]);
   const [status, setStatus] = useState<
     { type: "success" | "error"; message: string } | null
@@ -86,18 +88,18 @@ export function InvestmentStatementImporter() {
         setStatus({
           type: "error",
           message:
-            "That doesn't look like an investment statement (IBKR XML / OFX-INVSTMTRS). For CSV or plain bank OFX/QFX, upload it from the Import page instead.",
+            t("notInvestment"),
         });
       }
     } catch (err: unknown) {
       setStatus({
         type: "error",
-        message: err instanceof Error ? err.message : "Failed to process file",
+        message: err instanceof Error ? err.message : t("processFailed"),
       });
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [t]);
 
   const handleConfirm = useCallback(async (boundRows: RawTransaction[]) => {
     setPreviewOpen(false);
@@ -111,34 +113,33 @@ export function InvestmentStatementImporter() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       const errCount = Array.isArray(data.errors) ? data.errors.length : 0;
-      const errSuffix = errCount > 0 ? `, ${errCount} errors` : "";
       setStatus({
         type: errCount > 0 && data.imported === 0 ? "error" : "success",
-        message: `Imported ${data.imported} rows (${data.skippedDuplicates ?? 0} duplicates skipped${errSuffix})`,
+        message: t("imported", {
+          imported: data.imported,
+          skipped: data.skippedDuplicates ?? 0,
+          errors: errCount,
+        }),
       });
     } catch (err: unknown) {
       setStatus({
         type: "error",
-        message: err instanceof Error ? err.message : "Import failed",
+        message: err instanceof Error ? err.message : t("importFailed"),
       });
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [t]);
 
   return (
     <div className="space-y-4">
       <div className="rounded-lg border bg-muted/30 p-4 space-y-1.5">
         <p className="text-sm font-medium flex items-center gap-2">
           <Landmark className="h-4 w-4 text-indigo-600" />
-          Investment statements
+          {t("title")}
         </p>
         <p className="text-xs text-muted-foreground">
-          Upload an IBKR FlexQuery XML or an OFX/QFX investment statement
-          (with <code>&lt;INVSTMTRS&gt;</code>). Multi-account files let you
-          bind each brokerage sub-account to a different Finlynq account before
-          import. For plain CSV or bank OFX/QFX, use the Import page upload
-          instead.
+          {t.rich("intro", { tag: "<INVSTMTRS>", code: (chunks) => <code>{chunks}</code> })}
         </p>
       </div>
 
@@ -146,7 +147,7 @@ export function InvestmentStatementImporter() {
 
       {busy && (
         <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Processing…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("processing")}
         </div>
       )}
 

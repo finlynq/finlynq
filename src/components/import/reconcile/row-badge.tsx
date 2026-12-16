@@ -10,6 +10,7 @@
  * the parent row's button group, not here.
  */
 
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 
 export type ReconcileState =
@@ -25,6 +26,7 @@ export function RowBadge({
   state: ReconcileState;
   linkedTransactionId?: number | null;
 }) {
+  const t = useTranslations("import.reconcile.rowBadge");
   switch (state) {
     case "linked":
       return (
@@ -33,11 +35,11 @@ export function RowBadge({
           className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
           title={
             linkedTransactionId != null
-              ? `Linked to tx #${linkedTransactionId}`
-              : "Linked"
+              ? t("linkedToTx", { id: linkedTransactionId })
+              : t("linkedTitle")
           }
         >
-          linked
+          {t("linked")}
         </Badge>
       );
     case "auto_suggested":
@@ -46,7 +48,7 @@ export function RowBadge({
           variant="outline"
           className="text-[10px] bg-sky-50 text-sky-700 border-sky-200"
         >
-          suggested
+          {t("suggested")}
         </Badge>
       );
     case "skipped_duplicate":
@@ -55,7 +57,7 @@ export function RowBadge({
           variant="outline"
           className="text-[10px] bg-amber-50 text-amber-700 border-amber-200"
         >
-          already imported
+          {t("alreadyImported")}
         </Badge>
       );
     case "unmatched":

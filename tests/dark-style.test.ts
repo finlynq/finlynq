@@ -38,6 +38,8 @@ describe("dark styles", () => {
   it("the setting lives in Settings → General next to the font", () => {
     const page = readFileSync("src/app/(app)/settings/general/page.tsx", "utf8");
     expect(page).toMatch(/useDarkStyle\(\)/);
-    expect(page).toMatch(/<Label>Dark style<\/Label>/);
+    expect(page).toMatch(/<Label>\{t\("darkStyle"\)\}<\/Label>/);
+    const en = JSON.parse(readFileSync("messages/en.json", "utf8"));
+    expect(en.settings.general.darkStyle).toBe("Dark style");
   });
 });

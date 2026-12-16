@@ -4,6 +4,7 @@ import { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { formatCurrency } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "next-intl";
 import {
   buildCashFlowColumns,
   groupKey,
@@ -70,6 +71,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
   const [hover, setHover] = useState<HoverInfo>(null);
   const [level, setLevel] = useState<CashFlowLevel>(initialLevel);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  const t = useTranslations("charts.sankey");
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -133,7 +135,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
   if (pool === 0) {
     return (
       <div className="flex items-center justify-center h-64 text-muted-foreground">
-        No cash flow data for the selected period.
+        {t("empty")}
       </div>
     );
   }
@@ -192,8 +194,19 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
     return { placed, extent: y - padding.top };
   };
 
-  const leftCol = place(sources, "income");
-  const rightCol = place(uses, "expense");
+  // The lib names its own nodes in English (Surplus, Deficit, Other ...);
+  // translate those by kind at display time. User category names pass through.
+  const displayName = (n: CashFlowNode, side: Side): string => {
+    if (n.kind === "surplus") return t("surplus");
+    if (n.kind === "deficit") return t("deficit");
+    if (n.kind === "other") return side === "income" ? t("otherIncome") : t("otherSpending");
+    return n.name;
+  };
+  const sourcesShown = sources.map((n) => ({ ...n, name: displayName(n, "income") }));
+  const usesShown = uses.map((n) => ({ ...n, name: displayName(n, "expense") }));
+
+  const leftCol = place(sourcesShown, "income");
+  const rightCol = place(usesShown, "expense");
   const poolH = pool * scale;
   const contentH = Math.max(leftCol.extent, rightCol.extent, poolH);
   // Centre each column vertically against the tallest one.
@@ -212,7 +225,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
     for (const n of left) {
       links.push({
         key: `in:${n.key}`,
-        title: `${n.name} → Income`,
+        title: t("linkIn", { name: n.name }),
         value: n.value,
         color: n.color,
         x0: xLeft + nodeWidth,
@@ -227,7 +240,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
     for (const n of right) {
       links.push({
         key: `out:${n.key}`,
-        title: `Income → ${n.name}`,
+        title: t("linkOut", { name: n.name }),
         value: n.value,
         color: n.color,
         x0: xMid + nodeWidth,
@@ -243,9 +256,9 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
   const dimmed = (key: string) => hover !== null && hover.key !== key && hover.key !== "pool";
   const expandable = (n: CashFlowNode) => n.role === "group" && (n.childCount ?? 0) > 1;
 
-  const nodeTitle = (n: CashFlowNode) => (expandable(n) ? `${n.name} (${n.childCount} categories)` : n.name);
+  const nodeTitle = (n: CashFlowNode) => (expandable(n) ? t("groupTitle", { name: n.name, count: n.childCount ?? 0 }) : n.name);
   const nodeHint = (n: CashFlowNode) =>
-    expandable(n) ? "Click to see its categories" : n.role === "child" ? `In ${n.group}. Click to fold it back` : undefined;
+    expandable(n) ? t("hintExpand") : n.role === "child" ? t("hintFold", { group: n.group ?? "" }) : undefined;
   const onNodeClick = (side: Side, n: CashFlowNode) => {
     if (expandable(n) || n.role === "child") toggleGroup(side, n.group ?? n.name);
   };
@@ -265,7 +278,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
         onMouseLeave={() => setHover(null)}
         onClick={() => onNodeClick(side, n)}
         role={clickable(n) ? "button" : undefined}
-        aria-label={clickable(n) ? (expandable(n) ? `Show the categories in ${n.name}` : `Fold ${n.group} back into one group`) : undefined}
+        aria-label={clickable(n) ? (expandable(n) ? t("ariaExpand", { name: n.name }) : t("ariaFold", { group: n.group ?? "" })) : undefined}
       >
         {n.caption && (
           <text
@@ -299,14 +312,14 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
     <div ref={containerRef} className="relative w-full select-none">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {groupable && (
-          <div className="inline-flex rounded-lg border p-0.5" role="group" aria-label="Detail">
+          <div className="inline-flex rounded-lg border p-0.5" role="group" aria-label={t("detail")}>
             <Button
               size="sm"
               variant={effectiveLevel === "group" ? "secondary" : "ghost"}
               aria-pressed={effectiveLevel === "group"}
               onClick={() => setLevel("group")}
             >
-              Groups
+              {t("groups")}
             </Button>
             <Button
               size="sm"
@@ -314,27 +327,33 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
               aria-pressed={effectiveLevel === "category"}
               onClick={() => setLevel("category")}
             >
-              Categories
+              {t("categories")}
             </Button>
           </div>
         )}
         {groupable && effectiveLevel === "group" && (
-          <span className="text-xs text-muted-foreground">Click a group to see its categories.</span>
+          <span className="text-xs text-muted-foreground">{t("clickGroup")}</span>
         )}
         {effectiveLevel === "group" && expanded.size > 0 && (
           <Button size="sm" variant="ghost" onClick={() => setExpanded(new Set())}>
-            Fold all
+            {t("foldAll")}
           </Button>
         )}
         {narrow && (
           <p className="w-full text-xs text-muted-foreground">
-            Income <span className="font-medium text-foreground">{formatCurrency(totalIncome, currency)}</span> · Spending{" "}
-            <span className="font-medium text-foreground">{formatCurrency(totalExpenses, currency)}</span>
+            {t.rich("narrowTotals", {
+              b: (c) => <span className="font-medium text-foreground">{c}</span>,
+              income: formatCurrency(totalIncome, currency),
+              spending: formatCurrency(totalExpenses, currency),
+            })}
           </p>
         )}
       </div>
 
-      <svg width={width} height={height} className="overflow-visible" role="img" aria-label="Cash flow diagram">
+      {/* direction="ltr": the layout is physical (x coordinates, text-anchor
+          start/end), and SVG text-anchor flips under an inherited rtl
+          direction, which would push labels onto the bands. */}
+      <svg direction="ltr" width={width} height={height} className="overflow-visible" role="img" aria-label={t("ariaDiagram")}>
         {/* Bands */}
         {links.map((l) => {
           const cx = (l.x0 + l.x1) / 2;
@@ -358,7 +377,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
         {/* Middle: the income pool */}
         <g
           className="cursor-pointer"
-          onMouseMove={(e) => showHover(e, "pool", deficit > 0 ? "Income + deficit" : "Income", pool)}
+          onMouseMove={(e) => showHover(e, "pool", deficit > 0 ? t("incomePlusDeficit") : t("income"), pool)}
           onMouseLeave={() => setHover(null)}
         >
           {totalIncome > 0 && (
@@ -376,13 +395,13 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
         {!narrow && (
           <>
             <text x={xLeft + nodeWidth / 2} y={14} textAnchor="middle" className="fill-muted-foreground text-xs font-medium">
-              Sources
+              {t("sources")}
             </text>
             <text x={xMid + nodeWidth / 2} y={14} textAnchor="middle" className="fill-foreground text-xs font-semibold">
-              Income {formatCurrency(totalIncome, currency)}
+              {t("incomeHeader", { amount: formatCurrency(totalIncome, currency) })}
             </text>
             <text x={xRight + nodeWidth / 2} y={14} textAnchor="middle" className="fill-muted-foreground text-xs font-medium">
-              Spending {formatCurrency(totalExpenses, currency)}
+              {t("spendingHeader", { amount: formatCurrency(totalExpenses, currency) })}
             </text>
           </>
         )}
@@ -391,16 +410,23 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
       {/* Summary line under the chart */}
       <p className="mt-2 text-xs text-muted-foreground">
         {surplus > 0 ? (
-          <>
-            Surplus <span className="font-medium text-foreground">{formatCurrency(surplus, currency)}</span>
-            {totalIncome > 0 ? ` (${((surplus / totalIncome) * 100).toFixed(1)}% of income)` : ""}
-          </>
+          totalIncome > 0
+            ? t.rich("surplusLinePct", {
+                b: (c) => <span className="font-medium text-foreground">{c}</span>,
+                amount: formatCurrency(surplus, currency),
+                pct: ((surplus / totalIncome) * 100).toFixed(1),
+              })
+            : t.rich("surplusLine", {
+                b: (c) => <span className="font-medium text-foreground">{c}</span>,
+                amount: formatCurrency(surplus, currency),
+              })
         ) : deficit > 0 ? (
-          <>
-            Deficit <span className="font-medium text-foreground">{formatCurrency(deficit, currency)}</span>: spending was more than income in this period
-          </>
+          t.rich("deficitLine", {
+            b: (c) => <span className="font-medium text-foreground">{c}</span>,
+            amount: formatCurrency(deficit, currency),
+          })
         ) : (
-          "Income and spending were equal in this period."
+          t("equalLine")
         )}
       </p>
 
@@ -413,7 +439,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
           <p className="font-semibold">{hover.title}</p>
           <p>
             {formatCurrency(hover.amount, currency)}
-            {totalIncome > 0 ? ` (${hover.percentage.toFixed(1)}% of income)` : ""}
+            {totalIncome > 0 ? t("pctOfIncome", { pct: hover.percentage.toFixed(1) }) : ""}
           </p>
           {hover.hint && <p className="text-muted-foreground">{hover.hint}</p>}
         </div>

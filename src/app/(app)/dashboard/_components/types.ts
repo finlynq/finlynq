@@ -89,6 +89,12 @@ export type HealthData = {
   emergencyFund?: EmergencyFundData;
 };
 
+export type SpotlightText = {
+  key: string;
+  values?: Record<string, string | number>;
+  money?: Record<string, number>;
+};
+
 export type SpotlightItem = {
   id: string;
   type: string;
@@ -96,6 +102,8 @@ export type SpotlightItem = {
   title: string;
   description: string;
   actionUrl: string;
+  /** Title/description as `dashboard.actionCenter.items` keys (see lib/spotlight.ts). */
+  text?: { title: SpotlightText; description: SpotlightText };
   amount?: number;
   /**
    * Currency of `amount` and of the figures inside `description` — always the

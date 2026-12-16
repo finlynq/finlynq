@@ -64,7 +64,7 @@ export function scenarioTree<T extends TreeScenario>(scenarios: T[]): Array<{ sc
 /** A list entry indented by its depth, with ↳ for a variant. */
 function TreeLabel({ name, depth, prefix = "" }: { name: string; depth: number; prefix?: string }) {
   return (
-    <span className="truncate" style={{ paddingLeft: Math.max(0, depth - 1) * 14 }}>
+    <span className="truncate" style={{ paddingInlineStart: Math.max(0, depth - 1) * 14 }}>
       {depth > 0 && <span className="me-1 text-muted-foreground">↳</span>}
       {prefix}{name}
     </span>

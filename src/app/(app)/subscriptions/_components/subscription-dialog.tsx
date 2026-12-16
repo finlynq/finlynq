@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +12,7 @@ import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
 import { parseSaveError } from "@/lib/save-error";
-import { FREQUENCY_LABELS, SUBSCRIPTION_FREQUENCIES, frequencyOrMonthly } from "@/lib/subscriptions/schedule";
+import { SUBSCRIPTION_FREQUENCIES, frequencyOrMonthly } from "@/lib/subscriptions/schedule";
 import { subscriptionType, type SubscriptionType } from "@/lib/subscriptions/calendar-events";
 import { amountInputValue } from "@/lib/currency";
 import type { Subscription } from "./types";
@@ -85,6 +86,7 @@ export function SubscriptionDialog({
   onSaved: () => void;
 }) {
   const { displayCurrency } = useDisplayCurrency();
+  const t = useTranslations("subscriptions");
   const [form, setForm] = useState<SubscriptionDraft>(initial);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -112,8 +114,8 @@ export function SubscriptionDialog({
     e.preventDefault();
     if (saving) return;
     const amount = parseFloat(form.amount);
-    if (!form.name.trim()) return setError("Name is required");
-    if (!Number.isFinite(amount) || amount <= 0) return setError("Amount must be greater than 0");
+    if (!form.name.trim()) return setError(t("dialog.nameRequired"));
+    if (!Number.isFinite(amount) || amount <= 0) return setError(t("dialog.amountPositive"));
 
     const payload = {
       type: form.type,
@@ -138,13 +140,13 @@ export function SubscriptionDialog({
         body: JSON.stringify(editing ? { id: editing.id, ...payload } : payload),
       });
       if (!res.ok) {
-        setError(await parseSaveError(res, "Failed to save subscription"));
+        setError(await parseSaveError(res, t("dialog.saveError")));
         return;
       }
       onOpenChange(false);
       onSaved();
     } catch {
-      setError("Network error. Please try again.");
+      setError(t("errors.network"));
     } finally {
       setSaving(false);
     }
@@ -156,37 +158,37 @@ export function SubscriptionDialog({
         <DialogHeader>
           <DialogTitle>
             {editing
-              ? isIncome ? "Edit recurring income" : "Edit subscription"
-              : isIncome ? "New recurring income" : "New subscription"}
+              ? isIncome ? t("dialog.editIncome") : t("dialog.editSubscription")
+              : isIncome ? t("dialog.newIncome") : t("dialog.newSubscription")}
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <Label>Type</Label>
+            <Label>{t("dialog.type")}</Label>
             {/* Feedback #36: recurring income lives here too, as money in. */}
             <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v === "income" ? "income" : "bill" })}>
               <SelectTrigger className="w-full">
-                <SelectValue>{(v: unknown) => (v === "income" ? "Income (money in)" : "Bill or subscription (money out)")}</SelectValue>
+                <SelectValue>{(v: unknown) => (v === "income" ? t("dialog.typeIncome") : t("dialog.typeBill"))}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="bill">Bill or subscription (money out)</SelectItem>
-                <SelectItem value="income">Income (money in)</SelectItem>
+                <SelectItem value="bill">{t("dialog.typeBill")}</SelectItem>
+                <SelectItem value="income">{t("dialog.typeIncome")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label htmlFor="sub-name">Name</Label>
+            <Label htmlFor="sub-name">{t("dialog.name")}</Label>
             <Input
               id="sub-name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder={isIncome ? "e.g. Salary, rent received, pension" : "e.g. Netflix, car insurance, domain renewal"}
+              placeholder={isIncome ? t("dialog.namePlaceholderIncome") : t("dialog.namePlaceholderBill")}
               required
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="sub-amount">Amount per payment</Label>
+              <Label htmlFor="sub-amount">{t("dialog.amount")}</Label>
               <Input
                 id="sub-amount"
                 type="number"
@@ -199,14 +201,14 @@ export function SubscriptionDialog({
               />
             </div>
             <div>
-              <Label>How often</Label>
+              <Label>{t("dialog.frequency")}</Label>
               <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v ?? "monthly" })}>
                 <SelectTrigger className="w-full">
-                  <SelectValue>{(v: unknown) => FREQUENCY_LABELS[frequencyOrMonthly(String(v ?? ""))]}</SelectValue>
+                  <SelectValue>{(v: unknown) => t(`frequency.${frequencyOrMonthly(String(v ?? ""))}`)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {SUBSCRIPTION_FREQUENCIES.map((f) => (
-                    <SelectItem key={f} value={f}>{FREQUENCY_LABELS[f]}</SelectItem>
+                    <SelectItem key={f} value={f}>{t(`frequency.${f}`)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -214,7 +216,7 @@ export function SubscriptionDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Currency</Label>
+              <Label>{t("dialog.currency")}</Label>
               <Combobox
                 value={formCurrency}
                 onValueChange={(v) => setForm({ ...form, currency: v || displayCurrency })}
@@ -224,13 +226,13 @@ export function SubscriptionDialog({
                   (a, z) => a.label.localeCompare(z.label),
                 )}
                 placeholder={displayCurrency}
-                searchPlaceholder="Search…"
-                emptyMessage="No matches"
+                searchPlaceholder={t("dialog.search")}
+                emptyMessage={t("dialog.noMatches")}
                 className="w-full"
               />
             </div>
             <div>
-              <Label htmlFor="sub-next">{isIncome ? "Next expected" : "Next payment"}</Label>
+              <Label htmlFor="sub-next">{isIncome ? t("dialog.nextExpected") : t("dialog.nextPayment")}</Label>
               <Input
                 id="sub-next"
                 type="date"
@@ -241,7 +243,7 @@ export function SubscriptionDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Category</Label>
+              <Label>{t("dialog.category")}</Label>
               <Combobox
                 value={form.categoryId}
                 onValueChange={(v) => setForm({ ...form, categoryId: v })}
@@ -250,14 +252,14 @@ export function SubscriptionDialog({
                   (c) => Number(c.value),
                   (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                 )}
-                placeholder="None"
-                searchPlaceholder="Search categories…"
-                emptyMessage="No matches"
+                placeholder={t("dialog.none")}
+                searchPlaceholder={t("dialog.searchCategories")}
+                emptyMessage={t("dialog.noMatches")}
                 className="w-full"
               />
             </div>
             <div>
-              <Label>{isIncome ? "Paid into" : "Paid from"}</Label>
+              <Label>{isIncome ? t("dialog.paidInto") : t("dialog.paidFrom")}</Label>
               <Combobox
                 value={form.accountId}
                 onValueChange={(v) => setForm({ ...form, accountId: v })}
@@ -266,16 +268,16 @@ export function SubscriptionDialog({
                   (a) => Number(a.value),
                   (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                 )}
-                placeholder="None"
-                searchPlaceholder="Search accounts…"
-                emptyMessage="No matches"
+                placeholder={t("dialog.none")}
+                searchPlaceholder={t("dialog.searchAccounts")}
+                emptyMessage={t("dialog.noMatches")}
                 className="w-full"
               />
             </div>
           </div>
           {!isIncome && (
             <div>
-              <Label htmlFor="sub-reminder">Remind me to cancel on</Label>
+              <Label htmlFor="sub-reminder">{t("dialog.reminder")}</Label>
               <Input
                 id="sub-reminder"
                 type="date"
@@ -285,12 +287,12 @@ export function SubscriptionDialog({
             </div>
           )}
           <div>
-            <Label htmlFor="sub-notes">Notes</Label>
+            <Label htmlFor="sub-notes">{t("dialog.notes")}</Label>
             <Input id="sub-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
           <Button type="submit" className="w-full" disabled={saving}>
-            {saving ? "Saving…" : editing ? "Save changes" : isIncome ? "Add recurring income" : "Add subscription"}
+            {saving ? t("dialog.saving") : editing ? t("dialog.saveChanges") : isIncome ? t("dialog.addIncome") : t("add")}
           </Button>
         </form>
       </DialogContent>

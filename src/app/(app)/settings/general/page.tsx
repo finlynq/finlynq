@@ -10,6 +10,7 @@
  */
 
 import { useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,11 @@ export default function GeneralSettingsPage() {
   const currencyOptions = useDisplayCurrencyOptions(displayCurrency);
   const { font, setFont } = useFont();
   const { darkStyle, setDarkStyle } = useDarkStyle();
+  const t = useTranslations("settings.general");
+  const tc = useTranslations("common");
+  // Font names stay as they are; only the "System UI" entry is a phrase.
+  const fontLabel = (o: { key: FontKey; label: string }) => (o.key === "system" ? t("fontSystem") : o.label);
+  const darkStyleLabel = (key: DarkStyle) => t(`darkStyles.${key}`);
   const [currencyError, setCurrencyError] = useState("");
   // Pending currency awaiting confirmation (Phase 3: switching re-derives every
   // transaction's stored reporting amount at historical rates).
@@ -88,7 +94,7 @@ export default function GeneralSettingsPage() {
       try { localStorage.removeItem("pf-currency"); } catch {}
       pollStatus(v);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Failed to save display currency";
+      const msg = e instanceof Error ? e.message : t("currencySaveFailed");
       setCurrencyError(msg);
     }
   }
@@ -96,8 +102,8 @@ export default function GeneralSettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">General</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Display preferences, currencies, and about</p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">{t("subtitle")}</p>
       </div>
 
       {/* Display Preferences */}
@@ -108,8 +114,8 @@ export default function GeneralSettingsPage() {
               <Settings2 className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Display Preferences</CardTitle>
-              <CardDescription>Customize how data is displayed</CardDescription>
+              <CardTitle className="text-base">{t("displayTitle")}</CardTitle>
+              <CardDescription>{t("displayDescription")}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -118,10 +124,9 @@ export default function GeneralSettingsPage() {
 
           <div className="flex items-center justify-between">
             <div>
-              <Label>Display Currency</Label>
+              <Label>{t("displayCurrency")}</Label>
               <p className="text-xs text-muted-foreground">
-                Totals and aggregations across the app are converted to this currency.
-                Per-row amounts (transactions, holdings) keep their entered currency.
+                {t("displayCurrencyHelp")}
               </p>
             </div>
             {/* Shared `useDisplayCurrencyOptions` rather than the bare built-in
@@ -134,18 +139,18 @@ export default function GeneralSettingsPage() {
                 value={displayCurrency}
                 onValueChange={handleCurrencySelect}
                 items={currencyOptions}
-                placeholder="Select currency"
-                searchPlaceholder="Search currencies…"
-                emptyMessage="No matching currency"
+                placeholder={t("selectCurrency")}
+                searchPlaceholder={t("searchCurrencies")}
+                emptyMessage={t("noMatchingCurrency")}
               />
             </div>
           </div>
 
           <div className="flex items-center justify-between">
             <div>
-              <Label>UI Font</Label>
+              <Label>{t("uiFont")}</Label>
               <p className="text-xs text-muted-foreground">
-                Applies to this browser only. Numeric figures always use Geist Mono.
+                {t("uiFontHelp")}
               </p>
             </div>
             <Select value={font} onValueChange={(v) => setFont(v as FontKey)}>
@@ -153,7 +158,7 @@ export default function GeneralSettingsPage() {
               <SelectContent>
                 {FONT_OPTIONS.map((o) => (
                   <SelectItem key={o.key} value={o.key}>
-                    {o.label}
+                    {fontLabel(o)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -162,17 +167,17 @@ export default function GeneralSettingsPage() {
 
           <div className="flex items-center justify-between">
             <div>
-              <Label>Dark style</Label>
+              <Label>{t("darkStyle")}</Label>
               <p className="text-xs text-muted-foreground">
-                The colours used when the theme is dark: near-black, a softer gray, or deep blue. Applies to this browser only.
+                {t("darkStyleHelp")}
               </p>
             </div>
-            <Select items={Object.fromEntries(DARK_STYLE_OPTIONS.map((o) => [o.key, o.label]))} value={darkStyle} onValueChange={(v) => setDarkStyle((v as DarkStyle) || "black")}>
+            <Select items={Object.fromEntries(DARK_STYLE_OPTIONS.map((o) => [o.key, darkStyleLabel(o.key)]))} value={darkStyle} onValueChange={(v) => setDarkStyle((v as DarkStyle) || "black")}>
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {DARK_STYLE_OPTIONS.map((o) => (
                   <SelectItem key={o.key} value={o.key}>
-                    {o.label}
+                    {darkStyleLabel(o.key)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -181,24 +186,23 @@ export default function GeneralSettingsPage() {
 
           <div className="flex items-center justify-between">
             <div>
-              <Label>Exchange rates</Label>
+              <Label>{t("exchangeRates")}</Label>
               <p className="text-xs text-muted-foreground">
-                How rates are written across the app: as quoted (1 IDR = 0.0000554 USD) or
-                inverted (1 USD = 18,039 IDR). A view only: amounts and stored rates don&apos;t change.
+                {t("exchangeRatesHelp")}
               </p>
             </div>
             <Select
               value={fxRatesInverted ? "inverted" : "direct"}
               onValueChange={(v) => {
                 setFxRatesInverted(v === "inverted").catch(() =>
-                  setCurrencyError("Couldn't save the exchange-rate view. Try again."),
+                  setCurrencyError(t("fxViewSaveFailed")),
                 );
               }}
             >
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="direct">As quoted</SelectItem>
-                <SelectItem value="inverted">Inverted</SelectItem>
+                <SelectItem value="direct">{t("fxAsQuoted")}</SelectItem>
+                <SelectItem value="inverted">{t("fxInverted")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -209,14 +213,15 @@ export default function GeneralSettingsPage() {
             <div className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
               {recompute.finished ? (
                 <span className="text-emerald-600">
-                  Reports updated to {recompute.target}.
+                  {t("recomputeDone", { currency: recompute.target })}
                 </span>
               ) : (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   <span>
-                    Recalculating reports in {recompute.target} at historical rates
-                    {recompute.total > 0 ? ` (${recompute.done}/${recompute.total})` : "…"}
+                    {recompute.total > 0
+                      ? t("recomputeProgress", { currency: recompute.target, done: recompute.done, total: recompute.total })
+                      : t("recomputeStarting", { currency: recompute.target })}
                   </span>
                 </>
               )}
@@ -229,23 +234,16 @@ export default function GeneralSettingsPage() {
       <Dialog open={pendingCurrency != null} onOpenChange={(o) => { if (!o) setPendingCurrency(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Switch display currency to {pendingCurrency}?</DialogTitle>
+            <DialogTitle>{t("switchTitle", { currency: pendingCurrency ?? "" })}</DialogTitle>
             <DialogDescription>
-              {/* The explicit {" "} is required: JSX DROPS whitespace that
-                  contains a newline when it sits between an expression and the
-                  next line's text, so this rendered as "into AEDusing each". */}
-              This recalculates all your reports into {pendingCurrency}{" "}
-              using each transaction&apos;s historical exchange rate. Your
-              realized gains and
-              tax figures will also re-base to {pendingCurrency}. It runs in the
-              background; your reports stay usable while it finishes.
+              {t("switchBody", { currency: pendingCurrency ?? "" })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPendingCurrency(null)}>
-              Cancel
+              {tc("cancel")}
             </Button>
-            <Button onClick={confirmCurrencyChange}>Switch to {pendingCurrency}</Button>
+            <Button onClick={confirmCurrencyChange}>{t("switchConfirm", { currency: pendingCurrency ?? "" })}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -262,27 +260,27 @@ export default function GeneralSettingsPage() {
               <Shield className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">About</CardTitle>
+              <CardTitle className="text-base">{t("aboutTitle")}</CardTitle>
               <CardDescription>Finlynq</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Track your money here, analyze it anywhere.
+            {t("aboutTagline")}
           </p>
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="text-xs">
               <Shield className="h-3 w-3 me-1" />
-              Zero-knowledge
+              {t("zeroKnowledge")}
             </Badge>
             <Badge variant="secondary" className="text-xs">
               <Database className="h-3 w-3 me-1" />
-              Local-first
+              {t("localFirst")}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            All data is stored locally on your machine. No data is sent to any server.
+            {t("aboutStorage")}
           </p>
         </CardContent>
       </Card>

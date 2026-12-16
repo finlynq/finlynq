@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 type AuthState = "loading" | "unauthenticated" | "locked" | "authenticated";
@@ -32,6 +33,7 @@ const RECHECK_MIN_INTERVAL_MS = 30_000;
  */
 export function UnlockGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const t = useTranslations("shell.unlock");
   const [state, setState] = useState<AuthState>("loading");
   const lastCheckRef = useRef(0);
 
@@ -81,13 +83,12 @@ export function UnlockGate({ children }: { children: React.ReactNode }) {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <Lock className="h-6 w-6 text-primary" />
           </div>
-          <h1 className="mb-2 text-lg font-semibold text-foreground">Session locked</h1>
+          <h1 className="mb-2 text-lg font-semibold text-foreground">{t("title")}</h1>
           <p className="mb-6 text-sm text-muted-foreground">
-            For your security, your data was locked after a period of inactivity.
-            Sign in again to unlock it.
+            {t("body")}
           </p>
           <Button className="w-full" onClick={() => router.push(signIn)}>
-            Sign in again
+            {t("signInAgain")}
           </Button>
         </div>
       </div>

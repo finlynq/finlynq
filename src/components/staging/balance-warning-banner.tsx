@@ -11,6 +11,7 @@
  */
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
@@ -41,15 +42,13 @@ export function BalanceWarningBanner({
   warnings: allWarnings,
   currency,
 }: BalanceWarningBannerProps) {
+  const t = useTranslations("import.staging.balanceWarning");
   const [open, setOpen] = useState(false);
   // Days older than six months are settled history: not listed.
   const warnings = recentBalanceWarnings(allWarnings, localDateISO());
   if (warnings.length === 0) return null;
 
-  const label =
-    warnings.length === 1
-      ? "1 day doesn't match the bank's reported balance"
-      : `${warnings.length} days don't match the bank's reported balance`;
+  const label = t("label", { count: warnings.length });
 
   return (
     <Card className="border-amber-300 bg-amber-50/60">
@@ -58,12 +57,10 @@ export function BalanceWarningBanner({
           <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0 text-sm">
             <div className="font-medium text-amber-900">
-              Bank balance check: {label}
+              {t("title", { label })}
             </div>
             <p className="text-xs text-amber-800/90 mt-0.5">
-              Approve still works — this is a heads-up that one or more
-              transactions may be missing, duplicated, or wrong on the
-              affected days.
+              {t("body")}
             </p>
           </div>
           <Button
@@ -75,12 +72,12 @@ export function BalanceWarningBanner({
           >
             {open ? (
               <>
-                Hide
+                {t("hide")}
                 <ChevronUp className="h-3.5 w-3.5 ms-1" />
               </>
             ) : (
               <>
-                Details
+                {t("details")}
                 <ChevronDown className="h-3.5 w-3.5 ms-1" />
               </>
             )}
@@ -91,15 +88,15 @@ export function BalanceWarningBanner({
             <table className="w-full text-xs">
               <thead className="bg-amber-100/60 text-amber-900">
                 <tr>
-                  <th className="text-start px-2 py-1.5 font-medium">Date</th>
+                  <th className="text-start px-2 py-1.5 font-medium">{t("date")}</th>
                   <th className="text-start px-2 py-1.5 font-medium">
-                    Prior anchor
+                    {t("priorAnchor")}
                   </th>
                   <th className="text-end px-2 py-1.5 font-medium">
-                    Expected
+                    {t("expected")}
                   </th>
                   <th className="text-end px-2 py-1.5 font-medium">
-                    Bank says
+                    {t("bankSays")}
                   </th>
                   <th className="text-end px-2 py-1.5 font-medium">Δ</th>
                 </tr>

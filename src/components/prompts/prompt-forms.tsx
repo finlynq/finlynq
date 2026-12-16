@@ -14,6 +14,7 @@
  */
 
 import { type ComponentType, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { useDisplayCurrencyOptions } from "@/lib/hooks/useDisplayCurrencyOptions";
@@ -52,6 +53,8 @@ export interface PromptFormProps {
 function DisplayCurrencyForm({ submitting, error, onSubmit }: PromptFormProps) {
   const [currency, setCurrency] = useState("USD");
   const options = useDisplayCurrencyOptions(currency);
+  const t = useTranslations("shell.prompt.currency");
+  const tc = useTranslations("common");
 
   return (
     <div className="mt-2 space-y-3">
@@ -60,9 +63,9 @@ function DisplayCurrencyForm({ submitting, error, onSubmit }: PromptFormProps) {
         onValueChange={(v) => setCurrency(v || "USD")}
         items={options}
         disabled={submitting}
-        placeholder="Select currency"
-        searchPlaceholder="Search currencies…"
-        emptyMessage="No matching currency"
+        placeholder={t("placeholder")}
+        searchPlaceholder={t("searchPlaceholder")}
+        emptyMessage={t("empty")}
       />
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button
@@ -70,7 +73,7 @@ function DisplayCurrencyForm({ submitting, error, onSubmit }: PromptFormProps) {
         disabled={submitting}
         onClick={() => onSubmit({ currency })}
       >
-        {submitting ? "Saving…" : "Save currency"}
+        {submitting ? tc("saving") : t("save")}
       </Button>
     </div>
   );

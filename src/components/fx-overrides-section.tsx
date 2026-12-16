@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { formatFxRate } from "@/lib/fx/rate-view";
 import { useFxRatesInverted } from "@/components/currency-provider";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -29,6 +30,8 @@ type Override = {
 };
 
 export function FxOverridesSection() {
+  const t = useTranslations("settings.fxOverrides");
+  const tc = useTranslations("common");
   const { inverted: fxRatesInverted } = useFxRatesInverted();
   const [overrides, setOverrides] = useState<Override[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,16 +73,16 @@ export function FxOverridesSection() {
     setError("");
     const code = form.currency.trim().toUpperCase();
     if (!/^[A-Z]{3,4}$/.test(code)) {
-      setError("Currency code must be 3-4 letters");
+      setError(t("codeInvalid"));
       return;
     }
     if (code === "USD") {
-      setError("USD is the anchor currency — it can't be overridden");
+      setError(t("usdAnchor"));
       return;
     }
     const rate = parseFloat(form.rateInput);
     if (!rate || rate <= 0) {
-      setError("Rate must be a positive number");
+      setError(t("rateInvalid"));
       return;
     }
     const rateToUsd = form.rateMode === "to-usd" ? rate : 1 / rate;
@@ -118,7 +121,7 @@ export function FxOverridesSection() {
       setAdding(false);
       await load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to add override");
+      setError(e instanceof Error ? e.message : t("addFailed"));
     }
   }
 
@@ -129,7 +132,7 @@ export function FxOverridesSection() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to delete");
+      setError(e instanceof Error ? e.message : t("deleteFailed"));
     }
   }
 
@@ -141,10 +144,9 @@ export function FxOverridesSection() {
             <RefreshCw className="h-5 w-5" />
           </div>
           <div>
-            <CardTitle className="text-base">Custom exchange rates</CardTitle>
+            <CardTitle className="text-base">{t("title")}</CardTitle>
             <CardDescription>
-              Pin your own FX rate when the market rate doesn&apos;t match what your bank charged,
-              or for currencies we don&apos;t auto-fetch. Enter it in either direction (<code>1 currency = N USD</code> or <code>1 USD = N currency</code>).
+              {t.rich("description", { code: (chunks) => <code>{chunks}</code> })}
             </CardDescription>
           </div>
         </div>
@@ -153,9 +155,9 @@ export function FxOverridesSection() {
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
         {loading ? (
-          <p className="text-xs text-muted-foreground">Loading…</p>
+          <p className="text-xs text-muted-foreground">{tc("loading")}</p>
         ) : overrides.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No custom rates yet. Add one below.</p>
+          <p className="text-xs text-muted-foreground">{t("empty")}</p>
         ) : (
           <div className="space-y-1.5">
             {overrides.map((o) => (
@@ -166,9 +168,9 @@ export function FxOverridesSection() {
                     {formatFxRate(o.rateToUsd, o.currency, "USD", fxRatesInverted)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {o.dateFrom}{o.dateTo ? ` → ${o.dateTo}` : " (open-ended)"}
+                    {o.dateFrom}{o.dateTo ? ` → ${o.dateTo}` : ` ${t("openEnded")}`}
                   </span>
-                  {o.note ? <span className="text-xs text-muted-foreground italic truncate">{o.note}</span> : null}
+                  {o.note ? <span className="text-xs text-muted-foreground italic truncate"><bdi>{o.note}</bdi></span> : null}
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => handleDelete(o.id)} className="h-7 w-7 p-0">
                   <Trash2 className="h-3.5 w-3.5" />
@@ -182,18 +184,18 @@ export function FxOverridesSection() {
           <div className="rounded-md border border-border/50 p-3 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs">Currency</Label>
+                <Label className="text-xs">{t("currency")}</Label>
                 {customCode ? (
                   <div className="flex items-center gap-1">
                     <Input
-                      placeholder="3-4 letter code"
+                      placeholder={t("codePlaceholder")}
                       value={form.currency}
                       onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })}
                       className="h-9 font-mono"
                       maxLength={4}
                     />
                     <Button size="sm" variant="ghost" className="h-9 px-2 text-xs" onClick={() => { setCustomCode(false); setForm({ ...form, currency: "EUR" }); }}>
-                      Pick from list
+                      {t("pickFromList")}
                     </Button>
                   </div>
                 ) : (
@@ -211,22 +213,22 @@ export function FxOverridesSection() {
                         (c) => c.value,
                         (a, z) => a.label.localeCompare(z.label),
                       ),
-                      { value: "__custom__", label: "+ Custom currency code…" } satisfies ComboboxItemShape,
+                      { value: "__custom__", label: t("customCode") } satisfies ComboboxItemShape,
                     ]}
                     placeholder="EUR"
-                    searchPlaceholder="Search currencies…"
-                    emptyMessage="No matches"
+                    searchPlaceholder={t("searchCurrencies")}
+                    emptyMessage={t("noMatches")}
                     className="h-9 w-full"
                   />
                 )}
                 {customCode ? (
                   <p className="text-xs text-muted-foreground mt-1">
-                    For unsupported currencies (e.g. XAU for gold). The code will be added to your active list automatically.
+                    {t("customHelp")}
                   </p>
                 ) : null}
               </div>
               <div>
-                <Label className="text-xs">Rate</Label>
+                <Label className="text-xs">{t("rate")}</Label>
                 <div className="flex items-center gap-1">
                   <span className="text-xs text-muted-foreground">1</span>
                   <Select value={form.rateMode === "to-usd" ? form.currency : "USD"} onValueChange={(v) => setForm({ ...form, rateMode: v === "USD" ? "from-usd" : "to-usd" })}>
@@ -248,7 +250,7 @@ export function FxOverridesSection() {
                 </div>
               </div>
               <div>
-                <Label className="text-xs">From date</Label>
+                <Label className="text-xs">{t("fromDate")}</Label>
                 <Input
                   type="date"
                   value={form.dateFrom}
@@ -257,34 +259,34 @@ export function FxOverridesSection() {
                 />
               </div>
               <div>
-                <Label className="text-xs">To date (optional)</Label>
+                <Label className="text-xs">{t("toDate")}</Label>
                 <Input
                   type="date"
                   value={form.dateTo}
                   onChange={(e) => setForm({ ...form, dateTo: e.target.value })}
                   className="h-9"
-                  placeholder="Leave blank for open-ended"
+                  placeholder={t("toDatePlaceholder")}
                 />
               </div>
             </div>
             <div>
-              <Label className="text-xs">Note (optional)</Label>
+              <Label className="text-xs">{t("note")}</Label>
               <Input
                 value={form.note}
                 onChange={(e) => setForm({ ...form, note: e.target.value })}
-                placeholder="e.g. Wise actual rate on 2026-04-15"
+                placeholder={t("notePlaceholder")}
                 className="h-9"
               />
             </div>
             <div className="flex items-center gap-2 pt-1">
-              <Button size="sm" onClick={handleAdd}>Save override</Button>
-              <Button size="sm" variant="outline" onClick={() => setAdding(false)}>Cancel</Button>
+              <Button size="sm" onClick={handleAdd}>{t("saveOverride")}</Button>
+              <Button size="sm" variant="outline" onClick={() => setAdding(false)}>{tc("cancel")}</Button>
             </div>
           </div>
         ) : (
           <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
             <Plus className="h-3.5 w-3.5 me-1.5" />
-            Add custom rate
+            {t("addCustomRate")}
           </Button>
         )}
       </CardContent>

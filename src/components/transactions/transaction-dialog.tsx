@@ -65,7 +65,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { labelForSource, type TransactionSource } from "@/lib/tx-source";
+import { type TransactionSource } from "@/lib/tx-source";
 import { safeName } from "@/lib/safe-name";
 import { todayISO } from "@/lib/utils/date";
 import {
@@ -83,6 +83,7 @@ import type { Condition, Action } from "@/lib/rules/schema";
 import { LotReallocationNotice } from "@/components/portfolio/lot-reallocation-notice";
 import type { LotReallocationPreview } from "@/lib/portfolio/lots/types";
 import { intlTag } from "@/lib/i18n/format-locale";
+import { useTranslations } from "next-intl";
 
 // ─── Public types ──────────────────────────────────────────────────────
 
@@ -333,6 +334,8 @@ export function TransactionDialog({
   onRequestDelete,
   onLinkedSiblingClick,
 }: TransactionDialogProps) {
+  const tr = useTranslations("transactions.dialog");
+  const tSource = useTranslations("transactions.sources");
   // Form (transaction mode)
   const [form, setForm] = useState<TransactionFormValues>(FORM_DEFAULTS);
   // Currency options: built-in fiat UNION the user's active currencies (#291).
@@ -662,7 +665,7 @@ export function TransactionDialog({
         .then(async (r) => {
           const d = await r.json().catch(() => ({}));
           if (!r.ok) {
-            setFxPreview({ state: "error", message: d?.error ?? "Rate lookup failed" });
+            setFxPreview({ state: "error", message: d?.error ?? tr("fx.lookupFailed") });
             return;
           }
           if (d?.needsOverride === true) {
@@ -680,11 +683,13 @@ export function TransactionDialog({
             to: accountCurrency,
           });
         })
-        .catch((e) => setFxPreview({ state: "error", message: String(e?.message ?? "Network error") }));
+        .catch((e) => setFxPreview({ state: "error", message: String(e?.message ?? tr("fx.networkError")) }));
     }, 300);
     return () => {
       if (fxTimer.current) clearTimeout(fxTimer.current);
     };
+    // `tr` is left out on purpose: only the fallback error text uses it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, form.accountId, form.amount, form.currency, form.date, accounts]);
 
   // ─── FX preview (transfer mode) ─────────────────────────────────────
@@ -720,7 +725,7 @@ export function TransactionDialog({
         .then(async (r) => {
           const d = await r.json().catch(() => ({}));
           if (!r.ok) {
-            setTransferFxPreview({ state: "error", message: d?.error ?? "Rate lookup failed" });
+            setTransferFxPreview({ state: "error", message: d?.error ?? tr("fx.lookupFailed") });
             return;
           }
           if (d?.needsOverride === true) {
@@ -741,7 +746,7 @@ export function TransactionDialog({
             setTransferForm((tf) => ({ ...tf, receivedAmount: converted.toFixed(2) }));
           }
         })
-        .catch((e) => setTransferFxPreview({ state: "error", message: String(e?.message ?? "Network error") }));
+        .catch((e) => setTransferFxPreview({ state: "error", message: String(e?.message ?? tr("fx.networkError")) }));
     }, 300);
     return () => {
       if (transferFxTimer.current) clearTimeout(transferFxTimer.current);
@@ -770,20 +775,20 @@ export function TransactionDialog({
     if (!confirmReallocation) setReallocPreview(null);
 
     if (!form.accountId) {
-      setSubmitError({ message: "Pick an account" });
+      setSubmitError({ message: tr("errors.pickAccount") });
       return;
     }
     if (!form.categoryId) {
-      setSubmitError({ message: "Pick a category" });
+      setSubmitError({ message: tr("errors.pickCategory") });
       return;
     }
     if (!form.amount || Number.isNaN(parseFloat(form.amount))) {
-      setSubmitError({ message: "Enter an amount" });
+      setSubmitError({ message: tr("errors.enterAmount") });
       return;
     }
     const sel = accounts.find((a) => String(a.id) === form.accountId);
     if (sel?.isInvestment === true && !form.portfolioHoldingId) {
-      setSubmitError({ message: `Pick a portfolio holding — ${sel.name} is an investment account.` });
+      setSubmitError({ message: tr("errors.pickHolding", { account: sel.name }) });
       return;
     }
     // Split rows must add up to the transaction (the server refuses them
@@ -795,8 +800,8 @@ export function TransactionDialog({
       if (mismatch) {
         setSubmitError({
           message: mismatch.left > 0
-            ? `The split rows add up to ${formatCurrency(mismatch.splitTotal, form.currency)}: ${formatCurrency(mismatch.left, form.currency)} is still left to split.`
-            : `The split rows add up to ${formatCurrency(mismatch.splitTotal, form.currency)}: ${formatCurrency(-mismatch.left, form.currency)} more than the transaction.`,
+            ? tr("errors.splitLeft", { total: formatCurrency(mismatch.splitTotal, form.currency), amount: formatCurrency(mismatch.left, form.currency) })
+            : tr("errors.splitOver", { total: formatCurrency(mismatch.splitTotal, form.currency), amount: formatCurrency(-mismatch.left, form.currency) }),
         });
         return;
       }
@@ -837,7 +842,7 @@ export function TransactionDialog({
         const data = await res.clone().json().catch(() => ({}));
         if (data?.code === "fx-currency-needs-override") {
           setSubmitError({
-            message: `No FX rate for ${data.currency ?? form.currency}.`,
+            message: tr("errors.noFxRate", { currency: data.currency ?? form.currency }),
             currency: data.currency ?? form.currency,
           });
         } else if (data?.code === "portfolio_edit_blocked" && editId) {
@@ -845,9 +850,7 @@ export function TransactionDialog({
           // FINLYNQ-176 — fetch the reallocation preview and let the user
           // confirm proceeding instead of dead-ending.
           setSubmitError({
-            message:
-              "This transaction opened a lot that has since been sold or transferred out. " +
-              "You can still save your edit — the dependent transactions will be re-matched to your other lots.",
+            message: tr("errors.lotBlockedEdit"),
           });
           setReallocPreview(null);
           setReallocPending(true);
@@ -868,7 +871,7 @@ export function TransactionDialog({
           // parseSaveError owns HTTP 423 → the canonical DEK_LOCKED_MESSAGE
           // ("Unlock your data to make changes"), which the hand-rolled
           // `data?.error` read here used to bury under a raw server string.
-          setSubmitError({ message: await parseSaveError(res, `Save failed (${res.status})`) });
+          setSubmitError({ message: await parseSaveError(res, tr("errors.saveFailed", { status: res.status })) });
         }
         return;
       }
@@ -909,7 +912,7 @@ export function TransactionDialog({
         if (!splitRes.ok) {
           splitsError = await parseSaveError(
             splitRes,
-            `The splits could not be saved (${splitRes.status}).`,
+            tr("errors.splitsFailed", { status: splitRes.status }),
           );
         }
       }
@@ -923,7 +926,7 @@ export function TransactionDialog({
 
       if (splitsError) {
         setSubmitError({
-          message: `Transaction saved, but the splits were not: ${splitsError}`,
+          message: tr("errors.savedSplitsNot", { error: splitsError }),
         });
         return;
       }
@@ -953,16 +956,16 @@ export function TransactionDialog({
             // dialog open so the user can retry "Customize…" if they want.
             setRuleNotice(
               data?.error
-                ? `Transaction saved, but the rule could not be created: ${data.error}`
-                : "Transaction saved, but the rule could not be created.",
+                ? tr("errors.ruleFailedDetail", { error: String(data.error) })
+                : tr("errors.ruleFailed"),
             );
             return;
           }
         } catch (err) {
           setRuleNotice(
             err instanceof Error
-              ? `Transaction saved, but the rule could not be created: ${err.message}`
-              : "Transaction saved, but the rule could not be created.",
+              ? tr("errors.ruleFailedDetail", { error: err.message })
+              : tr("errors.ruleFailed"),
           );
           return;
         }
@@ -973,8 +976,8 @@ export function TransactionDialog({
       setSubmitError({
         message:
           err instanceof Error
-            ? `Could not reach the server: ${err.message}`
-            : "Could not reach the server. Check your connection and try again.",
+            ? tr("errors.unreachableDetail", { error: err.message })
+            : tr("errors.unreachable"),
       });
     } finally {
       setSaving(false);
@@ -988,7 +991,7 @@ export function TransactionDialog({
     const fromAccountId = Number(transferForm.fromAccountId);
     const toAccountId = Number(transferForm.toAccountId);
     if (!fromAccountId || !toAccountId) {
-      setSubmitError({ message: "Pick both a source and destination account" });
+      setSubmitError({ message: tr("errors.pickBothAccounts") });
       return;
     }
 
@@ -996,7 +999,7 @@ export function TransactionDialog({
     const toAcctCheck = accounts.find((a) => a.id === toAccountId);
     const bothInv = fromAcctCheck?.isInvestment === true && toAcctCheck?.isInvestment === true;
     if (fromAccountId === toAccountId && !bothInv) {
-      setSubmitError({ message: "From and To accounts must differ for a cash transfer" });
+      setSubmitError({ message: tr("errors.accountsMustDiffer") });
       return;
     }
 
@@ -1007,22 +1010,22 @@ export function TransactionDialog({
     if (isInKind) {
       holdingName = transferForm.holdingName.trim();
       if (!holdingName) {
-        setSubmitError({ message: "Pick a holding for the in-kind transfer" });
+        setSubmitError({ message: tr("errors.pickInKindHolding") });
         return;
       }
       const q = parseFloat(transferForm.quantity);
       if (!Number.isFinite(q) || q <= 0) {
-        setSubmitError({ message: "Quantity must be a positive number for an in-kind transfer" });
+        setSubmitError({ message: tr("errors.inKindQuantity") });
         return;
       }
       quantityNum = q;
       if (!Number.isFinite(enteredAmount) || enteredAmount < 0) {
-        setSubmitError({ message: "Cash amount must be 0 or a positive number" });
+        setSubmitError({ message: tr("errors.cashAmountNonNegative") });
         return;
       }
     } else {
       if (!Number.isFinite(enteredAmount) || enteredAmount <= 0) {
-        setSubmitError({ message: "Amount must be a positive number" });
+        setSubmitError({ message: tr("errors.amountPositive") });
         return;
       }
     }
@@ -1037,14 +1040,14 @@ export function TransactionDialog({
     if (!isInKind) {
       if (fromAcct?.isInvestment === true) {
         if (!transferForm.fromHoldingId) {
-          setSubmitError({ message: `Pick a source holding — ${fromAcct.name} is an investment account.` });
+          setSubmitError({ message: tr("errors.pickSourceHolding", { account: fromAcct.name }) });
           return;
         }
         fromHoldingPin = Number(transferForm.fromHoldingId);
       }
       if (toAcct?.isInvestment === true) {
         if (!transferForm.toHoldingId) {
-          setSubmitError({ message: `Pick a destination holding — ${toAcct.name} is an investment account.` });
+          setSubmitError({ message: tr("errors.pickDestHolding", { account: toAcct.name }) });
           return;
         }
         toHoldingPin = Number(transferForm.toHoldingId);
@@ -1053,7 +1056,7 @@ export function TransactionDialog({
         const q = parseFloat(transferForm.quantity);
         if (!Number.isFinite(q) || q <= 0) {
           setSubmitError({
-            message: "Quantity (shares) must be a positive number for an investment-account transfer",
+            message: tr("errors.investmentQuantity"),
           });
           return;
         }
@@ -1119,11 +1122,11 @@ export function TransactionDialog({
       const data = await res.json().catch(() => ({}));
       if (data?.code === "fx-currency-needs-override") {
         setSubmitError({
-          message: `No FX rate for ${data.currency ?? toAcct?.currency ?? "destination currency"}.`,
+          message: tr("errors.noFxRate", { currency: data.currency ?? toAcct?.currency ?? tr("errors.destinationCurrency") }),
           currency: data.currency,
         });
       } else {
-        setSubmitError({ message: data?.error ?? `Save failed (${res.status})` });
+        setSubmitError({ message: data?.error ?? tr("errors.saveFailed", { status: res.status }) });
       }
       return;
     }
@@ -1220,7 +1223,7 @@ export function TransactionDialog({
   const ruleSeedActions: Action[] = ruleSeed
     ? [{ kind: "set_category", categoryId: ruleSeed.categoryId }]
     : [];
-  const ruleSeedName = ruleSeed ? `Match "${ruleSeed.payee.slice(0, 100)}"` : "";
+  const ruleSeedName = ruleSeed ? tr("ruleSeedName", { payee: ruleSeed.payee.slice(0, 100) }) : "";
 
   // ─── Render ─────────────────────────────────────────────────────────
   return (
@@ -1242,11 +1245,11 @@ export function TransactionDialog({
           <DialogTitle>
             {dialogMode === "transfer"
               ? editId
-                ? "Edit Transfer"
-                : "New Transfer"
+                ? tr("titleEditTransfer")
+                : tr("titleNewTransfer")
               : editId
-                ? "Edit Transaction"
-                : "New Transaction"}
+                ? tr("titleEditTransaction")
+                : tr("titleNewTransaction")}
           </DialogTitle>
         </DialogHeader>
 
@@ -1260,7 +1263,7 @@ export function TransactionDialog({
               }}
               className={`px-3 py-1 text-sm rounded transition-colors ${dialogMode === "transaction" ? "bg-background shadow-sm font-medium" : "text-muted-foreground hover:text-foreground"}`}
             >
-              Transaction
+              {tr("tabTransaction")}
             </button>
             <button
               type="button"
@@ -1270,7 +1273,7 @@ export function TransactionDialog({
               }}
               className={`px-3 py-1 text-sm rounded transition-colors flex items-center gap-1.5 ${dialogMode === "transfer" ? "bg-background shadow-sm font-medium" : "text-muted-foreground hover:text-foreground"}`}
             >
-              <ArrowRightLeft className="h-3.5 w-3.5" /> Transfer
+              <ArrowRightLeft className="h-3.5 w-3.5" /> {tr("tabTransfer")}
             </button>
           </div>
         )}
@@ -1282,7 +1285,7 @@ export function TransactionDialog({
           >
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Date</Label>
+                <Label>{tr("date")}</Label>
                 <Input
                   type="date"
                   value={form.date}
@@ -1291,7 +1294,7 @@ export function TransactionDialog({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Amount</Label>
+                <Label>{tr("amount")}</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -1305,10 +1308,10 @@ export function TransactionDialog({
             </div>
             {fxPreview.state !== "idle" && (
               <div className="text-xs text-muted-foreground -mt-2">
-                {fxPreview.state === "loading" && <span>Loading…</span>}
+                {fxPreview.state === "loading" && <span>{tr("fx.loading")}</span>}
                 {fxPreview.state === "ok" && (
                   <span>
-                    Account:{" "}
+                    {tr("fx.accountLabel")}{" "}
                     <span className="font-mono font-medium text-foreground">
                       {formatCurrency(fxPreview.converted, fxPreview.to)}
                     </span>
@@ -1319,11 +1322,13 @@ export function TransactionDialog({
                 )}
                 {fxPreview.state === "needs-override" && (
                   <span className="text-amber-600 dark:text-amber-400">
-                    Rate not available —{" "}
-                    <Link href="/settings/general" className="underline hover:no-underline">
-                      add an override
-                    </Link>
-                    .
+                    {tr.rich("fx.rateUnavailable", {
+                      link: (c) => (
+                        <Link href="/settings/general" className="underline hover:no-underline">
+                          {c}
+                        </Link>
+                      ),
+                    })}
                   </span>
                 )}
                 {fxPreview.state === "error" && (
@@ -1333,7 +1338,7 @@ export function TransactionDialog({
             )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Account</Label>
+                <Label>{tr("account")}</Label>
                 <Combobox
                   value={form.accountId}
                   onValueChange={(v) => {
@@ -1357,14 +1362,14 @@ export function TransactionDialog({
                     (a) => Number(a.value),
                     (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                   )}
-                  placeholder="Select account"
-                  searchPlaceholder="Search accounts…"
-                  emptyMessage="No matches"
+                  placeholder={tr("selectAccount")}
+                  searchPlaceholder={tr("searchAccounts")}
+                  emptyMessage={tr("noMatches")}
                   className="w-full"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Category</Label>
+                <Label>{tr("category")}</Label>
                 <Combobox
                   value={form.categoryId}
                   onValueChange={(v) => setForm({ ...form, categoryId: v })}
@@ -1376,9 +1381,9 @@ export function TransactionDialog({
                     (c) => Number(c.value),
                     (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                   )}
-                  placeholder="Select category"
-                  searchPlaceholder="Search categories…"
-                  emptyMessage="No matches"
+                  placeholder={tr("selectCategory")}
+                  searchPlaceholder={tr("searchCategories")}
+                  emptyMessage={tr("noMatches")}
                   className="w-full"
                 />
               </div>
@@ -1386,7 +1391,7 @@ export function TransactionDialog({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Label>Payee</Label>
+                  <Label>{tr("payee")}</Label>
                   {/* GH #494 phase one: search the web for an unfamiliar payee.
                       Opens in a new tab; only the payee text leaves the app. */}
                   {(() => {
@@ -1397,9 +1402,9 @@ export function TransactionDialog({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                        title="Search the web for this payee (opens a new tab; only the payee text is sent)"
+                        title={tr("lookupTitle")}
                       >
-                        <Search className="h-3 w-3" /> Look it up
+                        <Search className="h-3 w-3" /> {tr("lookup")}
                       </a>
                     ) : null;
                   })()}
@@ -1422,7 +1427,7 @@ export function TransactionDialog({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Currency</Label>
+                <Label>{tr("currency")}</Label>
                 <Select value={form.currency} onValueChange={(v) => setForm({ ...form, currency: v ?? "CAD" })}>
                   <SelectTrigger>
                     <SelectValue />
@@ -1438,11 +1443,11 @@ export function TransactionDialog({
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Note</Label>
+              <Label>{tr("note")}</Label>
               <Input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label>Tags (comma-separated)</Label>
+              <Label>{tr("tagsCommaSeparated")}</Label>
               <TagInput value={form.tags} onValueChange={(v) => setForm({ ...form, tags: v })} />
             </div>
 
@@ -1453,7 +1458,7 @@ export function TransactionDialog({
               const cash = accountHoldings.find((h) => !h.symbol);
               const items: ComboboxItemShape[] = [
                 ...(cash
-                  ? [{ value: cash.name, label: `${cash.name} (auto) — cash sleeve` } satisfies ComboboxItemShape]
+                  ? [{ value: cash.name, label: tr("cashSleeveOption", { name: cash.name }) } satisfies ComboboxItemShape]
                   : []),
                 ...sortHolding(
                   accountHoldings
@@ -1469,19 +1474,19 @@ export function TransactionDialog({
               return (
                 <div className="space-y-1.5 rounded-md border border-violet-200 dark:border-violet-900 bg-violet-50/40 dark:bg-violet-950/20 p-3">
                   <Label>
-                    Portfolio Holding <span className="text-rose-600">*</span>
+                    {tr("portfolioHolding")} <span className="text-rose-600">*</span>
                   </Label>
                   <Combobox
                     value={form.portfolioHoldingId}
                     onValueChange={(v) => setForm({ ...form, portfolioHoldingId: v })}
                     items={items}
-                    placeholder={cash ? "Cash (auto)" : "Pick a holding"}
-                    searchPlaceholder="Search holdings…"
-                    emptyMessage="No matches"
+                    placeholder={cash ? tr("cashAuto") : tr("pickHolding")}
+                    searchPlaceholder={tr("searchHoldings")}
+                    emptyMessage={tr("noMatches")}
                     className="w-full"
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    {sel.name} is an investment account — every transaction must reference a holding. Pick the symbol you traded, or leave the default Cash sleeve for cash legs (deposits, fees, dividends paid as cash).
+                    {tr.rich("investmentAccountHint", { account: sel.name, bdi: (c) => <bdi>{c}</bdi> })}
                   </p>
                 </div>
               );
@@ -1490,11 +1495,11 @@ export function TransactionDialog({
             {editId && linkedSiblings.length > 0 && (
               <div className="space-y-2 rounded-lg border border-sky-200 dark:border-sky-900 bg-sky-50/50 dark:bg-sky-950/30 p-3">
                 <div className="text-[11px] text-sky-700/80 dark:text-sky-300/80">
-                  This transaction is part of a multi-leg group; legs are edited individually.
+                  {tr("multiLegHint")}
                 </div>
                 <div className="flex items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-300">
                   <Link2 className="h-3.5 w-3.5" />
-                  Linked transaction{linkedSiblings.length > 1 ? "s" : ""}
+                  {tr("linkedTransactions", { count: linkedSiblings.length })}
                 </div>
                 <div className="space-y-1">
                   {linkedSiblings.map((s) => (
@@ -1506,9 +1511,9 @@ export function TransactionDialog({
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-muted-foreground font-mono shrink-0">{formatDate(s.date)}</span>
-                        <span className="truncate font-medium">{s.accountName ?? "—"}</span>
+                        <span className="truncate font-medium">{s.accountName ? <bdi>{s.accountName}</bdi> : "—"}</span>
                         {s.portfolioHolding && (
-                          <span className="text-muted-foreground truncate">· {s.portfolioHolding}</span>
+                          <span className="text-muted-foreground truncate">· <bdi>{s.portfolioHolding}</bdi></span>
                         )}
                       </div>
                       <span
@@ -1528,13 +1533,13 @@ export function TransactionDialog({
               onClick={() => setShowSplits(!showSplits)}
             >
               <Scissors className={`h-4 w-4 transition-transform ${showSplits ? "text-violet-500" : ""}`} />
-              {showSplits ? "Hide splits" : "Split this transaction"}
+              {showSplits ? tr("hideSplits") : tr("splitThis")}
             </button>
 
             {showSplits && (
               <div className="space-y-2 border rounded-lg p-3 bg-muted/20">
                 <div className="text-xs text-muted-foreground font-medium">
-                  Split rows (must sum to total amount)
+                  {tr("splitRowsHint")}
                 </div>
                 {splitRows.map((row, i) => (
                   <div key={i} className="flex gap-1.5 items-center">
@@ -1553,9 +1558,9 @@ export function TransactionDialog({
                         (c) => Number(c.value),
                         (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                       )}
-                      placeholder="Category"
-                      searchPlaceholder="Search categories…"
-                      emptyMessage="No matches"
+                      placeholder={tr("category")}
+                      searchPlaceholder={tr("searchCategories")}
+                      emptyMessage={tr("noMatches")}
                       size="sm"
                       className="h-7 flex-1 text-xs"
                     />
@@ -1579,7 +1584,7 @@ export function TransactionDialog({
                     />
                     <Input
                       className="h-7 text-xs w-24"
-                      placeholder="Note"
+                      placeholder={tr("note")}
                       value={row.note}
                       onChange={(e) => {
                         const next = [...splitRows];
@@ -1594,6 +1599,7 @@ export function TransactionDialog({
                       className="h-7 w-7 shrink-0 text-muted-foreground"
                       onClick={() => setSplitRows(splitRows.filter((_, j) => j !== i))}
                       disabled={splitRows.length <= 2}
+                      aria-label={tr("removeSplitRow")}
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>
@@ -1606,22 +1612,22 @@ export function TransactionDialog({
                   className="w-full h-7 text-xs"
                   onClick={() => setSplitRows([...splitRows, emptySplitRow()])}
                 >
-                  <Plus className="h-3 w-3 me-1" /> Add row
+                  <Plus className="h-3 w-3 me-1" /> {tr("addRow")}
                 </Button>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">
-                    Allocated:{" "}
+                    {tr("allocated")}{" "}
                     <span className="font-mono">{formatCurrency(splitAllocated, form.currency)}</span>
                   </span>
                   {splitBalanced ? (
                     <Badge variant="outline" className="text-[10px] border-emerald-300 text-emerald-600 bg-emerald-50">
-                      Balanced
+                      {tr("balanced")}
                     </Badge>
                   ) : (
                     <Badge variant="outline" className="text-[10px] border-rose-300 text-rose-600 bg-rose-50">
                       {splitRemaining > 0
-                        ? `${formatCurrency(splitRemaining, form.currency)} left`
-                        : `${formatCurrency(Math.abs(splitRemaining), form.currency)} over`}
+                        ? tr("left", { amount: formatCurrency(splitRemaining, form.currency) })
+                        : tr("over", { amount: formatCurrency(Math.abs(splitRemaining), form.currency) })}
                     </Badge>
                   )}
                 </div>
@@ -1634,25 +1640,25 @@ export function TransactionDialog({
               onClick={() => setShowAdvanced(!showAdvanced)}
             >
               <ChevronDown className={`h-4 w-4 transition-transform ${showAdvanced ? "rotate-180" : ""}`} />
-              Advanced Options
+              {tr("advancedOptions")}
             </button>
 
             {showAdvanced && (
               <div className="space-y-4 border rounded-lg p-4 bg-muted/20">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label>Quantity</Label>
+                    <Label>{tr("quantity")}</Label>
                     <Input
                       type="number"
                       step="0.0001"
                       value={form.quantity}
                       onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                      placeholder="e.g. 10"
+                      placeholder={tr("quantityPlaceholder")}
                     />
                   </div>
                   {accounts.find((a) => String(a.id) === form.accountId)?.isInvestment !== true && (
                     <div className="space-y-1.5">
-                      <Label>Portfolio Holding</Label>
+                      <Label>{tr("portfolioHolding")}</Label>
                       <Combobox
                         value={form.portfolioHoldingId}
                         onValueChange={(v) => setForm({ ...form, portfolioHoldingId: v })}
@@ -1680,9 +1686,9 @@ export function TransactionDialog({
                               : []),
                           ];
                         })()}
-                        placeholder="None"
-                        searchPlaceholder="Search holdings…"
-                        emptyMessage="No matches"
+                        placeholder={tr("none")}
+                        searchPlaceholder={tr("searchHoldings")}
+                        emptyMessage={tr("noMatches")}
                         className="w-full"
                       />
                     </div>
@@ -1697,7 +1703,7 @@ export function TransactionDialog({
                     className="h-4 w-4 rounded border-input"
                   />
                   <Label htmlFor="isBusiness" className="cursor-pointer">
-                    Business expense
+                    {tr("businessExpense")}
                   </Label>
                 </div>
               </div>
@@ -1708,7 +1714,7 @@ export function TransactionDialog({
                 {submitError.message}{" "}
                 {submitError.currency && (
                   <Link href="/settings/general" className="underline hover:no-underline">
-                    Add a custom rate
+                    {tr("addCustomRate")}
                   </Link>
                 )}
               </div>
@@ -1727,7 +1733,7 @@ export function TransactionDialog({
                   disabled={reallocPending || saving}
                   onClick={(e) => handleSubmit(e, "none", true)}
                 >
-                  Reallocate &amp; save
+                  {tr("reallocateSave")}
                 </Button>
               </div>
             )}
@@ -1735,27 +1741,27 @@ export function TransactionDialog({
             {editingTx && (() => {
               const created = editingTx.createdAt ? new Date(editingTx.createdAt).toLocaleString(intlTag(null)) : null;
               const updated = editingTx.updatedAt ? new Date(editingTx.updatedAt).toLocaleString(intlTag(null)) : null;
-              const sourceLabel = editingTx.source ? labelForSource(editingTx.source) : null;
+              const sourceLabel = editingTx.source ? tSource(editingTx.source) : null;
               const externalId = editingTx.externalId || null;
               const merchantCategory = formatMerchantCategory(editingTx.merchantCategoryCode);
               if (!created && !updated && !sourceLabel && !externalId && !merchantCategory) return null;
               return (
                 <div className="text-[11px] text-muted-foreground border-t pt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {created && <span>Created {created}</span>}
-                  {updated && <span>· Updated {updated}</span>}
+                  {created && <span>{tr("createdAt", { date: created })}</span>}
+                  {updated && <span>{tr("updatedAtDot", { date: updated })}</span>}
                   {sourceLabel && (
                     <Badge variant="outline" className="text-[10px] py-0 px-1.5">
                       {sourceLabel}
                     </Badge>
                   )}
                   {externalId && (
-                    <span className="basis-full break-all" title="The id another system gave this transaction">
-                      External ID: <span className="font-mono">{externalId}</span>
+                    <span className="basis-full break-all" title={tr("externalIdTitle")}>
+                      {tr("externalId")} <span className="font-mono">{externalId}</span>
                     </span>
                   )}
                   {merchantCategory && (
-                    <span className="basis-full" title="The merchant category code your bank sent with this charge">
-                      Merchant category: {merchantCategory}
+                    <span className="basis-full" title={tr("merchantCategoryTitle")}>
+                      {tr("merchantCategory", { value: merchantCategory })}
                     </span>
                   )}
                 </div>
@@ -1775,15 +1781,16 @@ export function TransactionDialog({
                     className="h-4 w-4 rounded border-input"
                   />
                   <Label htmlFor="alsoCreateRule" className="cursor-pointer">
-                    Also create a rule for next time
+                    {tr("alsoCreateRule")}
                   </Label>
                 </div>
                 <p className="text-[11px] text-muted-foreground ps-6">
-                  Payee contains{" "}
-                  <span className="font-mono text-foreground">
-                    &ldquo;{form.payee.trim()}&rdquo;
-                  </span>{" "}
-                  → {ruleSelectedCategory?.name}
+                  {tr.rich("ruleSummary", {
+                    payee: form.payee.trim(),
+                    category: ruleSelectedCategory?.name ?? "",
+                    code: (c) => <span className="font-mono text-foreground">{c}</span>,
+                    bdi: (c) => <bdi>{c}</bdi>,
+                  })}
                   {" · "}
                   <button
                     type="button"
@@ -1791,7 +1798,7 @@ export function TransactionDialog({
                     disabled={saving}
                     onClick={(e) => handleSubmit(e, "customize")}
                   >
-                    Customize…
+                    {tr("customize")}
                   </button>
                 </p>
               </div>
@@ -1814,13 +1821,13 @@ export function TransactionDialog({
                     onOpenChange(false);
                   }}
                 >
-                  <Trash2 className="h-4 w-4 me-1.5" /> Delete
+                  <Trash2 className="h-4 w-4 me-1.5" /> {tr("delete")}
                 </Button>
               )}
               <Button type="submit" className="flex-1" disabled={saving}>
                 {saving
-                  ? `${editId ? "Updating" : "Creating"}…`
-                  : `${editId ? "Update" : "Create"} Transaction`}
+                  ? editId ? tr("updating") : tr("creating")
+                  : editId ? tr("updateTransaction") : tr("createTransaction")}
               </Button>
             </div>
           </form>
@@ -1830,7 +1837,7 @@ export function TransactionDialog({
           <form onSubmit={handleTransferSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Date</Label>
+                <Label>{tr("date")}</Label>
                 <Input
                   type="date"
                   value={transferForm.date}
@@ -1839,7 +1846,7 @@ export function TransactionDialog({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Amount sent</Label>
+                <Label>{tr("amountSent")}</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -1870,7 +1877,7 @@ export function TransactionDialog({
               return (
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label>From account</Label>
+                    <Label>{tr("fromAccount")}</Label>
                     <Combobox
                       value={transferForm.fromAccountId}
                       onValueChange={(v) => setTransferForm({ ...transferForm, fromAccountId: v })}
@@ -1885,14 +1892,14 @@ export function TransactionDialog({
                         (a) => Number(a.value),
                         (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                       )}
-                      placeholder="Source account"
-                      searchPlaceholder="Search accounts…"
-                      emptyMessage="No matches"
+                      placeholder={tr("sourceAccount")}
+                      searchPlaceholder={tr("searchAccounts")}
+                      emptyMessage={tr("noMatches")}
                       className="w-full"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>To account</Label>
+                    <Label>{tr("toAccount")}</Label>
                     <Combobox
                       value={transferForm.toAccountId}
                       onValueChange={(v) => setTransferForm({ ...transferForm, toAccountId: v })}
@@ -1907,9 +1914,9 @@ export function TransactionDialog({
                         (a) => Number(a.value),
                         (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
                       )}
-                      placeholder="Destination account"
-                      searchPlaceholder="Search accounts…"
-                      emptyMessage="No matches"
+                      placeholder={tr("destinationAccount")}
+                      searchPlaceholder={tr("searchAccounts")}
+                      emptyMessage={tr("noMatches")}
                       className="w-full"
                     />
                   </div>
@@ -1953,33 +1960,33 @@ export function TransactionDialog({
                 return (
                   <div className="space-y-3 rounded-md border border-violet-200 dark:border-violet-900 bg-violet-50/40 dark:bg-violet-950/20 p-3">
                     <p className="text-[11px] text-muted-foreground">
-                      Both accounts are investment accounts — pick the holding to transfer and the quantity. Source holding must already exist. Destination defaults to the same holding name (auto-created if missing). Cash amount may be 0 for a pure in-kind move.
+                      {tr("inKindHint")}
                     </p>
                     {fromAcct && toAcct && fromAcct.id === toAcct.id && (
                       <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                        Same-account rebalance — pick a different destination holding to move shares between two positions in this brokerage.
+                        {tr("sameAccountRebalance")}
                       </p>
                     )}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <Label className="text-xs">
-                          Source holding (in {fromAcct?.name ?? "—"}){" "}
+                          {tr("sourceHoldingIn", { account: fromAcct?.name ?? "—" })}{" "}
                           <span className="text-rose-600">*</span>
                         </Label>
                         <Combobox
                           value={transferForm.holdingName}
                           onValueChange={(v) => setTransferForm({ ...transferForm, holdingName: v ?? "" })}
                           items={buildHoldingItems(sourceHoldings)}
-                          placeholder="Pick a holding"
-                          searchPlaceholder="Search holdings…"
-                          emptyMessage="No matches"
+                          placeholder={tr("pickHolding")}
+                          searchPlaceholder={tr("searchHoldings")}
+                          emptyMessage={tr("noMatches")}
                           size="sm"
                           className="w-full"
                         />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs">
-                          Quantity (shares) <span className="text-rose-600">*</span>
+                          {tr("quantityShares")} <span className="text-rose-600">*</span>
                         </Label>
                         <Input
                           type="number"
@@ -1987,13 +1994,13 @@ export function TransactionDialog({
                           min="0"
                           value={transferForm.quantity}
                           onChange={(e) => setTransferForm({ ...transferForm, quantity: e.target.value })}
-                          placeholder="e.g. 10.0000"
+                          placeholder={tr("sharesPlaceholder")}
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label className="text-xs">Destination holding (in {toAcct?.name ?? "—"})</Label>
+                        <Label className="text-xs">{tr("destHoldingIn", { account: toAcct?.name ?? "—" })}</Label>
                         {toAcct ? (
                           <Select
                             value={destSelectValue}
@@ -2011,20 +2018,20 @@ export function TransactionDialog({
                             }}
                           >
                             <SelectTrigger>
-                              <SelectValue placeholder="Same as source">
+                              <SelectValue placeholder={tr("sameAsSource")}>
                                 {(v) => {
                                   const val = v == null ? "" : String(v);
                                   if (!val || val === destSentinel) {
-                                    if (!sourceName) return "Same as source";
+                                    if (!sourceName) return tr("sameAsSource");
                                     const matchShares = Number(destExactMatch?.currentShares ?? 0);
                                     return destExactMatch
-                                      ? `${sourceName} (existing · ${matchShares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 })} shares)`
-                                      : `${sourceName} (will create)`;
+                                      ? tr("destExisting", { name: sourceName, count: matchShares, shares: matchShares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 }) })
+                                      : tr("destWillCreate", { name: sourceName });
                                   }
-                                  if (val === "__custom__") return transferForm.destHoldingName || "Custom name";
+                                  if (val === "__custom__") return transferForm.destHoldingName || tr("customName");
                                   const h = destHoldings.find((x) => x.name === val);
                                   const shares = Number(h?.currentShares ?? 0);
-                                  return `${val} · ${shares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 })} shares`;
+                                  return tr("holdingWithShares", { name: val, count: shares, shares: shares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 }) });
                                 }}
                               </SelectValue>
                             </SelectTrigger>
@@ -2032,39 +2039,44 @@ export function TransactionDialog({
                               <SelectItem value={destSentinel}>
                                 {sourceName
                                   ? destExactMatch
-                                    ? `Same as source — binds to existing "${sourceName}" (${Number(
-                                        destExactMatch.currentShares ?? 0,
-                                      ).toLocaleString(intlTag(null), { maximumFractionDigits: 4 })} shares)`
-                                    : `Same as source — auto-create "${sourceName}"`
-                                  : "Same as source"}
+                                    ? tr("sameAsSourceExisting", {
+                                        name: sourceName,
+                                        count: Number(destExactMatch.currentShares ?? 0),
+                                        shares: Number(destExactMatch.currentShares ?? 0).toLocaleString(intlTag(null), { maximumFractionDigits: 4 }),
+                                      })
+                                    : tr("sameAsSourceCreate", { name: sourceName })
+                                  : tr("sameAsSource")}
                               </SelectItem>
                               {destHoldings
                                 .filter((h) => h.name !== sourceName)
                                 .map((h) => {
                                   const shares = Number(h.currentShares ?? 0);
-                                  const qty = ` · ${shares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 })} shares`;
                                   return (
                                     <SelectItem key={h.id} value={h.name}>
-                                      {h.symbol ? `${h.name} (${h.symbol})${qty}` : `${h.name}${qty}`}
+                                      {tr("holdingWithShares", {
+                                        name: h.symbol ? `${h.name} (${h.symbol})` : h.name,
+                                        count: shares,
+                                        shares: shares.toLocaleString(intlTag(null), { maximumFractionDigits: 4 }),
+                                      })}
                                     </SelectItem>
                                   );
                                 })}
-                              <SelectItem value="__custom__">+ Type a different name…</SelectItem>
+                              <SelectItem value="__custom__">{tr("typeDifferentName")}</SelectItem>
                             </SelectContent>
                           </Select>
                         ) : (
-                          <Input value="" placeholder="Pick a destination account first" disabled />
+                          <Input value="" placeholder={tr("pickDestinationFirst")} disabled />
                         )}
                         {destHoldingTouched && destSelectValue === "__custom__" && (
                           <Input
                             value={transferForm.destHoldingName}
                             onChange={(e) => setTransferForm({ ...transferForm, destHoldingName: e.target.value })}
-                            placeholder={`New holding name in ${toAcct?.name ?? "destination"}`}
+                            placeholder={tr("newHoldingNameIn", { account: toAcct?.name ?? tr("destinationFallback") })}
                           />
                         )}
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs">Destination quantity</Label>
+                        <Label className="text-xs">{tr("destinationQuantity")}</Label>
                         <Input
                           type="number"
                           step="0.0001"
@@ -2074,13 +2086,13 @@ export function TransactionDialog({
                             setDestQuantityTouched(true);
                             setTransferForm({ ...transferForm, destQuantity: e.target.value });
                           }}
-                          placeholder={transferForm.quantity || "e.g. 10.0000"}
+                          placeholder={transferForm.quantity || tr("sharesPlaceholder")}
                         />
                         {destQuantityTouched &&
                           transferForm.destQuantity &&
                           parseFloat(transferForm.destQuantity) !== parseFloat(transferForm.quantity || "0") && (
                             <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                              Asymmetric — the destination will receive a different share count (split / merger / conversion).
+                              {tr("asymmetric")}
                             </p>
                           )}
                         {destQuantityTouched && (
@@ -2092,7 +2104,7 @@ export function TransactionDialog({
                               setTransferForm({ ...transferForm, destQuantity: "" });
                             }}
                           >
-                            Reset to source quantity
+                            {tr("resetToSourceQuantity")}
                           </button>
                         )}
                       </div>
@@ -2105,28 +2117,28 @@ export function TransactionDialog({
               return (
                 <div className="space-y-2 rounded-md border border-violet-200 dark:border-violet-900 bg-violet-50/40 dark:bg-violet-950/20 p-3">
                   <p className="text-[11px] text-muted-foreground">
-                    Investment account leg — every transfer into an investment account must reference a holding and the share count moving through it.
+                    {tr("investmentLegHint")}
                   </p>
                   {fromInv && fromAcct && (
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <Label className="text-xs">
-                          Holding in {fromAcct.name} <span className="text-rose-600">*</span>
+                          {tr("holdingIn", { account: fromAcct.name })} <span className="text-rose-600">*</span>
                         </Label>
                         <Combobox
                           value={transferForm.fromHoldingId}
                           onValueChange={(v) => setTransferForm({ ...transferForm, fromHoldingId: v ?? "" })}
                           items={buildHoldingItems(sourceHoldings)}
-                          placeholder="Pick a holding"
-                          searchPlaceholder="Search holdings…"
-                          emptyMessage="No matches"
+                          placeholder={tr("pickHolding")}
+                          searchPlaceholder={tr("searchHoldings")}
+                          emptyMessage={tr("noMatches")}
                           size="sm"
                           className="w-full"
                         />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs">
-                          Quantity (shares) <span className="text-rose-600">*</span>
+                          {tr("quantityShares")} <span className="text-rose-600">*</span>
                         </Label>
                         <Input
                           type="number"
@@ -2134,7 +2146,7 @@ export function TransactionDialog({
                           min="0"
                           value={transferForm.quantity}
                           onChange={(e) => setTransferForm({ ...transferForm, quantity: e.target.value })}
-                          placeholder="e.g. 10.0000"
+                          placeholder={tr("sharesPlaceholder")}
                         />
                       </div>
                     </div>
@@ -2143,22 +2155,22 @@ export function TransactionDialog({
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <Label className="text-xs">
-                          Holding in {toAcct.name} <span className="text-rose-600">*</span>
+                          {tr("holdingIn", { account: toAcct.name })} <span className="text-rose-600">*</span>
                         </Label>
                         <Combobox
                           value={transferForm.toHoldingId}
                           onValueChange={(v) => setTransferForm({ ...transferForm, toHoldingId: v ?? "" })}
                           items={buildHoldingItems(destHoldings)}
-                          placeholder="Pick a holding"
-                          searchPlaceholder="Search holdings…"
-                          emptyMessage="No matches"
+                          placeholder={tr("pickHolding")}
+                          searchPlaceholder={tr("searchHoldings")}
+                          emptyMessage={tr("noMatches")}
                           size="sm"
                           className="w-full"
                         />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs">
-                          Quantity (shares) <span className="text-rose-600">*</span>
+                          {tr("quantityShares")} <span className="text-rose-600">*</span>
                         </Label>
                         <Input
                           type="number"
@@ -2166,7 +2178,7 @@ export function TransactionDialog({
                           min="0"
                           value={transferForm.quantity}
                           onChange={(e) => setTransferForm({ ...transferForm, quantity: e.target.value })}
-                          placeholder="e.g. 10.0000"
+                          placeholder={tr("sharesPlaceholder")}
                         />
                       </div>
                     </div>
@@ -2202,10 +2214,10 @@ export function TransactionDialog({
                 impliedRate != null &&
                 Math.abs(impliedRate - transferFxPreview.rate) < 1e-6;
               const rateSource = isAsBooked
-                ? "as booked"
+                ? tr("fx.asBooked")
                 : matchesPreview && transferFxPreview.state === "ok"
                   ? transferFxPreview.source
-                  : "entered";
+                  : tr("fx.entered");
               // Market rate for the transfer's own date, shown as a reference
               // only when it disagrees with what is actually booked.
               const showMarketRef =
@@ -2213,13 +2225,13 @@ export function TransactionDialog({
               return (
                 <div className="space-y-2 rounded-md border border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20 p-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs">Amount received ({toAcct!.currency})</Label>
+                    <Label className="text-xs">{tr("amountReceived", { currency: toAcct!.currency })}</Label>
                     {impliedRate != null ? (
                       <span className="text-[11px] text-muted-foreground">
                         {formatFxRate(impliedRate, fromAcct!.currency, toAcct!.currency, fxRatesInverted)} · {rateSource}
                       </span>
                     ) : transferFxPreview.state === "loading" ? (
-                      <span className="text-[11px] text-muted-foreground">Calculating…</span>
+                      <span className="text-[11px] text-muted-foreground">{tr("fx.calculating")}</span>
                     ) : transferFxPreview.state === "ok" ? (
                       <span className="text-[11px] text-muted-foreground">
                         {formatFxRate(transferFxPreview.rate, fromAcct!.currency, toAcct!.currency, fxRatesInverted)} · {transferFxPreview.source}
@@ -2243,24 +2255,24 @@ export function TransactionDialog({
                     }
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    {isAsBooked
-                      ? "Saved from the original transfer. Override with the actual amount your bank credited."
-                      : "Pre-filled from market FX. Override with the actual amount your bank credited."}
+                    {isAsBooked ? tr("fx.savedFromOriginal") : tr("fx.prefilledFromMarket")}
                   </p>
                   {showMarketRef && transferFxPreview.state === "ok" && (
                     <p className="text-[11px] text-muted-foreground">
-                      Market rate on {formatDate(transferFxPreview.date)}:{" "}
+                      {tr("fx.marketRateOn", { date: formatDate(transferFxPreview.date) })}{" "}
                       {formatFxRate(transferFxPreview.rate, fromAcct!.currency, toAcct!.currency, fxRatesInverted)} ({transferFxPreview.source}) →{" "}
                       {formatCurrency(transferFxPreview.converted, transferFxPreview.to)}
                     </p>
                   )}
                   {transferFxPreview.state === "needs-override" && (
                     <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                      No FX rate cached for this pair —{" "}
-                      <Link href="/settings/general" className="underline">
-                        add a custom rate
-                      </Link>{" "}
-                      or type the amount manually.
+                      {tr.rich("fx.noRateCached", {
+                        link: (c) => (
+                          <Link href="/settings/general" className="underline">
+                            {c}
+                          </Link>
+                        ),
+                      })}
                     </p>
                   )}
                   {transferFxPreview.state === "error" && (
@@ -2271,15 +2283,15 @@ export function TransactionDialog({
             })()}
 
             <div className="space-y-1.5">
-              <Label>Note (applied to both legs)</Label>
+              <Label>{tr("noteBothLegs")}</Label>
               <Input
                 value={transferForm.note}
                 onChange={(e) => setTransferForm({ ...transferForm, note: e.target.value })}
-                placeholder="e.g. rent buffer"
+                placeholder={tr("notePlaceholder")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Tags (comma-separated, applied to both legs)</Label>
+              <Label>{tr("tagsBothLegs")}</Label>
               <TagInput
                 value={transferForm.tags}
                 onValueChange={(v) => setTransferForm({ ...transferForm, tags: v })}
@@ -2305,12 +2317,12 @@ export function TransactionDialog({
                 ? new Date(Math.max(...updatedCandidates)).toLocaleString(intlTag(null))
                 : null;
               const src = debit?.source ?? credit?.source ?? null;
-              const sourceLabel = src ? labelForSource(src) : null;
+              const sourceLabel = src ? tSource(src) : null;
               if (!created && !updated && !sourceLabel) return null;
               return (
                 <div className="text-[11px] text-muted-foreground border-t pt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {created && <span>Created {created}</span>}
-                  {updated && <span>· Updated {updated}</span>}
+                  {created && <span>{tr("createdAt", { date: created })}</span>}
+                  {updated && <span>{tr("updatedAtDot", { date: updated })}</span>}
                   {sourceLabel && (
                     <Badge variant="outline" className="text-[10px] py-0 px-1.5">
                       {sourceLabel}
@@ -2325,7 +2337,7 @@ export function TransactionDialog({
                 {submitError.message}{" "}
                 {submitError.currency && (
                   <Link href="/settings/general" className="underline hover:no-underline">
-                    Add a custom rate
+                    {tr("addCustomRate")}
                   </Link>
                 )}
               </div>
@@ -2341,11 +2353,11 @@ export function TransactionDialog({
                   onClick={handleTransferDelete}
                 >
                   <Trash2 className="h-4 w-4 me-1.5" />
-                  {transferDeleting ? "Deleting…" : "Delete transfer (both legs)"}
+                  {transferDeleting ? tr("deleting") : tr("deleteTransfer")}
                 </Button>
               )}
               <Button type="submit" className="flex-1">
-                {transferEdit ? "Update Transfer" : "Create Transfer"}
+                {transferEdit ? tr("updateTransfer") : tr("createTransfer")}
               </Button>
             </div>
           </form>
@@ -2366,8 +2378,8 @@ export function TransactionDialog({
         categories={ruleEditorCategories}
         accounts={ruleEditorAccounts}
         holdings={ruleEditorHoldings}
-        submitLabel="Create rule"
-        title="Create rule from this transaction"
+        submitLabel={tr("createRule")}
+        title={tr("createRuleTitle")}
         onClose={() => {
           setRuleEditorOpen(false);
           setRuleSeed(null);
@@ -2381,11 +2393,11 @@ export function TransactionDialog({
             });
             if (!res.ok) {
               const data = await res.json().catch(() => ({}));
-              return { ok: false, error: data?.error ?? "Rule creation failed" };
+              return { ok: false, error: data?.error ?? tr("ruleCreationFailed") };
             }
             return { ok: true };
           } catch (e) {
-            return { ok: false, error: e instanceof Error ? e.message : "Rule creation failed" };
+            return { ok: false, error: e instanceof Error ? e.message : tr("ruleCreationFailed") };
           }
         }}
       />

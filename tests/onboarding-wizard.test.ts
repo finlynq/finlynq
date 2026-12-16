@@ -16,7 +16,11 @@ describe("onboarding wizard", () => {
   });
 
   it("points people who want sample data at the demo", () => {
-    expect(wizard).toMatch(/One-click demo/);
+    // The copy lives in the message catalog since localization (the wizard
+    // renders onboarding.wizard.data.demo).
+    const en = readFileSync("messages/en.json", "utf8");
+    expect(wizard).toMatch(/data\.demo/);
+    expect(en).toMatch(/One-click demo/);
   });
 
   it("starter categories keep the exact Dividends name the dividend report looks up", () => {

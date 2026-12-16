@@ -128,6 +128,29 @@ messages. In a language other than English, a response with a known `code`
 shows the translated message; English keeps the server's own text. Server
 error text without a known code stays English.
 
+## Text the server writes
+
+Most server-built sentences are still English. The pattern for translating one
+is the Action Center (`src/lib/spotlight.ts`): the server keeps its English
+`title`/`description` and also sends `text: { title, description }`, each a
+message key with `values` (plain ICU arguments) and `money` (amounts the
+client formats in the item's currency). The card renders the key in any
+language other than English and the server's own text in English, so English
+stays byte-identical. Use the same shape for the next server message you
+translate.
+
+## What is translated
+
+The (app) shell and shared controls, Dashboard, Transactions, Accounts,
+Categories, Budgets, Subscriptions, Goals, Reports, Loans, Import (overview,
+queues, Reconcile, staging review), onboarding and Settings.
+`scripts/i18n-converted-files.ts` is the exact list. Still English: Portfolio,
+Forecast, FIRE, Tax, AI Chat, Connect (MCP guide), API docs, What's New,
+Feedback, the backfill run page, the file-importer mapping/preview dialogs
+under `src/app/(app)/import/components/`, and most server-built text
+(Action Center excepted). Starter category and account names the onboarding
+wizard creates are stored data and stay English.
+
 ## Commands
 
 ```bash

@@ -25,6 +25,12 @@ const flows = schema.transactionCategoryFlows;
 
 export type SpotlightSeverity = "critical" | "warning" | "info";
 
+export type SpotlightText = {
+  key: string;
+  values?: Record<string, string | number>;
+  money?: Record<string, number>;
+};
+
 export type SpotlightItem = {
   id: string;
   type: string;
@@ -32,6 +38,14 @@ export type SpotlightItem = {
   title: string;
   description: string;
   actionUrl: string;
+  /**
+   * The same title and description as message keys under
+   * `dashboard.actionCenter.items` (messages/en.json), so a non-English UI can
+   * render them translated. `values` are plain ICU arguments; `money` values
+   * are amounts in `currency` that the client formats. `title`/`description`
+   * stay the English text (English UI, and the API's existing shape).
+   */
+  text?: { title: SpotlightText; description: SpotlightText };
   amount?: number;
   /**
    * Currency of `amount` AND of every figure inside `description`, so the card
@@ -87,6 +101,14 @@ async function getOverspentBudgets(
       title: `${u.name || "Unknown"} over budget`,
       description: `Spent ${formatCurrency(u.spent, budgetMonth.currency)} of ${formatCurrency(u.available, budgetMonth.currency)} budget (${pctOver}% over)`,
       actionUrl: `/budgets?month=${month}`,
+      text: {
+        title: { key: "overspent.title", values: { name: u.name || "" } },
+        description: {
+          key: "overspent.description",
+          values: { pct: pctOver },
+          money: { spent: u.spent, budget: u.available },
+        },
+      },
       amount: over,
       currency: budgetMonth.currency,
     });
@@ -139,6 +161,14 @@ async function getUpcomingLargeBills(
         title: `${subName} due${days <= 1 ? " tomorrow" : ` in ${days} days`}`,
         description: `${formatCurrency(amount, fx.displayCurrency)} ${sub.frequency} payment`,
         actionUrl: "/subscriptions",
+        text: {
+          title: { key: "largeBill.title", values: { name: subName, days: Math.max(days, 1) } },
+          description: {
+            key: "largeBill.description",
+            values: { frequency: sub.frequency ?? "" },
+            money: { amount },
+          },
+        },
         amount,
         currency: fx.displayCurrency,
       });
@@ -211,6 +241,14 @@ async function getGoalDeadlines(
         title: `"${goalName}" deadline in ${days} days`,
         description: `${Math.round(pct)}% funded — need ${formatCurrency(target - current, fx.displayCurrency)} more`,
         actionUrl: "/goals",
+        text: {
+          title: { key: "goalDeadline.title", values: { name: goalName, days } },
+          description: {
+            key: "goalDeadline.description",
+            values: { pct: Math.round(pct) },
+            money: { need: target - current },
+          },
+        },
         amount: target - current,
         currency: fx.displayCurrency,
       });
@@ -311,6 +349,14 @@ async function getSpendingAnomalies(
         title: `${categoryName ?? "Unknown"} spending spike`,
         description: `${formatCurrency(agg.total, fx.displayCurrency)} this month vs ${formatCurrency(avg, fx.displayCurrency)} avg (+${Math.round(pctAbove)}%)`,
         actionUrl: "/transactions",
+        text: {
+          title: { key: "anomaly.title", values: { name: categoryName ?? "" } },
+          description: {
+            key: "anomaly.description",
+            values: { pct: Math.round(pctAbove) },
+            money: { total: agg.total, avg },
+          },
+        },
         amount: agg.total - avg,
         currency: fx.displayCurrency,
       });
@@ -376,6 +422,10 @@ async function getUncategorizedTransactions(
         severity: count > 10 ? "warning" : "info",
         title: `${count} uncategorized transaction${count > 1 ? "s" : ""}`,
         description: "Categorize them for better budget tracking",
+        text: {
+          title: { key: "uncategorized.title", values: { count } },
+          description: { key: "uncategorized.description" },
+        },
         // Scope the drill-through to the month the count covers, via the
         // single-source helper (FINLYNQ-130) rather than a hand-rolled query
         // string. The transactions filter chain has no "uncategorized"
@@ -426,6 +476,10 @@ async function getLowBalances(userId: string, dek: Buffer | null, fx: RateCtx): 
         title: `${accountName || "Account"} balance is low`,
         description: `Current balance: ${formatCurrency(balance, fx.displayCurrency)}`,
         actionUrl: "/accounts",
+        text: {
+          title: { key: "lowBalance.title", values: { name: accountName } },
+          description: { key: "lowBalance.description", money: { balance } },
+        },
         amount: balance,
         currency: fx.displayCurrency,
       });
@@ -482,6 +536,14 @@ async function getUpcomingSubscriptions(
         title: `${subName} renewing${days <= 1 ? " tomorrow" : ` in ${days} days`}`,
         description: `${formatCurrency(amount, fx.displayCurrency)} ${s.frequency}`,
         actionUrl: "/subscriptions",
+        text: {
+          title: { key: "renewal.title", values: { name: subName, days: Math.max(days, 1) } },
+          description: {
+            key: "renewal.description",
+            values: { frequency: s.frequency ?? "" },
+            money: { amount },
+          },
+        },
         amount,
         currency: fx.displayCurrency,
       };
@@ -580,6 +642,10 @@ async function getUnrecordedBankRows(
       severity: count >= 10 ? "warning" : "info",
       title: `${count} imported row${count > 1 ? "s" : ""} awaiting recording`,
       description: `${accountName || "Account"} · ${formatCurrency(total, fx.displayCurrency)} imported but not yet recorded as transactions`,
+      text: {
+        title: { key: "unrecorded.title", values: { count } },
+        description: { key: "unrecorded.description", values: { name: accountName }, money: { total } },
+      },
       // Deep-links to the tab that actually LISTS these rows, which depends on
       // the account's pipeline mode — /import shows a different tab set per
       // lens and silently snaps an out-of-set `?tab=` back to the lens default,

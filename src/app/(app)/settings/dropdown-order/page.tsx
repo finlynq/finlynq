@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,18 +37,12 @@ import { SUPPORTED_FIAT_CURRENCIES, currencyLabel } from "@/lib/fx/supported-cur
 
 type Item = { key: DropdownOrderEntry; label: string; subLabel?: string };
 
-const KIND_OPTIONS: ReadonlyArray<{ value: DropdownKind; label: string; description: string }> = [
-  { value: "category", label: "Category", description: "Used in transaction + budget pickers." },
-  { value: "account", label: "Account", description: "Used in transaction + transfer pickers." },
-  { value: "holding", label: "Holding", description: "Used in the Add Transaction holding picker." },
-  { value: "currency", label: "Currency", description: "Used in transaction + account currency pickers." },
-];
-
-const KIND_LABELS: Record<DropdownKind, string> = Object.fromEntries(
-  KIND_OPTIONS.map((o) => [o.value, o.label]),
-) as Record<DropdownKind, string>;
+// Labels + descriptions are `settings.dropdownOrder.kinds.<value>.*` in the catalog.
+const KIND_OPTIONS: ReadonlyArray<DropdownKind> = ["category", "account", "holding", "currency"];
 
 export default function DropdownOrderPage() {
+  const t = useTranslations("settings.dropdownOrder");
+  const tc = useTranslations("common");
   const [kind, setKind] = useState<DropdownKind>("category");
   const [order, setOrder] = useState<DropdownOrder>(EMPTY_DROPDOWN_ORDER);
   const [items, setItems] = useState<Item[]>([]);
@@ -72,7 +67,7 @@ export default function DropdownOrderPage() {
   const fetchItems = useCallback(async (k: DropdownKind): Promise<Item[]> => {
     if (k === "category") {
       const res = await fetch("/api/categories");
-      if (!res.ok) throw new Error("Failed to load categories");
+      if (!res.ok) throw new Error(t("loadCategoriesFailed"));
       const rows: Array<{ id: number; name: string; group: string; type: string }> = await res.json();
       return rows.map((c) => ({
         key: c.id,
@@ -82,17 +77,17 @@ export default function DropdownOrderPage() {
     }
     if (k === "account") {
       const res = await fetch("/api/accounts?includeArchived=1");
-      if (!res.ok) throw new Error("Failed to load accounts");
+      if (!res.ok) throw new Error(t("loadAccountsFailed"));
       const rows: Array<{ id: number; name: string; type: string; currency: string; archived?: boolean }> = await res.json();
       return rows.map((a) => ({
         key: a.id,
-        label: a.name + (a.archived ? " (archived)" : ""),
+        label: a.archived ? t("archivedName", { name: a.name }) : a.name,
         subLabel: `${a.type} · ${a.currency}`,
       }));
     }
     if (k === "holding") {
       const res = await fetch("/api/portfolio");
-      if (!res.ok) throw new Error("Failed to load holdings");
+      if (!res.ok) throw new Error(t("loadHoldingsFailed"));
       const rows: Array<{ id: number; name: string; symbol: string | null; currency: string; accountName?: string }> = await res.json();
       return rows.map((h) => ({
         key: h.id,
@@ -114,7 +109,7 @@ export default function DropdownOrderPage() {
       label: code.toUpperCase(),
       subLabel: currencyLabel(code) ?? undefined,
     }));
-  }, []);
+  }, [t]);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -125,7 +120,7 @@ export default function DropdownOrderPage() {
       setItems(list);
       setPinned([...(ord.lists[kind] ?? [])]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load");
+      setError(e instanceof Error ? e.message : t("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -221,14 +216,14 @@ export default function DropdownOrderPage() {
       });
       if (!res.ok) {
         const data: { error?: string } = await res.json().catch(() => ({}));
-        throw new Error(data?.error || "Failed to save");
+        throw new Error(data?.error || t("saveFailed"));
       }
       const data = await res.json();
       const parsed = parseDropdownOrder(data) ?? nextOrder;
       setOrder(parsed);
-      showToast("success", `${KIND_LABELS[kind]} order saved`);
+      showToast("success", t("orderSaved", { kind: t(`kinds.${kind}.label`) }));
     } catch (e) {
-      showToast("error", e instanceof Error ? e.message : "Save failed");
+      showToast("error", e instanceof Error ? e.message : t("saveFailedShort"));
     } finally {
       setSaving(false);
     }
@@ -247,16 +242,14 @@ export default function DropdownOrderPage() {
     <div className="max-w-3xl space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dropdown Ordering</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Pin frequently-used items to the top of each Combobox. The
-            rest fall back to alphabetical order. New items added later
-            appear unpinned automatically.
+            {t("subtitle")}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={reload} disabled={loading || saving}>
           <RefreshCw className={`h-4 w-4 me-1.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+          {t("refresh")}
         </Button>
       </div>
 
@@ -274,15 +267,15 @@ export default function DropdownOrderPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Which dropdown</CardTitle>
-          <CardDescription>{KIND_OPTIONS.find((o) => o.value === kind)?.description}</CardDescription>
+          <CardTitle className="text-base">{t("whichDropdown")}</CardTitle>
+          <CardDescription>{t(`kinds.${kind}.description`)}</CardDescription>
         </CardHeader>
         <CardContent>
           <Select value={kind} onValueChange={(v) => setKind(((v ?? "category") as DropdownKind))}>
             <SelectTrigger className="w-64"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {KIND_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              {KIND_OPTIONS.map((k) => (
+                <SelectItem key={k} value={k}>{t(`kinds.${k}.label`)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -293,32 +286,32 @@ export default function DropdownOrderPage() {
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <CardTitle className="text-base">Pinned</CardTitle>
+              <CardTitle className="text-base">{t("pinned")}</CardTitle>
               <CardDescription>
                 {pinnedItems.length === 0
-                  ? "Nothing pinned. Items below will fall back to alphabetical order."
-                  : `Drag the grip handle, or use the arrow buttons, to reorder.`}
+                  ? t("nothingPinned")
+                  : t("reorderHelp")}
               </CardDescription>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={resetCurrent} disabled={pinnedItems.length === 0 || saving}>
                 <RotateCcw className="h-3.5 w-3.5 me-1" />
-                Clear pins
+                {t("clearPins")}
               </Button>
               <Button size="sm" onClick={save} disabled={!dirty || saving}>
                 <Save className="h-3.5 w-3.5 me-1" />
-                {saving ? "Saving…" : "Save"}
+                {saving ? tc("saving") : tc("save")}
               </Button>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           {loading && pinnedItems.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">Loading…</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{tc("loading")}</p>
           )}
           {!loading && pinnedItems.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">
-              No pinned items yet. Pin one from the list below.
+              {t("noPinned")}
             </p>
           )}
           {pinnedItems.length > 0 && (
@@ -337,19 +330,19 @@ export default function DropdownOrderPage() {
                     {idx + 1}
                   </Badge>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium truncate">{item.label}</div>
+                    <div className="text-sm font-medium truncate"><bdi>{item.label}</bdi></div>
                     {item.subLabel && (
-                      <div className="text-[11px] text-muted-foreground truncate">{item.subLabel}</div>
+                      <div className="text-[11px] text-muted-foreground truncate"><bdi>{item.subLabel}</bdi></div>
                     )}
                   </div>
                   <div className="flex gap-0.5 shrink-0">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => move(idx, -1)} disabled={idx === 0} title="Move up">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => move(idx, -1)} disabled={idx === 0} title={t("moveUp")}>
                       <ArrowUp className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => move(idx, 1)} disabled={idx === pinnedItems.length - 1} title="Move down">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => move(idx, 1)} disabled={idx === pinnedItems.length - 1} title={t("moveDown")}>
                       <ArrowDown className="h-3.5 w-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => unpin(item.key)} title="Unpin">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => unpin(item.key)} title={t("unpin")}>
                       <X className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -362,13 +355,13 @@ export default function DropdownOrderPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Unpinned ({unpinnedItems.length})</CardTitle>
-          <CardDescription>Click an item to pin it to the bottom of the list above.</CardDescription>
+          <CardTitle className="text-base">{t("unpinnedTitle", { count: unpinnedItems.length })}</CardTitle>
+          <CardDescription>{t("unpinnedHelp")}</CardDescription>
         </CardHeader>
         <CardContent>
           {!loading && unpinnedItems.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">
-              All items are already pinned.
+              {t("allPinned")}
             </p>
           )}
           {unpinnedItems.length > 0 && (
@@ -381,12 +374,12 @@ export default function DropdownOrderPage() {
                   className="w-full flex items-center gap-2 border rounded-md px-2 py-1.5 text-start hover:bg-muted/30 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium truncate">{item.label}</div>
+                    <div className="text-sm font-medium truncate"><bdi>{item.label}</bdi></div>
                     {item.subLabel && (
-                      <div className="text-[11px] text-muted-foreground truncate">{item.subLabel}</div>
+                      <div className="text-[11px] text-muted-foreground truncate"><bdi>{item.subLabel}</bdi></div>
                     )}
                   </div>
-                  <span className="text-[11px] text-muted-foreground shrink-0">Pin</span>
+                  <span className="text-[11px] text-muted-foreground shrink-0">{t("pin")}</span>
                 </button>
               ))}
             </div>

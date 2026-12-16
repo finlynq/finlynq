@@ -9,6 +9,7 @@
  */
 import * as React from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { usePayeeOptions } from "@/lib/hooks/usePayeeOptions";
@@ -31,6 +32,7 @@ export function PayeeInput({
   onKeyDown,
   ...props
 }: PayeeInputProps) {
+  const t = useTranslations("ui.payeeInput");
   const [focused, setFocused] = React.useState(false);
   const [everFocused, setEverFocused] = React.useState(false);
   // Suggestions show only after the user types, not for a value that was
@@ -127,13 +129,13 @@ export function PayeeInput({
                 i === active && "bg-accent text-accent-foreground",
               )}
             >
-              <span className="min-w-0 flex-1 truncate">{s.name}</span>
+              <bdi className="min-w-0 flex-1 truncate">{s.name}</bdi>
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{s.count}</span>
               <button
                 type="button"
                 tabIndex={-1}
-                aria-label={`Stop suggesting ${s.name}`}
-                title="Stop suggesting this payee"
+                aria-label={t("stopSuggesting", { name: s.name })}
+                title={t("stopSuggestingTitle")}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();

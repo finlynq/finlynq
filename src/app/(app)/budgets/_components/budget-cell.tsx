@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { formatCurrency } from "@/lib/currency";
 
 /**
@@ -23,6 +24,7 @@ export function BudgetCell({
   onSave: (amount: number | null) => Promise<void>;
   label: string;
 }) {
+  const t = useTranslations("budgets.cell");
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,7 @@ export function BudgetCell({
     const trimmed = text.trim();
     const next = trimmed === "" ? null : Number(trimmed.replace(/,/g, ""));
     if (next != null && (!Number.isFinite(next) || next < 0)) {
-      setError("Enter 0 or more");
+      setError(t("enterZeroOrMore"));
       return;
     }
     setEditing(false);
@@ -54,7 +56,7 @@ export function BudgetCell({
       await onSave(next);
       setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save");
+      setError(e instanceof Error ? e.message : t("saveError"));
     } finally {
       setBusy(false);
     }
@@ -89,7 +91,7 @@ export function BudgetCell({
       onClick={start}
       disabled={disabled}
       aria-label={label}
-      title={error || (disabled ? undefined : "Click to edit")}
+      title={error || (disabled ? undefined : t("clickToEdit"))}
       className={`h-6 w-full rounded-md border px-2 text-end font-mono text-xs tabular-nums transition-colors ${
         disabled
           ? "cursor-default border-transparent text-muted-foreground"
@@ -101,7 +103,7 @@ export function BudgetCell({
       {value != null
         ? formatCurrency(value, currency)
         : hint && hint > 0
-          ? `avg ${formatCurrency(hint, currency, { decimals: 0 })}`
+          ? t("average", { amount: formatCurrency(hint, currency, { decimals: 0 }) })
           : "—"}
     </button>
   );

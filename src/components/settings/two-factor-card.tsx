@@ -15,11 +15,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShieldCheck, Check, Copy, Download, AlertTriangle } from "lucide-react";
-import { DEK_LOCKED_MESSAGE } from "@/lib/save-error";
+import { dekLockedMessage } from "@/lib/save-error";
 
 type Status = { mfaEnabled: boolean; recoveryCodesRemaining: number };
 type Mode = "idle" | "enroll" | "disable" | "regenerate";
@@ -40,13 +41,14 @@ export function qrPath(text: string): { path: string; size: number } {
 }
 
 function QrCode({ text }: { text: string }) {
+  const t = useTranslations("settings.twoFactor");
   const { path, size } = useMemo(() => qrPath(text), [text]);
   const quiet = 4;
   return (
     // Always dark on white, whatever the theme: phone cameras need it.
     <svg
       role="img"
-      aria-label="QR code for your authenticator app"
+      aria-label={t("qrLabel")}
       viewBox={`${-quiet} ${-quiet} ${size + quiet * 2} ${size + quiet * 2}`}
       className="h-44 w-44 rounded-lg bg-white"
       shapeRendering="crispEdges"
@@ -56,7 +58,7 @@ function QrCode({ text }: { text: string }) {
   );
 }
 
-async function post(body: Record<string, unknown>) {
+async function post(body: Record<string, unknown>, fallback: string) {
   const res = await fetch("/api/auth/mfa/setup", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -65,13 +67,16 @@ async function post(body: Record<string, unknown>) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const message =
-      res.status === 423 ? DEK_LOCKED_MESSAGE : data.error || "Something went wrong. Please try again.";
+      res.status === 423 ? dekLockedMessage() : data.error || fallback;
     throw new Error(message);
   }
   return data;
 }
 
 export function TwoFactorCard() {
+  const t = useTranslations("settings.twoFactor");
+  const tc = useTranslations("common");
+  const failed = t("genericErrorRetry");
   const [status, setStatus] = useState<Status | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [mode, setMode] = useState<Mode>("idle");
@@ -112,12 +117,12 @@ export function TwoFactorCard() {
     setError("");
     setBusy(true);
     try {
-      const data = await post({ action: "generate" });
+      const data = await post({ action: "generate" }, failed);
       reset("enroll");
       setSecret(data.secret);
       setUri(data.uri);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setError(e instanceof Error ? e.message : t("genericError"));
     } finally {
       setBusy(false);
     }
@@ -130,18 +135,18 @@ export function TwoFactorCard() {
     setBusy(true);
     try {
       if (mode === "enroll") {
-        const data = await post({ action: "enable", secret, code: code.trim(), currentPassword: password });
+        const data = await post({ action: "enable", secret, code: code.trim(), currentPassword: password }, failed);
         setCodes(data.recoveryCodes ?? []);
       } else if (mode === "regenerate") {
-        const data = await post({ action: "regenerate_recovery_codes", code: code.trim(), currentPassword: password });
+        const data = await post({ action: "regenerate_recovery_codes", code: code.trim(), currentPassword: password }, failed);
         setCodes(data.recoveryCodes ?? []);
       } else if (mode === "disable") {
-        await post({ action: "disable", code: code.trim(), currentPassword: password });
+        await post({ action: "disable", code: code.trim(), currentPassword: password }, failed);
       }
       reset();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t("genericError"));
     } finally {
       setBusy(false);
     }
@@ -160,7 +165,7 @@ export function TwoFactorCard() {
 
   function downloadCodes() {
     if (!codes) return;
-    const text = `Finlynq recovery codes\nEach code works once.\n\n${codes.join("\n")}\n`;
+    const text = `${t("fileHeading")}\n${t("fileNote")}\n\n${codes.join("\n")}\n`;
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     const a = document.createElement("a");
     a.href = url;
@@ -180,32 +185,31 @@ export function TwoFactorCard() {
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <CardTitle className="text-base">Two-factor authentication</CardTitle>
-            <CardDescription>Ask for a code from an authenticator app when you sign in</CardDescription>
+            <CardTitle className="text-base">{t("title")}</CardTitle>
+            <CardDescription>{t("description")}</CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {loadFailed && (
           <p className="text-sm text-destructive">
-            Could not load your two-factor status.{" "}
+            {t("loadFailed")}{" "}
             <button type="button" className="underline" onClick={() => void load()}>
-              Try again
+              {tc("retry")}
             </button>
           </p>
         )}
 
         {status && !codes && (
           <p className="text-sm">
-            Status:{" "}
+            {t("status")}{" "}
             <span className={enabled ? "font-medium text-emerald-600" : "font-medium text-foreground"}>
-              {enabled ? "On" : "Off"}
+              {enabled ? t("on") : t("off")}
             </span>
             {enabled && (
               <span className="text-muted-foreground">
                 {" "}
-                · {status.recoveryCodesRemaining} recovery{" "}
-                {status.recoveryCodesRemaining === 1 ? "code" : "codes"} left
+                · {t("codesLeft", { count: status.recoveryCodesRemaining })}
               </span>
             )}
           </p>
@@ -214,17 +218,16 @@ export function TwoFactorCard() {
         {enabled && !codes && status!.recoveryCodesRemaining <= 2 && mode === "idle" && (
           <p className="flex items-start gap-2 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            You are almost out of recovery codes. Make new ones so you can still get in if you lose your authenticator.
+            {t("almostOut")}
           </p>
         )}
 
         {/* Recovery codes, shown once */}
         {codes && (
           <div className="space-y-3">
-            <p className="text-sm font-medium">Save your recovery codes</p>
+            <p className="text-sm font-medium">{t("saveCodesTitle")}</p>
             <p className="text-xs text-muted-foreground">
-              Each code signs you in once if you cannot use your authenticator. They are shown only now, and any
-              earlier codes have stopped working.
+              {t("saveCodesHelp")}
             </p>
             <ul className="grid max-w-sm grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-border bg-muted/40 p-3 font-mono text-sm">
               {codes.map((c) => (
@@ -234,14 +237,14 @@ export function TwoFactorCard() {
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={copyCodes}>
                 {copied ? <Check className="me-1.5 h-3.5 w-3.5" /> : <Copy className="me-1.5 h-3.5 w-3.5" />}
-                {copied ? "Copied" : "Copy"}
+                {copied ? t("copied") : t("copy")}
               </Button>
               <Button type="button" variant="outline" size="sm" onClick={downloadCodes}>
                 <Download className="me-1.5 h-3.5 w-3.5" />
-                Download
+                {t("download")}
               </Button>
               <Button type="button" size="sm" onClick={() => setCodes(null)}>
-                I have saved them
+                {t("savedThem")}
               </Button>
             </div>
           </div>
@@ -252,16 +255,16 @@ export function TwoFactorCard() {
           <div className="flex flex-wrap gap-2">
             {!enabled && (
               <Button type="button" onClick={startEnroll} disabled={busy}>
-                {busy ? "Starting…" : "Set up"}
+                {busy ? t("starting") : t("setUp")}
               </Button>
             )}
             {enabled && (
               <>
                 <Button type="button" variant="outline" onClick={() => reset("regenerate")}>
-                  New recovery codes
+                  {t("newCodes")}
                 </Button>
                 <Button type="button" variant="outline" onClick={() => reset("disable")}>
-                  Turn off
+                  {t("turnOff")}
                 </Button>
               </>
             )}
@@ -275,31 +278,31 @@ export function TwoFactorCard() {
             {enrolling && (
               <>
                 <p className="text-sm">
-                  1. Scan this with your authenticator app, or type the setup key into it.
+                  {t("step1")}
                 </p>
                 {uri && <QrCode text={uri} />}
                 <div>
-                  <label className="text-xs font-medium text-muted-foreground">Setup key</label>
+                  <label className="text-xs font-medium text-muted-foreground">{t("setupKey")}</label>
                   <p className="break-all rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-xs select-all">
                     {secret}
                   </p>
                 </div>
-                <p className="text-sm">2. Enter the 6-digit code the app shows.</p>
+                <p className="text-sm">{t("step2")}</p>
               </>
             )}
             {mode === "disable" && (
               <p className="text-sm text-muted-foreground">
-                Signing in will need only your password again. Your recovery codes stop working.
+                {t("disableHelp")}
               </p>
             )}
             {mode === "regenerate" && (
               <p className="text-sm text-muted-foreground">
-                You get ten new codes and the old ones stop working.
+                {t("regenerateHelp")}
               </p>
             )}
             <div>
               <label htmlFor="mfa-code" className="text-xs font-medium text-muted-foreground">
-                {enrolling ? "Code from the app" : "Authenticator code or a recovery code"}
+                {enrolling ? t("codeFromApp") : t("codeOrRecovery")}
               </label>
               <Input
                 id="mfa-code"
@@ -312,7 +315,7 @@ export function TwoFactorCard() {
             </div>
             <div>
               <label htmlFor="mfa-password" className="text-xs font-medium text-muted-foreground">
-                Current password
+                {t("currentPassword")}
               </label>
               <Input
                 id="mfa-password"
@@ -326,15 +329,15 @@ export function TwoFactorCard() {
             <div className="flex gap-2">
               <Button type="submit" disabled={busy || code.trim().length < 6 || !password}>
                 {busy
-                  ? "Saving…"
+                  ? tc("saving")
                   : enrolling
-                    ? "Turn on"
+                    ? t("turnOn")
                     : mode === "disable"
-                      ? "Turn off"
-                      : "Make new codes"}
+                      ? t("turnOff")
+                      : t("makeNewCodes")}
               </Button>
               <Button type="button" variant="ghost" onClick={() => reset()} disabled={busy}>
-                Cancel
+                {tc("cancel")}
               </Button>
             </div>
           </form>

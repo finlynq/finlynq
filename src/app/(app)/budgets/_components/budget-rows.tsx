@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, MoreHorizontal, Repeat2, CalendarClock, ListOrdered } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,6 +84,7 @@ function LineBudgetCell({
 
 /** A small button next to a name: the line has rules. */
 function RulesMarker({ plan, lineKey, name, actions }: { plan: LinePlan | null | undefined; lineKey: string; name: string; actions: RowActions }) {
+  const t = useTranslations("budgets.rows");
   if (!plan?.ruleCount) return null;
   const n = plan.ruleCount;
   return (
@@ -90,8 +92,8 @@ function RulesMarker({ plan, lineKey, name, actions }: { plan: LinePlan | null |
       type="button"
       onClick={() => actions.openRules(lineKey, name)}
       className="shrink-0 text-muted-foreground hover:text-primary"
-      aria-label={`${n} budget rule${n === 1 ? "" : "s"} for ${name}`}
-      title={`${n} budget rule${n === 1 ? "" : "s"}`}
+      aria-label={t("rulesFor", { count: n, name })}
+      title={t("rulesCount", { count: n })}
     >
       <ListOrdered className="h-3 w-3" />
     </button>
@@ -175,11 +177,12 @@ function BarColumn({ bar }: { bar: BarSpec | null }) {
 }
 
 function LeftCell({ line, currency }: { line: Pick<BudgetLine, "left" | "status" | "upcoming" | "actual">; currency: string }) {
+  const t = useTranslations("budgets.rows");
   if (line.status === "unbudgeted" || line.left == null) {
     // Spending with no plan behind it is worth a second look.
     return (
       <span className={`text-xs ${line.actual > 0.005 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
-        not budgeted
+        {t("notBudgeted")}
       </span>
     );
   }
@@ -187,7 +190,7 @@ function LeftCell({ line, currency }: { line: Pick<BudgetLine, "left" | "status"
   return (
     <span
       className={`inline-block rounded-full px-2 py-0.5 ${NUM} ${pillClass(line.status)}`}
-      title={line.upcoming > 0 ? `${formatCurrency(line.upcoming, currency)} still due this month; ${formatCurrency(after, currency)} left after it` : undefined}
+      title={line.upcoming > 0 ? t("dueTitle", { due: formatCurrency(line.upcoming, currency), after: formatCurrency(after, currency) }) : undefined}
     >
       {formatCurrency(line.left, currency)}
     </span>
@@ -230,19 +233,20 @@ function RolloverMenuItems({
   onToggle: (on: boolean) => void;
   onNegative: (n: "carry" | "reset") => void;
 }) {
+  const t = useTranslations("budgets.rows");
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel>Carryover</DropdownMenuLabel>
+      <DropdownMenuLabel>{t("carryover")}</DropdownMenuLabel>
       <DropdownMenuCheckboxItem checked={rollover} onCheckedChange={(v) => onToggle(!!v)}>
-        Roll leftover into next month
+        {t("rollLeftover")}
       </DropdownMenuCheckboxItem>
       {rollover && (
         <>
           <DropdownMenuCheckboxItem checked={negative === "carry"} onCheckedChange={(v) => onNegative(v ? "carry" : "reset")}>
-            Carry overspending too
+            {t("carryOverspending")}
           </DropdownMenuCheckboxItem>
-          <DropdownMenuItem onClick={() => actions.resetCarry(lineKey)}>Reset carryover to 0 from this month</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => actions.editCarry(lineKey, name, carriedIn ?? 0)}>Set carried in…</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => actions.resetCarry(lineKey)}>{t("resetCarry")}</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => actions.editCarry(lineKey, name, carriedIn ?? 0)}>{t("setCarriedIn")}</DropdownMenuItem>
         </>
       )}
     </DropdownMenuGroup>
@@ -282,22 +286,23 @@ function SubText({
   /** The amount carried in has its own column from `sm` up. */
   carryColumn: boolean;
 }) {
+  const t = useTranslations("budgets.rows");
   const bits: React.ReactNode[] = [];
   if (showSpent && line.actual !== 0) {
     bits.push(
       <span key="s" className="sm:hidden">
-        spent {formatCurrency(line.actual, currency)}
+        {t("subSpent", { amount: formatCurrency(line.actual, currency) })}
       </span>,
     );
   }
   if (line.rollover && line.carriedIn != null && line.carriedIn !== 0) {
     bits.push(
       <span key="c" className={carryColumn ? "sm:hidden" : undefined}>
-        carried in {formatCurrency(line.carriedIn, currency)}
+        {t("subCarriedIn", { amount: formatCurrency(line.carriedIn, currency) })}
       </span>,
     );
   }
-  if (line.upcoming > 0) bits.push(<span key="u">{formatCurrency(line.upcoming, currency)} due later</span>);
+  if (line.upcoming > 0) bits.push(<span key="u">{t("subDueLater", { amount: formatCurrency(line.upcoming, currency) })}</span>);
   if (!bits.length) return null;
   return <div className="flex flex-wrap gap-x-2 text-[11px] text-muted-foreground">{bits}</div>;
 }
@@ -324,26 +329,27 @@ function SpendingLineRow({
   /** A small word after the name (a line counting the other way in its section). */
   tag?: string;
 }) {
+  const t = useTranslations("budgets.rows");
   const cur = data.currency;
   const drill = line.categoryId
     ? buildTxDrillUrl({ categoryId: String(line.categoryId), startDate: monthStartDate(data.month), endDate: monthEndDate(data.month) })
     : null;
   const bar = inGroupBudget ? null : spendBar(line);
   return (
-    <div className={`${gridFor(carry)} ${ROW_EXTRA} ${indent == null ? "ps-6" : ""}`} style={indent == null ? undefined : { paddingLeft: `${indent}rem` }}>
+    <div className={`${gridFor(carry)} ${ROW_EXTRA} ${indent == null ? "ps-6" : ""}`} style={indent == null ? undefined : { paddingInlineStart: `${indent}rem` }}>
       <div className={NAME}>
         <div className="flex items-center gap-1.5 min-w-0">
           {line.categoryId ? (
             <Link href={`/categories/${line.categoryId}`} className="truncate text-sm hover:underline">
-              {line.name}
+              <bdi>{line.name}</bdi>
             </Link>
           ) : (
-            <span className="truncate text-sm">{line.name}</span>
+            <span className="truncate text-sm"><bdi>{line.name}</bdi></span>
           )}
           {tag && <TagText text={tag} />}
-          {line.rollover && <Repeat2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Rolls over" />}
+          {line.rollover && <Repeat2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("rollsOver")} />}
           {!inGroupBudget && <RulesMarker plan={line.plan} lineKey={line.key} name={line.name} actions={actions} />}
-          {line.upcoming > 0 && <CalendarClock className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Payments due later this month" />}
+          {line.upcoming > 0 && <CalendarClock className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("paymentsDueLater")} />}
         </div>
         <SubText line={line} currency={cur} showSpent={!inGroupBudget} carryColumn={carry} />
         <InlineBar bar={bar} />
@@ -351,7 +357,7 @@ function SpendingLineRow({
       <BarColumn bar={bar} />
       <div>
         {inGroupBudget ? (
-          <span className="block text-end text-xs text-muted-foreground">{line.key.startsWith("c:") && valueIdOf(groupKeyOf ?? "") != null ? "in line" : "in group"}</span>
+          <span className="block text-end text-xs text-muted-foreground">{line.key.startsWith("c:") && valueIdOf(groupKeyOf ?? "") != null ? t("inLine") : t("inGroup")}</span>
         ) : (
           <LineBudgetCell
             lineKey={line.key}
@@ -360,7 +366,7 @@ function SpendingLineRow({
             plan={line.plan}
             currency={cur}
             hint={line.average3}
-            label={`Budget for ${line.name}`}
+            label={t("budgetFor", { name: line.name })}
             actions={actions}
           />
         )}
@@ -383,25 +389,25 @@ function SpendingLineRow({
         )}
       </div>
       <DropdownMenu>
-        <MenuButton label={`Options for ${line.name}`} />
+        <MenuButton label={t("optionsFor", { name: line.name })} />
         <DropdownMenuContent align="end" className="min-w-64">
           {!inGroupBudget && (
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Budget</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("menuBudget")}</DropdownMenuLabel>
               {line.average3 > 0 && (
                 <DropdownMenuItem onClick={() => void actions.setLine(line.key, Math.round(line.average3))}>
-                  Use the 3-month average ({formatCurrency(Math.round(line.average3), cur, { decimals: 0 })})
+                  {t("useAverage", { amount: formatCurrency(Math.round(line.average3), cur, { decimals: 0 }) })}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={() => actions.openFill({ kind: "keys", keys: [line.key], label: line.name }, "spending")}>
-                Fill this and later months…
+                {t("fillLater")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => actions.openRules(line.key, line.name)}>
-                Rules{line.plan?.ruleCount ? ` (${line.plan.ruleCount})` : ""}…
+                {line.plan?.ruleCount ? t("rulesMenuCount", { count: line.plan.ruleCount }) : t("rulesMenu")}
               </DropdownMenuItem>
               {line.budgeted != null && (
                 <DropdownMenuItem onClick={() => void actions.setLine(line.key, null)}>
-                  {ruleMade(line.plan) ? "Clear what is typed this month" : <>Clear this month&apos;s budget</>}
+                  {ruleMade(line.plan) ? t("clearTyped") : t("clearBudget")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuGroup>
@@ -422,7 +428,7 @@ function SpendingLineRow({
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem onClick={() => actions.valueSettings(valueIdOf(line.key)!, line.name, { byGroup: false })}>
-                  Budget its categories instead
+                  {t("budgetCategoriesInstead")}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
             </>
@@ -447,7 +453,7 @@ function SpendingLineRow({
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem onClick={() => actions.categorySettings(line.categoryId!, { excluded: true })}>
-                  Leave out of the budget
+                  {t("leaveOut")}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
             </>
@@ -488,6 +494,7 @@ function SpendingGroupBlock({
   carry: boolean;
   actions: RowActions;
 }) {
+  const t = useTranslations("budgets.rows");
   const cur = data.currency;
   const rawName = group.key.slice(2);
   // Attribute budgets (GH #509): `v:` is a value budgeted as one line, `n:` a
@@ -495,7 +502,7 @@ function SpendingGroupBlock({
   const valueId = valueIdOf(group.key);
   const isValue = valueId != null;
   const canMerge = group.key.startsWith("n:") && !!data.tree?.spending.concat(data.tree.income).find((n) => n.key === `v:${valueId}`)?.canBeLine;
-  const kindLabel = isValue ? group.name : `the ${group.name} group`;
+  const kindLabel = isValue ? group.name : t("theGroup", { name: group.name });
   const lineSettings = (patch: { rollover?: boolean; rolloverNegative?: "carry" | "reset"; byGroup?: boolean }) =>
     isValue ? actions.valueSettings(valueId!, group.name, patch) : actions.groupSettings(rawName, patch);
   const visibleLines = visibleLinesFor(group, filter);
@@ -508,13 +515,13 @@ function SpendingGroupBlock({
         <div className={NAME}>
           <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex w-full min-w-0 items-center gap-1.5 text-start">
             {collapsed ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-            <span className="truncate text-sm font-semibold">{group.name}</span>
-            {group.byGroup && <span className="shrink-0 rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">one budget</span>}
-            {group.byGroup && group.plan?.ruleCount ? <ListOrdered className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Has budget rules" /> : null}
-            {group.rollover && <Repeat2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Rolls over" />}
+            <span className="truncate text-sm font-semibold"><bdi>{group.name}</bdi></span>
+            {group.byGroup && <span className="shrink-0 rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">{t("oneBudget")}</span>}
+            {group.byGroup && group.plan?.ruleCount ? <ListOrdered className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("hasRules")} /> : null}
+            {group.rollover && <Repeat2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("rollsOver")} />}
             {collapsed && (
               <span className="shrink-0 text-xs text-muted-foreground">
-                {count} categor{count === 1 ? "y" : "ies"}
+                {t("categoryCount", { count })}
               </span>
             )}
           </button>
@@ -531,7 +538,7 @@ function SpendingGroupBlock({
               plan={group.plan}
               currency={cur}
               hint={group.average3}
-              label={`Budget for ${kindLabel}`}
+              label={t("budgetFor", { name: kindLabel })}
               actions={actions}
             />
           ) : (
@@ -552,18 +559,18 @@ function SpendingGroupBlock({
           ) : null}
         </div>
         <DropdownMenu>
-          <MenuButton label={`Options for ${kindLabel}`} />
+          <MenuButton label={t("optionsFor", { name: kindLabel })} />
           <DropdownMenuContent align="end" className="min-w-64">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>{isValue ? "Budget" : "Group budget"}</DropdownMenuLabel>
+              <DropdownMenuLabel>{isValue ? t("menuBudget") : t("menuGroupBudget")}</DropdownMenuLabel>
               {(!isValue || group.byGroup || canMerge) && (
                 <DropdownMenuCheckboxItem checked={group.byGroup} onCheckedChange={(v) => lineSettings({ byGroup: !!v })}>
-                  Budget as one line
+                  {t("asOneLine")}
                 </DropdownMenuCheckboxItem>
               )}
               {group.byGroup && group.average3 > 0 && (
                 <DropdownMenuItem onClick={() => void actions.setLine(group.key, Math.round(group.average3))}>
-                  Use the 3-month average ({formatCurrency(Math.round(group.average3), cur, { decimals: 0 })})
+                  {t("useAverage", { amount: formatCurrency(Math.round(group.average3), cur, { decimals: 0 }) })}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem
@@ -576,11 +583,11 @@ function SpendingGroupBlock({
                   )
                 }
               >
-                {isValue ? "Fill these lines…" : "Fill this group…"}
+                {isValue ? t("fillLines") : t("fillGroup")}
               </DropdownMenuItem>
               {group.byGroup && (
                 <DropdownMenuItem onClick={() => actions.openRules(group.key, group.name)}>
-                  Rules{group.plan?.ruleCount ? ` (${group.plan.ruleCount})` : ""}…
+                  {group.plan?.ruleCount ? t("rulesMenuCount", { count: group.plan.ruleCount }) : t("rulesMenu")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuGroup>
@@ -604,7 +611,7 @@ function SpendingGroupBlock({
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={() => actions.groupSettings(rawName, { excluded: true })}>
-                    Leave the group out of the budget
+                    {t("leaveGroupOut")}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </>
@@ -683,19 +690,20 @@ function IncomeLineRow({
   indent?: number;
   tag?: string;
 }) {
+  const t = useTranslations("budgets.rows");
   const cur = data.currency;
   const bar: BarSpec | null = l.budgeted != null && l.budgeted > 0 ? { value: l.actual, target: l.budgeted, tone: "ok" } : null;
   const valueId = !l.categoryId ? valueIdOf(l.key) : null;
   return (
-    <div className={`${gridFor(!!carry)} ${ROW_EXTRA}`} style={indent == null ? undefined : { paddingLeft: `${indent}rem` }}>
+    <div className={`${gridFor(!!carry)} ${ROW_EXTRA}`} style={indent == null ? undefined : { paddingInlineStart: `${indent}rem` }}>
       <div className={NAME}>
         <div className="flex min-w-0 items-center gap-1.5">
           {l.categoryId ? (
             <Link href={`/categories/${l.categoryId}`} className="truncate text-sm hover:underline">
-              {l.name}
+              <bdi>{l.name}</bdi>
             </Link>
           ) : (
-            <span className="truncate text-sm">{l.name}</span>
+            <span className="truncate text-sm"><bdi>{l.name}</bdi></span>
           )}
           {tag && <TagText text={tag} />}
           <RulesMarker plan={l.plan} lineKey={l.key} name={l.name} actions={actions} />
@@ -709,7 +717,7 @@ function IncomeLineRow({
         value={l.budgeted}
         plan={l.plan}
         currency={cur}
-        label={`Expected income from ${l.name}`}
+        label={t("expectedFrom", { name: l.name })}
         actions={actions}
       />
       {carry && <CarryCell carriedIn={null} currency={cur} />}
@@ -719,28 +727,28 @@ function IncomeLineRow({
           <span className={`${NUM} text-muted-foreground sm:hidden`}>{formatCurrency(l.actual, cur)}</span>
         ) : (
           <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${pillClass(l.status)}`}>
-            {l.status === "received" ? "received" : `${formatCurrency(Math.max(0, l.left ?? 0), cur)} to come`}
+            {l.status === "received" ? t("received") : t("toCome", { amount: formatCurrency(Math.max(0, l.left ?? 0), cur) })}
           </span>
         )}
       </span>
       <DropdownMenu>
-        <MenuButton label={`Options for ${l.name}`} />
+        <MenuButton label={t("optionsFor", { name: l.name })} />
         <DropdownMenuContent align="end" className="min-w-56">
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => actions.openFill({ kind: "keys", keys: [l.key], label: l.name }, "income")}>
-              Fill this and later months…
+              {t("fillLater")}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => actions.openRules(l.key, l.name)}>
-              Rules{l.plan?.ruleCount ? ` (${l.plan.ruleCount})` : ""}…
+              {l.plan?.ruleCount ? t("rulesMenuCount", { count: l.plan.ruleCount }) : t("rulesMenu")}
             </DropdownMenuItem>
             {valueId != null && (
               <DropdownMenuItem onClick={() => actions.valueSettings(valueId, l.name, { byGroup: false })}>
-                Budget its categories instead
+                {t("budgetCategoriesInstead")}
               </DropdownMenuItem>
             )}
             {l.categoryId && (
               <DropdownMenuItem onClick={() => actions.categorySettings(l.categoryId!, { excluded: true })}>
-                Leave out of the budget
+                {t("leaveOut")}
               </DropdownMenuItem>
             )}
           </DropdownMenuGroup>
@@ -751,13 +759,14 @@ function IncomeLineRow({
 }
 
 export function IncomeSection({ data, actions }: { data: BudgetMonth; actions: RowActions }) {
+  const t = useTranslations("budgets.rows");
   if (!data.income.length) return null;
   return (
     <section className="rounded-xl border bg-card p-2">
-      <SectionHeader title="Income" budgetLabel="Expected" actualLabel="Received" leftLabel="Status" />
+      <SectionHeader title={t("income")} budgetLabel={t("colExpected")} actualLabel={t("colReceived")} leftLabel={t("colStatus")} />
       {data.income.map((g) => (
         <div key={g.key} className="border-t first:border-t-0">
-          {data.income.length > 1 && <div className="px-2 pt-1.5 text-xs font-medium text-muted-foreground">{g.name}</div>}
+          {data.income.length > 1 && <div className="px-2 pt-1.5 text-xs font-medium text-muted-foreground"><bdi>{g.name}</bdi></div>}
           {(g.byGroup ? [{ ...g, categoryId: null } as unknown as BudgetLine] : g.lines).map((l) => (
             <IncomeLineRow key={l.key} line={l} data={data} actions={actions} />
           ))}
@@ -767,7 +776,6 @@ export function IncomeSection({ data, actions }: { data: BudgetMonth; actions: R
   );
 }
 
-const STATUS_TEXT: Record<DebtLine["status"], string> = { paid: "paid", due: "due", late: "late", none: "nothing due" };
 const DEBT_TONE: Record<DebtLine["status"], { pill: BudgetLine["status"]; bar: BarTone }> = {
   paid: { pill: "ok", bar: "ok" },
   late: { pill: "over", bar: "over" },
@@ -776,14 +784,15 @@ const DEBT_TONE: Record<DebtLine["status"], { pill: BudgetLine["status"]; bar: B
 };
 
 export function DebtSection({ data, actions }: { data: BudgetMonth; actions: RowActions }) {
+  const t = useTranslations("budgets.rows");
   if (!data.debt.length) return null;
   const cur = data.currency;
   return (
     <section className="rounded-xl border bg-card p-2">
-      <SectionHeader title="Debt payments" budgetLabel="Planned" actualLabel="Paid" leftLabel="Status" />
+      <SectionHeader title={t("debtPayments")} budgetLabel={t("colPlanned")} actualLabel={t("colPaid")} leftLabel={t("colStatus")} />
       {data.debt.map((d) => {
         const due = d.dueDates.find((x) => x >= data.today) ?? d.dueDates[d.dueDates.length - 1];
-        const statusText = d.status === "due" && due ? `due ${due.slice(5)}` : STATUS_TEXT[d.status];
+        const statusText = d.status === "due" && due ? t("dueOn", { date: due.slice(5) }) : t(`debtStatus.${d.status}`);
         const tone = DEBT_TONE[d.status];
         const bar: BarSpec | null = d.planned > 0 ? { value: d.paid, target: d.planned, tone: tone.bar } : null;
         return (
@@ -793,16 +802,16 @@ export function DebtSection({ data, actions }: { data: BudgetMonth; actions: Row
                 href={d.loanIds.length === 1 ? loanHref(d.loanIds[0]) : `/accounts/${d.accountId}`}
                 className="block truncate text-sm hover:underline"
               >
-                {d.name}
+                <bdi>{d.name}</bdi>
               </Link>
               {d.source === "schedule" && d.planned > 0 && (
                 <div className="text-[11px] text-muted-foreground">
-                  {formatCurrency(d.principal, cur)} principal + {formatCurrency(d.interest, cur)} interest
-                  <span className="sm:hidden"> · paid {formatCurrency(d.paid, cur)}</span>
+                  {t("principalInterest", { principal: formatCurrency(d.principal, cur), interest: formatCurrency(d.interest, cur) })}
+                  <span className="sm:hidden"> · {t("paidAmount", { amount: formatCurrency(d.paid, cur) })}</span>
                 </div>
               )}
               {d.source === "none" && d.planned === 0 && (
-                <div className="text-[11px] text-muted-foreground">No payment scheduled this month</div>
+                <div className="text-[11px] text-muted-foreground">{t("noPaymentScheduled")}</div>
               )}
               <InlineBar bar={bar} />
             </div>
@@ -813,10 +822,10 @@ export function DebtSection({ data, actions }: { data: BudgetMonth; actions: Row
               <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${pillClass(tone.pill)}`}>{statusText}</span>
             </span>
             <DropdownMenu>
-              <MenuButton label={`Options for ${d.name}`} />
+              <MenuButton label={t("optionsFor", { name: d.name })} />
               <DropdownMenuContent align="end" className="min-w-56">
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={actions.openSettings}>Change how this account counts…</DropdownMenuItem>
+                  <DropdownMenuItem onClick={actions.openSettings}>{t("changeAccountCounts")}</DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -824,7 +833,7 @@ export function DebtSection({ data, actions }: { data: BudgetMonth; actions: Row
         );
       })}
       <p className="px-2 pb-0.5 pt-1 text-[11px] text-muted-foreground">
-        A payment&apos;s interest is part of its line here, not counted again under its expense category.
+        {t("interestNote")}
       </p>
     </section>
   );
@@ -845,16 +854,17 @@ export function SpendingSection({
   actions: RowActions;
   toolbar?: React.ReactNode;
 }) {
+  const t = useTranslations("budgets.rows");
   // Decided on the whole month, not the filter, so the columns don't move as the filter changes.
   const carry = spendingHasCarry(data.spending);
   return (
     <section className="rounded-xl border bg-card p-2">
       <SectionHeader
-        title="Spending"
-        budgetLabel="Budgeted"
-        actualLabel="Spent"
-        leftLabel="Left"
-        carryLabel={carry ? "Carried in" : undefined}
+        title={t("spending")}
+        budgetLabel={t("colBudgeted")}
+        actualLabel={t("colSpent")}
+        leftLabel={t("colLeft")}
+        carryLabel={carry ? t("colCarriedIn") : undefined}
         toolbar={toolbar}
       />
       {data.spending.map((g) => (
@@ -870,10 +880,10 @@ export function SpendingSection({
         />
       ))}
       {data.spending.length === 0 ? (
-        <p className="px-2 py-6 text-center text-sm text-muted-foreground">No expense categories yet.</p>
+        <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("noExpenseCategories")}</p>
       ) : (
         !data.spending.some((g) => visibleLinesFor(g, filter)) && (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">Nothing to show for this filter this month.</p>
+          <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("nothingForFilter")}</p>
         )
       )}
     </section>
@@ -921,6 +931,7 @@ function ValueHeadingRow({
   carry: boolean;
   actions: RowActions;
 }) {
+  const t = useTranslations("budgets.rows");
   const cur = data.currency;
   const expense = node.side === "expense";
   const line = treeNodeLine(node);
@@ -929,17 +940,17 @@ function ValueHeadingRow({
   const settings = (patch: { rollover?: boolean; rolloverNegative?: "carry" | "reset"; byGroup?: boolean }) => actions.valueSettings(node.id, node.name, patch);
   const fillKeys = lineKeysIn(node, node.side);
   return (
-    <div className={`${gridFor(carry)} py-1.5 pe-2`} style={{ paddingLeft: `${0.5 + depth}rem` }}>
+    <div className={`${gridFor(carry)} py-1.5 pe-2`} style={{ paddingInlineStart: `${0.5 + depth}rem` }}>
       <div className={NAME}>
         <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex w-full min-w-0 items-center gap-1.5 text-start">
           {collapsed ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-          <span className={`truncate text-sm ${depth === 0 ? "font-semibold" : "font-medium"}`}>{node.name}</span>
-          {node.isLine && <span className="shrink-0 rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">one budget</span>}
-          {node.isLine && node.plan?.ruleCount ? <ListOrdered className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Has budget rules" /> : null}
-          {node.rollover && <Repeat2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Rolls over" />}
+          <span className={`truncate text-sm ${depth === 0 ? "font-semibold" : "font-medium"}`}><bdi>{node.name}</bdi></span>
+          {node.isLine && <span className="shrink-0 rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">{t("oneBudget")}</span>}
+          {node.isLine && node.plan?.ruleCount ? <ListOrdered className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("hasRules")} /> : null}
+          {node.rollover && <Repeat2 className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("rollsOver")} />}
           {collapsed && (
             <span className="shrink-0 text-xs text-muted-foreground">
-              {count} categor{count === 1 ? "y" : "ies"}
+              {t("categoryCount", { count })}
             </span>
           )}
         </button>
@@ -956,11 +967,11 @@ function ValueHeadingRow({
             plan={node.plan}
             currency={cur}
             hint={node.average3}
-            label={`${expense ? "Budget" : "Expected income"} for ${node.name}`}
+            label={expense ? t("budgetFor", { name: node.name }) : t("expectedFor", { name: node.name })}
             actions={actions}
           />
         ) : node.inLine ? (
-          <span className="block text-end text-xs text-muted-foreground">in line</span>
+          <span className="block text-end text-xs text-muted-foreground">{t("inLine")}</span>
         ) : (
           <span className={`block pe-2 text-end ${depth === 0 ? "font-medium" : ""} ${NUM}`}>
             {node.budgeted != null ? formatCurrency(node.budgeted, cur) : <span className="text-muted-foreground">—</span>}
@@ -975,14 +986,14 @@ function ValueHeadingRow({
         ) : node.isLine ? (
           node.budgeted != null && (
             <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${pillClass(node.status)}`}>
-              {node.status === "received" ? "received" : `${formatCurrency(Math.max(0, node.left ?? 0), cur)} to come`}
+              {node.status === "received" ? t("received") : t("toCome", { amount: formatCurrency(Math.max(0, node.left ?? 0), cur) })}
             </span>
           )
         ) : !expense ? (
           // An income heading: what is still to come (expected less received, net of the lines inside).
           node.budgeted != null &&
           node.budgeted - node.actual > 0.005 && (
-            <span className={`whitespace-nowrap pe-2 text-xs text-muted-foreground ${NUM}`}>{formatCurrency(node.budgeted - node.actual, cur)} to come</span>
+            <span className={`whitespace-nowrap pe-2 text-xs text-muted-foreground ${NUM}`}>{t("toCome", { amount: formatCurrency(node.budgeted - node.actual, cur) })}</span>
           )
         ) : node.left != null ? (
           <span className={`pe-2 ${depth === 0 ? "font-medium" : ""} ${NUM} ${node.left < -0.005 ? "text-rose-600 dark:text-rose-400" : ""}`}>
@@ -991,33 +1002,33 @@ function ValueHeadingRow({
         ) : null}
       </div>
       <DropdownMenu>
-        <MenuButton label={`Options for ${node.name}`} />
+        <MenuButton label={t("optionsFor", { name: node.name })} />
         <DropdownMenuContent align="end" className="min-w-64">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Budget</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("menuBudget")}</DropdownMenuLabel>
             {(node.isLine || node.canBeLine) && (
               <DropdownMenuCheckboxItem checked={node.isLine} onCheckedChange={(v) => settings({ byGroup: !!v })}>
-                Budget as one line
+                {t("asOneLine")}
               </DropdownMenuCheckboxItem>
             )}
             {node.isLine && node.average3 > 0 && (
               <DropdownMenuItem onClick={() => void actions.setLine(node.key, Math.round(node.average3))}>
-                Use the 3-month average ({formatCurrency(Math.round(node.average3), cur, { decimals: 0 })})
+                {t("useAverage", { amount: formatCurrency(Math.round(node.average3), cur, { decimals: 0 }) })}
               </DropdownMenuItem>
             )}
             {fillKeys.length > 0 && (
               <DropdownMenuItem onClick={() => actions.openFill({ kind: "keys", keys: fillKeys, label: node.name }, expense ? "spending" : "income")}>
-                {node.isLine ? "Fill this and later months…" : "Fill these lines…"}
+                {node.isLine ? t("fillLater") : t("fillLines")}
               </DropdownMenuItem>
             )}
             {node.isLine && (
               <DropdownMenuItem onClick={() => actions.openRules(node.key, node.name)}>
-                Rules{node.plan?.ruleCount ? ` (${node.plan.ruleCount})` : ""}…
+                {node.plan?.ruleCount ? t("rulesMenuCount", { count: node.plan.ruleCount }) : t("rulesMenu")}
               </DropdownMenuItem>
             )}
             {node.isLine && node.budgeted != null && (
               <DropdownMenuItem onClick={() => void actions.setLine(node.key, null)}>
-                {ruleMade(node.plan) ? "Clear what is typed this month" : <>Clear this month&apos;s budget</>}
+                {ruleMade(node.plan) ? t("clearTyped") : t("clearBudget")}
               </DropdownMenuItem>
             )}
           </DropdownMenuGroup>
@@ -1064,11 +1075,12 @@ function TreeBranch({
   /** The key of the value line this sits inside, if any. */
   lineAbove?: string;
 }) {
+  const t = useTranslations("budgets.rows");
   if (node.kind === "category") {
     const line = treeNodeLine(node);
     const dir = lineDirection(node);
     const indent = 0.5 + depth + 0.75;
-    const tag = dir !== section ? (dir === "income" ? "income" : "spending") : undefined;
+    const tag = dir !== section ? (dir === "income" ? t("tagIncome") : t("tagSpending")) : undefined;
     if (node.inLine || dir === "expense") {
       return (
         <SpendingLineRow line={line} data={data} inGroupBudget={node.inLine} groupKeyOf={lineAbove} carry={carry} actions={actions} indent={indent} tag={tag} />
@@ -1117,6 +1129,7 @@ export function AttributeSection({
   actions: RowActions;
   toolbar?: React.ReactNode;
 }) {
+  const t = useTranslations("budgets.rows");
   const tree = data.tree;
   if (!tree) return null;
   const all = (side === "income" ? tree.income : tree.spending).filter((n) => categoriesIn(n) > 0);
@@ -1127,20 +1140,20 @@ export function AttributeSection({
   return (
     <section className="rounded-xl border bg-card p-2">
       <SectionHeader
-        title={income ? "Income" : "Spending"}
-        budgetLabel={income ? "Expected" : "Budgeted"}
-        actualLabel={income ? "Received" : "Spent"}
-        leftLabel={income ? "Status" : "Left"}
-        carryLabel={carry ? "Carried in" : undefined}
+        title={income ? t("income") : t("spending")}
+        budgetLabel={income ? t("colExpected") : t("colBudgeted")}
+        actualLabel={income ? t("colReceived") : t("colSpent")}
+        leftLabel={income ? t("colStatus") : t("colLeft")}
+        carryLabel={carry ? t("colCarriedIn") : undefined}
         toolbar={toolbar}
       />
       {shown.map((n) => (
         <TreeBranch key={n.key} node={n} depth={0} section={side} data={data} collapsed={collapsed} onToggle={onToggleGroup} carry={carry} actions={actions} />
       ))}
       {all.length === 0 ? (
-        <p className="px-2 py-6 text-center text-sm text-muted-foreground">No categories have a value in {tree.attributeName} on this side yet.</p>
+        <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t.rich("noValuesThisSide", { name: tree.attributeName, bdi: (c) => <bdi>{c}</bdi> })}</p>
       ) : (
-        shown.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted-foreground">Nothing to show for this filter this month.</p>
+        shown.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted-foreground">{t("nothingForFilter")}</p>
       )}
     </section>
   );

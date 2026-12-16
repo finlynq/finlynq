@@ -10,6 +10,7 @@
  */
 
 import { type Dispatch, type ReactNode, type SetStateAction, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -58,19 +59,29 @@ export type LoanFormProps = {
   onSubmit: (e: React.FormEvent) => void;
 };
 
-const INTEREST_CHOICES: Array<{ value: LoanInterestMethod; label: string }> = [
-  { value: "rate", label: "% rate on what's owed" },
-  { value: "flat", label: "Fixed amount each payment" },
-  { value: "total", label: "Total over the loan" },
-];
+// Labels and hints come from `loans.form.interestChoice.<method>` / `loans.form.interestHint.<method>`.
+const INTEREST_CHOICES: LoanInterestMethod[] = ["rate", "flat", "total"];
 
-const INTEREST_HINT: Record<LoanInterestMethod, string> = {
-  rate: "Charged on the balance still owed, so it falls as you pay.",
-  flat: "The same interest with every payment, the way some lenders quote it. The loan shows the real yearly rate this works out to.",
-  total: "Spread over the loan the standard way: level payments, more interest early on.",
+// The validation messages form-model.ts returns (English), mapped to catalog keys
+// so they show in the user's language. Anything unknown is shown as it came.
+const VALIDATION_KEYS: Record<string, string> = {
+  "Give the loan a name": "name",
+  "Enter the amount borrowed": "principal",
+  "Enter the start date": "startDate",
+  "Enter the end payment": "endPayment",
+  "The end payment must be less than the amount borrowed": "endPaymentTooBig",
+  "Enter how long the loan runs": "length",
+  "Enter the payment amount": "paymentAmount",
+  "Upload your schedule, or choose how long or a payment amount": "own",
+  "Extra must be 0 or more": "extraPayment",
+  "Enter the yearly rate": "rate",
+  "The rate must be 100% or less": "rateTooHigh",
+  "Enter the interest charged with each payment": "flatInterest",
+  "Enter the total interest": "totalInterest",
 };
 
 function Section({ step, title, optional, children }: { step: number; title: string; optional?: boolean; children: ReactNode }) {
+  const t = useTranslations("loans.form");
   return (
     <section className="space-y-4 border-b border-border/70 py-5 last:border-b-0">
       <h3 className="flex items-center gap-2.5 text-sm font-semibold">
@@ -78,7 +89,7 @@ function Section({ step, title, optional, children }: { step: number; title: str
           {step}
         </span>
         {title}
-        {optional && <span className="font-normal text-muted-foreground">optional</span>}
+        {optional && <span className="font-normal text-muted-foreground">{t("optional")}</span>}
       </h3>
       {children}
     </section>
@@ -131,19 +142,34 @@ function Choice<T extends string>({ label, value, options, onChange, stackOnPhon
   );
 }
 
+/** paymentsSpan() ("4 yr 5 mo" / "under a month") in the user's language. */
+function translateSpan(span: string, t: ReturnType<typeof useTranslations<"loans.form">>): string {
+  if (span === "under a month") return t("span.underMonth");
+  const m = /^(?:(\d+) yr)?\s*(?:(\d+) mo)?$/.exec(span);
+  if (!m) return span;
+  return [m[1] ? t("span.years", { count: Number(m[1]) }) : "", m[2] ? t("span.months", { count: Number(m[2]) }) : ""].filter(Boolean).join(" ");
+}
+
 function fmtDate(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(intlTag(null), { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function LoanForm(p: LoanFormProps) {
-  const { form, setForm, errors, clearError } = p;
+  const t = useTranslations("loans.form");
+  const tc = useTranslations("common");
+  const { form, setForm, errors: rawErrors, clearError } = p;
+  // Validation messages from form-model.ts, shown in the user's language.
+  const errors = Object.fromEntries(
+    Object.entries(rawErrors).map(([k, v]) => [k, VALIDATION_KEYS[v] ? t(`validation.${VALIDATION_KEYS[v]}` as "validation.name") : v]),
+  ) as Record<string, string>;
   const set = <K extends keyof LoanFormState>(key: K, value: LoanFormState[K], errKey?: string) => {
     setForm((f) => ({ ...f, [key]: value }));
     if (errKey) clearError(errKey);
   };
   const summary = useMemo(() => loanFormSummary(form, p.ownRows), [form, p.ownRows]);
-  const each = frequencyWord(form.paymentFrequency);
+  // frequencyWord() is the English source; the word shown is looked up by frequency key.
+  const each = frequencyWord(form.paymentFrequency) ? t(`each.${form.paymentFrequency}` as "each.monthly") : "";
   const money = (v: number) => formatCurrency(v, form.currency);
 
   async function onFile(file: File | undefined) {
@@ -170,13 +196,13 @@ export function LoanForm(p: LoanFormProps) {
   return (
     <form onSubmit={p.onSubmit} className="flex flex-col">
       <div className="px-1">
-        <Section step={1} title="What it is">
+        <Section step={1} title={t("sections.whatItIs")}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field id="loan-name" label="Name" error={errors.name}>
-              <Input id="loan-name" value={form.name} placeholder="Honda Civic" onChange={(e) => set("name", e.target.value, "name")} />
+            <Field id="loan-name" label={t("name")} error={errors.name}>
+              <Input id="loan-name" value={form.name} placeholder={t("namePlaceholder")} onChange={(e) => set("name", e.target.value, "name")} />
             </Field>
-            <Field id="loan-label" label="Label">
-              <Input id="loan-label" value={form.label} placeholder="Car loan" maxLength={60} onChange={(e) => set("label", e.target.value)} />
+            <Field id="loan-label" label={t("label")}>
+              <Input id="loan-label" value={form.label} placeholder={t("labelPlaceholder")} maxLength={60} onChange={(e) => set("label", e.target.value)} />
             </Field>
             <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2 sm:-mt-1">
               {p.labelSuggestions.map((s) => (
@@ -189,23 +215,23 @@ export function LoanForm(p: LoanFormProps) {
                     form.label === s ? "border-primary/60 bg-primary/10 text-primary" : "text-muted-foreground hover:border-foreground/30 hover:text-foreground",
                   )}
                 >
-                  {s}
+                  <bdi>{s}</bdi>
                 </button>
               ))}
-              <span className="text-xs text-muted-foreground sm:ms-1">Any name you like. It only labels and groups the loan.</span>
+              <span className="text-xs text-muted-foreground sm:ms-1">{t("labelHint")}</span>
             </div>
-            <Field label="Linked account" hint="Its balance becomes the loan's balance.">
+            <Field label={t("linkedAccount")} hint={t("linkedAccountHint")}>
               <Combobox
                 value={form.accountId}
                 onValueChange={(v) => setForm((f) => ({ ...f, accountId: v, currency: p.accountCurrency(v) || f.currency }))}
                 items={p.accountItems}
-                placeholder="None, track it here"
-                searchPlaceholder="Search accounts…"
-                emptyMessage="No matches"
+                placeholder={t("linkedAccountPlaceholder")}
+                searchPlaceholder={t("searchAccounts")}
+                emptyMessage={t("noMatches")}
                 className="w-full"
               />
             </Field>
-            <Field id="loan-currency" label="Currency">
+            <Field id="loan-currency" label={t("currency")}>
               <Select value={form.currency} onValueChange={(v) => set("currency", v ?? form.currency)}>
                 <SelectTrigger id="loan-currency" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -216,37 +242,37 @@ export function LoanForm(p: LoanFormProps) {
           </div>
           {p.currencyChangedFrom && (
             <p className="text-xs text-amber-600 dark:text-amber-500">
-              Changing the currency re-labels the amounts as {form.currency}. It does not convert them from {p.currencyChangedFrom}.
+              {t("currencyChanged", { to: form.currency, from: p.currencyChangedFrom })}
             </p>
           )}
         </Section>
 
-        <Section step={2} title="How it's repaid">
+        <Section step={2} title={t("sections.howRepaid")}>
           <Choice
-            label="Repayment"
+            label={t("repayment")}
             value={form.repayment}
             onChange={(v) => set("repayment", v, "endPayment")}
             options={[
-              { value: "standard", title: "Standard", sub: "Payments bring it to 0" },
-              { value: "balloon", title: "Balloon", sub: "A lump sum at the end, like a lease" },
+              { value: "standard", title: t("repaymentChoice.standard"), sub: t("repaymentChoice.standardSub") },
+              { value: "balloon", title: t("repaymentChoice.balloon"), sub: t("repaymentChoice.balloonSub") },
             ]}
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field id="loan-principal" label="Amount borrowed" error={errors.principal}>
+            <Field id="loan-principal" label={t("amountBorrowed")} error={errors.principal}>
               <Input id="loan-principal" type="number" inputMode="decimal" step="0.01" min="0" className="font-mono" value={form.principal} onChange={(e) => set("principal", e.target.value, "principal")} />
             </Field>
-            <Field id="loan-start" label="Start date" error={errors.startDate} hint="The first payment is one period after this.">
+            <Field id="loan-start" label={t("startDate")} error={errors.startDate} hint={t("startDateHint")}>
               <Input id="loan-start" type="date" value={form.startDate} onChange={(e) => set("startDate", e.target.value, "startDate")} />
             </Field>
-            <Field id="loan-freq" label="How often">
+            <Field id="loan-freq" label={t("howOften")}>
               <Select value={form.paymentFrequency} onValueChange={(v) => set("paymentFrequency", (v as LoanFormState["paymentFrequency"]) ?? "monthly")}>
                 <SelectTrigger id="loan-freq" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {FREQUENCY_CHOICES.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+                  {FREQUENCY_CHOICES.map((f) => <SelectItem key={f.value} value={f.value}>{t(`freq.${f.value}` as "freq.monthly")}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
-            <Field id="loan-end" label="End payment (buyout or residual)" error={errors.endPayment}>
+            <Field id="loan-end" label={t("endPayment")} error={errors.endPayment}>
               <Input
                 id="loan-end"
                 type="number"
@@ -255,7 +281,7 @@ export function LoanForm(p: LoanFormProps) {
                 min="0"
                 className="font-mono"
                 disabled={form.repayment !== "balloon"}
-                placeholder={form.repayment === "balloon" ? "" : "Only for a balloon"}
+                placeholder={form.repayment === "balloon" ? "" : t("onlyForBalloon")}
                 value={form.repayment === "balloon" ? form.endPayment : ""}
                 onChange={(e) => set("endPayment", e.target.value, "endPayment")}
               />
@@ -263,9 +289,9 @@ export function LoanForm(p: LoanFormProps) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Set the payments by</p>
+            <p className="text-xs font-medium text-muted-foreground">{t("setBy")}</p>
             <Choice
-              label="Set the payments by"
+              label={t("setBy")}
               stackOnPhone
               value={form.setBy}
               onChange={(v) => {
@@ -275,39 +301,39 @@ export function LoanForm(p: LoanFormProps) {
                 clearError("own");
               }}
               options={[
-                { value: "length", title: "How long", sub: "We work out each payment" },
-                { value: "amount", title: "Payment amount", sub: "We work out how long" },
-                { value: "own", title: "My own schedule", sub: "Upload or type each one" },
+                { value: "length", title: t("setByChoice.length"), sub: t("setByChoice.lengthSub") },
+                { value: "amount", title: t("setByChoice.amount"), sub: t("setByChoice.amountSub") },
+                { value: "own", title: t("setByChoice.own"), sub: t("setByChoice.ownSub") },
               ]}
             />
           </div>
 
           {form.setBy === "length" && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field id="loan-length" label="Length" error={errors.length}>
+              <Field id="loan-length" label={t("length")} error={errors.length}>
                 <div className="flex gap-2">
                   <Input id="loan-length" type="number" inputMode="decimal" step="any" min="0" className="flex-1 font-mono" value={form.length} onChange={(e) => set("length", e.target.value, "length")} />
                   <Select value={form.lengthUnit} onValueChange={(v) => set("lengthUnit", (v as LoanLengthUnit) ?? "years")}>
-                    <SelectTrigger aria-label="Length unit" className="w-32 shrink-0"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={t("lengthUnit")} className="w-32 shrink-0"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="years">years</SelectItem>
-                      <SelectItem value="months">months</SelectItem>
-                      <SelectItem value="payments">payments</SelectItem>
+                      <SelectItem value="years">{t("unit.years")}</SelectItem>
+                      <SelectItem value="months">{t("unit.months")}</SelectItem>
+                      <SelectItem value="payments">{t("unit.payments")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </Field>
-              <Field id="loan-extra" label="Extra each payment" error={errors.extraPayment}>
+              <Field id="loan-extra" label={t("extraEachPayment")} error={errors.extraPayment}>
                 <Input id="loan-extra" type="number" inputMode="decimal" step="0.01" min="0" className="font-mono" value={form.extraPayment} onChange={(e) => set("extraPayment", e.target.value, "extraPayment")} />
               </Field>
             </div>
           )}
           {form.setBy === "amount" && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field id="loan-payment" label={`Each ${each} payment`} error={errors.paymentAmount}>
+              <Field id="loan-payment" label={t("eachPayment", { each })} error={errors.paymentAmount}>
                 <Input id="loan-payment" type="number" inputMode="decimal" step="0.01" min="0" className="font-mono" value={form.paymentAmount} onChange={(e) => set("paymentAmount", e.target.value, "paymentAmount")} />
               </Field>
-              <Field id="loan-extra2" label="Extra each payment" error={errors.extraPayment}>
+              <Field id="loan-extra2" label={t("extraEachPayment")} error={errors.extraPayment}>
                 <Input id="loan-extra2" type="number" inputMode="decimal" step="0.01" min="0" className="font-mono" value={form.extraPayment} onChange={(e) => set("extraPayment", e.target.value, "extraPayment")} />
               </Field>
             </div>
@@ -316,59 +342,59 @@ export function LoanForm(p: LoanFormProps) {
             <div className="space-y-2">
               {p.editingManual && !p.ownRows ? (
                 <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                  This loan already uses its own schedule. Change its payments in the schedule&apos;s Table tab, or upload a new CSV here to replace them.
+                  {t("alreadyOwn")}
                 </p>
               ) : null}
               <div className="flex flex-col gap-3 rounded-lg border border-dashed p-4 sm:flex-row sm:items-center">
                 <Upload className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <div className="flex-1 space-y-0.5">
-                  <label htmlFor="loan-own-file" className="block text-sm font-medium">Upload your lender&apos;s schedule</label>
-                  <p className="text-xs text-muted-foreground">A CSV with date, payment and interest (YYYY-MM-DD dates). You can also type the payments in the schedule&apos;s table after saving.</p>
+                  <label htmlFor="loan-own-file" className="block text-sm font-medium">{t("uploadTitle")}</label>
+                  <p className="text-xs text-muted-foreground">{t("uploadHint")}</p>
                   <input id="loan-own-file" type="file" accept=".csv,text/csv" className="mt-2 block w-full text-xs file:me-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs" onChange={(e) => void onFile(e.target.files?.[0])} />
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={downloadTemplate}>Download template</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={downloadTemplate}>{t("downloadTemplate")}</Button>
               </div>
               {(p.ownError || errors.own) && <p className="text-xs text-destructive">{p.ownError || errors.own}</p>}
             </div>
           )}
         </Section>
 
-        <Section step={3} title="How interest works">
+        <Section step={3} title={t("sections.howInterest")}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field id="loan-im" label="Interest">
+            <Field id="loan-im" label={t("interest")}>
               <Select value={form.interestMethod} onValueChange={(v) => set("interestMethod", (v as LoanInterestMethod) ?? "rate", "interest")}>
                 <SelectTrigger id="loan-im" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent className="min-w-60">
-                  {INTEREST_CHOICES.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                  {INTEREST_CHOICES.map((o) => <SelectItem key={o} value={o}>{t(`interestChoice.${o}`)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
             {form.interestMethod === "rate" ? (
-              <Field id="loan-rate" label="Annual rate (%)" error={errors.interest}>
+              <Field id="loan-rate" label={t("annualRate")} error={errors.interest}>
                 <Input id="loan-rate" type="number" inputMode="decimal" step="0.01" min="0" className="font-mono" value={form.annualRate} onChange={(e) => set("annualRate", e.target.value, "interest")} />
               </Field>
             ) : (
-              <Field id="loan-iamt" label={form.interestMethod === "flat" ? "Interest each payment" : "Total interest"} error={errors.interest}>
+              <Field id="loan-iamt" label={form.interestMethod === "flat" ? t("interestEachPayment") : t("totalInterest")} error={errors.interest}>
                 <Input id="loan-iamt" type="number" inputMode="decimal" step="0.01" min="0" className="font-mono" value={form.interestAmount} onChange={(e) => set("interestAmount", e.target.value, "interest")} />
               </Field>
             )}
           </div>
-          <p className="text-xs leading-snug text-muted-foreground">{INTEREST_HINT[form.interestMethod]}</p>
+          <p className="text-xs leading-snug text-muted-foreground">{t(`interestHint.${form.interestMethod}`)}</p>
         </Section>
 
-        <Section step={4} title="Bookkeeping" optional>
+        <Section step={4} title={t("sections.bookkeeping")} optional>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field id="loan-cat" label="Interest category" hint="Used when you book interest entries.">
+            <Field id="loan-cat" label={t("interestCategory")} hint={t("interestCategoryHint")}>
               <Select value={form.interestCategoryId || "none"} onValueChange={(v) => set("interestCategoryId", !v || v === "none" ? "" : v)}>
                 <SelectTrigger id="loan-cat" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">{tc("none")}</SelectItem>
                   {p.expenseCategories.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
-            <Field id="loan-note" label="Note">
-              <Input id="loan-note" value={form.note} placeholder="Dealer financing, 2025" onChange={(e) => set("note", e.target.value)} />
+            <Field id="loan-note" label={t("note")}>
+              <Input id="loan-note" value={form.note} placeholder={t("notePlaceholder")} onChange={(e) => set("note", e.target.value)} />
             </Field>
           </div>
         </Section>
@@ -382,33 +408,33 @@ export function LoanForm(p: LoanFormProps) {
           {summary.kind === "ok" && (
             <>
               <p className="text-sm font-semibold">
-                {summary.payments} {each} payments of {money(summary.payment)}
-                {summary.endPayment > 0 ? `, then ${money(summary.endPayment)} at the end` : ""}
+                {t("summary.payments", { count: summary.payments, each, amount: money(summary.payment) })}
+                {summary.endPayment > 0 ? t("summary.thenAtEnd", { amount: money(summary.endPayment) }) : ""}
               </p>
               <p className="text-xs text-muted-foreground">
-                First payment {fmtDate(summary.firstDate)} · paid off in {paymentsSpan(summary.payments, form.paymentFrequency)} · {money(summary.totalInterest)} interest in total
-                {form.interestMethod !== "rate" && summary.effectiveAnnualRate != null ? ` · real yearly rate ${summary.effectiveAnnualRate}%` : ""}
+                {t("summary.detail", { first: fmtDate(summary.firstDate), span: translateSpan(paymentsSpan(summary.payments, form.paymentFrequency), t), interest: money(summary.totalInterest) })}
+                {form.interestMethod !== "rate" && summary.effectiveAnnualRate != null ? t("summary.realRate", { rate: summary.effectiveAnnualRate }) : ""}
               </p>
             </>
           )}
           {summary.kind === "error" && (
             <>
-              <p className="text-sm font-semibold">This loan wouldn&apos;t work out</p>
+              <p className="text-sm font-semibold">{t("summary.wontWork")}</p>
               <p className="text-xs text-muted-foreground">{summary.message}</p>
             </>
           )}
           {summary.kind === "own" && (
             <>
-              <p className="text-sm font-semibold">{summary.payments ? `${summary.payments} payments from your schedule` : "Your schedule decides every payment"}</p>
+              <p className="text-sm font-semibold">{summary.payments ? t("summary.ownPayments", { count: summary.payments }) : t("summary.ownDecides")}</p>
               <p className="text-xs text-muted-foreground">
-                {summary.firstDate && summary.lastDate ? `${fmtDate(summary.firstDate)} to ${fmtDate(summary.lastDate)}` : "The interest setting above is only used for the template and the loan's checks."}
+                {summary.firstDate && summary.lastDate ? t("summary.range", { from: fmtDate(summary.firstDate), to: fmtDate(summary.lastDate) }) : t("summary.ownInterestNote")}
               </p>
             </>
           )}
           {summary.kind === "empty" && (
             <>
-              <p className="text-sm font-semibold">Your payments will show here</p>
-              <p className="text-xs text-muted-foreground">Fill in the amount, start date and how long or the payment.</p>
+              <p className="text-sm font-semibold">{t("summary.emptyTitle")}</p>
+              <p className="text-xs text-muted-foreground">{t("summary.emptyHint")}</p>
             </>
           )}
         </div>
@@ -416,9 +442,9 @@ export function LoanForm(p: LoanFormProps) {
 
       {errors.form && <p className="mt-3 text-sm text-destructive">{errors.form}</p>}
       <div className="mt-4 flex gap-2.5">
-        <Button type="button" variant="outline" className="h-11 flex-1" onClick={p.onCancel} disabled={p.saving}>Cancel</Button>
+        <Button type="button" variant="outline" className="h-11 flex-1" onClick={p.onCancel} disabled={p.saving}>{tc("cancel")}</Button>
         <Button type="submit" className="h-11 flex-1" disabled={p.saving}>
-          {p.saving ? "Saving…" : p.editing ? "Save changes" : "Add loan"}
+          {p.saving ? tc("saving") : p.editing ? t("saveChanges") : t("addLoan")}
         </Button>
       </div>
     </form>

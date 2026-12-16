@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ interface TemplateManagerProps {
 }
 
 export function TemplateManager({ templates, accounts, onDeleted, onUpdated }: TemplateManagerProps) {
+  const t = useTranslations("import.templates");
   const [editing, setEditing] = useState<ImportTemplate | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
 
@@ -36,9 +38,9 @@ export function TemplateManager({ templates, accounts, onDeleted, onUpdated }: T
       <Card>
         <CardContent className="py-8 text-center">
           <BookTemplate className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
-          <p className="text-sm text-muted-foreground">No saved templates yet.</p>
+          <p className="text-sm text-muted-foreground">{t("empty")}</p>
           <p className="text-xs text-muted-foreground mt-1">
-            Upload a CSV and click &quot;Save as Template&quot; to get started.
+            {t("emptyHint")}
           </p>
         </CardContent>
       </Card>
@@ -49,29 +51,29 @@ export function TemplateManager({ templates, accounts, onDeleted, onUpdated }: T
     <>
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Saved Templates ({templates.length})</CardTitle>
+          <CardTitle className="text-sm">{t("title", { count: templates.length })}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y">
-            {templates.map((t) => (
-              <div key={t.id} className="flex items-center gap-3 px-4 py-3">
+            {templates.map((tpl) => (
+              <div key={tpl.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{t.name}</p>
+                  <p className="text-sm font-medium truncate"><bdi>{tpl.name}</bdi></p>
                   <p className="text-xs text-muted-foreground">
-                    {t.fileHeaders.length} headers
-                    {t.defaultAccount && <> · {t.defaultAccount}</>}
-                    {t.isDefault && <> · <Badge variant="secondary" className="text-[10px] px-1 py-0">default</Badge></>}
+                    {t("headers", { count: tpl.fileHeaders.length })}
+                    {tpl.defaultAccount && <> · <bdi>{tpl.defaultAccount}</bdi></>}
+                    {tpl.isDefault && <> · <Badge variant="secondary" className="text-[10px] px-1 py-0">{t("default")}</Badge></>}
                   </p>
                 </div>
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditing(t)}>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditing(tpl)}>
                   <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                 </Button>
                 <Button
                   size="icon"
                   variant="ghost"
                   className="h-7 w-7"
-                  onClick={() => deleteTemplate(t.id)}
-                  disabled={deleting === t.id}
+                  onClick={() => deleteTemplate(tpl.id)}
+                  disabled={deleting === tpl.id}
                 >
                   <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                 </Button>

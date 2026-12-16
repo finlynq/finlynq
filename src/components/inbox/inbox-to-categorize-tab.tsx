@@ -26,6 +26,7 @@
  * row here opens the categorize dialog.
  */
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -105,6 +106,9 @@ export function InboxToCategorizeTab({
   accountId: number;
   accounts: Account[];
 }) {
+  const t = useTranslations("import.toCategorize");
+  const tr = useTranslations("import.reconcileTab");
+  const tc = useTranslations("common");
   const [snapshot, setSnapshot] = useState<SnapshotShape | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -150,7 +154,7 @@ export function InboxToCategorizeTab({
                 group?: string | null;
               }) => ({
                 id: r.id,
-                name: r.name?.trim() ? r.name : `Category #${r.id}`,
+                name: r.name?.trim() ? r.name : tr("categoryFallback", { id: r.id }),
                 type: r.type,
                 group: r.group ?? "",
               }),
@@ -164,7 +168,7 @@ export function InboxToCategorizeTab({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     let cancelled = false;
@@ -194,7 +198,7 @@ export function InboxToCategorizeTab({
         throw new Error(body.error ?? `HTTP ${res.status}`);
       }
       const body = await res.json();
-      if (!body.success) throw new Error(body.error ?? "Unknown error");
+      if (!body.success) throw new Error(body.error ?? tr("unknownError"));
       setSnapshot(body.data as SnapshotShape);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -202,7 +206,7 @@ export function InboxToCategorizeTab({
     } finally {
       setLoading(false);
     }
-  }, [accountId]);
+  }, [accountId, tr]);
 
   useEffect(() => {
     void refresh();
@@ -345,16 +349,14 @@ export function InboxToCategorizeTab({
           });
           return;
         }
-        setError(
-          "Investment accounts: record buys/sells from the Manual lens (Reconcile) or the portfolio operations flow.",
-        );
+        setError(t("investmentUnsupported"));
         return;
       }
       setDialogInitial(bankRowDialogState(snap));
       setMaterializeBank({ id: snap.id, accountId: snap.accountId });
       setDialogOpen(true);
     },
-    [snapshot, accounts],
+    [snapshot, accounts, t],
   );
 
   // FINLYNQ-208 — confirm + record the previewed investment op via the
@@ -371,7 +373,7 @@ export function InboxToCategorizeTab({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.success) {
-        setError(body.error ?? `Failed to record op (HTTP ${res.status})`);
+        setError(body.error ?? tr("recordOpFailed", { status: res.status }));
         return;
       }
       const per = body.data?.perRow?.[0];
@@ -380,9 +382,10 @@ export function InboxToCategorizeTab({
         await refresh();
       } else {
         setError(
-          `Rule matched but did not record a transaction${
-            per?.skipReason ? ` (${per.skipReason})` : ""
-          }.${per?.skipMessage ? ` ${per.skipMessage}` : ""}`,
+          tr("ruleNoRecord", {
+            reason: per?.skipReason ? ` (${per.skipReason})` : "",
+            message: per?.skipMessage ? ` ${per.skipMessage}` : "",
+          }),
         );
       }
     } catch (e) {
@@ -390,7 +393,7 @@ export function InboxToCategorizeTab({
     } finally {
       setRecordingOp(false);
     }
-  }, [opPreview, refresh]);
+  }, [opPreview, refresh, tr]);
 
   const onPrimary = useCallback(
     async (bankId: string) => {
@@ -403,7 +406,7 @@ export function InboxToCategorizeTab({
         setNotice(null);
         try {
           const warning = await categorizeOne(bankId, sug.categoryId);
-          if (warning) setNotice(`Booked. ${warning}`);
+          if (warning) setNotice(t("bookedWarning", { warning }));
           await refresh();
         } catch (e) {
           setError(e instanceof Error ? e.message : String(e));
@@ -415,7 +418,7 @@ export function InboxToCategorizeTab({
       // No suggestion → open the dialog so user picks a category.
       onEdit(bankId);
     },
-    [categorizeOne, refresh, suggestionByBank, onEdit],
+    [categorizeOne, refresh, suggestionByBank, onEdit, t],
   );
 
   const deleteBankRow = useCallback(
@@ -474,7 +477,7 @@ export function InboxToCategorizeTab({
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground text-center">
-          Loading…
+          {tc("loading")}
         </CardContent>
       </Card>
     );
@@ -495,15 +498,14 @@ export function InboxToCategorizeTab({
 
       {unlinkedRows.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {unlinkedRows.length} row
-          {unlinkedRows.length === 1 ? "" : "s"} need
-          {unlinkedRows.length === 1 ? "s" : ""} categorizing — no rule matched
-          these at upload. To record rows like these straight away under
-          Uncategorized, add the{" "}
-          <a href="/settings/rules#catch-all" className="underline hover:text-foreground">
-            catch-all rule
-          </a>
-          .
+          {t.rich("summary", {
+            count: unlinkedRows.length,
+            link: (chunks) => (
+              <a href="/settings/rules#catch-all" className="underline hover:text-foreground">
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
       )}
 
@@ -513,12 +515,10 @@ export function InboxToCategorizeTab({
             <Inbox className="h-10 w-10 text-muted-foreground mx-auto" />
             <div>
               <p className="text-sm font-medium">
-                Auto-pilot is handling everything
+                {t("emptyTitle")}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Nothing manual to do — either every row was auto-categorized
-                by a rule, or nothing new has come in. Upload a statement to
-                this account to see rows here when no rule matches.
+                {t("emptyBody")}
               </p>
             </div>
           </CardContent>
