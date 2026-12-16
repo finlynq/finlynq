@@ -562,6 +562,12 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   mfaInput: {
+    // GH #522: `input` reserves paddingRight 60 for the password show/hide
+    // button, which pushed the centered code left of center. This field has
+    // no button, so both sides get the same padding (explicit left AND right:
+    // a side value beats paddingHorizontal on iOS and Android alike).
+    paddingLeft: 16,
+    paddingRight: 16,
     textAlign: "center",
     fontSize: 20,
     letterSpacing: 2,

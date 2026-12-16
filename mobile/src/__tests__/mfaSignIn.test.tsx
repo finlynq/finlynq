@@ -8,6 +8,7 @@ import * as LocalAuthentication from "expo-local-authentication";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthProvider, useAuth } from "../hooks/useAuth";
 import LoginScreen from "../screens/LoginScreen";
+import { StyleSheet } from "react-native";
 import {
   canSubmitMfaCode,
   isAuthenticatorCode,
@@ -215,6 +216,23 @@ describe("LoginScreen code step", () => {
       fireEvent.press(getByTestId("mfa-verify"));
     });
     expect(onVerifyMfa).toHaveBeenCalledWith("123456");
+  });
+  // GH #522: the code sat left of center because the field inherited the
+  // password field's room for the show/hide button. Resolve padding the way
+  // the layout engine does (a side value beats paddingHorizontal beats padding).
+  it("centers the code with equal left and right padding, in both modes", () => {
+    const { getByTestId, getByText } = render(
+      <LoginScreen {...base} mfaRequired onVerifyMfa={jest.fn()} onCancelMfa={jest.fn()} />
+    );
+    const expectCentered = () => {
+      const st = StyleSheet.flatten(getByTestId("mfa-code-input").props.style) as Record<string, unknown>;
+      const side = (k: "paddingLeft" | "paddingRight") => st[k] ?? st.paddingHorizontal ?? st.padding ?? 0;
+      expect(st.textAlign).toBe("center");
+      expect(side("paddingLeft")).toBe(side("paddingRight"));
+    };
+    expectCentered();
+    fireEvent.press(getByText("Use a recovery code instead"));
+    expectCentered();
   });
   it("takes a recovery code and offers a way back", async () => {
     const onVerifyMfa = jest.fn().mockResolvedValue(true);
