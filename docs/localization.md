@@ -115,6 +115,13 @@ translation.
   formatting locale. In English they return exactly what they always did
   (`en-CA`; pinned by their tests). In Arabic they use `ar-u-nu-latn`:
   Western digits and the Gregorian calendar.
+- Every displayed percentage goes through `formatPercent(value, opts)`
+  (`src/lib/currency.ts`; 36.62 means 36.62%): `decimals` or
+  `minDecimals`/`maxDecimals`, `signed` (`true` = "+" from 0, `"positive"`
+  = only above 0), `grouping`. "36,62 %" in German, "%36,62" in Turkish,
+  LTR-isolated in RTL; English equals the old `${x.toFixed(n)}%` strings
+  (`tests/format-percent.test.ts`). Never hand-build `${x}%`; a message
+  takes the formatted string as its argument, with no literal `%`.
 - Display calls that need a date or number in the user's language pass their
   old English tag through `intlTag(...)`:
   `d.toLocaleDateString(intlTag("en-US"), opts)` is `"en-US"` in English and

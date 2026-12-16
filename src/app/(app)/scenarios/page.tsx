@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -100,12 +100,12 @@ function HomePurchaseTab() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>{t("home.purchasePrice")}</Label><Input type="number" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} /></div>
+            <div><Label>{t("home.purchasePrice", { currency: displayCurrency })}</Label><Input type="number" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} /></div>
             <div><Label>{t("home.downPaymentPct")}</Label><Input type="number" value={form.downPaymentPct} onChange={(e) => setForm({ ...form, downPaymentPct: e.target.value })} /></div>
             <div><Label>{t("home.interestRate")}</Label><Input type="number" step="0.1" value={form.interestRate} onChange={(e) => setForm({ ...form, interestRate: e.target.value })} /></div>
             <div><Label>{t("home.amortization")}</Label><Input type="number" value={form.amortizationYears} onChange={(e) => setForm({ ...form, amortizationYears: e.target.value })} /></div>
-            <div><Label>{t("home.propertyTax")}</Label><Input type="number" value={form.propertyTaxYear} onChange={(e) => setForm({ ...form, propertyTaxYear: e.target.value })} /></div>
-            <div><Label>{t("home.maintenance")}</Label><Input type="number" value={form.maintenanceYear} onChange={(e) => setForm({ ...form, maintenanceYear: e.target.value })} /></div>
+            <div><Label>{t("home.propertyTax", { currency: displayCurrency })}</Label><Input type="number" value={form.propertyTaxYear} onChange={(e) => setForm({ ...form, propertyTaxYear: e.target.value })} /></div>
+            <div><Label>{t("home.maintenance", { currency: displayCurrency })}</Label><Input type="number" value={form.maintenanceYear} onChange={(e) => setForm({ ...form, maintenanceYear: e.target.value })} /></div>
           </div>
           <Button onClick={calculate} disabled={loading} className="w-full">
             <Calculator className="h-4 w-4 me-1" /> {loading ? t("calculating") : t("calculate")}
@@ -186,7 +186,7 @@ function ExtraSavingsTab() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div><Label>{t("savings.monthlySavings")}</Label><Input type="number" value={form.monthlySavings} onChange={(e) => setForm({ ...form, monthlySavings: e.target.value })} /></div>
+          <div><Label>{t("savings.monthlySavings", { currency: displayCurrency })}</Label><Input type="number" value={form.monthlySavings} onChange={(e) => setForm({ ...form, monthlySavings: e.target.value })} /></div>
           <div><Label>{t("savings.returnRate")}</Label><Input type="number" step="0.5" value={form.returnRate} onChange={(e) => setForm({ ...form, returnRate: e.target.value })} /></div>
           <div><Label>{t("savings.years")}</Label><Input type="number" value={form.years} onChange={(e) => setForm({ ...form, years: e.target.value })} /></div>
           <Button onClick={calculate} disabled={loading} className="w-full">
@@ -322,7 +322,7 @@ function DebtPayoffTab() {
                       <TableRow key={l.id}>
                         <TableCell className="font-medium"><bdi>{l.name}</bdi></TableCell>
                         <TableCell className="font-mono">{formatCurrency(l.remainingBalance, displayCurrency)}</TableCell>
-                        <TableCell>{ltrIsolate(`${l.annualRate}%`)}</TableCell>
+                        <TableCell>{formatPercent(l.annualRate)}</TableCell>
                         <TableCell className="font-mono">{formatCurrency(l.monthlyPayment, displayCurrency)}</TableCell>
                       </TableRow>
                     ))}
@@ -330,7 +330,7 @@ function DebtPayoffTab() {
                 </Table>
               </div>
               <div>
-                <Label>{t("debt.extraBudget")}</Label>
+                <Label>{t("debt.extraBudget", { currency: displayCurrency })}</Label>
                 <Input type="number" value={extraBudget} onChange={(e) => setExtraBudget(e.target.value)} />
               </div>
               <Button onClick={calculate} disabled={loading} className="w-full">
@@ -452,8 +452,8 @@ function IncomeChangeTab() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div><Label>{t("income.currentIncome")}</Label><Input type="number" value={form.currentIncome} onChange={(e) => setForm({ ...form, currentIncome: e.target.value })} /></div>
-          <div><Label>{t("income.newIncome")}</Label><Input type="number" value={form.newIncome} onChange={(e) => setForm({ ...form, newIncome: e.target.value })} /></div>
+          <div><Label>{t("income.currentIncome", { currency: displayCurrency })}</Label><Input type="number" value={form.currentIncome} onChange={(e) => setForm({ ...form, currentIncome: e.target.value })} /></div>
+          <div><Label>{t("income.newIncome", { currency: displayCurrency })}</Label><Input type="number" value={form.newIncome} onChange={(e) => setForm({ ...form, newIncome: e.target.value })} /></div>
           <div><Label>{t("income.savingsRate")}</Label><Input type="number" value={form.currentSavingsRate} onChange={(e) => setForm({ ...form, currentSavingsRate: e.target.value })} /></div>
           <Button onClick={calculate} disabled={loading} className="w-full">
             <Calculator className="h-4 w-4 me-1" /> {loading ? t("calculating") : t("income.calculate")}
@@ -471,7 +471,7 @@ function IncomeChangeTab() {
                   <div><p className="text-xs text-muted-foreground">{t("income.annualIncome")}</p><p className="font-mono font-bold">{formatCurrency(result.current.annualIncome, displayCurrency)}</p></div>
                   <div><p className="text-xs text-muted-foreground">{t("income.takeHome")}</p><p className="font-mono">{formatCurrency(result.current.monthlyNet, displayCurrency)}</p></div>
                   <div><p className="text-xs text-muted-foreground">{t("income.monthlySavings")}</p><p className="font-mono">{formatCurrency(result.current.monthlySavings, displayCurrency)}</p></div>
-                  <div><p className="text-xs text-muted-foreground">{t("income.savingsRateLabel")}</p><p className="font-mono">{ltrIsolate(`${result.current.savingsRate}%`)}</p></div>
+                  <div><p className="text-xs text-muted-foreground">{t("income.savingsRateLabel")}</p><p className="font-mono">{formatPercent(result.current.savingsRate)}</p></div>
                 </CardContent>
               </Card>
               <Card className="border-t-4 border-t-emerald-500">
@@ -480,7 +480,7 @@ function IncomeChangeTab() {
                   <div><p className="text-xs text-muted-foreground">{t("income.annualIncome")}</p><p className="font-mono font-bold">{formatCurrency(result.new.annualIncome, displayCurrency)}</p></div>
                   <div><p className="text-xs text-muted-foreground">{t("income.takeHome")}</p><p className="font-mono">{formatCurrency(result.new.monthlyNet, displayCurrency)}</p></div>
                   <div><p className="text-xs text-muted-foreground">{t("income.monthlySavings")}</p><p className="font-mono">{formatCurrency(result.new.monthlySavings, displayCurrency)}</p></div>
-                  <div><p className="text-xs text-muted-foreground">{t("income.savingsRateLabel")}</p><p className="font-mono">{ltrIsolate(`${result.new.savingsRate}%`)}</p></div>
+                  <div><p className="text-xs text-muted-foreground">{t("income.savingsRateLabel")}</p><p className="font-mono">{formatPercent(result.new.savingsRate)}</p></div>
                 </CardContent>
               </Card>
             </div>

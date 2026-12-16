@@ -13,11 +13,10 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { useTranslations } from "next-intl";
 import { Wallet, PieChart as PieChartIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { ColorDot } from "@/components/csp-safe-bar";
 import { ExposurePieTooltip } from "./portfolio-ui";
 import { PIE_COLORS } from "../_types";
-import { ltrIsolate } from "@/lib/i18n/format-locale";
 
 type AllocationByTypeRow = { name: string; value: number; pct: number; color: string };
 type AllocationByAccountRow = { name: string; value: number; pct: number };
@@ -71,7 +70,7 @@ export function AllocationCharts({
                 <div key={d.name} className="flex items-center gap-2">
                   <ColorDot color={d.color} className="h-2.5 w-2.5" />
                   <span className="text-xs text-muted-foreground flex-1">{d.name}</span>
-                  <span className="text-xs font-medium tabular-nums">{formatCurrency(d.value, displayCurrency)} ({ltrIsolate(`${d.pct}%`)})</span>
+                  <span className="text-xs font-medium tabular-nums">{formatCurrency(d.value, displayCurrency)} ({formatPercent(d.pct)})</span>
                 </div>
               ))}
             </div>
@@ -116,7 +115,7 @@ export function AllocationCharts({
                 <div key={d.name} className="flex items-center gap-2">
                   <ColorDot color={PIE_COLORS[i % PIE_COLORS.length]} className="h-2.5 w-2.5" />
                   <span className="text-xs text-muted-foreground flex-1 truncate"><bdi>{d.name}</bdi></span>
-                  <span className="text-xs font-medium tabular-nums">{formatCurrency(d.value, displayCurrency)} ({ltrIsolate(`${d.pct}%`)})</span>
+                  <span className="text-xs font-medium tabular-nums">{formatCurrency(d.value, displayCurrency)} ({formatPercent(d.pct)})</span>
                 </div>
               ))}
             </div>

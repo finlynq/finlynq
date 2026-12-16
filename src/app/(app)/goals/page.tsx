@@ -12,7 +12,7 @@ import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
@@ -98,7 +98,7 @@ function linkLabel(t: GoalsT, l: GoalAccountLink, goalCurrency: string): string 
     return t("link.amountOf", { amount: formatCurrency(l.allocationValue, goalCurrency), name });
   }
   if (l.allocationKind === "percent" && l.allocationValue != null) {
-    return t("link.percentOf", { percent: Number(l.allocationValue.toFixed(2)), name });
+    return t("link.percentOf", { percent: formatPercent(Number(l.allocationValue.toFixed(2)), { maxDecimals: 3, grouping: true }), name });
   }
   return name;
 }
@@ -125,7 +125,7 @@ function accountClaimViews(goals: Goal[]): Map<number, AccountClaimView> {
 function overAllocationText(t: GoalsT, c: AccountClaimView): string {
   const name = c.accountName || `#${c.accountId}`;
   if (c.percentClaimed > 100 && c.claimed <= Math.max(c.accountBalance, 0) + 0.005) {
-    return t("overAllocation.percent", { name, percent: Number(c.percentClaimed.toFixed(2)) });
+    return t("overAllocation.percent", { name, percent: formatPercent(Number(c.percentClaimed.toFixed(2)), { maxDecimals: 3, grouping: true }) });
   }
   return t("overAllocation.amount", {
     name,
@@ -834,7 +834,7 @@ export default function GoalsPage() {
                       target: formatCurrency(g.targetAmount, g.currency || displayCurrency),
                     })}
                   </span>
-                  <span className={`font-bold ${progressTextClass(g.progress)}`}>{g.progress}%</span>
+                  <span className={`font-bold ${progressTextClass(g.progress)}`}>{formatPercent(g.progress)}</span>
                 </div>
                 <Progress value={g.progress} className={`h-3 ${progressColorClass(g.progress)}`} />
                 {g.progressMode === "growth" && g.startAmount != null && (
@@ -917,7 +917,7 @@ export default function GoalsPage() {
               {completingGoal.progress < 100 && (
                 <p className="text-amber-700 dark:text-amber-400">
                   {t("complete.short", {
-                    progress: completingGoal.progress,
+                    progress: formatPercent(completingGoal.progress, { maxDecimals: 3, grouping: true }),
                     current: formatCurrency(completingGoal.currentAmount, completingGoal.currency || displayCurrency),
                     target: formatCurrency(completingGoal.targetAmount, completingGoal.currency || displayCurrency),
                   })}

@@ -314,7 +314,7 @@
       "exportDescription": "將資料匯出為CSV檔案",
       "downloadCsv": "下載CSV",
       "backfillTitle": "回填交易",
-      "backfillDescription": "將舊有或匯入的交易標準化，讓已實現損益與批次追蹤正常運作",
+      "backfillDescription": "修正較舊或匯入的投資交易，讓已實現損益與批次追蹤正常運作",
       "openBackfill": "開啟回填精靈",
       "backfillHelp": "套用前會先檢閱建議。不會變更帳戶餘額。<link>了解更多</link>。",
       "rebuildTitle": "重建餘額歷史",
@@ -464,7 +464,7 @@
       "aboutTagline": "在這裡記帳，在任何地方分析。",
       "zeroKnowledge": "零知識",
       "localFirst": "本機優先",
-      "aboutStorage": "所有資料都儲存在您的電腦上，不會傳送到任何伺服器。"
+      "aboutStorage": "您的資料保存在您登入的Finlynq伺服器的資料庫中：使用託管服務時是Finlynq自己的伺服器，自行架設Finlynq時則是您自己的伺服器。名稱、收款方和備註會以一把在您登入時解鎖的金鑰加密。查詢價格時，只會將股票代號和幣別代碼傳送給報價提供者。"
     },
     "integrations": {
       "title": "整合",
@@ -680,7 +680,7 @@
       "notInvestment": "這看起來不像投資對帳單（IBKR XML / OFX-INVSTMTRS）。CSV或一般銀行的OFX/QFX，請改從「匯入」頁面上傳。",
       "processFailed": "檔案處理失敗",
       "importFailed": "匯入失敗",
-      "imported": "已匯入{imported}列（略過{skipped}筆重複{errors, plural, =0 {} other {，#個錯誤}}）",
+      "imported": "已匯入{imported, plural, other {#列}}（略過{skipped, plural, other {#筆重複}}{errors, plural, =0 {} other {，#個錯誤}}）",
       "title": "投資對帳單",
       "intro": "上傳IBKR FlexQuery XML或OFX/QFX投資對帳單（含<code>{tag}</code>）。多帳戶檔案可以在匯入前將每個券商子帳戶綁定到不同的Finlynq帳戶。一般CSV或銀行OFX/QFX，請改用「匯入」頁面上傳。",
       "processing": "處理中…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "視角",
       "viewLens": "檢視視角",
-      "intro": "暫時以不同的關卡模式檢視此帳戶，不會變更帳戶的設定。",
+      "intro": "以不同的匯入模式預覽此帳戶。帳戶的設定不會變更。",
       "na": "不適用",
       "policy": "設定",
       "currentLens": "目前視角",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "下一階段推出 — {phase}",
-      "body": "{feature}將在Reconcile v4推出計畫的{phase}中提供。在此之前，請將視角切換回「手動」以使用雙窗格介面，或透過視角標籤上的齒輪變更帳戶模式。"
+      "title": "尚未提供",
+      "body": "{feature}尚未提供。目前請將視角標籤切換回「手動檢閱」以使用雙窗格介面，或透過標籤上的齒輪變更帳戶的設定。"
     },
     "ofxConfirm": {
       "title": "確認匯入 — {format}對帳單",
@@ -776,7 +776,7 @@
       "hidden": "已隱藏",
       "overviewIntro": "查看哪些帳戶有等待中的項目，然後開啟其中一個，或在一個清單中檢閱所有自動駕駛和逐筆核准帳戶。選擇帳戶即可上傳對帳單。",
       "account": "帳戶",
-      "accountIntro": "每個帳戶一個介面。上傳對帳單後，依此帳戶的設定方式檢閱 — 選擇視角可切換檢視方式，或透過視角標籤上的齒輪變更帳戶模式。",
+      "accountIntro": "每個帳戶一個頁面。上傳對帳單後，依此帳戶的設定方式檢閱：選擇視角可切換檢視方式，或透過標籤上的齒輪變更帳戶的設定。",
       "upload": "上傳",
       "tabs": {
         "staging": "暫存",
@@ -1602,7 +1602,7 @@
       "fixDetails": "修正詳細資料",
       "openSchedule": "開啟還款計畫",
       "manual": "手動",
-      "percentPaid": "已還{pct}%",
+      "percentPaid": "已還{pct}",
       "cantSchedule": "無法排定還款計畫",
       "liveBalanceTitle": "來自{account}的即時餘額。開啟帳戶。",
       "balanceFromLabel": "來自{account}的餘額。開啟帳戶。",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, other {共#期{each}還款，每期{amount}}}",
         "thenAtEnd": "，期末再付{amount}",
         "detail": "第一期還款{first} · {span}還清 · 總利息{interest}",
-        "realRate": " · 實際年利率{rate}%",
+        "realRate": " · 實際年利率{rate}",
         "wontWork": "此貸款條件無法成立",
         "ownPayments": "{count, plural, other {還款計畫中的#期還款}}",
         "ownDecides": "每期還款依您的還款計畫而定",
@@ -1776,13 +1776,13 @@
         "notSteady": "。每期之間的差額不穩定，因此無法以單一利率解釋。",
         "ratio": "，為計算利息的{ratio}倍。",
         "fixedAmount": "這些還款每期都收取相同的{amount}，看起來是固定利息金額，而非利率。",
-        "suggestedRate": "約<mono>{suggested}%</mono>的利率可得出實際收取的金額。此貸款目前設定為<mono>{current}%</mono>。",
+        "suggestedRate": "約<mono>{suggested}</mono>的利率可得出實際收取的金額。此貸款目前設定為<mono>{current}</mono>。",
         "windowNote": "只比較過去12個月內最近{max}筆已記錄的還款。額外還款或貸款條件變更會影響之後的每一期，因此較舊的還款與目前的還款計畫不同是合理的。"
       },
-      "useRate": "使用{rate}%",
+      "useRate": "使用{rate}",
       "rateDialog": {
-        "title": "將利率變更為{rate}%？",
-        "description": "這會將整個還款計畫從{from}%重新計算為{to}%。已記錄的利息與還款不會變更。"
+        "title": "將利率變更為{rate}？",
+        "description": "這會將整個還款計畫從{from}重新計算為{to}。已記錄的利息與還款不會變更。"
       },
       "table": {
         "paymentDate": "還款日期",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "對帳",
         "reconciliationMode": "對帳模式",
-        "reconciliationHelp": "上傳至此帳戶的資料如何經過處理流程。<code>/inbox</code>標籤只是當次顯示的檢視方式；此選擇器則是儲存的設定。",
+        "reconciliationHelp": "上傳至此帳戶的資料如何處理。匯入頁面上的視角標籤只會改變您在那裡看到的內容；此設定會為這個帳戶儲存。",
         "import": "匯入",
         "importPreferences": "匯入偏好設定",
         "importHelp": "上傳至此帳戶的CSV / OFX / QFX檔案在暫存前是否顯示欄位對應預覽，以及以哪個OFX欄位作為收款方。",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "類別",
       "segmentTitle": "{name}：{amount}",
       "otherTitle": "其他：{amount}",
-      "otherShare": "其他{pct}%",
+      "otherShare": "其他{pct}",
       "noneRecorded": "{month}尚未記錄任何{kind, select, income {收入} other {支出}}。",
       "byCategory": "依類別",
       "byCategoryDescription": "與各類別前幾個完整月份（最多11個月）的平均比較 · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "平常{amount}",
       "newThisPeriod": "本期新增",
       "budget": "預算{amount}",
-      "shareOfMonth": "佔{month}的{pct}%",
+      "shareOfMonth": "佔{month}的{pct}",
       "vsUsual": "較平常{change}",
       "partialNote": "{month}尚未結束，因此金額為月初至今。金額以{currency}顯示，依每筆交易的歷史匯率換算。"
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "淨資產總額",
       "vsLastMonth": "較上月{amount}",
       "monthSoFar": "{month}至今",
-      "pctOfIncome": " · 佔收入{pct}%",
+      "pctOfIncome": " · 佔收入{pct}",
       "uncategorized": "未分類",
       "monthlyIncome": "每月收入",
       "monthlyExpenses": "每月支出",
@@ -2305,7 +2305,7 @@
       "remaining": "剩餘",
       "leftOver": "剩餘",
       "income": "收入",
-      "pctSpent": "已花費收入的{pct}%"
+      "pctSpent": "已花費收入的{pct}"
     },
     "emergencyFund": {
       "title": "緊急預備金帳戶",
@@ -2341,7 +2341,7 @@
       "overallExplain": "六個項目分數的加權平均（各項分數先以未四捨五入的值加總，最後只四捨五入一次，以避免差一的誤差）。以下所有金額均以<code>{currency}</code>計。",
       "renormalized": "排除以下項目後重新分配權重：{names}。",
       "excluded": "已排除",
-      "weight": "權重{pct}%",
+      "weight": "權重{pct}",
       "yourData": "您的資料：{detail}",
       "yourInputs": "您的輸入",
       "income3m": "收入（3個月）",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "過去3個月的收入減去支出，再除以收入。",
           "formula": "分數 = (儲蓄率 × 500)，限制在0-100之間",
-          "note": "儲蓄率20%即為滿分100。計入類型為「I」（收入）和「E」（支出）的類別；轉帳和調整項目不計入。"
+          "note": "儲蓄率達到20%即為滿分100。計入收入和支出類別；轉帳和餘額調整不計入。"
         },
         "debtToIncome": {
           "what": "過去12個月的債務還款除以過去12個月的收入。",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "流動現金除以平均每月支出。",
           "formula": "分數 = (可支應月數 / 6) × 100，限制在0-100之間",
-          "note": "流動資產不含投資帳戶（依accounts.is_investment判斷），以及Banks / Cash Accounts / Cash / Savings / Chequing / Checking以外的資產群組。6個月的支出 = 滿分100。"
+          "note": "流動資產不含投資帳戶，也不含群組不是Banks、Cash Accounts、Cash、Savings、Chequing或Checking的帳戶。若要計入某個帳戶，請將它放入上述群組之一。6個月的支出 = 滿分100。"
         },
         "netWorthTrend": {
           "what": "過去90天淨資產總額的變化。",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "支出提醒",
       "alertsSubtitle": "本月與每月平均比較",
-      "aboveAvg": "高於平均{pct}%",
+      "aboveAvg": "高於平均{pct}",
       "avg": "平均{amount}",
       "recurringTitle": "週期性（{count}）",
       "perMonth": "{amount}/月",
@@ -2506,7 +2506,7 @@
       "otherSpending": "其他支出",
       "linkIn": "{name} → 收入",
       "linkOut": "收入 → {name}",
-      "groupTitle": "{name}（{count}個類別）",
+      "groupTitle": "{name}（{count, plural, other {#個類別}}）",
       "hintExpand": "點一下查看其中的類別",
       "hintFold": "屬於{group}。點一下即可收合",
       "ariaExpand": "顯示{name}中的類別",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "收入{amount}",
       "spendingHeader": "支出{amount}",
       "surplusLine": "結餘<b>{amount}</b>",
-      "surplusLinePct": "結餘<b>{amount}</b>（佔收入{pct}%）",
+      "surplusLinePct": "結餘<b>{amount}</b>（佔收入{pct}）",
       "deficitLine": "赤字<b>{amount}</b>：此期間支出高於收入",
       "equalLine": "此期間收入與支出相等。",
-      "pctOfIncome": "（佔收入{pct}%）"
+      "pctOfIncome": "（佔收入{pct}）"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "補登",
       "linkedTransaction": "關聯交易",
       "filterByTag": "依標籤篩選：{tag}",
-      "kindPendingTitle": "{kind}：等待標準化，請前往 /settings/backfill",
-      "canonicalTitle": "此列具有標準的Phase-2結構：已設定類型，且（為無配對類型，或有trade_link_id或link_id）。",
-      "canonical": "標準",
-      "pendingTitle": "類型為「{kind}」，但此列缺少標準的配對結構，請前往 /settings/backfill 進行標準化。",
+      "kindPendingTitle": "{kind}：缺少一筆關聯列。請在設定中開啟「回填交易」來修正。",
+      "canonicalTitle": "完整：此列已設定類型，且關聯列都已齊備。",
+      "canonical": "完整",
+      "pendingTitle": "此列已設定類型，但缺少一筆關聯列。請在設定中開啟「回填交易」來修正。",
       "pending": "待處理",
-      "noKindTitle": "未設定類型：此列早於Phase-2投資組合操作，或沒有投資組合操作分類。",
+      "noKindTitle": "未設定類型。此列記錄於投資類型推出之前，或它不是投資操作。",
       "markReviewed": "標記為已檢閱",
       "edit": "編輯",
       "duplicate": "複製",
@@ -2984,7 +2984,7 @@
       "updatedAt": "更新時間",
       "source": "來源",
       "kind": "類型",
-      "canonical": "標準？",
+      "canonical": "完整？",
       "actions": "操作"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "總支出",
       "netSavings": "淨儲蓄",
       "savingsRate": "儲蓄率",
-      "savingsRateLine": "儲蓄率：<b>{rate}%</b>"
+      "savingsRateLine": "儲蓄率：<b>{rate}</b>"
     },
     "trend": {
       "title": "收入與支出",
@@ -3881,10 +3881,10 @@
         "label": "即時預覽（僅限純動作）",
         "samplePayee": "範例收款方",
         "sampleAmount": "範例金額",
-        "sample": "範例：<mono>{payee}</mono> @ ${amount}",
+        "sample": "範例：<mono>{payee}</mono> @ {amount}",
         "empty": "（空白）",
         "patch": "動作修改內容：<mono>{patch}</mono>",
-        "sideEffectNote": "具附帶效果的動作（set_account、create_transfer、記錄投資交易）只會在暫存核准／對帳建立的流程中執行；不會出現在修改內容中。"
+        "sideEffectNote": "設定帳戶、建立轉帳、記錄投資交易等動作，只會在您核准匯入或記錄銀行列時執行，因此不會顯示在此預覽中。"
       },
       "conditionFields": {
         "payee": "收款方",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "步驟0：現金部位代號",
-        "description": "現金部位通常沒有設定代號。按一下即可自動填入代號 = 幣別（例如CAD現金部位的代號會設為「CAD」）。可安全地重複執行，只會處理缺少代號的現金部位。",
+        "description": "現金部位有時在建立時沒有代號。此操作會將代號設為該部位的幣別代碼（CAD現金部位的代號會設為CAD）。可安全地重複執行：只會變更沒有代號的部位。",
         "fixing": "修正中…",
         "fix": "修正現金部位代號",
         "result": "已修正{total, plural, other {#個現金部位}}中的{fixed}個。",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{name}的{amount}",
-      "percentOf": "{name}的{percent}%"
+      "percentOf": "{name}的{percent}"
     },
     "overAllocation": {
-      "percent": "{name}：目標計入了{percent}%",
+      "percent": "{name}：目標計入了{percent}",
       "amount": "{name}：目標計入了{balance}中的{claimed}",
       "title": "部分帳戶被目標計入的金額超過其餘額",
       "help": "編輯目標並設定計入帳戶的多少（金額或百分比），避免同一筆錢被重複計算。"
@@ -4482,7 +4482,7 @@
       "unreachable": "無法連線到伺服器。請再試一次。",
       "title": "標記目標為完成",
       "body": "要將<strong>{name}</strong>標記為完成嗎？它會移至「已完成目標」，您隨時可以重新啟用。",
-      "short": "目前進度為{progress}%（{target}中的{current}），尚未達到目標。",
+      "short": "目前進度為{progress}（{target}中的{current}），尚未達到目標。",
       "confirm": "完成目標",
       "saving": "儲存中…"
     },
@@ -4543,11 +4543,11 @@
       "title": "您的資料",
       "currentAge": "目前年齡",
       "targetRetirementAge": "目標退休年齡",
-      "currentInvestments": "目前投資金額（$）",
-      "monthlySavings": "每月儲蓄（$）",
+      "currentInvestments": "目前投資金額（{currency}）",
+      "monthlySavings": "每月儲蓄（{currency}）",
       "annualReturn": "年報酬率（%）",
       "inflation": "通膨率（%）",
-      "annualExpenses": "退休後每年支出（$）",
+      "annualExpenses": "退休後每年支出（{currency}）",
       "withdrawalRate": "安全提領率（%）",
       "calculate": "計算FIRE",
       "calculating": "計算中…"
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "{format}投資對帳單預覽",
-      "description": "{count, plural, other {共{rows}列，分屬#個帳戶。}}",
+      "description": "共{rows, plural, other {#列}}，分屬{count, plural, other {#個帳戶}}。",
       "dateRange": " {start} → {end}。",
       "bindEach": "將檔案中的每個帳戶綁定到Finlynq帳戶：",
       "typeBrokerage": "證券帳戶",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "預設帳戶（選填）",
       "defaultAccountPlaceholder": "留白則沿用每列的帳戶",
       "mapHelp": "將CSV欄位對應到交易欄位。",
-      "optionsHelp": "每次使用此範本時套用這些解析設定。標準匯出檔請保留預設值。",
+      "optionsHelp": "每次使用此範本時都套用這些解析選項。標準匯出檔請保留預設值。",
       "flipSignHelp": "匯入時將每筆金額乘以-1。適用於此來源將支出匯出為正數（或將收入匯出為負數）的情況。",
       "editTitle": "編輯範本",
       "editDescription": "更新此範本的名稱、預設帳戶、欄位對應和解析選項。",
@@ -5667,7 +5667,7 @@
         "1y": "1年",
         "all": "全部"
       },
-      "noSnapshots": "還沒有快照。每晚的排程第一次執行後就會開始填入資料；若要補上歷史資料，請執行scripts/backfill-portfolio-snapshots.ts。",
+      "noSnapshots": "還沒有歷史資料。若要依您的交易補上，請使用設定中的「重建餘額歷史」。",
       "twrrLabel": "TWRR（期間）",
       "twrrHelp": "此期間的報酬率，不考慮資金投入或提出的時間。",
       "twrrAnnLabel": "TWRR（年化）",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, other {#個群組}} · {lots, plural, other {#個已平倉批次}}"
       },
       "closedLots": "{count, plural, other {#個已平倉批次}}",
-      "empty": "此期間還沒有已平倉的批次。每次新的賣出/實物轉倉都會建立批次；Phase 1之前的歷史資料由批次回填管理指令碼補上。",
+      "empty": "此期間還沒有已平倉的批次。每次賣出或轉出股份時都會平倉一個批次。若缺少較早的賣出紀錄，請在投資組合頁面開啟「批次檢視器」並選擇「重建批次」。",
       "allZero": "沒有符合目前篩選條件的列。此期間每筆沖銷的已實現損益都是零 — 關閉「隱藏損益為零的列」即可查看。",
       "colHolding": "持股",
       "colAccount": "帳戶",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "放空建倉",
-          "tooltip": "已建立空頭 — 賣出超過未平倉的多頭，以賣出價格建立新的side='short'批次。"
+          "tooltip": "已建立空頭：某次賣出的數量超過您持有的股份，因此以賣出價格建立了新的空頭批次。"
         },
         "shortClose": {
           "label": "空頭回補",
@@ -5811,7 +5811,6 @@
       "colSector": "產業",
       "colCountry": "國家",
       "colWeight": "權重",
-      "colValueCad": "市值（CAD）",
       "colExposure": "曝險",
       "colViaEtfs": "透過ETF",
       "stocksFooter": "{count, plural, other {#檔股票}} · 總權重：{weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "基金名稱",
       "colAccount": "帳戶",
       "colHoldings": "持股",
-      "colPortfolioWeight": "投資組合權重"
+      "colPortfolioWeight": "投資組合權重",
+      "colValue": "市值（{currency}）"
     },
     "holdingsTable": {
       "title": "所有持股",
@@ -5841,13 +5841,13 @@
       "colPrice": "價格",
       "colMktValue": "市值",
       "colTotalCost": "總成本",
-      "colDayGL": "當日損益$",
+      "colDayGL": "當日損益",
       "colDayPct": "當日%",
-      "colUnrealGL": "未實現損益$",
+      "colUnrealGL": "未實現損益",
       "colUnrealPct": "未實現%",
       "colRealizedGL": "已實現損益",
       "colAccounts": "帳戶",
-      "shortTitle": "淨空頭部位 — 賣出超過買進。批次以holding_lots.side='short'追蹤；買進回補即可平倉。",
+      "shortTitle": "淨空頭部位：您賣出的股份多於買進的股份。買進股份回補即可平倉。",
       "shortBadge": "空頭",
       "firstPurchase": "首次買進",
       "daysHeld": "持有天數",
@@ -5908,7 +5908,7 @@
       "retireMonth": "{month}退休",
       "retireMonthAt": "{month}退休，{age}歲",
       "notPlanned": "未規劃",
-      "tryRetire": "試試「我能在…歲退休嗎？」"
+      "tryRetire": "試試「我能在想要的年紀退休嗎？」"
     },
     "notes": {
       "hidden": "{count, plural, other {已隱藏#則預測備註。}}",
@@ -5984,12 +5984,12 @@
         "notGrown": "您設定的預算（不成長）"
       },
       "footnote": "貸款還款來自各貸款的排程；利息包含在還款中，不另計為支出。假設信用卡餘額每月全額繳清。不計算稅務：收入和退休金請輸入實領金額。投資報酬為平均值；實際市場會有漲有跌。",
-      "footnoteBirthYear": " 加入您的出生年份（我能在…歲退休嗎）即可顯示年齡。",
+      "footnoteBirthYear": " 在退休問題中加入您的出生年份，即可顯示年齡。",
       "yourPlan": "您的計畫",
       "yourPlanHint": "每次變更都會立即更新預測。儲存為情境即可保留。",
       "startFromQuestion": "從問題開始",
       "presetDebt": "更快還清債務",
-      "presetRetire": "我能在…歲退休嗎？",
+      "presetRetire": "我能在想要的年紀退休嗎？",
       "presetThreeMonths": "未來3個月（依類別）",
       "assumptions": "假設",
       "inflation": "通膨率，每年%",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "我能在…歲退休嗎",
+      "title": "我能在想要的年紀退休嗎？",
       "description": "在此預測中加入退休計畫，以今日幣值推算到100歲，並與不退休的情況比較。",
       "birthYear": "出生年份",
       "retireAge": "退休年齡",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "購屋明細",
-      "purchasePrice": "購買價格（$）",
+      "purchasePrice": "購買價格（{currency}）",
       "downPaymentPct": "頭期款（%）",
       "interestRate": "利率（%）",
       "amortization": "攤還期間（年）",
-      "propertyTax": "每年房屋稅（$）",
-      "maintenance": "每年維修費（$）",
+      "propertyTax": "每年房屋稅（{currency}）",
+      "maintenance": "每年維修費（{currency}）",
       "monthlyMortgage": "每月房貸",
       "totalMonthlyCost": "每月總成本",
       "downPayment": "頭期款",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "儲蓄明細",
-      "monthlySavings": "每月額外儲蓄（$）",
+      "monthlySavings": "每月額外儲蓄（{currency}）",
       "returnRate": "預期年報酬率（%）",
       "years": "期間（年）",
       "futureValue": "未來價值",
@@ -6534,7 +6534,7 @@
       "balance": "餘額",
       "rate": "利率",
       "minPayment": "最低還款",
-      "extraBudget": "每月額外預算（$）",
+      "extraBudget": "每月額外預算（{currency}）",
       "compare": "比較策略",
       "avalanche": "雪崩法",
       "snowball": "雪球法",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "收入明細",
-      "currentIncome": "目前年收入（$）",
-      "newIncome": "新年收入（$）",
+      "currentIncome": "目前年收入（{currency}）",
+      "newIncome": "新年收入（{currency}）",
       "savingsRate": "目前儲蓄率（%）",
       "calculate": "計算影響",
       "current": "目前",

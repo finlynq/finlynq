@@ -2,7 +2,7 @@
 
 import { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import { CHART_COLORS } from "@/lib/chart-colors";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
 import {
@@ -419,7 +419,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
             ? t.rich("surplusLinePct", {
                 b: (c) => <span className="font-medium text-foreground">{c}</span>,
                 amount: formatCurrency(surplus, currency),
-                pct: ((surplus / totalIncome) * 100).toFixed(1),
+                pct: formatPercent((surplus / totalIncome) * 100, { decimals: 1 }),
               })
             : t.rich("surplusLine", {
                 b: (c) => <span className="font-medium text-foreground">{c}</span>,
@@ -444,7 +444,7 @@ export function SankeyChart({ incomeData, expenseData, currency = "CAD", initial
           <p className="font-semibold">{hover.title}</p>
           <p>
             {formatCurrency(hover.amount, currency)}
-            {totalIncome > 0 ? t("pctOfIncome", { pct: hover.percentage.toFixed(1) }) : ""}
+            {totalIncome > 0 ? t("pctOfIncome", { pct: formatPercent(hover.percentage, { decimals: 1 }) }) : ""}
           </p>
           {hover.hint && <p className="text-muted-foreground">{hover.hint}</p>}
         </div>

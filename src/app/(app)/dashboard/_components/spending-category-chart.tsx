@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { PieTooltip } from "./chart-tooltip";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 
@@ -78,7 +78,7 @@ export function SpendingCategoryChart({ data, currency = "CAD" }: { data: Spendi
                         }}
                       />
                       <span className="truncate text-[11px] text-muted-foreground flex-1"><bdi>{cat.name}</bdi></span>
-                      <span className="text-[11px] font-semibold tabular-nums">{pct}%</span>
+                      <span className="text-[11px] font-semibold tabular-nums">{formatPercent(pct)}</span>
                     </div>
                     {/* Mini bar — width + color set via ref-callback (CSP, FINLYNQ-83) */}
                     <div className="ms-4 h-1 rounded-full bg-muted/40 overflow-hidden">

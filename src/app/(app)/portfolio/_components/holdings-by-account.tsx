@@ -23,13 +23,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
 import { safeName } from "@/lib/safe-name";
 import { DayChange } from "./portfolio-ui";
 import { holdingDescription } from "./holding-description";
 import { ASSET_TYPE_CONFIG, type EnrichedHolding } from "../_types";
-import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 /** No current position: no units and no value (the All Holdings rule). */
 export const isEmptyHoldingRow = (h: Pick<EnrichedHolding, "quantity" | "marketValueDisplay">) =>
@@ -311,7 +311,7 @@ export function HoldingsByAccount({
                                           </p>
                                           {pct != null && (
                                             <p className={`text-[10px] font-mono ${pct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                                              {ltrIsolate(`${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`)}
+                                              {formatPercent(pct, { decimals: 2, signed: true })}
                                             </p>
                                           )}
                                         </div>

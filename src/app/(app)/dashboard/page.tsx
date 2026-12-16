@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency, getCurrentMonth, getMonthLabel } from "@/lib/currency";
+import { formatCurrency, getCurrentMonth, getMonthLabel, formatPercent } from "@/lib/currency";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
 import { Sparkline } from "@/components/sparkline";
 import { niceDomain } from "@/lib/chart-series";
@@ -316,7 +316,7 @@ export default function DashboardPage() {
     },
   );
   const expensePct = expensesCard.figures.income > 0 && expensesCard.figures.expenses > 0
-    ? t("pctOfIncome", { pct: String(Math.round((expensesCard.figures.expenses / expensesCard.figures.income) * 100)) })
+    ? t("pctOfIncome", { pct: formatPercent(Math.round((expensesCard.figures.expenses / expensesCard.figures.income) * 100)) })
     : "";
 
   // Dev-mode: spending by category for charts
@@ -456,12 +456,12 @@ export default function DashboardPage() {
                       {nwChange.change >= 0 ? (
                         <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-emerald-600 bg-emerald-100/80 dark:bg-emerald-950/60 dark:text-emerald-400 px-2.5 py-0.5 rounded-full">
                           <ArrowUpRight className="h-3 w-3" />
-                          {nwChange.pct != null && ltrIsolate(`+${nwChange.pct.toFixed(1)}%`)}
+                          {nwChange.pct != null && formatPercent(nwChange.pct, { decimals: 1, signed: true })}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-rose-600 bg-rose-100/80 dark:bg-rose-950/60 dark:text-rose-400 px-2.5 py-0.5 rounded-full">
                           <ArrowDownRight className="h-3 w-3" />
-                          {nwChange.pct != null && ltrIsolate(`${nwChange.pct.toFixed(1)}%`)}
+                          {nwChange.pct != null && formatPercent(nwChange.pct, { decimals: 1 })}
                         </span>
                       )}
                       <span className="text-[11px] text-muted-foreground">

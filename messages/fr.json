@@ -314,7 +314,7 @@
       "exportDescription": "Exportez vos données en fichiers CSV",
       "downloadCsv": "Télécharger le CSV",
       "backfillTitle": "Rattrapage des opérations",
-      "backfillDescription": "Normalisez les opérations anciennes ou importées pour que les plus-values réalisées et le suivi des lots fonctionnent",
+      "backfillDescription": "Corrigez les opérations d’investissement anciennes ou importées pour que les plus-values réalisées et le suivi des lots fonctionnent",
       "openBackfill": "Ouvrir l’assistant de rattrapage",
       "backfillHelp": "Vérifie les propositions avant de les appliquer. Ne modifie pas les soldes des comptes. <link>En savoir plus</link>.",
       "rebuildTitle": "Reconstruire l’historique des soldes",
@@ -464,7 +464,7 @@
       "aboutTagline": "Suivez votre argent ici, analysez-le partout.",
       "zeroKnowledge": "Zéro connaissance",
       "localFirst": "Local d’abord",
-      "aboutStorage": "Toutes les données sont stockées localement sur votre machine. Aucune donnée n’est envoyée à un serveur."
+      "aboutStorage": "Vos données sont conservées dans la base de données du serveur Finlynq auquel vous vous connectez : le serveur de Finlynq pour le service hébergé, ou votre serveur si vous hébergez Finlynq vous-même. Les noms, bénéficiaires et notes sont chiffrés avec une clé qui est déverrouillée lorsque vous vous connectez. La recherche des cours n’envoie aux fournisseurs de cours que des symboles boursiers et des codes de devise."
     },
     "integrations": {
       "title": "Intégrations",
@@ -680,7 +680,7 @@
       "notInvestment": "Cela ne ressemble pas à un relevé d’investissement (IBKR XML / OFX-INVSTMTRS). Pour un CSV ou un OFX/QFX bancaire classique, importez-le plutôt depuis la page Importer.",
       "processFailed": "Échec du traitement du fichier",
       "importFailed": "Échec de l’import",
-      "imported": "{imported} lignes importées ({skipped} doublons ignorés{errors, plural, =0 {} one {, # erreur} many {, # d’erreurs} other {, # erreurs}})",
+      "imported": "{imported, plural, one {# ligne importée} many {# de lignes importées} other {# lignes importées}} ({skipped, plural, one {# doublon ignoré} many {# de doublons ignorés} other {# doublons ignorés}}{errors, plural, =0 {} one {, # erreur} many {, # d’erreurs} other {, # erreurs}})",
       "title": "Relevés d’investissement",
       "intro": "Importez un fichier IBKR FlexQuery XML ou un relevé d’investissement OFX/QFX (avec <code>{tag}</code>). Les fichiers multicomptes vous permettent d’associer chaque sous-compte du courtier à un compte Finlynq différent avant l’import. Pour un CSV ou un OFX/QFX bancaire classique, utilisez plutôt l’import de la page Importer.",
       "processing": "Traitement…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "vue",
       "viewLens": "Mode d’affichage",
-      "intro": "Afficher temporairement ce compte selon un autre mode de validation. Ne modifie pas la règle du compte.",
+      "intro": "Prévisualisez ce compte avec un autre mode d’importation. La règle du compte ne change pas.",
       "na": "n/d",
       "policy": "règle",
       "currentLens": "vue actuelle",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "Disponible dans la prochaine phase — {phase}",
-      "body": "{feature} arrivera dans la {phase} du déploiement de Rapprochement v4. En attendant, repassez la puce de vue sur Manuel pour utiliser l’affichage en double volet, ou changez la règle du compte via l’engrenage de la puce."
+      "title": "Pas encore disponible",
+      "body": "{feature} n’est pas encore disponible. Pour l’instant, repassez la puce de vue sur « Revue manuelle » pour utiliser l’affichage en double volet, ou changez la règle du compte via l’engrenage de la puce."
     },
     "ofxConfirm": {
       "title": "Confirmer l’import — relevé {format}",
@@ -776,7 +776,7 @@
       "hidden": "masqué",
       "overviewIntro": "Voyez quels comptes ont quelque chose en attente, puis ouvrez-en un, ou vérifiez tous les comptes en Pilote automatique et Validation une à une dans une seule liste. Choisissez un compte pour importer un relevé.",
       "account": "Compte",
-      "accountIntro": "Un espace par compte. Importez un relevé, puis vérifiez-le selon la configuration de ce compte — choisissez une vue pour changer l’affichage, ou changez la règle du compte via l’engrenage de la puce.",
+      "accountIntro": "Une page par compte. Importez un relevé, puis vérifiez-le selon la configuration de ce compte : choisissez une vue pour changer l’affichage, ou changez la règle du compte via l’engrenage de la puce.",
       "upload": "Importer",
       "tabs": {
         "staging": "Préparation",
@@ -1602,7 +1602,7 @@
       "fixDetails": "Corriger ses informations",
       "openSchedule": "Ouvrir son échéancier",
       "manual": "Manuel",
-      "percentPaid": "{pct} % remboursé",
+      "percentPaid": "{pct} remboursé",
       "cantSchedule": "Échéancier impossible",
       "liveBalanceTitle": "Solde en direct de {account}. Ouvrir le compte.",
       "balanceFromLabel": "Solde de {account}. Ouvrir le compte.",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, one {# échéance de {amount} {each}} many {# d’échéances de {amount} {each}} other {# échéances de {amount} {each}}}",
         "thenAtEnd": ", puis {amount} à la fin",
         "detail": "Première échéance le {first} · remboursé en {span} · {interest} d’intérêts au total",
-        "realRate": " · taux annuel réel {rate} %",
+        "realRate": " · taux annuel réel {rate}",
         "wontWork": "Ce prêt n’est pas réalisable",
         "ownPayments": "{count, plural, one {# échéance issue de votre échéancier} many {# d’échéances issues de votre échéancier} other {# échéances issues de votre échéancier}}",
         "ownDecides": "Votre échéancier fixe chaque échéance",
@@ -1776,13 +1776,13 @@
         "notSteady": ". L’écart varie d’une échéance à l’autre : aucun taux unique ne l’explique.",
         "ratio": ", soit {ratio} fois les intérêts calculés.",
         "fixedAmount": "Chacune de ces échéances a été facturée du même montant de {amount}, ce qui ressemble à un montant d’intérêts fixe plutôt qu’à un taux.",
-        "suggestedRate": "Un taux d’environ <mono>{suggested} %</mono> produirait ce qui a été facturé. Le prêt est réglé sur <mono>{current} %</mono>.",
+        "suggestedRate": "Un taux d’environ <mono>{suggested}</mono> produirait ce qui a été facturé. Le prêt est réglé sur <mono>{current}</mono>.",
         "windowNote": "Seules les {max} échéances enregistrées les plus récentes des 12 derniers mois sont comparées. Un remboursement anticipé ou une modification du prêt décale toutes les échéances suivantes : les plus anciennes peuvent donc légitimement différer de l’échéancier actuel."
       },
-      "useRate": "Utiliser {rate} %",
+      "useRate": "Utiliser {rate}",
       "rateDialog": {
-        "title": "Passer le taux à {rate} % ?",
-        "description": "Cela recalcule tout l’échéancier de {from} % à {to} %. Les intérêts et échéances déjà enregistrés ne sont pas modifiés."
+        "title": "Passer le taux à {rate} ?",
+        "description": "Cela recalcule tout l’échéancier de {from} à {to}. Les intérêts et échéances déjà enregistrés ne sont pas modifiés."
       },
       "table": {
         "paymentDate": "Date d’échéance",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "Rapprochement",
         "reconciliationMode": "Mode de rapprochement",
-        "reconciliationHelp": "Comment les fichiers importés dans ce compte passent par le circuit de traitement. La puce <code>/inbox</code> est un filtre d’affichage ; ce sélecteur est la règle enregistrée.",
+        "reconciliationHelp": "Comment les fichiers importés dans ce compte sont traités. La puce de vue de la page Importer ne change que ce que vous y voyez ; ce réglage est enregistré pour le compte.",
         "import": "Import",
         "importPreferences": "Préférences d’import",
         "importHelp": "Indique si les imports CSV / OFX / QFX dans ce compte affichent un aperçu de correspondance des champs avant la mise en attente, et quel champ OFX devient le bénéficiaire.",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "Catégorie",
       "segmentTitle": "{name} : {amount}",
       "otherTitle": "Autre : {amount}",
-      "otherShare": "Autre {pct} %",
+      "otherShare": "Autre {pct}",
       "noneRecorded": "{kind, select, income {Aucun revenu enregistré} other {Aucune dépense enregistrée}} en {month} pour l’instant.",
       "byCategory": "Par catégorie",
       "byCategoryDescription": "Comparé à la moyenne de chaque catégorie sur les mois complets précédents (jusqu’à 11) · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "habituellement {amount}",
       "newThisPeriod": "nouveau sur cette période",
       "budget": "budget {amount}",
-      "shareOfMonth": "{pct} % de {month}",
+      "shareOfMonth": "{pct} de {month}",
       "vsUsual": "{change} par rapport à l’habitude",
       "partialNote": "{month} est en cours : ses montants sont cumulés depuis le début du mois. Les montants sont en {currency}, convertis au taux historique de chaque opération."
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "Patrimoine net total",
       "vsLastMonth": "{amount} par rapport au mois dernier",
       "monthSoFar": "{month} à ce jour",
-      "pctOfIncome": " · {pct} % des revenus",
+      "pctOfIncome": " · {pct} des revenus",
       "uncategorized": "Non catégorisé",
       "monthlyIncome": "Revenus mensuels",
       "monthlyExpenses": "Dépenses mensuelles",
@@ -2305,7 +2305,7 @@
       "remaining": "Restant",
       "leftOver": "Reste",
       "income": "Revenus",
-      "pctSpent": "{pct} % des revenus dépensés"
+      "pctSpent": "{pct} des revenus dépensés"
     },
     "emergencyFund": {
       "title": "Comptes de l’épargne de précaution",
@@ -2341,7 +2341,7 @@
       "overallExplain": "Moyenne pondérée des six scores de composantes (les sous-scores sont additionnés sans arrondi, le score final n’est arrondi qu’une fois à la fin pour éviter un décalage d’une unité). Tous les montants ci-dessous sont en <code>{currency}</code>.",
       "renormalized": "Renormalisé après exclusion de : {names}.",
       "excluded": "Exclu",
-      "weight": "poids {pct} %",
+      "weight": "poids {pct}",
       "yourData": "Vos données : {detail}",
       "yourInputs": "Vos données d’entrée",
       "income3m": "Revenus (3 mois)",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "Revenus moins dépenses, divisés par les revenus, sur les 3 derniers mois.",
           "formula": "score = (taux d’épargne × 500), borné entre 0 et 100",
-          "note": "Un taux d’épargne de 20 % correspond à un score parfait de 100. Les catégories de type « I » (revenus) et « E » (dépenses) sont comptées ; les virements et les ajustements sont exclus."
+          "note": "Un taux d’épargne de 20 % donne un score parfait de 100. Les catégories de revenus et de dépenses sont comptées ; les virements et les ajustements de solde sont exclus."
         },
         "debtToIncome": {
           "what": "Remboursements de dettes des 12 derniers mois divisés par les revenus des 12 derniers mois.",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "Liquidités divisées par les dépenses mensuelles moyennes.",
           "formula": "score = (mois couverts / 6) × 100, borné entre 0 et 100",
-          "note": "Les actifs liquides excluent les comptes d’investissement (accounts.is_investment) et tout groupe d’actifs hors Banks / Cash Accounts / Cash / Savings / Chequing / Checking. 6 mois de dépenses = score parfait de 100."
+          "note": "Les actifs liquides excluent les comptes d’investissement et tout compte dont le groupe n’est pas Banks, Cash Accounts, Cash, Savings, Chequing ou Checking. Pour qu’un compte soit compté, placez-le dans l’un de ces groupes. 6 mois de dépenses = score parfait de 100."
         },
         "netWorthTrend": {
           "what": "Variation du patrimoine net total sur les 90 derniers jours.",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "Alertes de dépenses",
       "alertsSubtitle": "Ce mois-ci par rapport à votre moyenne mensuelle",
-      "aboveAvg": "{pct} % au-dessus de la moyenne",
+      "aboveAvg": "{pct} au-dessus de la moyenne",
       "avg": "moy. {amount}",
       "recurringTitle": "Récurrents ({count})",
       "perMonth": "{amount}/mois",
@@ -2506,7 +2506,7 @@
       "otherSpending": "Autres dépenses",
       "linkIn": "{name} → Revenus",
       "linkOut": "Revenus → {name}",
-      "groupTitle": "{name} ({count} catégories)",
+      "groupTitle": "{name} ({count, plural, one {# catégorie} many {# de catégories} other {# catégories}})",
       "hintExpand": "Cliquez pour voir ses catégories",
       "hintFold": "Dans {group}. Cliquez pour le replier",
       "ariaExpand": "Afficher les catégories de {name}",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "Revenus {amount}",
       "spendingHeader": "Dépenses {amount}",
       "surplusLine": "Excédent <b>{amount}</b>",
-      "surplusLinePct": "Excédent <b>{amount}</b> ({pct} % des revenus)",
+      "surplusLinePct": "Excédent <b>{amount}</b> ({pct} des revenus)",
       "deficitLine": "Déficit <b>{amount}</b> : les dépenses ont dépassé les revenus sur cette période",
       "equalLine": "Les revenus et les dépenses étaient égaux sur cette période.",
-      "pctOfIncome": " ({pct} % des revenus)"
+      "pctOfIncome": " ({pct} des revenus)"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "Antidatée",
       "linkedTransaction": "Opération liée",
       "filterByTag": "Filtrer par étiquette : {tag}",
-      "kindPendingTitle": "{kind} — canonicalisation en attente, voir /settings/backfill",
-      "canonicalTitle": "La ligne a une forme canonique Phase 2 — type défini ET (type sans paire OU trade_link_id OU link_id).",
-      "canonical": "canonique",
-      "pendingTitle": "Le type est « {kind} » mais la ligne n’a pas la forme de paire canonique — voir /settings/backfill pour la canonicaliser.",
+      "kindPendingTitle": "{kind} : une ligne liée est manquante. Ouvrez « Rattrapage des opérations » dans Paramètres pour corriger.",
+      "canonicalTitle": "Complète : cette ligne a un type et ses lignes liées sont en place.",
+      "canonical": "complète",
+      "pendingTitle": "Cette ligne a un type, mais une ligne liée est manquante. Ouvrez « Rattrapage des opérations » dans Paramètres pour corriger.",
       "pending": "en attente",
-      "noKindTitle": "Aucun type défini — la ligne est antérieure aux opérations de portefeuille Phase 2 ou n’a pas de classification d’opération de portefeuille.",
+      "noKindTitle": "Aucun type défini. La ligne a été enregistrée avant l’existence des types d’investissement, ou ce n’est pas une opération d’investissement.",
       "markReviewed": "Marquer comme vérifiée",
       "edit": "Modifier",
       "duplicate": "Dupliquer",
@@ -2984,7 +2984,7 @@
       "updatedAt": "Modifiée",
       "source": "Source",
       "kind": "Type",
-      "canonical": "Canonique ?",
+      "canonical": "Complète ?",
       "actions": "Actions"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "Total des dépenses",
       "netSavings": "Épargne nette",
       "savingsRate": "Taux d’épargne",
-      "savingsRateLine": "Taux d’épargne : <b>{rate} %</b>"
+      "savingsRateLine": "Taux d’épargne : <b>{rate}</b>"
     },
     "trend": {
       "title": "Revenus et dépenses",
@@ -3881,10 +3881,10 @@
         "label": "Aperçu en direct (actions simples uniquement)",
         "samplePayee": "Bénéficiaire d’exemple",
         "sampleAmount": "Montant d’exemple",
-        "sample": "Exemple : <mono>{payee}</mono> @ {amount} $",
+        "sample": "Exemple : <mono>{payee}</mono> @ {amount}",
         "empty": "(vide)",
         "patch": "Modifications appliquées : <mono>{patch}</mono>",
-        "sideEffectNote": "Les actions à effet de bord (set_account, create_transfer, enregistrement d’opération d’investissement) ne s’exécutent que lors de la validation des lignes en préparation ou de la création au rapprochement ; elles n’apparaissent pas dans l’aperçu."
+        "sideEffectNote": "Les actions comme déplacer vers un compte, créer un virement et enregistrer une opération d’investissement ne s’exécutent que lorsque vous approuvez une importation ou enregistrez une ligne bancaire ; elles n’apparaissent donc pas dans cet aperçu."
       },
       "conditionFields": {
         "payee": "Bénéficiaire",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "Étape 0 — Symboles des poches de liquidités",
-        "description": "Les poches de liquidités n’ont souvent pas de symbole. Cliquez pour définir automatiquement symbole = devise (ex. la poche en CAD reçoit le symbole « CAD »). Sans risque à répéter — seules les poches sans symbole sont modifiées.",
+        "description": "Les poches de liquidités sont parfois créées sans symbole. Cette étape leur donne comme symbole le code de leur devise (une poche de liquidités en CAD reçoit CAD). Sans risque à répéter : seules les poches sans symbole sont modifiées.",
         "fixing": "Correction…",
         "fix": "Corriger les symboles des poches",
         "result": "{fixed} corrigées sur {total, plural, one {# poche de liquidités} many {# de poches de liquidités} other {# poches de liquidités}}.",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{amount} de {name}",
-      "percentOf": "{percent} % de {name}"
+      "percentOf": "{percent} de {name}"
     },
     "overAllocation": {
-      "percent": "{name} : les objectifs en réclament {percent} %",
+      "percent": "{name} : les objectifs en réclament {percent}",
       "amount": "{name} : les objectifs en réclament {claimed} sur {balance}",
       "title": "Certains comptes sont comptés par les objectifs au-delà de leur solde",
       "help": "Modifiez un objectif et indiquez la part du compte qu’il compte (un montant ou un pourcentage) pour que l’argent ne soit pas compté deux fois."
@@ -4482,7 +4482,7 @@
       "unreachable": "Impossible de joindre le serveur. Réessayez.",
       "title": "Marquer l’objectif comme atteint",
       "body": "Marquer <strong>{name}</strong> comme atteint ? Il passera dans les objectifs atteints et vous pourrez le réactiver à tout moment.",
-      "short": "Il en est à {progress} % ({current} sur {target}), sans avoir atteint sa cible.",
+      "short": "Il en est à {progress} ({current} sur {target}), sans avoir atteint sa cible.",
       "confirm": "Objectif atteint",
       "saving": "Enregistrement…"
     },
@@ -4543,11 +4543,11 @@
       "title": "Vos informations",
       "currentAge": "Âge actuel",
       "targetRetirementAge": "Âge de retraite visé",
-      "currentInvestments": "Placements actuels ($)",
-      "monthlySavings": "Épargne mensuelle ($)",
+      "currentInvestments": "Placements actuels ({currency})",
+      "monthlySavings": "Épargne mensuelle ({currency})",
       "annualReturn": "Rendement annuel (%)",
       "inflation": "Inflation (%)",
-      "annualExpenses": "Dépenses annuelles à la retraite ($)",
+      "annualExpenses": "Dépenses annuelles à la retraite ({currency})",
       "withdrawalRate": "Taux de retrait sûr (%)",
       "calculate": "Calculer FIRE",
       "calculating": "Calcul..."
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "Aperçu du relevé d’investissement {format}",
-      "description": "{count, plural, one {{rows} lignes sur # compte.} many {{rows} lignes sur # de comptes.} other {{rows} lignes sur # comptes.}}",
+      "description": "{rows, plural, one {# ligne} many {# de lignes} other {# lignes}} sur {count, plural, one {# compte} many {# de comptes} other {# comptes}}.",
       "dateRange": " {start} → {end}.",
       "bindEach": "Associez chaque compte du fichier à un compte Finlynq :",
       "typeBrokerage": "Courtage",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "Compte par défaut (facultatif)",
       "defaultAccountPlaceholder": "Laissez vide pour garder le compte de chaque ligne",
       "mapHelp": "Associez les colonnes CSV aux champs des opérations.",
-      "optionsHelp": "Appliquer ces réglages d’analyse chaque fois que ce modèle est utilisé. Laissez les valeurs par défaut pour les exports standard.",
+      "optionsHelp": "Ces options d’analyse s’appliquent chaque fois que ce modèle est utilisé. Gardez les valeurs par défaut pour les exports standard.",
       "flipSignHelp": "Multiplie chaque montant par -1 à l’import. À utiliser quand cette source exporte les dépenses en positif (ou les revenus en négatif).",
       "editTitle": "Modifier le modèle",
       "editDescription": "Modifiez le nom de ce modèle, son compte par défaut, sa correspondance de colonnes et ses options d’analyse.",
@@ -5667,7 +5667,7 @@
         "1y": "1 A",
         "all": "Tout"
       },
-      "noSnapshots": "Aucun instantané pour le moment. La tâche nocturne commence à remplir les données dès sa première exécution ; pour l’historique, lancez scripts/backfill-portfolio-snapshots.ts.",
+      "noSnapshots": "Pas encore d’historique. Pour le remplir à partir de vos opérations, utilisez « Reconstruire l’historique des soldes » dans Paramètres.",
       "twrrLabel": "TWRR (période)",
       "twrrHelp": "Rendement sur la période, sans tenir compte des moments où de l’argent a été ajouté ou retiré.",
       "twrrAnnLabel": "TWRR (annualisé)",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, one {# groupe} many {# de groupes} other {# groupes}} · {lots, plural, one {# lot clôturé} many {# de lots clôturés} other {# lots clôturés}}"
       },
       "closedLots": "{count, plural, one {# lot clôturé} many {# de lots clôturés} other {# lots clôturés}}",
-      "empty": "Aucun lot clôturé sur cette période pour le moment. Des lots sont créés à chaque nouvelle vente ou transfert de titres ; l’historique antérieur à la phase 1 est complété par le script d’administration de reprise des lots.",
+      "empty": "Aucun lot clôturé sur cette période pour le moment. Un lot est clôturé chaque fois que vous vendez ou transférez des titres. S’il manque des ventes plus anciennes, ouvrez « Inspecteur de lots » sur la page Portefeuille et choisissez « Reconstruire les lots ».",
       "allZero": "Aucune ligne ne correspond aux filtres actuels. Toutes les clôtures de cette période ont une plus-value réalisée nulle — désactivez « Masquer les lignes à plus-value nulle » pour les voir.",
       "colHolding": "Position",
       "colAccount": "Compte",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "Ouverture courte",
-          "tooltip": "Position courte ouverte — une vente a dépassé les positions acheteuses ouvertes et a ouvert un nouveau lot side='short' au prix de vente."
+          "tooltip": "Position courte ouverte : une vente dépassait les titres détenus, un nouveau lot court a donc été ouvert au prix de vente."
         },
         "shortClose": {
           "label": "Clôture courte",
@@ -5811,7 +5811,6 @@
       "colSector": "Secteur",
       "colCountry": "Pays",
       "colWeight": "Poids",
-      "colValueCad": "Valeur (CAD)",
       "colExposure": "Exposition",
       "colViaEtfs": "Via les ETF",
       "stocksFooter": "{count, plural, one {# action} many {# d’actions} other {# actions}} · Poids total : {weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "Nom du fonds",
       "colAccount": "Compte",
       "colHoldings": "Positions",
-      "colPortfolioWeight": "Poids dans le portefeuille"
+      "colPortfolioWeight": "Poids dans le portefeuille",
+      "colValue": "Valeur ({currency})"
     },
     "holdingsTable": {
       "title": "Toutes les positions",
@@ -5847,7 +5847,7 @@
       "colUnrealPct": "Latente %",
       "colRealizedGL": "+/- réalisée",
       "colAccounts": "Comptes",
-      "shortTitle": "Position nette courte — les ventes dépassent les achats. Les lots sont suivis via holding_lots.side='short' ; clôturez en rachetant pour couvrir.",
+      "shortTitle": "Position nette courte : vous avez vendu plus de titres que vous n’en avez acheté. Achetez des titres pour la couvrir et clôturer la position.",
       "shortBadge": "Court",
       "firstPurchase": "Premier achat",
       "daysHeld": "Jours de détention",
@@ -5908,7 +5908,7 @@
       "retireMonth": "Retraite en {month}",
       "retireMonthAt": "Retraite en {month}, à {age} ans",
       "notPlanned": "Non prévue",
-      "tryRetire": "Essayez « Puis-je prendre ma retraite à… ? »"
+      "tryRetire": "Essayez « Puis-je prendre ma retraite à l’âge que je veux ? »"
     },
     "notes": {
       "hidden": "{count, plural, one {# note de prévision est masquée.} many {# de notes de prévision sont masquées.} other {# notes de prévision sont masquées.}}",
@@ -5947,7 +5947,7 @@
       "toAge100": "Jusqu’à 100 ans",
       "showAmountsIn": "Afficher les montants en",
       "futureMoney": "Valeur future",
-      "todayMoney": "Valeur actuelle",
+      "todayMoney": "Valeur d’aujourd’hui",
       "refresh": "Actualiser les données",
       "chart": "Graphique",
       "balances": "Soldes",
@@ -5984,12 +5984,12 @@
         "notGrown": "un budget que vous avez fixé (sans croissance)"
       },
       "footnote": "Les paiements de prêts proviennent de l’échéancier de chaque prêt ; leurs intérêts sont inclus dans le paiement, pas comptés comme une dépense distincte. Les soldes de cartes sont supposés payés intégralement chaque mois. Les impôts ne sont pas modélisés : saisissez revenus et pensions en montants nets. Le rendement des placements est une moyenne ; les vrais marchés montent et descendent.",
-      "footnoteBirthYear": " Ajoutez votre année de naissance (Puis-je prendre ma retraite à…) pour voir les âges.",
+      "footnoteBirthYear": " Ajoutez votre année de naissance dans la question sur la retraite pour voir les âges.",
       "yourPlan": "Votre plan",
       "yourPlanHint": "Chaque modification met immédiatement la prévision à jour. Enregistrez-la comme scénario pour la conserver.",
       "startFromQuestion": "Partir d’une question",
       "presetDebt": "Rembourser mes dettes plus vite",
-      "presetRetire": "Puis-je prendre ma retraite à… ?",
+      "presetRetire": "Puis-je prendre ma retraite à l’âge que je veux ?",
       "presetThreeMonths": "Les 3 prochains mois par catégorie",
       "assumptions": "Hypothèses",
       "inflation": "Inflation, % par an",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "Puis-je prendre ma retraite à…",
+      "title": "Puis-je prendre ma retraite à l’âge que je veux ?",
       "description": "Ajoute une retraite à cette prévision, la prolonge jusqu’à 100 ans en valeur actuelle et la compare à l’absence de retraite.",
       "birthYear": "Année de naissance",
       "retireAge": "Âge de départ à la retraite",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "Détails de l’achat",
-      "purchasePrice": "Prix d’achat ($)",
+      "purchasePrice": "Prix d’achat ({currency})",
       "downPaymentPct": "Apport (%)",
       "interestRate": "Taux d’intérêt (%)",
       "amortization": "Amortissement (années)",
-      "propertyTax": "Taxe foncière / an ($)",
-      "maintenance": "Entretien / an ($)",
+      "propertyTax": "Taxe foncière / an ({currency})",
+      "maintenance": "Entretien / an ({currency})",
       "monthlyMortgage": "Mensualité du prêt",
       "totalMonthlyCost": "Coût mensuel total",
       "downPayment": "Apport",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "Détails de l’épargne",
-      "monthlySavings": "Épargne mensuelle supplémentaire ($)",
+      "monthlySavings": "Épargne mensuelle supplémentaire ({currency})",
       "returnRate": "Rendement annuel attendu (%)",
       "years": "Horizon (années)",
       "futureValue": "Valeur future",
@@ -6534,7 +6534,7 @@
       "balance": "Solde",
       "rate": "Taux",
       "minPayment": "Paiement min.",
-      "extraBudget": "Budget mensuel supplémentaire ($)",
+      "extraBudget": "Budget mensuel supplémentaire ({currency})",
       "compare": "Comparer les stratégies",
       "avalanche": "Avalanche",
       "snowball": "Boule de neige",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "Détails du revenu",
-      "currentIncome": "Revenu annuel actuel ($)",
-      "newIncome": "Nouveau revenu annuel ($)",
+      "currentIncome": "Revenu annuel actuel ({currency})",
+      "newIncome": "Nouveau revenu annuel ({currency})",
       "savingsRate": "Taux d’épargne actuel (%)",
       "calculate": "Calculer l’impact",
       "current": "Actuel",

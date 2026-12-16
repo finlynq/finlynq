@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency, getMonthLabel } from "@/lib/currency";
+import { formatCurrency, getMonthLabel, formatPercent } from "@/lib/currency";
 import { DASHBOARD_MONTH_KEYS, pickSpendMonth, type SpendMonthFigures } from "@/lib/dashboard/spend-month";
 import { Wallet } from "lucide-react";
 import { motion } from "framer-motion";
@@ -96,7 +96,7 @@ export function AvailableToSpend({ last, current, currency = "USD" }: Props) {
                 />
               </div>
               <p className="text-[10px] text-muted-foreground text-center mt-1.5 tabular-nums">
-                {t("pctSpent", { pct: String(Math.round(pctSpent)) })}
+                {t("pctSpent", { pct: formatPercent(Math.round(pctSpent)) })}
               </p>
             </>
           )}

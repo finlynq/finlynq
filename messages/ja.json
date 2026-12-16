@@ -314,7 +314,7 @@
       "exportDescription": "データをCSVファイルとしてエクスポートします",
       "downloadCsv": "CSVをダウンロード",
       "backfillTitle": "取引のバックフィル",
-      "backfillDescription": "実現損益とロットの管理が機能するよう、古い取引や取り込んだ取引を正規化します",
+      "backfillDescription": "実現損益とロットの管理が機能するよう、古い投資取引や取り込んだ投資取引を修正します",
       "openBackfill": "バックフィルウィザードを開く",
       "backfillHelp": "適用前に提案内容を確認できます。口座残高は変わりません。<link>詳しく見る</link>。",
       "rebuildTitle": "残高履歴の再構築",
@@ -464,7 +464,7 @@
       "aboutTagline": "お金の記録はここで、分析はどこでも。",
       "zeroKnowledge": "ゼロ知識",
       "localFirst": "ローカルファースト",
-      "aboutStorage": "すべてのデータはお使いのマシンにローカル保存されます。データがサーバーに送信されることはありません。"
+      "aboutStorage": "データは、サインインしている Finlynq サーバーのデータベースに保存されます。ホスト型サービスでは Finlynq のサーバー、Finlynq をセルフホストしている場合はご自身のサーバーです。名前、支払先、メモは、サインイン時にロック解除される鍵で暗号化されます。価格の取得時に価格プロバイダーへ送信されるのは、ティッカーシンボルと通貨コードだけです。"
     },
     "integrations": {
       "title": "連携",
@@ -680,7 +680,7 @@
       "notInvestment": "投資明細書（IBKR XML / OFX-INVSTMTRS）ではないようです。CSV や通常の銀行 OFX/QFX は、取り込みページからアップロードしてください。",
       "processFailed": "ファイルを処理できませんでした",
       "importFailed": "取り込みに失敗しました",
-      "imported": "{imported} 行を取り込みました（重複 {skipped} 件をスキップ{errors, plural, =0 {} other {、エラー # 件}}）",
+      "imported": "{imported, plural, other {# 行}}を取り込みました（重複 {skipped, plural, other {# 件}}をスキップ{errors, plural, =0 {} other {、エラー # 件}}）",
       "title": "投資明細書",
       "intro": "IBKR FlexQuery XML、または OFX/QFX の投資明細書（<code>{tag}</code> を含むもの）をアップロードしてください。複数口座のファイルでは、取り込む前に証券会社の各サブ口座を別々の Finlynq 口座に紐づけられます。通常の CSV や銀行の OFX/QFX は、取り込みページからアップロードしてください。",
       "processing": "処理中…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "表示",
       "viewLens": "表示モード",
-      "intro": "この口座を一時的に別の確認モデルで表示します。口座のポリシーは変わりません。",
+      "intro": "別の取り込みモードでこの口座をプレビューします。口座のポリシーは変わりません。",
       "na": "該当なし",
       "policy": "ポリシー",
       "currentLens": "現在の表示",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "次のフェーズで利用可能 — {phase}",
-      "body": "{feature} は Reconcile v4 の {phase} で提供されます。それまでは表示チップを「手動」に戻して2画面表示を使うか、チップの歯車から口座のポリシーを変更してください。"
+      "title": "まだ利用できません",
+      "body": "{feature} はまだ利用できません。当面は、表示チップを「手動確認」に戻して2画面表示を使うか、チップの歯車から口座のポリシーを変更してください。"
     },
     "ofxConfirm": {
       "title": "取り込みの確認 — {format} 明細書",
@@ -1602,7 +1602,7 @@
       "fixDetails": "詳細を修正",
       "openSchedule": "返済スケジュールを開く",
       "manual": "手動",
-      "percentPaid": "{pct}%返済済み",
+      "percentPaid": "{pct}返済済み",
       "cantSchedule": "スケジュールを作成できません",
       "liveBalanceTitle": "{account}の現在の残高です。口座を開きます。",
       "balanceFromLabel": "{account}の残高です。口座を開きます。",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, other {{each}{amount}を#回返済}}",
         "thenAtEnd": "、最後に{amount}",
         "detail": "初回返済 {first} · {span}で完済 · 利息総額 {interest}",
-        "realRate": " · 実質年利 {rate}%",
+        "realRate": " · 実質年利 {rate}",
         "wontWork": "このローンは成り立ちません",
         "ownPayments": "{count, plural, other {スケジュールによる#回の返済}}",
         "ownDecides": "すべての返済額はスケジュールで決まります",
@@ -1776,13 +1776,13 @@
         "notSteady": "。差が返済ごとに一定ではないため、単一の金利では説明できません。",
         "ratio": "。計算された利息の{ratio}倍です。",
         "fixedAmount": "これらの返済ではいずれも同じ{amount}が請求されており、金利ではなく固定額の利息のようです。",
-        "suggestedRate": "約<mono>{suggested}%</mono>の金利で請求額と一致します。ローンの設定は<mono>{current}%</mono>です。",
+        "suggestedRate": "約<mono>{suggested}</mono>の金利で請求額と一致します。ローンの設定は<mono>{current}</mono>です。",
         "windowNote": "比較するのは、過去12か月の記帳済み返済のうち直近{max}回のみです。追加返済やローンの変更があると以降のすべての返済がずれるため、古い返済が現在のスケジュールと異なるのは正当な場合があります。"
       },
-      "useRate": "{rate}%を使用",
+      "useRate": "{rate}を使用",
       "rateDialog": {
-        "title": "金利を{rate}%に変更しますか？",
-        "description": "スケジュール全体を{from}%から{to}%で再計算します。記帳済みの利息と返済は変更されません。"
+        "title": "金利を{rate}に変更しますか？",
+        "description": "スケジュール全体を{from}から{to}で再計算します。記帳済みの利息と返済は変更されません。"
       },
       "table": {
         "paymentDate": "返済日",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "照合",
         "reconciliationMode": "照合モード",
-        "reconciliationHelp": "この口座へのアップロードがどのように処理されるかを設定します。<code>/inbox</code>のチップは表示ごとの絞り込みで、この選択は保存される設定です。",
+        "reconciliationHelp": "この口座へのアップロードの扱い方です。取り込み画面の表示チップはその画面での見え方を変えるだけですが、この設定は口座に保存されます。",
         "import": "取り込み",
         "importPreferences": "取り込み設定",
         "importHelp": "この口座へのCSV / OFX / QFXのアップロードで、取り込み待ちにする前に項目の対応付けプレビューを表示するかどうかと、OFXのどの項目を支払先にするかを設定します。",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "カテゴリ",
       "segmentTitle": "{name}：{amount}",
       "otherTitle": "その他：{amount}",
-      "otherShare": "その他 {pct}%",
+      "otherShare": "その他 {pct}",
       "noneRecorded": "{month}の{kind, select, income {収入} other {支出}}はまだ記録されていません。",
       "byCategory": "カテゴリ別",
       "byCategoryDescription": "各カテゴリの直近の完了した月（最大11か月）の平均と比較 · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "通常 {amount}",
       "newThisPeriod": "今期の新規",
       "budget": "予算 {amount}",
-      "shareOfMonth": "{month}の{pct}%",
+      "shareOfMonth": "{month}の{pct}",
       "vsUsual": "通常比 {change}",
       "partialNote": "{month}は進行中のため、金額は月初から現時点までのものです。金額は{currency}建てで、各取引の当時のレートで換算しています。"
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "純資産合計",
       "vsLastMonth": "前月比 {amount}",
       "monthSoFar": "{month}（これまで）",
-      "pctOfIncome": " · 収入の {pct}%",
+      "pctOfIncome": " · 収入の {pct}",
       "uncategorized": "未分類",
       "monthlyIncome": "月間収入",
       "monthlyExpenses": "月間支出",
@@ -2305,7 +2305,7 @@
       "remaining": "残り",
       "leftOver": "残額",
       "income": "収入",
-      "pctSpent": "収入の {pct}% を支出"
+      "pctSpent": "収入の {pct} を支出"
     },
     "emergencyFund": {
       "title": "生活防衛資金の口座",
@@ -2341,7 +2341,7 @@
       "overallExplain": "6項目のスコアの加重平均です（各スコアは丸めずに合計し、1のずれを防ぐため最後に一度だけ丸めます）。以下の金額はすべて <code>{currency}</code> です。",
       "renormalized": "次の項目を除外して再配分：{names}。",
       "excluded": "除外",
-      "weight": "重み {pct}%",
+      "weight": "重み {pct}",
       "yourData": "現在のデータ：{detail}",
       "yourInputs": "入力値",
       "income3m": "収入（3か月）",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "過去3か月の（収入 − 支出）÷ 収入。",
           "formula": "スコア = (貯蓄率 × 500)、0〜100 に制限",
-          "note": "貯蓄率20%で満点の100になります。種類が「I」（収入）と「E」（支出）のカテゴリが対象で、振替と調整は除外されます。"
+          "note": "貯蓄率20%で満点の100になります。収入と支出のカテゴリが対象で、振替と残高調整は除外されます。"
         },
         "debtToIncome": {
           "what": "過去12か月の債務返済額 ÷ 過去12か月の収入。",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "流動性のある現金 ÷ 平均月間支出。",
           "formula": "スコア = (カバー月数 / 6) × 100、0〜100 に制限",
-          "note": "流動資産には投資口座（accounts.is_investment を使用）と、Banks / Cash Accounts / Cash / Savings / Chequing / Checking 以外の資産グループは含まれません。支出6か月分で満点の100になります。"
+          "note": "流動資産には、投資口座と、グループが Banks、Cash Accounts、Cash、Savings、Chequing、Checking 以外の口座は含まれません。口座を含めるには、これらのグループのいずれかに入れてください。支出6か月分で満点の100になります。"
         },
         "netWorthTrend": {
           "what": "過去90日間の純資産合計の変化。",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "支出アラート",
       "alertsSubtitle": "今月と月間平均の比較",
-      "aboveAvg": "平均より {pct}% 多い",
+      "aboveAvg": "平均より {pct} 多い",
       "avg": "平均 {amount}",
       "recurringTitle": "定期的な支払い（{count}）",
       "perMonth": "{amount}/月",
@@ -2506,7 +2506,7 @@
       "otherSpending": "その他の支出",
       "linkIn": "{name} → 収入",
       "linkOut": "収入 → {name}",
-      "groupTitle": "{name}（{count} カテゴリ）",
+      "groupTitle": "{name}（{count, plural, other {# カテゴリ}}）",
       "hintExpand": "クリックしてカテゴリを表示",
       "hintFold": "{group} 内。クリックして折りたたみます",
       "ariaExpand": "{name} のカテゴリを表示",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "収入 {amount}",
       "spendingHeader": "支出 {amount}",
       "surplusLine": "黒字 <b>{amount}</b>",
-      "surplusLinePct": "黒字 <b>{amount}</b>（収入の {pct}%）",
+      "surplusLinePct": "黒字 <b>{amount}</b>（収入の {pct}）",
       "deficitLine": "赤字 <b>{amount}</b>：この期間は支出が収入を上回りました",
       "equalLine": "この期間の収入と支出は同額でした。",
-      "pctOfIncome": "（収入の {pct}%）"
+      "pctOfIncome": "（収入の {pct}）"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "過去日付",
       "linkedTransaction": "関連する取引",
       "filterByTag": "タグで絞り込み：{tag}",
-      "kindPendingTitle": "{kind}：正規化待ちです。/settings/backfill を開いてください",
-      "canonicalTitle": "行は Phase-2 の正規形です：kind が設定済み かつ（ペアなしの kind または trade_link_id または link_id）。",
-      "canonical": "正規",
-      "pendingTitle": "kind は「{kind}」ですが、行に正規のペア形式がありません。/settings/backfill で正規化してください。",
+      "kindPendingTitle": "{kind}：関連する行が欠けています。修正するには、設定で「取引のバックフィル」を開いてください。",
+      "canonicalTitle": "完了：この行には種類が設定され、関連する行もそろっています。",
+      "canonical": "完了",
+      "pendingTitle": "この行には種類が設定されていますが、関連する行が欠けています。修正するには、設定で「取引のバックフィル」を開いてください。",
       "pending": "保留中",
-      "noKindTitle": "kind が未設定です。行が Phase-2 のポートフォリオ操作より前のものか、ポートフォリオ操作として分類されていません。",
+      "noKindTitle": "種類が設定されていません。投資の種類が導入される前に記録された行か、投資の操作ではない行です。",
       "markReviewed": "確認済みにする",
       "edit": "編集",
       "duplicate": "複製",
@@ -2984,7 +2984,7 @@
       "updatedAt": "更新日",
       "source": "登録元",
       "kind": "種別",
-      "canonical": "正規？",
+      "canonical": "完了？",
       "actions": "操作"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "支出合計",
       "netSavings": "純貯蓄額",
       "savingsRate": "貯蓄率",
-      "savingsRateLine": "貯蓄率：<b>{rate}%</b>"
+      "savingsRateLine": "貯蓄率：<b>{rate}</b>"
     },
     "trend": {
       "title": "収入と支出",
@@ -3881,10 +3881,10 @@
         "label": "ライブプレビュー（純粋なアクションのみ）",
         "samplePayee": "サンプルの支払先",
         "sampleAmount": "サンプルの金額",
-        "sample": "サンプル：<mono>{payee}</mono> @ ${amount}",
+        "sample": "サンプル：<mono>{payee}</mono> @ {amount}",
         "empty": "（空）",
         "patch": "アクションによる変更：<mono>{patch}</mono>",
-        "sideEffectNote": "副作用のあるアクション（set_account、create_transfer、投資取引の記録）は、取り込み待ちの承認や照合による記帳の処理でのみ実行されるため、変更内容には表示されません。"
+        "sideEffectNote": "口座の設定、振替の作成、投資取引の記録などのアクションは、取り込みを承認したときや銀行の行を記録したときにだけ実行されるため、このプレビューには表示されません。"
       },
       "conditionFields": {
         "payee": "支払先",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "ステップ0：現金ポジションのシンボル",
-        "description": "現金ポジションにはシンボルが設定されていないことがよくあります。クリックすると、シンボル＝通貨として自動入力します（例：CADの現金ポジションにはシンボル「CAD」）。何度実行しても安全で、シンボルがないポジションのみが対象です。",
+        "description": "現金ポジションがシンボルなしで作成されることがあります。この処理はシンボルをそのポジションの通貨コードに設定します（CAD の現金ポジションには CAD）。何度実行しても安全です：シンボルのないポジションだけを変更します。",
         "fixing": "修正中…",
         "fix": "現金ポジションのシンボルを修正",
         "result": "{total, plural, other {#件の現金ポジション}}のうち{fixed}件を修正しました。",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{name}のうち{amount}",
-      "percentOf": "{name}の{percent}%"
+      "percentOf": "{name}の{percent}"
     },
     "overAllocation": {
-      "percent": "{name}：目標がその{percent}%を計上しています",
+      "percent": "{name}：目標がその{percent}を計上しています",
       "amount": "{name}：目標が{balance}のうち{claimed}を計上しています",
       "title": "一部の口座で、目標が残高を超える金額を計上しています",
       "help": "お金が二重に計上されないよう、目標を編集して、その口座のうちどれだけを計上するか（金額または割合）を設定してください。"
@@ -4482,7 +4482,7 @@
       "unreachable": "サーバーに接続できませんでした。もう一度お試しください。",
       "title": "目標を達成済みにする",
       "body": "<strong>{name}</strong>を達成済みにしますか？「達成した目標」に移動し、いつでも再開できます。",
-      "short": "現在{progress}%（{target}のうち{current}）で、目標に届いていません。",
+      "short": "現在{progress}（{target}のうち{current}）で、目標に届いていません。",
       "confirm": "目標を達成済みにする",
       "saving": "保存中…"
     },
@@ -4543,11 +4543,11 @@
       "title": "入力情報",
       "currentAge": "現在の年齢",
       "targetRetirementAge": "目標リタイア年齢",
-      "currentInvestments": "現在の投資額（$）",
-      "monthlySavings": "毎月の貯蓄額（$）",
+      "currentInvestments": "現在の投資額（{currency}）",
+      "monthlySavings": "毎月の貯蓄額（{currency}）",
       "annualReturn": "年間リターン（%）",
       "inflation": "インフレ率（%）",
-      "annualExpenses": "リタイア後の年間支出（$）",
+      "annualExpenses": "リタイア後の年間支出（{currency}）",
       "withdrawalRate": "安全な取り崩し率（%）",
       "calculate": "FIRE を計算",
       "calculating": "計算中..."
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "{format} 投資明細書のプレビュー",
-      "description": "{count, plural, other {# 口座にわたる {rows} 行。}}",
+      "description": "{count, plural, other {# 口座}}にわたる{rows, plural, other {# 行}}。",
       "dateRange": " {start} → {end}。",
       "bindEach": "ファイル内の各口座を Finlynq の口座に紐づけてください：",
       "typeBrokerage": "証券",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "既定の口座（任意）",
       "defaultAccountPlaceholder": "空欄にすると行ごとの口座を使用",
       "mapHelp": "CSV の列を取引の項目に割り当てます。",
-      "optionsHelp": "このテンプレートを使うときは常にこれらの読み取り設定を適用します。標準的なエクスポートでは既定値のままにしてください。",
+      "optionsHelp": "このテンプレートを使うときは常にこれらの読み取りオプションを適用します。標準的なエクスポートでは既定値のままにしてください。",
       "flipSignHelp": "取り込み時にすべての金額に -1 を掛けます。このデータが支出をプラス（または収入をマイナス）で出力する場合に使います。",
       "editTitle": "テンプレートを編集",
       "editDescription": "このテンプレートの名前、既定の口座、列の割り当て、読み取りオプションを更新します。",
@@ -5667,7 +5667,7 @@
         "1y": "1年",
         "all": "全期間"
       },
-      "noSnapshots": "スナップショットはまだありません。夜間の cron が初回実行時からデータの記録を開始します。過去分を埋めるには scripts/backfill-portfolio-snapshots.ts を実行してください。",
+      "noSnapshots": "履歴はまだありません。取引から作成するには、設定の「残高履歴の再構築」を使ってください。",
       "twrrLabel": "TWRR（期間）",
       "twrrHelp": "資金の追加や引き出しのタイミングを除いた、この期間のリターンです。",
       "twrrAnnLabel": "TWRR（年率）",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, other {# グループ}} · {lots, plural, other {決済済みロット # 件}}"
       },
       "closedLots": "{count, plural, other {決済済みロット # 件}}",
-      "empty": "この期間に決済済みのロットはまだありません。ロットは新しい売却 / 現物移管のたびに作成されます。フェーズ1以前の履歴は、ロットのバックフィル用管理スクリプトで補完されます。",
+      "empty": "この期間に決済済みのロットはまだありません。株式を売却または移管するたびにロットが決済されます。過去の売却が見当たらない場合は、ポートフォリオ画面で「ロットインスペクター」を開き、「ロットを再構築」を選んでください。",
       "allZero": "現在のフィルターに一致する行はありません。この期間の決済はすべて実現損益がゼロです。表示するには「損益ゼロの行を非表示」をオフにしてください。",
       "colHolding": "保有銘柄",
       "colAccount": "口座",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "ショート開始",
-          "tooltip": "ショート開始 — 売却が保有中のロングを上回り、売却価格で新しい side='short' のロットが作成されました。"
+          "tooltip": "ショート開始：売却数量が保有株数を上回ったため、売却価格で新しいショートのロットが作成されました。"
         },
         "shortClose": {
           "label": "ショート決済",
@@ -5811,7 +5811,6 @@
       "colSector": "セクター",
       "colCountry": "国",
       "colWeight": "比率",
-      "colValueCad": "評価額（CAD）",
       "colExposure": "エクスポージャー",
       "colViaEtfs": "経由する ETF",
       "stocksFooter": "{count, plural, other {# 銘柄}} · 合計比率：{weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "ファンド名",
       "colAccount": "口座",
       "colHoldings": "組入銘柄",
-      "colPortfolioWeight": "ポートフォリオ比率"
+      "colPortfolioWeight": "ポートフォリオ比率",
+      "colValue": "評価額（{currency}）"
     },
     "holdingsTable": {
       "title": "すべての保有銘柄",
@@ -5847,7 +5847,7 @@
       "colUnrealPct": "含み損益 %",
       "colRealizedGL": "実現損益",
       "colAccounts": "口座",
-      "shortTitle": "ネットショートのポジション — 売却が購入を上回っています。ロットは holding_lots.side='short' で管理されます。買い戻して決済してください。",
+      "shortTitle": "ネットショートのポジション：購入した株数より多く売却しています。株式を買い戻すとポジションが決済されます。",
       "shortBadge": "ショート",
       "firstPurchase": "初回購入日",
       "daysHeld": "保有日数",
@@ -5908,7 +5908,7 @@
       "retireMonth": "{month} にリタイア",
       "retireMonthAt": "{month}（{age} 歳）にリタイア",
       "notPlanned": "計画なし",
-      "tryRetire": "「何歳でリタイアできる？」を試す"
+      "tryRetire": "「希望の年齢でリタイアできる？」を試す"
     },
     "notes": {
       "hidden": "{count, plural, other {予測のメモ # 件が非表示です。}}",
@@ -5984,12 +5984,12 @@
         "notGrown": "設定した予算（増加なし）"
       },
       "footnote": "ローンの返済額は各ローンの返済スケジュールに基づき、利息は返済額に含まれ、別の支出にはなりません。カードの残高は毎月全額支払われるものとします。税金はモデル化していないため、収入と年金は手取り額で入力してください。投資リターンは平均値で、実際の市場は上下します。",
-      "footnoteBirthYear": " 年齢を表示するには、生まれた年を追加してください（何歳でリタイアできる？）。",
+      "footnoteBirthYear": " 年齢を表示するには、リタイアの質問で生まれた年を追加してください。",
       "yourPlan": "プラン",
       "yourPlanHint": "変更するたびにすぐ予測が更新されます。残しておくにはシナリオとして保存してください。",
       "startFromQuestion": "質問から始める",
       "presetDebt": "借金を早く返したい",
-      "presetRetire": "何歳でリタイアできる？",
+      "presetRetire": "希望の年齢でリタイアできる？",
       "presetThreeMonths": "今後3か月のカテゴリ別",
       "assumptions": "前提条件",
       "inflation": "インフレ率（年 %）",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "何歳でリタイアできる？",
+      "title": "希望の年齢でリタイアできる？",
       "description": "この予測にリタイアを追加し、現在価値で100歳まで計算して、リタイアしない場合と比較します。",
       "birthYear": "生まれた年",
       "retireAge": "リタイア年齢",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "購入の詳細",
-      "purchasePrice": "購入価格（$）",
+      "purchasePrice": "購入価格（{currency}）",
       "downPaymentPct": "頭金（%）",
       "interestRate": "金利（%）",
       "amortization": "返済期間（年）",
-      "propertyTax": "固定資産税/年（$）",
-      "maintenance": "維持費/年（$）",
+      "propertyTax": "固定資産税/年（{currency}）",
+      "maintenance": "維持費/年（{currency}）",
       "monthlyMortgage": "毎月の住宅ローン返済",
       "totalMonthlyCost": "毎月の総費用",
       "downPayment": "頭金",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "貯蓄の詳細",
-      "monthlySavings": "毎月の追加貯蓄額（$）",
+      "monthlySavings": "毎月の追加貯蓄額（{currency}）",
       "returnRate": "想定年間利回り（%）",
       "years": "期間（年）",
       "futureValue": "将来価値",
@@ -6534,7 +6534,7 @@
       "balance": "残高",
       "rate": "金利",
       "minPayment": "最低返済額",
-      "extraBudget": "毎月の追加返済予算（$）",
+      "extraBudget": "毎月の追加返済予算（{currency}）",
       "compare": "戦略を比較",
       "avalanche": "アバランチ方式",
       "snowball": "スノーボール方式",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "収入の詳細",
-      "currentIncome": "現在の年収（$）",
-      "newIncome": "新しい年収（$）",
+      "currentIncome": "現在の年収（{currency}）",
+      "newIncome": "新しい年収（{currency}）",
       "savingsRate": "現在の貯蓄率（%）",
       "calculate": "影響を計算",
       "current": "現在",

@@ -314,7 +314,7 @@
       "exportDescription": "데이터를 CSV 파일로 내보내요",
       "downloadCsv": "CSV 다운로드",
       "backfillTitle": "거래 백필",
-      "backfillDescription": "실현 손익과 로트 추적이 작동하도록 이전 거래나 가져온 거래를 정규화해요",
+      "backfillDescription": "실현 손익과 로트 추적이 작동하도록 이전 투자 거래나 가져온 투자 거래를 바로잡아요",
       "openBackfill": "백필 마법사 열기",
       "backfillHelp": "적용하기 전에 제안을 검토해요. 계좌 잔액은 바뀌지 않아요. <link>자세히 알아보기</link>.",
       "rebuildTitle": "잔액 기록 다시 만들기",
@@ -464,7 +464,7 @@
       "aboutTagline": "여기서 기록하고, 어디서든 분석하세요.",
       "zeroKnowledge": "제로 지식",
       "localFirst": "로컬 우선",
-      "aboutStorage": "모든 데이터는 내 기기에 로컬로 저장돼요. 어떤 서버로도 데이터를 보내지 않아요."
+      "aboutStorage": "데이터는 로그인한 Finlynq 서버의 데이터베이스에 보관돼요. 호스팅 서비스는 Finlynq 자체 서버, Finlynq를 직접 호스팅하면 내 서버예요. 이름, 수취인, 메모는 로그인할 때 잠금 해제되는 키로 암호화돼요. 가격을 조회할 때는 티커 심볼과 통화 코드만 가격 제공업체로 보내요."
     },
     "integrations": {
       "title": "연동",
@@ -680,7 +680,7 @@
       "notInvestment": "투자 명세서(IBKR XML / OFX-INVSTMTRS)가 아닌 것 같아요. CSV나 일반 은행 OFX/QFX는 가져오기 페이지에서 업로드하세요.",
       "processFailed": "파일을 처리하지 못했어요",
       "importFailed": "가져오기 실패",
-      "imported": "{imported}개 행을 가져왔어요(중복 {skipped}개 건너뜀{errors, plural, =0 {} other {, 오류 #개}})",
+      "imported": "{imported, plural, other {#개 행}}을 가져왔어요(중복 {skipped, plural, other {#개}} 건너뜀{errors, plural, =0 {} other {, 오류 #개}})",
       "title": "투자 명세서",
       "intro": "IBKR FlexQuery XML 또는 OFX/QFX 투자 명세서(<code>{tag}</code> 포함)를 업로드하세요. 여러 계좌가 담긴 파일은 가져오기 전에 증권사 하위 계좌마다 다른 Finlynq 계좌에 연결할 수 있어요. 일반 CSV나 은행 OFX/QFX는 가져오기 페이지에서 업로드하세요.",
       "processing": "처리 중…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "보기 방식",
       "viewLens": "보기 방식",
-      "intro": "이 계좌를 다른 처리 방식으로 잠시 볼 수 있어요. 계좌의 정책은 바뀌지 않아요.",
+      "intro": "이 계좌를 다른 가져오기 방식으로 미리 볼 수 있어요. 계좌의 정책은 바뀌지 않아요.",
       "na": "해당 없음",
       "policy": "정책",
       "currentLens": "현재 보기 방식",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "다음 단계에서 제공 — {phase}",
-      "body": "{feature}은(는) Reconcile v4 출시의 {phase}에 제공돼요. 그동안 2분할 화면을 사용하려면 보기 방식 칩을 수동으로 되돌리거나, 칩의 톱니바퀴에서 계좌 정책을 바꾸세요."
+      "title": "아직 사용할 수 없어요",
+      "body": "{feature}은(는) 아직 사용할 수 없어요. 지금은 보기 방식 칩을 수동 검토로 되돌려 2분할 화면을 사용하거나, 칩의 톱니바퀴에서 계좌 정책을 바꾸세요."
     },
     "ofxConfirm": {
       "title": "가져오기 확인 — {format} 명세서",
@@ -776,7 +776,7 @@
       "hidden": "숨김",
       "overviewIntro": "대기 중인 항목이 있는 계좌를 확인한 뒤 하나를 열거나, 모든 자동 처리 및 하나씩 승인 계좌를 한 목록에서 검토하세요. 명세서를 업로드하려면 계좌를 선택하세요.",
       "account": "계좌",
-      "accountIntro": "계좌마다 하나의 화면이에요. 명세서를 업로드한 뒤 이 계좌에 설정된 방식으로 검토하세요 — 보기 방식을 골라 화면을 바꾸거나, 칩의 톱니바퀴에서 계좌 정책을 바꿀 수 있어요.",
+      "accountIntro": "계좌마다 하나의 페이지예요. 명세서를 업로드한 뒤 이 계좌에 설정된 방식으로 검토하세요. 보기 방식을 골라 화면을 바꾸거나, 칩의 톱니바퀴에서 계좌 정책을 바꿀 수 있어요.",
       "upload": "업로드",
       "tabs": {
         "staging": "가져오기 대기",
@@ -1602,7 +1602,7 @@
       "fixDetails": "세부 정보 수정",
       "openSchedule": "상환 일정 열기",
       "manual": "수동",
-      "percentPaid": "{pct}% 상환",
+      "percentPaid": "{pct} 상환",
       "cantSchedule": "일정 계산 불가",
       "liveBalanceTitle": "{account}의 실시간 잔액이에요. 계좌를 열어 보세요.",
       "balanceFromLabel": "{account}의 잔액이에요. 계좌를 열어 보세요.",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, other {{each} {amount}씩 #회 상환}}",
         "thenAtEnd": ", 만기 시 {amount}",
         "detail": "첫 상환 {first} · {span} 후 완제 · 총 이자 {interest}",
-        "realRate": " · 실제 연 이율 {rate}%",
+        "realRate": " · 실제 연 이율 {rate}",
         "wontWork": "이 대출 조건으로는 상환이 불가능해요",
         "ownPayments": "{count, plural, other {내 일정의 상환 #회}}",
         "ownDecides": "내 일정이 모든 상환을 결정해요",
@@ -1776,13 +1776,13 @@
         "notSteady": ". 상환마다 차이가 일정하지 않아 하나의 이율로 설명할 수 없어요.",
         "ratio": ", 계산된 이자의 {ratio}배예요.",
         "fixedAmount": "해당 상환마다 같은 {amount}이(가) 청구되어, 이율보다는 고정 이자 금액으로 보여요.",
-        "suggestedRate": "약 <mono>{suggested}%</mono>의 이율이면 청구된 금액과 같아져요. 현재 대출 이율은 <mono>{current}%</mono>예요.",
+        "suggestedRate": "약 <mono>{suggested}</mono>의 이율이면 청구된 금액과 같아져요. 현재 대출 이율은 <mono>{current}</mono>예요.",
         "windowNote": "최근 12개월 동안 기록된 상환 중 최근 {max}회만 비교해요. 추가 상환이나 대출 변경은 이후 모든 상환에 영향을 주므로, 오래된 상환은 정당한 이유로 현재 일정과 다를 수 있어요."
       },
-      "useRate": "{rate}% 적용",
+      "useRate": "{rate} 적용",
       "rateDialog": {
-        "title": "이율을 {rate}%로 바꿀까요?",
-        "description": "전체 일정을 {from}%에서 {to}%로 다시 계산해요. 이미 기록된 이자와 상환은 바뀌지 않아요."
+        "title": "이율을 {rate}로 바꿀까요?",
+        "description": "전체 일정을 {from}에서 {to}로 다시 계산해요. 이미 기록된 이자와 상환은 바뀌지 않아요."
       },
       "table": {
         "paymentDate": "상환일",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "대사",
         "reconciliationMode": "대사 모드",
-        "reconciliationHelp": "이 계좌에 업로드한 내역이 처리되는 방식이에요. <code>/inbox</code> 칩은 화면마다 바뀌는 보기이고, 이 선택기는 저장되는 정책이에요.",
+        "reconciliationHelp": "이 계좌에 업로드한 내역을 처리하는 방식이에요. 가져오기 페이지의 보기 방식 칩은 그 페이지에서 보이는 화면만 바꾸고, 이 설정은 계좌에 저장돼요.",
         "import": "가져오기",
         "importPreferences": "가져오기 설정",
         "importHelp": "이 계좌에 CSV / OFX / QFX를 업로드할 때 대기 전에 필드 매핑 미리보기를 표시할지, 그리고 어떤 OFX 필드를 수취인으로 쓸지 정해요.",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "카테고리",
       "segmentTitle": "{name}: {amount}",
       "otherTitle": "기타: {amount}",
-      "otherShare": "기타 {pct}%",
+      "otherShare": "기타 {pct}",
       "noneRecorded": "{month}에 기록된 {kind, select, income {수입} other {지출}}이 아직 없어요.",
       "byCategory": "카테고리별",
       "byCategoryDescription": "각 카테고리의 이전 완료된 달(최대 11개월) 평균과 비교 · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "평소 {amount}",
       "newThisPeriod": "이번 기간 신규",
       "budget": "예산 {amount}",
-      "shareOfMonth": "{month}의 {pct}%",
+      "shareOfMonth": "{month}의 {pct}",
       "vsUsual": "평소 대비 {change}",
       "partialNote": "{month}은(는) 아직 진행 중이라 금액은 이번 달 현재까지의 금액이에요. 금액은 {currency} 기준이며, 각 거래의 과거 환율로 환산했어요."
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "총 순자산",
       "vsLastMonth": "지난달 대비 {amount}",
       "monthSoFar": "{month} 현재까지",
-      "pctOfIncome": " · 수입의 {pct}%",
+      "pctOfIncome": " · 수입의 {pct}",
       "uncategorized": "미분류",
       "monthlyIncome": "월 수입",
       "monthlyExpenses": "월 지출",
@@ -2305,7 +2305,7 @@
       "remaining": "남은 금액",
       "leftOver": "남은 금액",
       "income": "수입",
-      "pctSpent": "수입의 {pct}% 지출"
+      "pctSpent": "수입의 {pct} 지출"
     },
     "emergencyFund": {
       "title": "비상금 계좌",
@@ -2341,7 +2341,7 @@
       "overallExplain": "6가지 요소 점수의 가중 평균이에요(하위 점수는 반올림하지 않고 합산하며, 1점 차이 오류를 막기 위해 최종 점수만 한 번 반올림해요). 아래 모든 금액 합계는 <code>{currency}</code> 기준이에요.",
       "renormalized": "제외 후 다시 정규화됨: {names}.",
       "excluded": "제외됨",
-      "weight": "가중치 {pct}%",
+      "weight": "가중치 {pct}",
       "yourData": "내 데이터: {detail}",
       "yourInputs": "입력값",
       "income3m": "수입(3개월)",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "최근 3개월 동안 수입에서 지출을 뺀 금액을 수입으로 나눈 값이에요.",
           "formula": "점수 = (저축률 × 500), 0~100으로 제한",
-          "note": "저축률 20%면 만점 100점이에요. 유형이 'I'(수입)와 'E'(지출)인 카테고리를 포함하고, 이체와 잔액 조정은 제외해요."
+          "note": "저축률 20%면 만점 100점이에요. 수입과 지출 카테고리를 포함하고, 이체와 잔액 조정은 제외해요."
         },
         "debtToIncome": {
           "what": "최근 12개월 부채 상환액을 최근 12개월 수입으로 나눈 값이에요.",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "유동 현금을 월평균 지출로 나눈 값이에요.",
           "formula": "점수 = (감당 개월 수 / 6) × 100, 0~100으로 제한",
-          "note": "유동 자산에서는 투자 계좌(accounts.is_investment 사용)와 Banks / Cash Accounts / Cash / Savings / Chequing / Checking 외의 자산 그룹을 제외해요. 6개월치 지출 = 만점 100점."
+          "note": "유동 자산에서는 투자 계좌와, 그룹이 Banks, Cash Accounts, Cash, Savings, Chequing, Checking이 아닌 계좌를 제외해요. 계좌를 포함하려면 이 그룹 중 하나에 넣으세요. 6개월치 지출 = 만점 100점."
         },
         "netWorthTrend": {
           "what": "최근 90일간 총 순자산의 변화예요.",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "지출 알림",
       "alertsSubtitle": "이번 달과 월평균 비교",
-      "aboveAvg": "평균보다 {pct}% 높음",
+      "aboveAvg": "평균보다 {pct} 높음",
       "avg": "평균 {amount}",
       "recurringTitle": "정기 결제({count})",
       "perMonth": "월 {amount}",
@@ -2506,7 +2506,7 @@
       "otherSpending": "기타 지출",
       "linkIn": "{name} → 수입",
       "linkOut": "수입 → {name}",
-      "groupTitle": "{name}(카테고리 {count}개)",
+      "groupTitle": "{name}(카테고리 {count, plural, other {#개}})",
       "hintExpand": "클릭하면 카테고리를 볼 수 있어요",
       "hintFold": "{group}에 속해 있어요. 클릭하면 다시 접혀요",
       "ariaExpand": "{name}의 카테고리 보기",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "수입 {amount}",
       "spendingHeader": "지출 {amount}",
       "surplusLine": "흑자 <b>{amount}</b>",
-      "surplusLinePct": "흑자 <b>{amount}</b>(수입의 {pct}%)",
+      "surplusLinePct": "흑자 <b>{amount}</b>(수입의 {pct})",
       "deficitLine": "적자 <b>{amount}</b>: 이 기간에는 지출이 수입보다 많았어요",
       "equalLine": "이 기간에는 수입과 지출이 같았어요.",
-      "pctOfIncome": " (수입의 {pct}%)"
+      "pctOfIncome": " (수입의 {pct})"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "과거 날짜",
       "linkedTransaction": "연결된 거래",
       "filterByTag": "태그로 필터: {tag}",
-      "kindPendingTitle": "{kind}: 정규화 대기 중, /settings/backfill에서 처리하세요",
-      "canonicalTitle": "행이 Phase-2 정규 형태예요. kind가 설정되어 있고 (쌍이 없는 kind 또는 trade_link_id 또는 link_id).",
-      "canonical": "정규",
-      "pendingTitle": "kind가 ''{kind}''이지만 행에 정규 쌍 형태가 없어요. /settings/backfill에서 정규화하세요.",
+      "kindPendingTitle": "{kind}: 연결된 행이 없어요. 설정에서 거래 백필을 열어 해결하세요.",
+      "canonicalTitle": "완료: 이 행에 유형이 설정되어 있고 연결된 행도 모두 있어요.",
+      "canonical": "완료",
+      "pendingTitle": "이 행에 유형은 설정되어 있지만 연결된 행이 없어요. 설정에서 거래 백필을 열어 해결하세요.",
       "pending": "대기 중",
-      "noKindTitle": "kind가 설정되지 않았어요. 행이 Phase-2 포트폴리오 작업 이전에 만들어졌거나 포트폴리오 작업 분류가 없어요.",
+      "noKindTitle": "유형이 설정되지 않았어요. 투자 유형이 생기기 전에 기록된 행이거나 투자 작업이 아닌 행이에요.",
       "markReviewed": "검토 완료",
       "edit": "편집",
       "duplicate": "복제",
@@ -2984,7 +2984,7 @@
       "updatedAt": "수정일",
       "source": "출처",
       "kind": "종류",
-      "canonical": "정규?",
+      "canonical": "완료?",
       "actions": "작업"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "총지출",
       "netSavings": "순저축",
       "savingsRate": "저축률",
-      "savingsRateLine": "저축률: <b>{rate}%</b>"
+      "savingsRateLine": "저축률: <b>{rate}</b>"
     },
     "trend": {
       "title": "수입 vs 지출",
@@ -3881,10 +3881,10 @@
         "label": "실시간 미리보기 (단순 동작만)",
         "samplePayee": "샘플 수취인",
         "sampleAmount": "샘플 금액",
-        "sample": "샘플: <mono>{payee}</mono> @ ${amount}",
+        "sample": "샘플: <mono>{payee}</mono> @ {amount}",
         "empty": "(비어 있음)",
         "patch": "동작 패치: <mono>{patch}</mono>",
-        "sideEffectNote": "부수 효과가 있는 동작(set_account, create_transfer, 투자 거래 기록)은 대기 승인 / 대사 반영 경로에서만 실행되며, 패치에는 표시되지 않아요."
+        "sideEffectNote": "계좌 설정, 이체 만들기, 투자 거래 기록 같은 동작은 가져오기를 승인하거나 은행 행을 기록할 때만 실행되므로 이 미리보기에는 표시되지 않아요."
       },
       "conditionFields": {
         "payee": "수취인",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "0단계: 현금 보유분 심볼",
-        "description": "현금 보유분에는 심볼이 설정되지 않은 경우가 많아요. 클릭하면 심볼을 통화로 자동 입력해요(예: CAD 현금 보유분의 심볼=“CAD”). 여러 번 실행해도 안전하며, 심볼이 없는 보유분만 바꿔요.",
+        "description": "현금 보유분이 심볼 없이 만들어지는 경우가 있어요. 이 작업은 심볼을 해당 보유분의 통화 코드로 설정해요(CAD 현금 보유분은 CAD). 여러 번 실행해도 안전해요. 심볼이 없는 보유분만 바꿔요.",
         "fixing": "수정 중…",
         "fix": "현금 보유분 심볼 수정",
         "result": "{total, plural, other {현금 보유분 #개}} 중 {fixed}개를 수정했어요.",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{name} 중 {amount}",
-      "percentOf": "{name} 중 {percent}%"
+      "percentOf": "{name} 중 {percent}"
     },
     "overAllocation": {
-      "percent": "{name}: 목표들이 {percent}%를 차지해요",
+      "percent": "{name}: 목표들이 {percent}를 차지해요",
       "amount": "{name}: 목표들이 {balance} 중 {claimed}을(를) 차지해요",
       "title": "일부 계좌는 목표에서 보유액보다 많이 계산되고 있어요",
       "help": "같은 돈이 두 번 계산되지 않도록 목표를 편집해 계좌에서 얼마를 계산할지(금액 또는 비율) 설정하세요."
@@ -4482,7 +4482,7 @@
       "unreachable": "서버에 연결할 수 없어요. 다시 시도하세요.",
       "title": "목표 완료 표시",
       "body": "<strong>{name}</strong>을(를) 완료로 표시할까요? 완료된 목표로 이동하며, 언제든 다시 활성화할 수 있어요.",
-      "short": "현재 {progress}% ({target} 중 {current})로 목표에 못 미쳐요.",
+      "short": "현재 {progress} ({target} 중 {current})로 목표에 못 미쳐요.",
       "confirm": "목표 완료",
       "saving": "저장 중…"
     },
@@ -4543,11 +4543,11 @@
       "title": "내 정보",
       "currentAge": "현재 나이",
       "targetRetirementAge": "목표 은퇴 나이",
-      "currentInvestments": "현재 투자액($)",
-      "monthlySavings": "월 저축액($)",
+      "currentInvestments": "현재 투자액({currency})",
+      "monthlySavings": "월 저축액({currency})",
       "annualReturn": "연 수익률(%)",
       "inflation": "물가 상승률(%)",
-      "annualExpenses": "은퇴 후 연간 지출($)",
+      "annualExpenses": "은퇴 후 연간 지출({currency})",
       "withdrawalRate": "안전 인출률(%)",
       "calculate": "FIRE 계산",
       "calculating": "계산 중..."
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "{format} 투자 명세서 미리 보기",
-      "description": "{count, plural, other {계좌 #개에 걸친 {rows}개 행.}}",
+      "description": "계좌 {count, plural, other {#개}}에 걸친 {rows, plural, other {#개 행}}.",
       "dateRange": " {start} → {end}.",
       "bindEach": "파일의 각 계좌를 Finlynq 계좌에 연결하세요:",
       "typeBrokerage": "증권",
@@ -5667,7 +5667,7 @@
         "1y": "1년",
         "all": "전체"
       },
-      "noSnapshots": "아직 스냅샷이 없어요. 야간 cron 작업이 처음 실행되면 데이터가 채워지기 시작해요. 과거 데이터를 채우려면 scripts/backfill-portfolio-snapshots.ts를 실행하세요.",
+      "noSnapshots": "아직 기록이 없어요. 거래 내역으로 채우려면 설정에서 잔액 기록 다시 만들기를 사용하세요.",
       "twrrLabel": "TWRR(기간)",
       "twrrHelp": "돈을 넣거나 뺀 시점과 관계없이 계산한 이 기간의 수익률이에요.",
       "twrrAnnLabel": "TWRR(연환산)",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, other {그룹 #개}} · {lots, plural, other {청산된 로트 #개}}"
       },
       "closedLots": "{count, plural, other {청산된 로트 #개}}",
-      "empty": "이 기간에 청산된 로트가 아직 없어요. 로트는 새 매도/현물 이전마다 생성되며, Phase 1 이전 기록은 로트 백필 관리 스크립트로 채워져요.",
+      "empty": "이 기간에 청산된 로트가 아직 없어요. 주식을 매도하거나 다른 곳으로 이전할 때마다 로트가 청산돼요. 이전 매도 내역이 빠져 있다면 포트폴리오 페이지에서 로트 검사기를 열고 로트 재구성을 선택하세요.",
       "allZero": "현재 필터와 일치하는 행이 없어요. 이 기간의 모든 청산은 실현 손익이 0이에요. 보려면 “손익이 0인 행 숨기기”를 끄세요.",
       "colHolding": "보유 종목",
       "colAccount": "계좌",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "공매도 개시",
-          "tooltip": "공매도 개시 — 매도가 보유 수량을 초과해 매도 가격으로 새 side='short' 로트가 생성됐어요."
+          "tooltip": "공매도 개시: 매도 수량이 보유한 주식보다 많아서 매도 가격으로 새 공매도 로트가 생성됐어요."
         },
         "shortClose": {
           "label": "공매도 청산",
@@ -5811,7 +5811,6 @@
       "colSector": "섹터",
       "colCountry": "국가",
       "colWeight": "비중",
-      "colValueCad": "가치(CAD)",
       "colExposure": "노출",
       "colViaEtfs": "포함 ETF",
       "stocksFooter": "{count, plural, other {주식 #개}} · 총비중: {weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "펀드명",
       "colAccount": "계좌",
       "colHoldings": "보유 종목",
-      "colPortfolioWeight": "포트폴리오 비중"
+      "colPortfolioWeight": "포트폴리오 비중",
+      "colValue": "가치({currency})"
     },
     "holdingsTable": {
       "title": "전체 보유 종목",
@@ -5847,7 +5847,7 @@
       "colUnrealPct": "미실현 %",
       "colRealizedGL": "실현 손익",
       "colAccounts": "계좌",
-      "shortTitle": "순공매도 포지션 — 매도가 매수를 초과했어요. 로트는 holding_lots.side='short'로 추적되며, 매수로 상환하면 청산돼요.",
+      "shortTitle": "순공매도 포지션: 매수한 주식보다 더 많이 매도했어요. 주식을 매수해 상환하면 포지션이 청산돼요.",
       "shortBadge": "공매도",
       "firstPurchase": "최초 매수",
       "daysHeld": "보유 일수",
@@ -5908,7 +5908,7 @@
       "retireMonth": "{month} 은퇴",
       "retireMonthAt": "{month}, {age}세에 은퇴",
       "notPlanned": "계획 없음",
-      "tryRetire": "“…세에 은퇴할 수 있을까요?”를 사용해 보세요"
+      "tryRetire": "“원하는 나이에 은퇴할 수 있을까요?”를 사용해 보세요"
     },
     "notes": {
       "hidden": "{count, plural, other {예측 메모 #개가 숨겨져 있어요.}}",
@@ -5984,12 +5984,12 @@
         "notGrown": "직접 설정한 예산(증가율 미적용)"
       },
       "footnote": "대출 상환액은 각 대출의 상환 일정에서 가져오며, 이자는 별도 지출이 아니라 상환액에 포함돼요. 카드 잔액은 매달 전액 결제한다고 가정해요. 세금은 반영하지 않으니 수입과 연금은 실수령액으로 입력하세요. 투자 수익률은 평균값이며 실제 시장은 오르내려요.",
-      "footnoteBirthYear": " 나이를 보려면 출생 연도를 추가하세요(…세에 은퇴할 수 있을까요?).",
+      "footnoteBirthYear": " 나이를 보려면 은퇴 질문에서 출생 연도를 추가하세요.",
       "yourPlan": "내 계획",
       "yourPlanHint": "변경할 때마다 예측이 바로 업데이트돼요. 유지하려면 시나리오로 저장하세요.",
       "startFromQuestion": "질문으로 시작하기",
       "presetDebt": "빚을 더 빨리 갚기",
-      "presetRetire": "…세에 은퇴할 수 있을까요?",
+      "presetRetire": "원하는 나이에 은퇴할 수 있을까요?",
       "presetThreeMonths": "향후 3개월 카테고리별 보기",
       "assumptions": "가정",
       "inflation": "물가 상승률, 연 %",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "…세에 은퇴할 수 있을까요",
+      "title": "원하는 나이에 은퇴할 수 있을까요?",
       "description": "이 예측에 은퇴를 추가하고 현재 가치 기준으로 100세까지 계산해 은퇴하지 않는 경우와 비교해요.",
       "birthYear": "출생 연도",
       "retireAge": "은퇴 나이",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "구입 정보",
-      "purchasePrice": "구입 가격 ($)",
+      "purchasePrice": "구입 가격 ({currency})",
       "downPaymentPct": "계약금 비율 (%)",
       "interestRate": "이자율 (%)",
       "amortization": "상환 기간 (년)",
-      "propertyTax": "연간 재산세 ($)",
-      "maintenance": "연간 유지비 ($)",
+      "propertyTax": "연간 재산세 ({currency})",
+      "maintenance": "연간 유지비 ({currency})",
       "monthlyMortgage": "월 주택담보대출 상환액",
       "totalMonthlyCost": "월 총비용",
       "downPayment": "계약금",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "저축 정보",
-      "monthlySavings": "월 추가 저축액 ($)",
+      "monthlySavings": "월 추가 저축액 ({currency})",
       "returnRate": "예상 연 수익률 (%)",
       "years": "투자 기간 (년)",
       "futureValue": "미래 가치",
@@ -6534,7 +6534,7 @@
       "balance": "잔액",
       "rate": "이율",
       "minPayment": "최소 상환액",
-      "extraBudget": "월 추가 상환 예산 ($)",
+      "extraBudget": "월 추가 상환 예산 ({currency})",
       "compare": "전략 비교",
       "avalanche": "눈사태 방식",
       "snowball": "눈덩이 방식",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "소득 정보",
-      "currentIncome": "현재 연 소득 ($)",
-      "newIncome": "새 연 소득 ($)",
+      "currentIncome": "현재 연 소득 ({currency})",
+      "newIncome": "새 연 소득 ({currency})",
       "savingsRate": "현재 저축률 (%)",
       "calculate": "영향 계산",
       "current": "현재",

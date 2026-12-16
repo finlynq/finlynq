@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { Calendar, ChevronDown, ChevronUp, ArrowUpRight, ArrowDownRight } from "lucide-react";
@@ -98,7 +98,7 @@ export function WeeklyRecap() {
               </p>
               <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold ${spendingUp ? "text-rose-500" : "text-emerald-500"}`}>
                 {spendingUp ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                {ltrIsolate(`${Math.abs(recap.spending.changePercent)}%`)}
+                {formatPercent(Math.abs(recap.spending.changePercent))}
               </span>
             </div>
             <div className="grow">
@@ -167,7 +167,7 @@ export function WeeklyRecap() {
                             <div className="flex items-center justify-between text-[11px] mb-1">
                               <span><bdi>{b.category}</bdi></span>
                               <span className={`font-semibold tabular-nums ${b.pctUsed > 100 ? "text-rose-500" : b.pctUsed > 80 ? "text-amber-500" : "text-muted-foreground"}`}>
-                                {b.pctUsed}%
+                                {formatPercent(b.pctUsed)}
                               </span>
                             </div>
                             <CspSafeBar

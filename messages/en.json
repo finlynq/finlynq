@@ -206,7 +206,7 @@
       "under": "Under",
       "deleteTitle": "Delete \"{name}\"?",
       "deleteAttributeBody": "This deletes the attribute and all its values. Your categories and transactions are not changed.",
-      "deleteValueChildren": "{count, plural, one {# value under it move up one level.} other {# values under it move up one level.}}",
+      "deleteValueChildren": "{count, plural, one {# value under it moves up one level.} other {# values under it move up one level.}}",
       "deleteValueCategories": "{count, plural, one {# category goes back to Not set.} other {# categories go back to Not set.}}",
       "notChanged": "Your categories and transactions are not changed.",
       "budgetWarningTitle": "This changes your budget",
@@ -314,7 +314,7 @@
       "exportDescription": "Export your data as CSV files",
       "downloadCsv": "Download CSV",
       "backfillTitle": "Backfill transactions",
-      "backfillDescription": "Canonicalize legacy or imported transactions so realized gains and lot tracking work",
+      "backfillDescription": "Fix older or imported investment transactions so realized gains and lot tracking work",
       "openBackfill": "Open backfill wizard",
       "backfillHelp": "Reviews proposals before applying. Won't change account balances. <link>Learn more</link>.",
       "rebuildTitle": "Rebuild balance history",
@@ -464,7 +464,7 @@
       "aboutTagline": "Track your money here, analyze it anywhere.",
       "zeroKnowledge": "Zero-knowledge",
       "localFirst": "Local-first",
-      "aboutStorage": "All data is stored locally on your machine. No data is sent to any server."
+      "aboutStorage": "Your data is kept in the database of the Finlynq server you sign in to: Finlynq's own server for the hosted service, or your server if you host Finlynq yourself. Names, payees and notes are encrypted with a key that is unlocked when you sign in. Looking up prices sends only ticker symbols and currency codes to the price providers."
     },
     "integrations": {
       "title": "Integrations",
@@ -680,7 +680,7 @@
       "notInvestment": "That doesn't look like an investment statement (IBKR XML / OFX-INVSTMTRS). For CSV or plain bank OFX/QFX, upload it from the Import page instead.",
       "processFailed": "Failed to process file",
       "importFailed": "Import failed",
-      "imported": "Imported {imported} rows ({skipped} duplicates skipped{errors, plural, =0 {} other {, # errors}})",
+      "imported": "Imported {imported, plural, one {# row} other {# rows}} ({skipped, plural, one {# duplicate} other {# duplicates}} skipped{errors, plural, =0 {} one {, # error} other {, # errors}})",
       "title": "Investment statements",
       "intro": "Upload an IBKR FlexQuery XML or an OFX/QFX investment statement (with <code>{tag}</code>). Multi-account files let you bind each brokerage sub-account to a different Finlynq account before import. For plain CSV or bank OFX/QFX, use the Import page upload instead.",
       "processing": "Processing…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "lens",
       "viewLens": "View lens",
-      "intro": "Temporarily see this account through a different gate model. Doesn't change the account's policy.",
+      "intro": "Preview this account with a different import mode. The account's policy doesn't change.",
       "na": "n/a",
       "policy": "policy",
       "currentLens": "current lens",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "Available next phase — {phase}",
-      "body": "{feature} ships in {phase} of the Reconcile v4 rollout. Switch the lens chip back to Manual to use the two-pane surface meanwhile, or change the account's policy via the gear in the chip."
+      "title": "Not available yet",
+      "body": "{feature} isn't available yet. Switch the lens chip back to Manual review to use the two-pane view for now, or change the account's policy with the gear in the chip."
     },
     "ofxConfirm": {
       "title": "Confirm import — {format} statement",
@@ -776,7 +776,7 @@
       "hidden": "hidden",
       "overviewIntro": "See which accounts have something waiting, then open one, or review every Auto-pilot and Approve-each account in one list. Pick an account to upload a statement.",
       "account": "Account",
-      "accountIntro": "One surface per account. Upload a statement, then review it the way this account is set up — pick a lens to flip the view, or change the account's policy via the gear in the chip.",
+      "accountIntro": "One page per account. Upload a statement, then review it the way this account is set up: pick a lens to change the view, or change the account's policy with the gear in the chip.",
       "upload": "Upload",
       "tabs": {
         "staging": "Staging",
@@ -1087,7 +1087,7 @@
         "flagFailed": "Failed to flag transaction",
         "unflagFailed": "Failed to remove flag",
         "deleteBankRowFailed": "Failed to delete bank row",
-        "needCategory": "{count, plural, one {# row need a category before import} other {# rows need a category before import}}",
+        "needCategory": "{count, plural, one {# row needs a category before import} other {# rows need a category before import}}",
         "bankLedgerWriteFailed": "Bank-ledger write failed: {error}",
         "unknownError": "Unknown error",
         "approveFailed": "Approve failed",
@@ -1250,7 +1250,7 @@
         "listsFailed": "Failed to load category / account / holding lists.",
         "loadFailed": "Failed to load",
         "ruleName": "Match \"{payee}\"",
-        "title": "{count, plural, one {# row need a category before import} other {# rows need a category before import}}",
+        "title": "{count, plural, one {# row needs a category before import} other {# rows need a category before import}}",
         "body": "Assign a category to each row (expand the row below) or create a rule that covers a payee pattern. Transfers don't need one.",
         "reapplyHint": "If you added a transfer or account rule recently, click <b>Re-apply rules</b> at the top of the page.",
         "dismiss": "Dismiss banner",
@@ -1565,7 +1565,7 @@
         "monthsSaved": "Months Saved",
         "interestSaved": "Interest Saved",
         "newPayoff": "New Payoff",
-        "monthsCount": "{count, plural, one {# months} other {# months}}"
+        "monthsCount": "{count, plural, one {# month} other {# months}}"
       },
       "redenominate": {
         "title": "Change loan currency?",
@@ -1602,7 +1602,7 @@
       "fixDetails": "Fix its details",
       "openSchedule": "Open its schedule",
       "manual": "Manual",
-      "percentPaid": "{pct}% paid",
+      "percentPaid": "{pct} paid",
       "cantSchedule": "Can't schedule",
       "liveBalanceTitle": "Live balance from {account}. Open the account.",
       "balanceFromLabel": "Balance from {account}. Open the account.",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, other {# {each} payments of {amount}}}",
         "thenAtEnd": ", then {amount} at the end",
         "detail": "First payment {first} · paid off in {span} · {interest} interest in total",
-        "realRate": " · real yearly rate {rate}%",
+        "realRate": " · real yearly rate {rate}",
         "wontWork": "This loan wouldn't work out",
         "ownPayments": "{count, plural, other {# payments from your schedule}}",
         "ownDecides": "Your schedule decides every payment",
@@ -1776,13 +1776,13 @@
         "notSteady": ". The gap is not steady from one payment to the next, so no single rate explains it.",
         "ratio": ", which is {ratio} times the calculated interest.",
         "fixedAmount": "Each of those payments was charged the same {amount}, which looks like a fixed interest amount rather than a rate.",
-        "suggestedRate": "A rate of about <mono>{suggested}%</mono> would produce what was charged. The loan is set to <mono>{current}%</mono>.",
+        "suggestedRate": "A rate of about <mono>{suggested}</mono> would produce what was charged. The loan is set to <mono>{current}</mono>.",
         "windowNote": "Only the {max} most recent booked payments from the last 12 months are compared. An extra payment or a change to the loan shifts every later payment, so older ones can differ from today's schedule for good reason."
       },
-      "useRate": "Use {rate}%",
+      "useRate": "Use {rate}",
       "rateDialog": {
-        "title": "Change the rate to {rate}%?",
-        "description": "This recalculates the whole schedule from {from}% to {to}%. Interest and payments already booked are not changed."
+        "title": "Change the rate to {rate}?",
+        "description": "This recalculates the whole schedule from {from} to {to}. Interest and payments already booked are not changed."
       },
       "table": {
         "paymentDate": "Payment date",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "Reconciliation",
         "reconciliationMode": "Reconciliation mode",
-        "reconciliationHelp": "How uploads to this account flow through the pipeline. The <code>/inbox</code> chip is a per-render lens; this picker is the persisted policy.",
+        "reconciliationHelp": "How uploads to this account are handled. The lens chip on the Import page only changes what you see there; this setting is saved for the account.",
         "import": "Import",
         "importPreferences": "Import preferences",
         "importHelp": "Whether CSV / OFX / QFX uploads to this account show a field-mapping preview before staging, and which OFX field becomes the payee.",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "Category",
       "segmentTitle": "{name}: {amount}",
       "otherTitle": "Other: {amount}",
-      "otherShare": "Other {pct}%",
+      "otherShare": "Other {pct}",
       "noneRecorded": "No {kind, select, income {income} other {spending}} recorded in {month} yet.",
       "byCategory": "By category",
       "byCategoryDescription": "Compared with each category's average over the previous complete months (up to 11) · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "usually {amount}",
       "newThisPeriod": "new this period",
       "budget": "budget {amount}",
-      "shareOfMonth": "{pct}% of {month}",
+      "shareOfMonth": "{pct} of {month}",
       "vsUsual": "{change} vs usual",
       "partialNote": "{month} is still running, so its amounts are month-to-date. Amounts are in {currency}, converted at each transaction's historical rate."
     },
@@ -2188,7 +2188,7 @@
       "recentTransactions": "Recent transactions",
       "recentCountAll": "{count} in total",
       "recentCountSpan": "{count} in the {span}",
-      "viewAll": "{count, plural, one {View all # transactions} other {View all # transactions}}",
+      "viewAll": "{count, plural, one {View # transaction} other {View all # transactions}}",
       "footerTotal": "{span}: {total} in total",
       "footerHighest": "highest {unit, select, year {year} other {month}} {label} ({amount})",
       "footerRate": ". Amounts are in {currency}, converted at each transaction's historical rate.",
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "Total Net Worth",
       "vsLastMonth": "{amount} vs last month",
       "monthSoFar": "{month} so far",
-      "pctOfIncome": " · {pct}% of income",
+      "pctOfIncome": " · {pct} of income",
       "uncategorized": "Uncategorized",
       "monthlyIncome": "Monthly Income",
       "monthlyExpenses": "Monthly Expenses",
@@ -2252,13 +2252,13 @@
     "actionCenter": {
       "title": "Action Center",
       "allClear": "All clear",
-      "needAttention": "{count, plural, one {# item need attention} other {# items need attention}}",
+      "needAttention": "{count, plural, one {# item needs attention} other {# items need attention}}",
       "allGood": "All good!",
       "noItems": "No items need your attention right now.",
       "view": "View",
       "dismiss": "Dismiss",
       "dismissAlert": "Dismiss alert",
-      "viewAll": "{count, plural, one {View all # alerts} other {View all # alerts}}",
+      "viewAll": "{count, plural, one {View # alert} other {View all # alerts}}",
       "items": {
         "overspent": {
           "title": "{name} over budget",
@@ -2305,7 +2305,7 @@
       "remaining": "Remaining",
       "leftOver": "Left over",
       "income": "Income",
-      "pctSpent": "{pct}% of income spent"
+      "pctSpent": "{pct} of income spent"
     },
     "emergencyFund": {
       "title": "Emergency fund accounts",
@@ -2341,7 +2341,7 @@
       "overallExplain": "Weighted average of the six component scores (sub-scores summed un-rounded, the final score is rounded once at the end to avoid off-by-one drift). All money totals below are in <code>{currency}</code>.",
       "renormalized": "Renormalized after excluding: {names}.",
       "excluded": "Excluded",
-      "weight": "weight {pct}%",
+      "weight": "weight {pct}",
       "yourData": "Your data: {detail}",
       "yourInputs": "Your inputs",
       "income3m": "Income (3m)",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "Income minus expenses, divided by income, over the last 3 months.",
           "formula": "score = (savingsRate × 500), clamped to 0-100",
-          "note": "20% savings rate maps to a perfect 100. Categories with type 'I' (income) and 'E' (expense) are counted; transfers and true-ups are excluded."
+          "note": "A 20% savings rate scores a perfect 100. Income and expense categories count; transfers and balance adjustments are left out."
         },
         "debtToIncome": {
           "what": "Trailing-12-month debt payments divided by trailing-12-month income.",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "Liquid cash divided by average monthly expenses.",
           "formula": "score = (monthsCovered / 6) × 100, clamped to 0-100",
-          "note": "Liquid assets exclude investment accounts (uses accounts.is_investment) and any asset group outside Banks / Cash Accounts / Cash / Savings / Chequing / Checking. 6 months of expenses = perfect 100."
+          "note": "Liquid assets leave out investment accounts and any account whose group isn't Banks, Cash Accounts, Cash, Savings, Chequing or Checking. To count an account, put it in one of those groups. 6 months of expenses = perfect 100."
         },
         "netWorthTrend": {
           "what": "Change in total net worth over the last 90 days.",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "Spending Alerts",
       "alertsSubtitle": "This month vs your monthly average",
-      "aboveAvg": "{pct}% above avg",
+      "aboveAvg": "{pct} above avg",
       "avg": "avg {amount}",
       "recurringTitle": "Recurring ({count})",
       "perMonth": "{amount}/month",
@@ -2451,7 +2451,7 @@
       "merchantsTitle": "Top Merchants",
       "spendingPeriod": "Spending, {period}",
       "spending": "Spending",
-      "transactionCount": "{count, plural, one {# transactions} other {# transactions}}",
+      "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
       "trendsTitle": "Category Trends",
       "periodVs": "{period} vs {previous}",
       "spendingByCategory": "Spending by category",
@@ -2506,7 +2506,7 @@
       "otherSpending": "Other spending",
       "linkIn": "{name} → Income",
       "linkOut": "Income → {name}",
-      "groupTitle": "{name} ({count} categories)",
+      "groupTitle": "{name} ({count, plural, one {# category} other {# categories}})",
       "hintExpand": "Click to see its categories",
       "hintFold": "In {group}. Click to fold it back",
       "ariaExpand": "Show the categories in {name}",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "Income {amount}",
       "spendingHeader": "Spending {amount}",
       "surplusLine": "Surplus <b>{amount}</b>",
-      "surplusLinePct": "Surplus <b>{amount}</b> ({pct}% of income)",
+      "surplusLinePct": "Surplus <b>{amount}</b> ({pct} of income)",
       "deficitLine": "Deficit <b>{amount}</b>: spending was more than income in this period",
       "equalLine": "Income and spending were equal in this period.",
-      "pctOfIncome": " ({pct}% of income)"
+      "pctOfIncome": " ({pct} of income)"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "Backdated",
       "linkedTransaction": "Linked transaction",
       "filterByTag": "Filter by tag: {tag}",
-      "kindPendingTitle": "{kind} — pending canonicalization, visit /settings/backfill",
-      "canonicalTitle": "Row has a canonical Phase-2 shape — kind set AND (pair-less kind OR trade_link_id OR link_id).",
-      "canonical": "canonical",
-      "pendingTitle": "Kind is ''{kind}'' but row lacks the canonical pair shape — visit /settings/backfill to canonicalize.",
+      "kindPendingTitle": "{kind}: a linked row is missing. Open Backfill transactions in Settings to fix it.",
+      "canonicalTitle": "Complete: this row has a type and its linked rows are in place.",
+      "canonical": "complete",
+      "pendingTitle": "This row has a type, but a linked row is missing. Open Backfill transactions in Settings to fix it.",
       "pending": "pending",
-      "noKindTitle": "No kind set — row predates Phase-2 portfolio ops or has no portfolio-op classification.",
+      "noKindTitle": "No type set. The row was recorded before investment types existed, or it isn't an investment operation.",
       "markReviewed": "Mark reviewed",
       "edit": "Edit",
       "duplicate": "Duplicate",
@@ -2984,7 +2984,7 @@
       "updatedAt": "Updated",
       "source": "Source",
       "kind": "Kind",
-      "canonical": "Canonical?",
+      "canonical": "Complete?",
       "actions": "Actions"
     },
     "sources": {
@@ -3077,7 +3077,7 @@
       "deleteCount": "Delete {count}"
     },
     "review": {
-      "summary": "{count, plural, one {1 row} other {# rows}} arrived by bank feed, import, an Auto-pilot rule{mcp, select, yes { or an AI assistant} other {}} since you last reviewed, newest first. Editing a row also marks it reviewed.",
+      "summary": "{count, plural, one {# row} other {# rows}} arrived by bank feed, import, an Auto-pilot rule{mcp, select, yes { or an AI assistant} other {}} since you last reviewed, newest first. Editing a row also marks it reviewed.",
       "saveSettingError": "Couldn't save that setting. Please try again.",
       "includeMcp": "Include rows added by AI assistants",
       "markAllReviewed": "Mark all reviewed"
@@ -3379,7 +3379,7 @@
       "notInBudgetTitle": "Spending in categories that have no value in the budget's attribute. It counts in Net so far but has no budget.",
       "notInBudget": "incl. <num>{amount}</num> not in this budget",
       "stillDue": "<num>{amount}</num> still due this month",
-      "ageOfMoney": "{count, plural, one {Age of money # days} other {Age of money # days}}"
+      "ageOfMoney": "{count, plural, one {Age of money # day} other {Age of money # days}}"
     },
     "ruleCell": {
       "enterAmount": "Enter an amount",
@@ -3518,7 +3518,7 @@
       "totalExpenses": "Total Expenses",
       "netSavings": "Net Savings",
       "savingsRate": "Savings Rate",
-      "savingsRateLine": "Savings Rate: <b>{rate}%</b>"
+      "savingsRateLine": "Savings Rate: <b>{rate}</b>"
     },
     "trend": {
       "title": "Income vs Expenses",
@@ -3684,7 +3684,7 @@
         "description": "How long Finlynq keeps the raw emails you forward to your import address before permanently deleting them. The cleanup sweep applies this to all existing imported emails the next time it runs.",
         "keepFor": "Keep raw emails for",
         "keepForHelp": "Parsed transactions you've recorded are unaffected — only the original email content is deleted.",
-        "days": "{count, plural, one {# days} other {# days}}"
+        "days": "{count, plural, one {# day} other {# days}}"
       },
       "migrate": {
         "intro": "Migrate your full history from another personal-finance app. This is a one-time bulk move of your whole ledger — to import a bank statement instead, use the <link>Import page</link>. Pick an app to start.",
@@ -3881,10 +3881,10 @@
         "label": "Live preview (pure actions only)",
         "samplePayee": "Sample payee",
         "sampleAmount": "Sample amount",
-        "sample": "Sample: <mono>{payee}</mono> @ ${amount}",
+        "sample": "Sample: <mono>{payee}</mono> @ {amount}",
         "empty": "(empty)",
         "patch": "Action patch: <mono>{patch}</mono>",
-        "sideEffectNote": "Side-effect actions (set_account, create_transfer, record investment transaction) only fire from the staging-approve / reconcile materialize paths; they don't appear in the patch."
+        "sideEffectNote": "The actions Move to account, Create transfer pair and Record investment transaction run only when you approve an import or record a bank row, so they don't show in this preview."
       },
       "conditionFields": {
         "payee": "Payee",
@@ -4036,10 +4036,10 @@
       },
       "step0": {
         "title": "Step 0 — Cash-sleeve symbols",
-        "description": "Cash sleeves often ship without a Symbol set. Click to auto-fill symbol = currency (e.g., CAD cash sleeve gets symbol=\"CAD\"). Safe to run repeatedly — only touches sleeves with a missing symbol.",
+        "description": "Cash sleeves are sometimes created without a symbol. This sets the symbol to the sleeve's currency code (a CAD cash sleeve gets CAD). Safe to run more than once: it only changes sleeves with no symbol.",
         "fixing": "Fixing…",
         "fix": "Fix cash-sleeve symbols",
-        "result": "Fixed {fixed} of {total, plural, one {# cash sleeves} other {# cash sleeves}}.",
+        "result": "Fixed {fixed} of {total, plural, one {# cash sleeve} other {# cash sleeves}}.",
         "allSet": " (all already have symbols set)"
       },
       "step1": {
@@ -4113,7 +4113,7 @@
         "noPriceYet": "No price yet",
         "prices": "Prices",
         "deleteUnused": "Delete this unused security",
-        "count": "{shown} of {total, plural, one {# securities} other {# securities}}",
+        "count": "{shown} of {total, plural, one {# security} other {# securities}}",
         "filtered": " (filtered)"
       },
       "bySecurity": {
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{amount} of {name}",
-      "percentOf": "{percent}% of {name}"
+      "percentOf": "{percent} of {name}"
     },
     "overAllocation": {
-      "percent": "{name}: goals claim {percent}% of it",
+      "percent": "{name}: goals claim {percent} of it",
       "amount": "{name}: goals claim {claimed} of {balance}",
       "title": "Some accounts are counted by goals for more than they hold",
       "help": "Edit a goal and set how much of the account it counts (an amount or a percent) so the money isn't counted twice."
@@ -4482,7 +4482,7 @@
       "unreachable": "Could not reach the server. Try again.",
       "title": "Mark goal complete",
       "body": "Mark <strong>{name}</strong> as complete? It moves to Completed goals, and you can reactivate it any time.",
-      "short": "It's at {progress}% ({current} of {target}), short of its target.",
+      "short": "It's at {progress} ({current} of {target}), short of its target.",
       "confirm": "Complete goal",
       "saving": "Saving…"
     },
@@ -4543,11 +4543,11 @@
       "title": "Your Details",
       "currentAge": "Current Age",
       "targetRetirementAge": "Target Retirement Age",
-      "currentInvestments": "Current Investments ($)",
-      "monthlySavings": "Monthly Savings ($)",
+      "currentInvestments": "Current Investments ({currency})",
+      "monthlySavings": "Monthly Savings ({currency})",
       "annualReturn": "Annual Return (%)",
       "inflation": "Inflation (%)",
-      "annualExpenses": "Annual Expenses in Retirement ($)",
+      "annualExpenses": "Annual Expenses in Retirement ({currency})",
       "withdrawalRate": "Safe Withdrawal Rate (%)",
       "calculate": "Calculate FIRE",
       "calculating": "Calculating..."
@@ -4902,7 +4902,7 @@
       "defaultAccount": "Default Account",
       "defaultAccountHelp": "Used when the Account column is not mapped, or when a row's account cell is empty.",
       "defaultAccountCell": "(default account)",
-      "sampleTitle": "{count, plural, one {Sample (first # rows)} other {Sample (first # rows)}}",
+      "sampleTitle": "{count, plural, one {Sample (first # row)} other {Sample (first # rows)}}",
       "saveTemplate": "Save this mapping as a template",
       "templateHelp": "Future uploads with the same columns will use this mapping automatically.",
       "futureUploads": "On future uploads to this account",
@@ -4924,12 +4924,12 @@
       "title": "Import Preview",
       "description": "Review the parsed transactions before importing.",
       "newCount": "{count, plural, one {# new} other {# new}}",
-      "duplicatesCount": "{count, plural, one {# duplicates} other {# duplicates}}",
-      "probableCount": "{count, plural, one {# probable duplicates} other {# probable duplicates}}",
-      "errorsCount": "{count, plural, one {# errors} other {# errors}}",
+      "duplicatesCount": "{count, plural, one {# duplicate} other {# duplicates}}",
+      "probableCount": "{count, plural, one {# probable duplicate} other {# probable duplicates}}",
+      "errorsCount": "{count, plural, one {# error} other {# errors}}",
       "templateApplied": "Template applied",
       "saveAsTemplate": "Save as Template",
-      "probableWillImport": "{count, plural, one {{notSkipped} of # probable duplicates will be imported} other {{notSkipped} of # probable duplicates will be imported}}",
+      "probableWillImport": "{count, plural, one {{notSkipped} of # probable duplicate will be imported} other {{notSkipped} of # probable duplicates will be imported}}",
       "skipAll": "Skip all",
       "commitAll": "Commit all",
       "forceImportTitle": "Force import this duplicate",
@@ -4947,12 +4947,12 @@
       "exactFitId": "Exact match · bank-provided fitId",
       "exactHash": "Exact match · date + account + amount + payee",
       "checkToImport": " · check the box above to import anyway",
-      "showingFirst": "{count, plural, one {Showing first 100 of # rows} other {Showing first 100 of # rows}}",
+      "showingFirst": "{count, plural, one {Showing first 100 of # row} other {Showing first 100 of # rows}}",
       "errorsTitle": "Errors ({count})",
       "rowError": "Row {row}: {message}",
       "changeTemplate": "Change template",
       "importing": "Importing...",
-      "importCount": "{count, plural, one {Import # transactions} other {Import # transactions}}"
+      "importCount": "{count, plural, one {Import # transaction} other {Import # transactions}}"
     },
     "csvMapper": {
       "description": "Map the columns in <name>{fileName}</name> to transaction fields.",
@@ -4963,12 +4963,12 @@
       "title": "Map Excel Columns",
       "description": "Map your spreadsheet columns to transaction fields.",
       "sheet": "Sheet:",
-      "sheetOption": "{count, plural, one {{name} (# rows)} other {{name} (# rows)}}",
+      "sheetOption": "{count, plural, one {{name} (# row)} other {{name} (# rows)}}",
       "firstRowHeaders": "First row contains headers"
     },
     "pdf": {
       "title": "PDF Import Preview",
-      "extracted": "{count, plural, one {# transactions extracted from the PDF.} other {# transactions extracted from the PDF.}}",
+      "extracted": "{count, plural, one {# transaction extracted from the PDF.} other {# transactions extracted from the PDF.}}",
       "confidence": "Confidence: {pct}",
       "assignToAccount": "Assign to account:",
       "selectAccount": "Select account",
@@ -4976,23 +4976,23 @@
       "rawText": "Raw Text",
       "noneExtracted": "No transactions could be extracted. Check the raw text tab.",
       "selectAccountFirst": "Select an account first",
-      "previewCount": "{count, plural, one {Preview # transactions} other {Preview # transactions}}"
+      "previewCount": "{count, plural, one {Preview # transaction} other {Preview # transactions}}"
     },
     "investmentPreview": {
       "title": "{format} Investment Statement Preview",
-      "description": "{count, plural, one {{rows} rows across # account.} other {{rows} rows across # accounts.}}",
+      "description": "{rows, plural, one {# row} other {# rows}} across {count, plural, one {# account} other {# accounts}}.",
       "dateRange": " {start} → {end}.",
       "bindEach": "Bind each account in the file to a Finlynq account:",
       "typeBrokerage": "Brokerage",
       "typeBank": "Bank",
       "typeCreditCard": "Credit Card",
-      "rowCount": "{count, plural, one {# rows} other {# rows}}",
+      "rowCount": "{count, plural, one {# row} other {# rows}}",
       "selectFinlynqAccount": "Select Finlynq account",
       "credits": "Credits: {amount}",
       "debits": "Debits: {amount}",
       "qty": "qty {qty}",
       "bindFirst": "Bind every account first",
-      "importRows": "{count, plural, one {Import # rows} other {Import # rows}}"
+      "importRows": "{count, plural, one {Import # row} other {Import # rows}}"
     },
     "connector": {
       "description": "Migrate your WealthPosition data to Finlynq. Upload your export ZIP to import transactions, then (optionally) save an API key for balance reconciliation.",
@@ -5003,10 +5003,10 @@
       "fileSize": "{name} ({size} KB)",
       "reimport": "Re-import",
       "previewImport": "Preview import",
-      "probeAccounts": "{count, plural, one {# accounts} other {# accounts}}",
-      "probeCategories": "{count, plural, one {# categories} other {# categories}}",
-      "probeHoldings": "{count, plural, one {# portfolio holdings} other {# portfolio holdings}}",
-      "probeTransactions": "{count, plural, one {{formatted} transactions} other {{formatted} transactions}}",
+      "probeAccounts": "{count, plural, one {# account} other {# accounts}}",
+      "probeCategories": "{count, plural, one {# category} other {# categories}}",
+      "probeHoldings": "{count, plural, one {# portfolio holding} other {# portfolio holdings}}",
+      "probeTransactions": "{count, plural, one {{formatted} transaction} other {{formatted} transactions}}",
       "importComplete": "Import complete",
       "summaryImported": "Imported: {n}",
       "summarySkipped": "Skipped duplicates: {n}",
@@ -5027,7 +5027,7 @@
       "apiKey": "API key",
       "apiKeyPlaceholder": "Paste your key from {path}",
       "saveKey": "Save key",
-      "moreTransformErrors": "{count, plural, one {…and # more transform errors (showing first 50).} other {…and # more transform errors (showing first 50).}}",
+      "moreTransformErrors": "{count, plural, one {…and # more transform error (showing first 50).} other {…and # more transform errors (showing first 50).}}",
       "errors": {
         "probeFailed": "Probe failed",
         "previewFailed": "Preview failed",
@@ -5059,13 +5059,13 @@
       "matchColumnsHelp": "Tell Finlynq which column holds each field. Required fields are marked with <star>*</star>.",
       "notMapped": "— Not mapped —",
       "mapRequired": "Map the required field(s): {fields}.",
-      "firstRows": "{count, plural, one {First # rows} other {First # rows}}",
+      "firstRows": "{count, plural, one {First # row} other {First # rows}}",
       "defaultCurrency": "Default currency",
       "importOpening": "Import opening-balance rows",
-      "summaryTransactions": "{count, plural, one {{formatted} transactions} other {{formatted} transactions}}",
-      "summaryTransfers": "{count, plural, one {# transfers} other {# transfers}}",
-      "summaryCategories": "{count, plural, one {# categories} other {# categories}}",
-      "rowsSkipped": "{count, plural, one {# rows skipped} other {# rows skipped}}",
+      "summaryTransactions": "{count, plural, one {{formatted} transaction} other {{formatted} transactions}}",
+      "summaryTransfers": "{count, plural, one {# transfer} other {# transfers}}",
+      "summaryCategories": "{count, plural, one {# category} other {# categories}}",
+      "rowsSkipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
       "rowsSkippedTitle": "Rows skipped while reading the file",
       "mapAccounts": "Map accounts",
       "mapAccountsHelp": "Each source account becomes a Finlynq account. Matched names are linked automatically; the rest are created new.",
@@ -5074,7 +5074,7 @@
       "noMatchingAccount": "No matching account",
       "asset": "Asset",
       "liability": "Liability",
-      "importTransactions": "{count, plural, one {Import {formatted} transactions} other {Import {formatted} transactions}}",
+      "importTransactions": "{count, plural, one {Import {formatted} transaction} other {Import {formatted} transactions}}",
       "accountsCreated": "Accounts created: {n}",
       "categoriesCreated": "Categories created: {n}",
       "warnings": "Warnings"
@@ -5108,7 +5108,7 @@
       "wpBalance": "WP balance",
       "finlynqSum": "Finlynq sum",
       "addOpening": "Add opening balance",
-      "unmatched": "{count, plural, one {# external account in your mapping were not returned by WealthPosition for this date.} other {# external accounts in your mapping were not returned by WealthPosition for this date.}}",
+      "unmatched": "{count, plural, one {# external account in your mapping was not returned by WealthPosition for this date.} other {# external accounts in your mapping were not returned by WealthPosition for this date.}}",
       "close": "Close",
       "errors": {
         "reconcileFailed": "Reconcile failed",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "Default Account (optional)",
       "defaultAccountPlaceholder": "Leave blank to keep per-row account",
       "mapHelp": "Map CSV columns to transaction fields.",
-      "optionsHelp": "Apply these parser knobs whenever this template is used. Leave at defaults for canonical exports.",
+      "optionsHelp": "Use these parsing options whenever this template is used. Keep the defaults for standard exports.",
       "flipSignHelp": "Multiply every amount by -1 on import. Use when this source exports expenses as positive (or income as negative).",
       "editTitle": "Edit Template",
       "editDescription": "Update this template's name, default account, column mapping, and parser options.",
@@ -5397,11 +5397,11 @@
       "nothingHeld": "Nothing is held in any account right now.",
       "holdingCount": "{count, plural, one {# holding} other {# holdings}}",
       "emptyHidden": "{count, plural, one {# empty hidden} other {# empty hidden}}",
-      "etfBadge": "{count, plural, one {# ETF} other {# ETF}}",
-      "stockBadge": "{count, plural, one {# Stock} other {# Stock}}",
+      "etfBadge": "{count, plural, one {# ETF} other {# ETFs}}",
+      "stockBadge": "{count, plural, one {# Stock} other {# Stocks}}",
       "cryptoBadge": "{count, plural, one {# Crypto} other {# Crypto}}",
       "cashBadge": "{count, plural, one {# Cash} other {# Cash}}",
-      "metalBadge": "{count, plural, one {# Metal} other {# Metal}}",
+      "metalBadge": "{count, plural, one {# Metal} other {# Metals}}",
       "unrealized": "Unrealized",
       "realized": "Realized",
       "dayChg": "Day Chg",
@@ -5629,19 +5629,19 @@
       "addAccount": "Add Account",
       "importData": "Import Data",
       "title": "Portfolio",
-      "subtitle": "{holdings, plural, one {# holdings} other {# holdings}} across {accounts, plural, one {# accounts} other {# accounts}}",
+      "subtitle": "{holdings, plural, one {# holding} other {# holdings}} across {accounts, plural, one {# account} other {# accounts}}",
       "realizedGainsLink": "Realized gains",
       "dividendsLink": "Dividends",
       "addHolding": "Add holding",
       "undecryptedTitle": "{count, plural, one {# transaction couldn't be decrypted} other {# transactions couldn't be decrypted}}",
       "undecryptedBody": "Your session needs to refresh after the last deploy. <link>Sign in again</link> to unlock your portfolio data.",
       "totalHoldings": "Total Holdings",
-      "accountsCount": "{count, plural, one {# accounts} other {# accounts}}",
+      "accountsCount": "{count, plural, one {# account} other {# accounts}}",
       "dayChange": "Day Change",
       "etfsStocks": "ETFs / Stocks",
-      "etfsStocksCount": "{etfs, plural, one {# ETFs} other {# ETFs}}, {stocks, plural, one {# stocks} other {# stocks}}",
+      "etfsStocksCount": "{etfs, plural, one {# ETF} other {# ETFs}}, {stocks, plural, one {# stock} other {# stocks}}",
       "crypto": "Crypto",
-      "cashPositions": "{count, plural, one {# cash positions} other {# cash positions}}",
+      "cashPositions": "{count, plural, one {# cash position} other {# cash positions}}",
       "investmentReturns": "Investment Returns",
       "marketValue": "Market Value",
       "costBasis": "Cost Basis",
@@ -5667,7 +5667,7 @@
         "1y": "1Y",
         "all": "ALL"
       },
-      "noSnapshots": "No snapshots yet. The nightly cron starts populating data on first run; for historical fill, run scripts/backfill-portfolio-snapshots.ts.",
+      "noSnapshots": "No history yet. To fill it in from your transactions, use Rebuild balance history in Settings.",
       "twrrLabel": "TWRR (period)",
       "twrrHelp": "Return over this period, ignoring when money was added or taken out.",
       "twrrAnnLabel": "TWRR (annualized)",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, one {# group} other {# groups}} · {lots, plural, one {# closed lot} other {# closed lots}}"
       },
       "closedLots": "{count, plural, one {# closed lot} other {# closed lots}}",
-      "empty": "No closed lots in this range yet. Lots are created on every new sell / in-kind transfer; pre-Phase-1 history is filled in by the lot backfill admin script.",
+      "empty": "No closed lots in this range yet. A lot is closed each time you sell or transfer shares out. If older sales are missing, open the Lot inspector on the Portfolio page and choose Rebuild lots.",
       "allZero": "No rows match the current filters. Every closure in this range has a zero realized gain — turn off “Hide zero-gain rows” to see them.",
       "colHolding": "Holding",
       "colAccount": "Account",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "Short open",
-          "tooltip": "Short opened — a Sell exceeded the open longs and opened a new side='short' lot at the sell price."
+          "tooltip": "Short opened: a sell was larger than the shares you held, so a new short lot was opened at the sell price."
         },
         "shortClose": {
           "label": "Short close",
@@ -5811,10 +5811,9 @@
       "colSector": "Sector",
       "colCountry": "Country",
       "colWeight": "Weight",
-      "colValueCad": "Value (CAD)",
       "colExposure": "Exposure",
       "colViaEtfs": "Via ETFs",
-      "stocksFooter": "{count, plural, one {# stocks} other {# stocks}} · Total weight: {weight}",
+      "stocksFooter": "{count, plural, one {# stock} other {# stocks}} · Total weight: {weight}",
       "exportCsv": "Export CSV",
       "noRegion": "No region data available.",
       "noSector": "No sector data available.",
@@ -5823,7 +5822,8 @@
       "colFundName": "Fund Name",
       "colAccount": "Account",
       "colHoldings": "Holdings",
-      "colPortfolioWeight": "Portfolio Weight"
+      "colPortfolioWeight": "Portfolio Weight",
+      "colValue": "Value ({currency})"
     },
     "holdingsTable": {
       "title": "All Holdings",
@@ -5841,17 +5841,17 @@
       "colPrice": "Price",
       "colMktValue": "Mkt Value",
       "colTotalCost": "Total Cost",
-      "colDayGL": "Day G/L $",
+      "colDayGL": "Day G/L",
       "colDayPct": "Day %",
-      "colUnrealGL": "Unreal G/L $",
+      "colUnrealGL": "Unreal G/L",
       "colUnrealPct": "Unreal %",
       "colRealizedGL": "Realized G/L",
       "colAccounts": "Accounts",
-      "shortTitle": "Net-short position — sales exceeded buys. Lots are tracked via holding_lots.side='short'; close by buying to cover.",
+      "shortTitle": "Net-short position: you sold more shares than you bought. Buy shares to close it.",
       "shortBadge": "Short",
       "firstPurchase": "First Purchase",
       "daysHeld": "Days Held",
-      "daysCount": "{count, plural, one {{days} days} other {{days} days}}",
+      "daysCount": "{count, plural, one {{days} day} other {{days} days}}",
       "pctOfPortfolio": "% of Portfolio",
       "costBasis": "Cost Basis",
       "dividends": "Dividends",
@@ -5908,7 +5908,7 @@
       "retireMonth": "Retire {month}",
       "retireMonthAt": "Retire {month}, at {age}",
       "notPlanned": "Not planned",
-      "tryRetire": "Try \"Can I retire at…?\""
+      "tryRetire": "Try “Can I retire at the age I want?”"
     },
     "notes": {
       "hidden": "{count, plural, one {# forecast note is hidden.} other {# forecast notes are hidden.}}",
@@ -5946,8 +5946,8 @@
       "horizonMonths": "{n} mo",
       "toAge100": "To age 100",
       "showAmountsIn": "Show amounts in",
-      "futureMoney": "Future $",
-      "todayMoney": "Today's $",
+      "futureMoney": "Future money",
+      "todayMoney": "Today's money",
       "refresh": "Refresh data",
       "chart": "Chart",
       "balances": "Balances",
@@ -5984,12 +5984,12 @@
         "notGrown": "a budget you set (not grown)"
       },
       "footnote": "Loan payments come from each loan's schedule; their interest is inside the payment, not a separate expense. Card balances are assumed paid in full each month. Taxes are not modelled: enter income and pensions as take-home amounts. Investment returns are an average; real markets go up and down.",
-      "footnoteBirthYear": " Add your birth year (Can I retire at…) to see ages.",
+      "footnoteBirthYear": " Add your birth year in the retirement question to see ages.",
       "yourPlan": "Your plan",
       "yourPlanHint": "Every change updates the forecast right away. Save it as a scenario to keep it.",
       "startFromQuestion": "Start from a question",
       "presetDebt": "Pay off my debt faster",
-      "presetRetire": "Can I retire at…?",
+      "presetRetire": "Can I retire at the age I want?",
       "presetThreeMonths": "Next 3 months by category",
       "assumptions": "Assumptions",
       "inflation": "Inflation, % a year",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "Can I retire at…",
+      "title": "Can I retire at the age I want?",
       "description": "Adds a retirement to this forecast, runs it to age 100 in today's money, and compares it with not retiring.",
       "birthYear": "Birth year",
       "retireAge": "Retire at age",
@@ -6136,7 +6136,7 @@
       "spendingPlanned": "Spending: planned {planned}, actual <b>{actual}</b> ({diff})",
       "planned": "Planned",
       "actual": "Actual",
-      "skipped": "{count, plural, one {# planned line (events, debt payments) have no actual to compare with here.} other {# planned lines (events, debt payments) have no actual to compare with here.}}"
+      "skipped": "{count, plural, one {# planned line (events, debt payments) has no actual to compare with here.} other {# planned lines (events, debt payments) have no actual to compare with here.}}"
     },
     "events": {
       "title": "Events",
@@ -6390,7 +6390,7 @@
         "combines": "How it combines with the layers above",
         "carryForward": "Carry budgets past the end of your budget months",
         "lookback": "Months to look back",
-        "nMonths": "{count, plural, one {# months} other {# months}}",
+        "nMonths": "{count, plural, one {# month} other {# months}}",
         "use": "Use",
         "average": "Average",
         "median": "Median (ignores one-offs)",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "Purchase Details",
-      "purchasePrice": "Purchase Price ($)",
+      "purchasePrice": "Purchase Price ({currency})",
       "downPaymentPct": "Down Payment (%)",
       "interestRate": "Interest Rate (%)",
       "amortization": "Amortization (years)",
-      "propertyTax": "Property Tax / Year ($)",
-      "maintenance": "Maintenance / Year ($)",
+      "propertyTax": "Property Tax / Year ({currency})",
+      "maintenance": "Maintenance / Year ({currency})",
       "monthlyMortgage": "Monthly Mortgage",
       "totalMonthlyCost": "Total Monthly Cost",
       "downPayment": "Down Payment",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "Savings Details",
-      "monthlySavings": "Additional Monthly Savings ($)",
+      "monthlySavings": "Additional Monthly Savings ({currency})",
       "returnRate": "Expected Annual Return (%)",
       "years": "Time Horizon (years)",
       "futureValue": "Future Value",
@@ -6534,7 +6534,7 @@
       "balance": "Balance",
       "rate": "Rate",
       "minPayment": "Min Payment",
-      "extraBudget": "Extra Monthly Budget ($)",
+      "extraBudget": "Extra Monthly Budget ({currency})",
       "compare": "Compare Strategies",
       "avalanche": "Avalanche",
       "snowball": "Snowball",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "Income Details",
-      "currentIncome": "Current Annual Income ($)",
-      "newIncome": "New Annual Income ($)",
+      "currentIncome": "Current Annual Income ({currency})",
+      "newIncome": "New Annual Income ({currency})",
       "savingsRate": "Current Savings Rate (%)",
       "calculate": "Calculate Impact",
       "current": "Current",

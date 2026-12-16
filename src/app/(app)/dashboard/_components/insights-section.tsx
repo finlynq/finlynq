@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { AlertTriangle, RefreshCw, Store, TrendingUp, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
@@ -201,7 +201,7 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
               >
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium"><bdi>{a.category}</bdi></p>
-                  <p className="text-[11px] text-muted-foreground">{t("aboveAvg", { pct: String(a.percentAbove) })}</p>
+                  <p className="text-[11px] text-muted-foreground">{t("aboveAvg", { pct: formatPercent(a.percentAbove) })}</p>
                 </div>
                 <div className="text-end shrink-0 ms-2">
                   <p className="text-[13px] font-mono font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
@@ -292,7 +292,7 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
                       : "bg-muted text-muted-foreground"
                 }`}>
                   {tr.trend === "rising" ? <ArrowUpRight className="h-3 w-3" /> : tr.trend === "declining" ? <ArrowDownRight className="h-3 w-3" /> : null}
-                  {tr.changePercent == null ? t("new") : ltrIsolate(`${tr.trend === "rising" ? "+" : ""}${tr.changePercent}%`)}
+                  {tr.changePercent == null ? t("new") : formatPercent(tr.changePercent, { signed: tr.trend === "rising" })}
                 </span>
               </div>
             ))}

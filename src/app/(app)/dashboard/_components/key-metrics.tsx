@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { PiggyBank, Scale } from "lucide-react";
 import type { HealthData } from "./types";
 import { useTranslations } from "next-intl";
-import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { formatPercent } from "@/lib/currency";
 
 const itemVariants = {
   hidden: { opacity: 0, y: 16 },
@@ -48,7 +48,7 @@ export function KeyMetrics({ health }: { health: HealthData | null }) {
       key: "savings",
       label: t("savingsRate"),
       icon: PiggyBank,
-      value: savings != null ? ltrIsolate(`${savings}%`) : "—",
+      value: savings != null ? formatPercent(savings) : "—",
       tone: savings != null ? toneForSavings(savings) : NEUTRAL,
       sub: savings != null ? t("savingsSub") : t("noIncomeData"),
     },
@@ -56,7 +56,7 @@ export function KeyMetrics({ health }: { health: HealthData | null }) {
       key: "dti",
       label: t("debtToIncome"),
       icon: Scale,
-      value: dtiPct != null ? ltrIsolate(`${dtiPct}%`) : "—",
+      value: dtiPct != null ? formatPercent(dtiPct) : "—",
       // Only a MISSING figure is painted neutral. `reliable:false` used to mean
       // "this number is probably inflated by card spend"; since 2026-08-27 it
       // means the opposite — a revolving account was capped at the balance it

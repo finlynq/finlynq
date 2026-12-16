@@ -1,4 +1,4 @@
-import { intlTag, ltrIsolate } from "./i18n/format-locale";
+import { intlTag, isEnglishFormat, ltrIsolate } from "./i18n/format-locale";
 
 /**
  * Custom symbols for the "dollar family" so CAD renders as `C$` and USD as the
@@ -69,6 +69,76 @@ export function formatCurrency(
   opts?: { decimals?: number }
 ): string {
   return ltrIsolate(formatCurrencyRaw(amount, currency, opts));
+}
+
+export interface FormatPercentOptions {
+  /** Exactly this many decimals (min = max), like `x.toFixed(n)`. */
+  decimals?: number;
+  /** Fewest decimals (default 0). Ignored when `decimals` is set. */
+  minDecimals?: number;
+  /**
+   * Most decimals (default 20 = "print the digits the number has", like a
+   * bare `${x}%`). Ignored when `decimals` is set.
+   */
+  maxDecimals?: number;
+  /**
+   * Show a "+" for positive values: `true` = also for zero (the
+   * `x >= 0 ? "+" : ""` call sites), `"positive"` = only above zero (the
+   * `x > 0 ? "+" : ""` ones). Negative values always carry their minus.
+   */
+  signed?: boolean | "positive";
+  /**
+   * Digit grouping ("1,234%"). Default: off in English (the old strings never
+   * grouped), on in other languages. Pass `true` where the number used to go
+   * through an ICU `{arg}` (next-intl groups numbers).
+   */
+  grouping?: boolean;
+}
+
+/**
+ * Move the decimal point two places left on the number's shortest decimal
+ * text ("36.62" → "0.3662") instead of dividing (36.62 / 100 is
+ * 0.36619999999999997, which Intl would print as "36.619999999999997%").
+ * Returned as a decimal string, which Intl formats exactly (an older engine
+ * reads it as a number, which is still the shortest double for it).
+ */
+function percentToFraction(value: number): `${number}` {
+  const text = String(Math.abs(value));
+  if (!/^\d+(\.\d+)?$/.test(text)) return `${value / 100}`; // exponent form: rare, divide
+  const [int, frac = ""] = text.split(".");
+  const digits = int + frac;
+  const point = int.length - 2;
+  const shifted = point <= 0
+    ? `0.${"0".repeat(-point)}${digits}`
+    : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  return `${value < 0 || Object.is(value, -0) ? "-" : ""}${shifted}` as `${number}`;
+}
+
+/**
+ * THE percentage formatter for anything the UI shows. `value` is in percent
+ * units (36.62 means 36.62%). Formats in the active UI language ("36,62 %" in
+ * German, "%36,62" in Turkish) and, like `formatCurrency`, wraps the result in
+ * a left-to-right isolate in a right-to-left language. English output equals
+ * the old hand-built strings (`${x.toFixed(2)}%`): no digit grouping, "+" by
+ * the `signed` rule (pinned in tests/format-percent.test.ts).
+ */
+export function formatPercent(value: number, opts: FormatPercentOptions = {}): string {
+  const v = value === 0 ? 0 : value; // -0 prints like 0, as toFixed does
+  const min = opts.decimals ?? opts.minDecimals ?? 0;
+  const max = Math.max(min, opts.decimals ?? opts.maxDecimals ?? 20);
+  const plus = (opts.signed === true && v >= 0) || (opts.signed === "positive" && v > 0);
+  const text = new Intl.NumberFormat(intlTag(), {
+    style: "percent",
+    minimumFractionDigits: min,
+    maximumFractionDigits: max,
+    useGrouping: opts.grouping ?? !isEnglishFormat(),
+    signDisplay: plus ? "always" : "auto",
+  }).format(percentToFraction(
+    // Round the way the old `toFixed` strings did (binary, so 1.005 → "1.00"),
+    // which keeps English byte-identical even on ties; "-0.00" stays "-0.00".
+    opts.decimals != null ? Number(v.toFixed(opts.decimals)) : v,
+  ));
+  return ltrIsolate(text);
 }
 
 function formatCurrencyRaw(

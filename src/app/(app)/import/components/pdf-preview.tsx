@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { ltrIsolate } from "@/lib/i18n/format-locale";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { File, Eye, ArrowRight } from "lucide-react";
 import type { RawTransaction } from "@/lib/import-pipeline";
+import { formatPercent } from "@/lib/currency";
 
 interface PdfPreviewProps {
   open: boolean;
@@ -85,7 +85,7 @@ export function PdfPreview({
         {/* Confidence + account selector */}
         <div className="flex flex-wrap items-center gap-3">
           <Badge className={confidenceColor}>
-            {t("pdf.confidence", { pct: ltrIsolate(`${confidencePct}%`) })}
+            {t("pdf.confidence", { pct: formatPercent(confidencePct) })}
           </Badge>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">{t("pdf.assignToAccount")}</span>

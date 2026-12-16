@@ -314,7 +314,7 @@
       "exportDescription": "将数据导出为CSV文件",
       "downloadCsv": "下载CSV",
       "backfillTitle": "回填交易",
-      "backfillDescription": "规范化旧的或导入的交易，使已实现收益和批次跟踪正常工作",
+      "backfillDescription": "修复较早的或导入的投资交易，使已实现收益和批次跟踪正常工作",
       "openBackfill": "打开回填向导",
       "backfillHelp": "应用前会先审核建议，不会改变账户余额。<link>了解更多</link>。",
       "rebuildTitle": "重建余额历史",
@@ -464,7 +464,7 @@
       "aboutTagline": "在这里记账，在任何地方分析。",
       "zeroKnowledge": "零知识",
       "localFirst": "本地优先",
-      "aboutStorage": "所有数据都存储在您的本机上，不会发送到任何服务器。"
+      "aboutStorage": "您的数据保存在您登录的Finlynq服务器的数据库中：托管服务使用Finlynq自己的服务器，自行托管时则使用您自己的服务器。名称、收款方和备注使用一个在您登录时解锁的密钥加密。查询价格时，只会向价格提供商发送股票代码和货币代码。"
     },
     "integrations": {
       "title": "集成",
@@ -680,7 +680,7 @@
       "notInvestment": "这看起来不是投资对账单（IBKR XML / OFX-INVSTMTRS）。CSV或普通银行OFX/QFX请在导入页面上传。",
       "processFailed": "处理文件失败",
       "importFailed": "导入失败",
-      "imported": "已导入{imported}行（跳过{skipped}条重复{errors, plural, =0 {} other {，#个错误}}）",
+      "imported": "已导入{imported, plural, other {#行}}（跳过{skipped, plural, other {#条重复}}{errors, plural, =0 {} other {，#个错误}}）",
       "title": "投资对账单",
       "intro": "上传IBKR FlexQuery XML或OFX/QFX投资对账单（含<code>{tag}</code>）。多账户文件可在导入前将每个券商子账户绑定到不同的Finlynq账户。普通CSV或银行OFX/QFX请使用导入页面上传。",
       "processing": "处理中…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "视角",
       "viewLens": "查看视角",
-      "intro": "临时以另一种审核模式查看此账户，不会改变账户的策略。",
+      "intro": "用另一种导入模式预览此账户。账户的策略不会改变。",
       "na": "不适用",
       "policy": "策略",
       "currentLens": "当前视角",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "下一阶段推出 — {phase}",
-      "body": "{feature}将在Reconcile v4分阶段发布的{phase}中推出。在此之前，可将视角标签切回手动以使用双栏界面，或通过标签上的齿轮图标更改账户策略。"
+      "title": "暂不可用",
+      "body": "{feature}暂不可用。目前可将视角标签切回“手动审核”以使用双栏界面，或通过标签上的齿轮图标更改账户策略。"
     },
     "ofxConfirm": {
       "title": "确认导入 — {format}对账单",
@@ -776,7 +776,7 @@
       "hidden": "已隐藏",
       "overviewIntro": "查看哪些账户有待处理事项，然后打开其中一个，或在一个列表中审核所有自动和逐条审核账户。选择账户即可上传对账单。",
       "account": "账户",
-      "accountIntro": "每个账户一个界面。上传对账单后，按此账户的设置方式进行审核：选择视角可切换视图，或通过标签上的齿轮图标更改账户策略。",
+      "accountIntro": "每个账户一个页面。上传对账单后，按此账户的设置方式进行审核：选择视角可切换视图，或通过标签上的齿轮图标更改账户策略。",
       "upload": "上传",
       "tabs": {
         "staging": "暂存",
@@ -1602,7 +1602,7 @@
       "fixDetails": "修正详情",
       "openSchedule": "打开还款计划",
       "manual": "手动",
-      "percentPaid": "已还{pct}%",
+      "percentPaid": "已还{pct}",
       "cantSchedule": "无法生成计划",
       "liveBalanceTitle": "来自{account}的实时余额。打开账户。",
       "balanceFromLabel": "来自{account}的余额。打开账户。",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, other {共#期{each}还款，每期{amount}}}",
         "thenAtEnd": "，最后一期{amount}",
         "detail": "首期还款{first} · {span}后还清 · 总利息{interest}",
-        "realRate": " · 实际年利率{rate}%",
+        "realRate": " · 实际年利率{rate}",
         "wontWork": "此贷款无法成立",
         "ownPayments": "{count, plural, other {还款计划中的#期还款}}",
         "ownDecides": "每期还款均由您的计划决定",
@@ -1776,13 +1776,13 @@
         "notSteady": "。各期差额不稳定，无法用单一利率解释。",
         "ratio": "，是计算利息的{ratio}倍。",
         "fixedAmount": "这些还款每期收取的利息都是{amount}，看起来是固定利息金额而非利率。",
-        "suggestedRate": "约<mono>{suggested}%</mono>的利率可得出实际收取的金额。贷款当前设置为<mono>{current}%</mono>。",
+        "suggestedRate": "约<mono>{suggested}</mono>的利率可得出实际收取的金额。贷款当前设置为<mono>{current}</mono>。",
         "windowNote": "仅比较近12个月内最近的{max}期已记录还款。提前还款或贷款变更会影响之后的每一期，因此较早的还款与当前计划不同是正常的。"
       },
-      "useRate": "使用{rate}%",
+      "useRate": "使用{rate}",
       "rateDialog": {
-        "title": "将利率改为{rate}%？",
-        "description": "这会将整个还款计划从{from}%重新计算为{to}%。已记录的利息和还款不会改变。"
+        "title": "将利率改为{rate}？",
+        "description": "这会将整个还款计划从{from}重新计算为{to}。已记录的利息和还款不会改变。"
       },
       "table": {
         "paymentDate": "还款日期",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "对账",
         "reconciliationMode": "对账模式",
-        "reconciliationHelp": "上传到此账户的数据如何经过处理流程。<code>/inbox</code>标签只影响当前视图；此选择器是保存的策略。",
+        "reconciliationHelp": "上传到此账户的数据如何处理。导入页面上的视角标签只改变您在那里看到的内容；此设置会为该账户保存。",
         "import": "导入",
         "importPreferences": "导入偏好",
         "importHelp": "上传到此账户的CSV/OFX/QFX文件在暂存前是否显示字段映射预览，以及使用哪个OFX字段作为收款方。",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "类别",
       "segmentTitle": "{name}：{amount}",
       "otherTitle": "其他：{amount}",
-      "otherShare": "其他{pct}%",
+      "otherShare": "其他{pct}",
       "noneRecorded": "{month}尚无{kind, select, income {收入} other {支出}}记录。",
       "byCategory": "按类别",
       "byCategoryDescription": "与每个类别在之前完整月份（最多11个月）的平均值比较 · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "平常{amount}",
       "newThisPeriod": "本期新增",
       "budget": "预算{amount}",
-      "shareOfMonth": "占{month}的{pct}%",
+      "shareOfMonth": "占{month}的{pct}",
       "vsUsual": "较平常{change}",
       "partialNote": "{month}尚未结束，金额为本月至今。金额以{currency}计，按每笔交易的历史汇率换算。"
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "净资产总额",
       "vsLastMonth": "较上月{amount}",
       "monthSoFar": "{month}至今",
-      "pctOfIncome": " · 占收入{pct}%",
+      "pctOfIncome": " · 占收入{pct}",
       "uncategorized": "未分类",
       "monthlyIncome": "月收入",
       "monthlyExpenses": "月支出",
@@ -2305,7 +2305,7 @@
       "remaining": "剩余",
       "leftOver": "结余",
       "income": "收入",
-      "pctSpent": "已支出收入的{pct}%"
+      "pctSpent": "已支出收入的{pct}"
     },
     "emergencyFund": {
       "title": "应急基金账户",
@@ -2341,7 +2341,7 @@
       "overallExplain": "六个分项得分的加权平均（各分项不四舍五入直接相加，最终得分只在最后取整一次，以避免差一误差）。以下所有金额合计均以<code>{currency}</code>计。",
       "renormalized": "排除以下分项后重新归一化：{names}。",
       "excluded": "已排除",
-      "weight": "权重{pct}%",
+      "weight": "权重{pct}",
       "yourData": "您的数据：{detail}",
       "yourInputs": "您的输入",
       "income3m": "收入（3个月）",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "近3个月收入减去支出，再除以收入。",
           "formula": "得分 = 储蓄率 × 500，限制在0-100",
-          "note": "储蓄率20%即为满分100。计入类型为“I”（收入）和“E”（支出）的类别；转账和余额调整不计入。"
+          "note": "储蓄率达到20%即得满分100。计入收入和支出类别；转账和余额调整不计入。"
         },
         "debtToIncome": {
           "what": "过去12个月的债务还款除以过去12个月的收入。",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "流动现金除以平均月支出。",
           "formula": "得分 = (可覆盖月数 / 6) × 100，限制在0-100",
-          "note": "流动资产不包括投资账户（依据accounts.is_investment），也不包括Banks / Cash Accounts / Cash / Savings / Chequing / Checking以外的资产分组。6个月支出即为满分100。"
+          "note": "流动资产不包括投资账户，也不包括分组不是Banks、Cash Accounts、Cash、Savings、Chequing或Checking的账户。要计入某个账户，请将其放入上述分组之一。6个月支出即为满分100。"
         },
         "netWorthTrend": {
           "what": "近90天净资产总额的变化。",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "支出提醒",
       "alertsSubtitle": "本月与月平均对比",
-      "aboveAvg": "高于平均{pct}%",
+      "aboveAvg": "高于平均{pct}",
       "avg": "平均{amount}",
       "recurringTitle": "周期性支出（{count}）",
       "perMonth": "{amount}/月",
@@ -2506,7 +2506,7 @@
       "otherSpending": "其他支出",
       "linkIn": "{name} → 收入",
       "linkOut": "收入 → {name}",
-      "groupTitle": "{name}（{count}个类别）",
+      "groupTitle": "{name}（{count, plural, other {#个类别}}）",
       "hintExpand": "点击查看其中的类别",
       "hintFold": "属于{group}。点击收起",
       "ariaExpand": "显示{name}中的类别",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "收入{amount}",
       "spendingHeader": "支出{amount}",
       "surplusLine": "结余<b>{amount}</b>",
-      "surplusLinePct": "结余<b>{amount}</b>（占收入的{pct}%）",
+      "surplusLinePct": "结余<b>{amount}</b>（占收入的{pct}）",
       "deficitLine": "赤字<b>{amount}</b>：本期支出超过收入",
       "equalLine": "本期收入与支出持平。",
-      "pctOfIncome": "（占收入的{pct}%）"
+      "pctOfIncome": "（占收入的{pct}）"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "补记",
       "linkedTransaction": "关联交易",
       "filterByTag": "按标签筛选：{tag}",
-      "kindPendingTitle": "{kind}：待规范化，请访问/settings/backfill",
-      "canonicalTitle": "该行具有规范的Phase-2结构：已设置类型，且（为无配对类型或有trade_link_id或link_id）。",
-      "canonical": "规范",
-      "pendingTitle": "类型为“{kind}”，但该行缺少规范的配对结构，请访问/settings/backfill进行规范化。",
+      "kindPendingTitle": "{kind}：缺少一条关联行。请在设置中打开“回填交易”进行修复。",
+      "canonicalTitle": "完整：此行已设置类型，且其关联行都已齐全。",
+      "canonical": "完整",
+      "pendingTitle": "此行已设置类型，但缺少一条关联行。请在设置中打开“回填交易”进行修复。",
       "pending": "待处理",
-      "noKindTitle": "未设置类型：该行早于Phase-2投资操作，或没有投资操作分类。",
+      "noKindTitle": "未设置类型。此行记录于投资类型推出之前，或者它不是投资操作。",
       "markReviewed": "标记为已审核",
       "edit": "编辑",
       "duplicate": "复制",
@@ -2984,7 +2984,7 @@
       "updatedAt": "更新时间",
       "source": "来源",
       "kind": "类型",
-      "canonical": "规范？",
+      "canonical": "完整？",
       "actions": "操作"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "总支出",
       "netSavings": "净储蓄",
       "savingsRate": "储蓄率",
-      "savingsRateLine": "储蓄率：<b>{rate}%</b>"
+      "savingsRateLine": "储蓄率：<b>{rate}</b>"
     },
     "trend": {
       "title": "收入与支出",
@@ -3881,10 +3881,10 @@
         "label": "实时预览（仅限纯操作）",
         "samplePayee": "示例收款方",
         "sampleAmount": "示例金额",
-        "sample": "示例：<mono>{payee}</mono> @ ${amount}",
+        "sample": "示例：<mono>{payee}</mono> @ {amount}",
         "empty": "（空）",
         "patch": "操作结果：<mono>{patch}</mono>",
-        "sideEffectNote": "具有附带效果的操作（set_account、create_transfer、记录投资交易）只在暂存批准/对账生成路径中执行，不会出现在结果中。"
+        "sideEffectNote": "设置账户、创建转账、记录投资交易等操作只在您批准导入或记录银行行时执行，因此不会显示在此预览中。"
       },
       "conditionFields": {
         "payee": "收款方",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "第0步——现金仓位代码",
-        "description": "现金仓位通常没有设置代码。点击即可自动将代码设为货币（例如CAD现金仓位的代码设为“CAD”）。可安全地重复运行——只会处理缺少代码的仓位。",
+        "description": "现金仓位有时在创建时没有代码。此操作会将代码设为该仓位的货币代码（CAD现金仓位的代码设为CAD）。可安全地重复运行：只会更改没有代码的仓位。",
         "fixing": "修复中…",
         "fix": "修复现金仓位代码",
         "result": "已修复{total, plural, other {#个现金仓位}}中的{fixed}个。",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{name}中的{amount}",
-      "percentOf": "{name}的{percent}%"
+      "percentOf": "{name}的{percent}"
     },
     "overAllocation": {
-      "percent": "{name}：目标占用了其{percent}%",
+      "percent": "{name}：目标占用了其{percent}",
       "amount": "{name}：目标占用了{balance}中的{claimed}",
       "title": "部分账户被目标计入的金额超过了账户余额",
       "help": "编辑目标，设置其计入账户的多少（金额或百分比），以免同一笔钱被重复计算。"
@@ -4482,7 +4482,7 @@
       "unreachable": "无法连接服务器，请重试。",
       "title": "标记目标为已完成",
       "body": "将<strong>{name}</strong>标记为已完成？它将移至“已完成的目标”，您可以随时重新启用。",
-      "short": "当前进度为{progress}%（{current}/{target}），尚未达到目标。",
+      "short": "当前进度为{progress}（{current}/{target}），尚未达到目标。",
       "confirm": "完成目标",
       "saving": "保存中…"
     },
@@ -4543,11 +4543,11 @@
       "title": "您的信息",
       "currentAge": "当前年龄",
       "targetRetirementAge": "目标退休年龄",
-      "currentInvestments": "当前投资额（$）",
-      "monthlySavings": "每月储蓄（$）",
+      "currentInvestments": "当前投资额（{currency}）",
+      "monthlySavings": "每月储蓄（{currency}）",
       "annualReturn": "年化收益率（%）",
       "inflation": "通胀率（%）",
-      "annualExpenses": "退休后年支出（$）",
+      "annualExpenses": "退休后年支出（{currency}）",
       "withdrawalRate": "安全提取率（%）",
       "calculate": "计算FIRE",
       "calculating": "计算中…"
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "{format}投资对账单预览",
-      "description": "{count, plural, other {{rows}行，涉及#个账户。}}",
+      "description": "{rows, plural, other {#行}}，涉及{count, plural, other {#个账户}}。",
       "dateRange": " {start} → {end}。",
       "bindEach": "将文件中的每个账户关联到Finlynq账户：",
       "typeBrokerage": "券商",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "默认账户（可选）",
       "defaultAccountPlaceholder": "留空则使用每行各自的账户",
       "mapHelp": "将CSV列映射到交易字段。",
-      "optionsHelp": "每次使用此模板时都应用这些解析设置。标准导出文件保持默认即可。",
+      "optionsHelp": "每次使用此模板时都应用这些解析选项。标准导出文件保持默认即可。",
       "flipSignHelp": "导入时将每个金额乘以-1。适用于此来源将支出导出为正数（或收入为负数）的情况。",
       "editTitle": "编辑模板",
       "editDescription": "更新此模板的名称、默认账户、列映射和解析选项。",
@@ -5667,7 +5667,7 @@
         "1y": "1年",
         "all": "全部"
       },
-      "noSnapshots": "暂无快照。夜间定时任务首次运行后会开始填充数据；如需补全历史数据，请运行scripts/backfill-portfolio-snapshots.ts。",
+      "noSnapshots": "暂无历史记录。如需根据您的交易补全，请使用设置中的“重建余额历史”。",
       "twrrLabel": "时间加权收益率（期间）",
       "twrrHelp": "此期间的收益率，不考虑资金存入或取出的时间。",
       "twrrAnnLabel": "时间加权收益率（年化）",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, other {#个分组}} · {lots, plural, other {#个已平仓批次}}"
       },
       "closedLots": "{count, plural, other {#个已平仓批次}}",
-      "empty": "此范围内暂无已平仓批次。每次新的卖出/实物转仓都会创建批次；第一阶段之前的历史由批次回填管理脚本补全。",
+      "empty": "此范围内暂无已平仓批次。每次卖出或转出股份都会平仓一个批次。如果缺少较早的卖出记录，请在投资组合页面打开“批次检查器”并选择“重建批次”。",
       "allZero": "没有符合当前筛选条件的行。此范围内所有平仓的已实现收益均为零——关闭“隐藏收益为零的行”即可查看。",
       "colHolding": "持仓",
       "colAccount": "账户",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "开空",
-          "tooltip": "已建立空头——某次卖出超过了未平仓多头，按卖出价建立了一个新的空头（side='short'）批次。"
+          "tooltip": "已建立空头：某次卖出的数量超过了您持有的股份，因此按卖出价建立了一个新的空头批次。"
         },
         "shortClose": {
           "label": "平空",
@@ -5811,7 +5811,6 @@
       "colSector": "行业",
       "colCountry": "国家",
       "colWeight": "权重",
-      "colValueCad": "价值（CAD）",
       "colExposure": "敞口",
       "colViaEtfs": "来源ETF",
       "stocksFooter": "{count, plural, other {#只股票}} · 总权重：{weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "基金名称",
       "colAccount": "账户",
       "colHoldings": "持仓",
-      "colPortfolioWeight": "组合权重"
+      "colPortfolioWeight": "组合权重",
+      "colValue": "价值（{currency}）"
     },
     "holdingsTable": {
       "title": "所有持仓",
@@ -5847,7 +5847,7 @@
       "colUnrealPct": "未实现%",
       "colRealizedGL": "已实现盈亏",
       "colAccounts": "账户",
-      "shortTitle": "净空头仓位——卖出超过买入。批次通过holding_lots.side='short'跟踪；买入回补即可平仓。",
+      "shortTitle": "净空头仓位：您卖出的股份多于买入的股份。买入股份进行回补即可平仓。",
       "shortBadge": "空头",
       "firstPurchase": "首次买入",
       "daysHeld": "持有天数",
@@ -5908,7 +5908,7 @@
       "retireMonth": "{month}退休",
       "retireMonthAt": "{month}退休，{age}岁",
       "notPlanned": "未规划",
-      "tryRetire": "试试“我能在…退休吗？”"
+      "tryRetire": "试试“我能在想要的年龄退休吗？”"
     },
     "notes": {
       "hidden": "{count, plural, other {已隐藏#条预测提示。}}",
@@ -5984,12 +5984,12 @@
         "notGrown": "您设置的预算（未增长）"
       },
       "footnote": "贷款还款来自各贷款的还款计划；利息包含在还款中，不另计为支出。假定信用卡余额每月全额还清。未模拟税收：请按税后金额输入收入和养老金。投资回报为平均值；实际市场有涨有跌。",
-      "footnoteBirthYear": " 添加您的出生年份（我能在…退休吗）即可查看年龄。",
+      "footnoteBirthYear": " 在退休问题中添加您的出生年份即可查看年龄。",
       "yourPlan": "您的计划",
       "yourPlanHint": "每次更改都会立即更新预测。保存为情景即可保留。",
       "startFromQuestion": "从一个问题开始",
       "presetDebt": "更快还清债务",
-      "presetRetire": "我能在…退休吗？",
+      "presetRetire": "我能在想要的年龄退休吗？",
       "presetThreeMonths": "未来3个月（按类别）",
       "assumptions": "假设",
       "inflation": "通胀率，每年%",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "我能在…退休吗",
+      "title": "我能在想要的年龄退休吗？",
       "description": "在此预测中加入退休，按今日币值一直计算到100岁，并与不退休的情况进行比较。",
       "birthYear": "出生年份",
       "retireAge": "退休年龄",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "购房信息",
-      "purchasePrice": "购房价格（$）",
+      "purchasePrice": "购房价格（{currency}）",
       "downPaymentPct": "首付比例（%）",
       "interestRate": "利率（%）",
       "amortization": "摊还期（年）",
-      "propertyTax": "每年房产税（$）",
-      "maintenance": "每年维护费（$）",
+      "propertyTax": "每年房产税（{currency}）",
+      "maintenance": "每年维护费（{currency}）",
       "monthlyMortgage": "月供",
       "totalMonthlyCost": "每月总成本",
       "downPayment": "首付",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "储蓄信息",
-      "monthlySavings": "每月额外储蓄（$）",
+      "monthlySavings": "每月额外储蓄（{currency}）",
       "returnRate": "预期年化收益率（%）",
       "years": "期限（年）",
       "futureValue": "终值",
@@ -6534,7 +6534,7 @@
       "balance": "余额",
       "rate": "利率",
       "minPayment": "最低还款",
-      "extraBudget": "每月额外还款预算（$）",
+      "extraBudget": "每月额外还款预算（{currency}）",
       "compare": "比较策略",
       "avalanche": "雪崩法",
       "snowball": "雪球法",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "收入信息",
-      "currentIncome": "当前年收入（$）",
-      "newIncome": "新年收入（$）",
+      "currentIncome": "当前年收入（{currency}）",
+      "newIncome": "新年收入（{currency}）",
       "savingsRate": "当前储蓄率（%）",
       "calculate": "计算影响",
       "current": "当前",

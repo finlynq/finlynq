@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { formatCompactNumber } from "@/lib/utils/number";
 import { exportCsv } from "@/lib/csv-export";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
@@ -786,7 +786,7 @@ export default function ReportsPage() {
                 <span className="text-xs text-muted-foreground font-medium">{t("summary.savingsRate")}</span>
               </div>
               <p className={`text-xl font-bold font-mono hero-number ${trendsData.savingsRate >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                {trendsData.savingsRate}%
+                {formatPercent(trendsData.savingsRate)}
               </p>
             </CardContent>
           </Card>
@@ -1185,7 +1185,7 @@ export default function ReportsPage() {
                     <div>
                       <p className="text-lg font-bold">{t("summary.netSavings")}</p>
                       <p className="text-sm text-muted-foreground">
-                        {t.rich("summary.savingsRateLine", { rate: trendsData.savingsRate, b: (c) => <span className="font-semibold">{c}</span> })}
+                        {t.rich("summary.savingsRateLine", { rate: formatPercent(trendsData.savingsRate, { maxDecimals: 3, grouping: true }), b: (c) => <span className="font-semibold">{c}</span> })}
                       </p>
                     </div>
                     <p
@@ -1593,8 +1593,7 @@ export default function ReportsPage() {
                                     : "text-muted-foreground"
                                 }
                               >
-                                {cat.change > 0 ? "+" : ""}
-                                {cat.change}%
+                                {formatPercent(cat.change, { signed: "positive" })}
                               </Badge>
                             </TableCell>
                           </TableRow>
@@ -1848,7 +1847,7 @@ function GroupRow({
         <TableCell className={`text-end font-mono text-sm font-semibold ${colorClass}`}>
           {formatCurrency(group.total, currency)}
         </TableCell>
-        <TableCell className="text-end text-xs text-muted-foreground">{pct}%</TableCell>
+        <TableCell className="text-end text-xs text-muted-foreground">{formatPercent(Number(pct), { decimals: 1 })}</TableCell>
       </TableRow>
       {isOpen &&
         group.items
@@ -1880,7 +1879,7 @@ function GroupRow({
                 <TableCell className={`text-end font-mono text-sm ${colorClass}`}>
                   {formatCurrency(item.total, currency)}
                 </TableCell>
-                <TableCell className="text-end text-xs text-muted-foreground">{itemPct}%</TableCell>
+                <TableCell className="text-end text-xs text-muted-foreground">{formatPercent(Number(itemPct), { decimals: 1 })}</TableCell>
               </TableRow>
             );
           })}
@@ -2114,7 +2113,7 @@ function FlatTable({
                   <TableCell className={`text-end font-mono text-sm font-semibold ${colorClass}`}>
                     {formatCurrency(item.total, currency)}
                   </TableCell>
-                  <TableCell className="text-end text-xs text-muted-foreground">{pct}%</TableCell>
+                  <TableCell className="text-end text-xs text-muted-foreground">{formatPercent(Number(pct), { decimals: 1 })}</TableCell>
                 </TableRow>
               );
             })}

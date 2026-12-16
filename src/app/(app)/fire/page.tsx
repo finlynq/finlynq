@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -19,6 +19,7 @@ import { Flame, Target, TrendingUp, Calendar, Wallet, Dice5 } from "lucide-react
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { useTranslations } from "next-intl";
 import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { formatCompactNumber } from "@/lib/utils/number";
 
 type FireResult = {
   fireNumber: number;
@@ -231,11 +232,11 @@ function FirePageContent() {
               </div>
             </div>
             <div>
-              <Label>{t("form.currentInvestments")}</Label>
+              <Label>{t("form.currentInvestments", { currency: displayCurrency })}</Label>
               <Input type="number" value={form.currentInvestments} onChange={(e) => setForm({ ...form, currentInvestments: e.target.value })} />
             </div>
             <div>
-              <Label>{t("form.monthlySavings")}</Label>
+              <Label>{t("form.monthlySavings", { currency: displayCurrency })}</Label>
               <Input type="number" value={form.monthlySavings} onChange={(e) => setForm({ ...form, monthlySavings: e.target.value })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -249,7 +250,7 @@ function FirePageContent() {
               </div>
             </div>
             <div>
-              <Label>{t("form.annualExpenses")}</Label>
+              <Label>{t("form.annualExpenses", { currency: displayCurrency })}</Label>
               <Input type="number" value={form.annualExpenses} onChange={(e) => setForm({ ...form, annualExpenses: e.target.value })} />
             </div>
             <div>
@@ -326,7 +327,7 @@ function FirePageContent() {
                   <ResponsiveContainer width="100%" height={350}>
                     <AreaChart data={result.projections}>
                       <XAxis dataKey="age" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}`} />
-                      <YAxis fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
+                      <YAxis fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactNumber(Number(v))} />
                       <Tooltip
                         formatter={(v) => formatCurrency(Number(v), displayCurrency)}
                         labelFormatter={(label) => t("results.ageValue", { age: String(label) })}
@@ -381,7 +382,7 @@ function FirePageContent() {
                             : "bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
                         }`}
                       >
-                        {t("monteCarlo.success", { pct: ltrIsolate(`${mcResult.successProbability}%`) })}
+                        {t("monteCarlo.success", { pct: formatPercent(mcResult.successProbability) })}
                       </Badge>
                     )}
                   </div>
@@ -444,10 +445,7 @@ function FirePageContent() {
                             fontSize={10}
                             tickLine={false}
                             axisLine={false}
-                            tickFormatter={(v) => {
-                              if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
-                              return `$${(v / 1000).toFixed(0)}k`;
-                            }}
+                            tickFormatter={(v) => formatCompactNumber(Number(v))}
                           />
                           <Tooltip
                             formatter={(v) => formatCurrency(Number(v), displayCurrency)}
@@ -520,9 +518,7 @@ function FirePageContent() {
                           <div key={item.label} className="space-y-1">
                             <p className="text-xs text-muted-foreground">{item.label}</p>
                             <p className={`text-sm font-mono font-bold ${item.color}`}>
-                              {item.value >= 1_000_000
-                                ? ltrIsolate(`$${(item.value / 1_000_000).toFixed(1)}M`)
-                                : formatCurrency(item.value, displayCurrency)}
+                              {formatCurrency(item.value, displayCurrency)}
                             </p>
                           </div>
                         ))}
@@ -562,7 +558,7 @@ function FirePageContent() {
                       <TableBody>
                         {returnRates.map((rr) => (
                           <TableRow key={rr}>
-                            <TableCell className="font-bold">{ltrIsolate(`${rr}%`)}</TableCell>
+                            <TableCell className="font-bold">{formatPercent(rr)}</TableCell>
                             {savingsAdj.map((s) => {
                               const entry = result.sensitivityTable.find(
                                 (e) => e.returnRate === rr && e.savings === s

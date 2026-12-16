@@ -16,7 +16,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CspSafeBar } from "@/components/csp-safe-bar";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { loanPaidPct, loanShownRate, loanTypeLabel, PAYMENT_FREQUENCY_SHORT } from "@/lib/loans/list-view";
 
 // Colours for the common labels (GH #479: labels are free text, so any other
@@ -117,7 +117,7 @@ export function LoansList<T extends LoanListRow>({
             {!broken && (
               <div className="mt-0.5 truncate text-xs text-muted-foreground sm:hidden">
                 {formatCurrency(l.paymentPerPeriod ?? l.monthlyPayment, l.currency)}
-                {freqShort(l.paymentFrequency)} · {t("percentPaid", { pct: Math.round(loanPaidPct(l)) })}
+                {freqShort(l.paymentFrequency)} · {t("percentPaid", { pct: formatPercent(Math.round(loanPaidPct(l)), { grouping: true }) })}
               </div>
             )}
           </div>
@@ -196,7 +196,7 @@ export function LoansList<T extends LoanListRow>({
             className="font-mono"
             title={effective ? t("effectiveRateTitle") : undefined}
           >
-            {rate}%{effective && <span className="ms-0.5 font-sans text-xs text-muted-foreground">{t("effShort")}</span>}
+            {formatPercent(rate)}{effective && <span className="ms-0.5 font-sans text-xs text-muted-foreground">{t("effShort")}</span>}
           </span>
         );
       },
@@ -246,7 +246,7 @@ export function LoansList<T extends LoanListRow>({
               fillClassName="bg-emerald-500"
               ariaLabel={t("paidAria", { name: l.name })}
             />
-            <span className="w-9 text-end">{Math.round(pct)}%</span>
+            <span className="w-9 text-end">{formatPercent(Math.round(pct))}</span>
           </span>
         );
       },

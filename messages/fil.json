@@ -314,7 +314,7 @@
       "exportDescription": "I-export ang iyong data bilang mga CSV file",
       "downloadCsv": "I-download ang CSV",
       "backfillTitle": "I-backfill ang mga transaksyon",
-      "backfillDescription": "I-canonicalize ang mga luma o na-import na transaksyon para gumana ang realized gains at lot tracking",
+      "backfillDescription": "Ayusin ang mga luma o na-import na investment na transaksyon para gumana ang realized gains at lot tracking",
       "openBackfill": "Buksan ang backfill wizard",
       "backfillHelp": "Nire-review ang mga mungkahi bago ilapat. Hindi nito babaguhin ang balanse ng mga account. <link>Alamin pa</link>.",
       "rebuildTitle": "I-rebuild ang history ng balanse",
@@ -464,7 +464,7 @@
       "aboutTagline": "I-track dito ang pera mo, i-analyze kahit saan.",
       "zeroKnowledge": "Zero-knowledge",
       "localFirst": "Local-first",
-      "aboutStorage": "Lokal na naka-store sa iyong machine ang lahat ng data. Walang data na ipinapadala sa anumang server."
+      "aboutStorage": "Naka-store ang data mo sa database ng Finlynq server kung saan ka nagsa-sign in: ang sariling server ng Finlynq para sa hosted service, o ang server mo kung ikaw mismo ang nagho-host ng Finlynq. Naka-encrypt ang mga pangalan, payee at tala gamit ang key na nabubuksan kapag nag-sign in ka. Sa pagkuha ng presyo, ticker symbol at currency code lang ang ipinapadala sa mga price provider."
     },
     "integrations": {
       "title": "Mga Integration",
@@ -680,7 +680,7 @@
       "notInvestment": "Mukhang hindi investment statement iyan (IBKR XML / OFX-INVSTMTRS). Para sa CSV o karaniwang bank OFX/QFX, i-upload ito mula sa Import page.",
       "processFailed": "Hindi naproseso ang file",
       "importFailed": "Pumalya ang import",
-      "imported": "Na-import ang {imported} row ({skipped} duplicate ang nilaktawan{errors, plural, =0 {} one {, # error} other {, # error}})",
+      "imported": "Na-import ang {imported, plural, one {# row} other {# row}} ({skipped, plural, one {# duplicate} other {# duplicate}} ang nilaktawan{errors, plural, =0 {} one {, # error} other {, # error}})",
       "title": "Mga investment statement",
       "intro": "Mag-upload ng IBKR FlexQuery XML o OFX/QFX investment statement (may <code>{tag}</code>). Sa mga file na maraming account, maitutugma mo ang bawat brokerage sub-account sa ibang Finlynq account bago mag-import. Para sa karaniwang CSV o bank OFX/QFX, gamitin ang upload sa Import page.",
       "processing": "Pinoproseso…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "lens",
       "viewLens": "View lens",
-      "intro": "Pansamantalang tingnan ang account na ito gamit ang ibang gate model. Hindi nito binabago ang policy ng account.",
+      "intro": "I-preview ang account na ito gamit ang ibang import mode. Hindi nagbabago ang policy ng account.",
       "na": "n/a",
       "policy": "policy",
       "currentLens": "kasalukuyang lens",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "Available sa susunod na phase — {phase}",
-      "body": "Darating ang {feature} sa {phase} ng Reconcile v4 rollout. Ibalik muna sa Manual ang lens chip para magamit ang two-pane view, o palitan ang policy ng account gamit ang gear sa chip."
+      "title": "Hindi pa available",
+      "body": "Hindi pa available ang {feature}. Ibalik muna sa Manual ang lens chip para magamit ang two-pane view, o palitan ang policy ng account gamit ang gear sa chip."
     },
     "ofxConfirm": {
       "title": "Kumpirmahin ang import — {format} statement",
@@ -776,7 +776,7 @@
       "hidden": "nakatago",
       "overviewIntro": "Tingnan kung aling mga account ang may naghihintay, tapos buksan ang isa, o repasuhin lahat ng Auto-pilot at Approve-each na account sa iisang listahan. Pumili ng account para mag-upload ng statement.",
       "account": "Account",
-      "accountIntro": "Isang view kada account. Mag-upload ng statement, tapos repasuhin ito ayon sa setup ng account na ito — pumili ng lens para palitan ang view, o palitan ang policy ng account gamit ang gear sa chip.",
+      "accountIntro": "Isang page kada account. Mag-upload ng statement, tapos repasuhin ito ayon sa setup ng account na ito: pumili ng lens para palitan ang view, o palitan ang policy ng account gamit ang gear sa chip.",
       "upload": "Mag-upload",
       "tabs": {
         "staging": "Staging",
@@ -1602,7 +1602,7 @@
       "fixDetails": "Ayusin ang detalye nito",
       "openSchedule": "Buksan ang schedule nito",
       "manual": "Manual",
-      "percentPaid": "{pct}% bayad na",
+      "percentPaid": "{pct} bayad na",
       "cantSchedule": "Hindi ma-schedule",
       "liveBalanceTitle": "Live na balanse mula sa {account}. Buksan ang account.",
       "balanceFromLabel": "Balanse mula sa {account}. Buksan ang account.",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, one {# {each} bayad na {amount}} other {# {each} bayad na {amount}}}",
         "thenAtEnd": ", tapos {amount} sa dulo",
         "detail": "Unang bayad {first} · bayad na sa loob ng {span} · {interest} na interes lahat-lahat",
-        "realRate": " · tunay na taunang rate {rate}%",
+        "realRate": " · tunay na taunang rate {rate}",
         "wontWork": "Hindi gagana ang loan na ito",
         "ownPayments": "{count, plural, one {# bayad mula sa iyong schedule} other {# bayad mula sa iyong schedule}}",
         "ownDecides": "Ang iyong schedule ang nagtatakda ng bawat bayad",
@@ -1776,13 +1776,13 @@
         "notSteady": ". Hindi pare-pareho ang agwat sa bawat bayad, kaya walang iisang rate na makapagpapaliwanag nito.",
         "ratio": ", na {ratio} beses ng kinuwentang interes.",
         "fixedAmount": "Bawat isa sa mga bayad na iyon ay siningilan ng parehong {amount}, na mukhang pirmihang halaga ng interes sa halip na rate.",
-        "suggestedRate": "Ang rate na mga <mono>{suggested}%</mono> ang magbibigay ng siningil. Naka-set ang loan sa <mono>{current}%</mono>.",
+        "suggestedRate": "Ang rate na mga <mono>{suggested}</mono> ang magbibigay ng siningil. Naka-set ang loan sa <mono>{current}</mono>.",
         "windowNote": "Ang {max} pinakabagong na-book na bayad lang mula sa nakaraang 12 buwan ang ikinukumpara. Ang ekstrang bayad o pagbabago sa loan ay naglilipat sa lahat ng sumunod na bayad, kaya puwedeng iba ang mas luma sa schedule ngayon nang may dahilan."
       },
-      "useRate": "Gamitin ang {rate}%",
+      "useRate": "Gamitin ang {rate}",
       "rateDialog": {
-        "title": "Palitan ang rate sa {rate}%?",
-        "description": "Kukuwentahin ulit nito ang buong schedule mula {from}% papuntang {to}%. Hindi babaguhin ang interes at bayad na na-book na."
+        "title": "Palitan ang rate sa {rate}?",
+        "description": "Kukuwentahin ulit nito ang buong schedule mula {from} papuntang {to}. Hindi babaguhin ang interes at bayad na na-book na."
       },
       "table": {
         "paymentDate": "Petsa ng bayad",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "Reconciliation",
         "reconciliationMode": "Mode ng reconciliation",
-        "reconciliationHelp": "Kung paano dumadaan sa pipeline ang mga upload sa account na ito. Ang <code>/inbox</code> chip ay pansamantalang view lang; ang picker na ito ang naka-save na patakaran.",
+        "reconciliationHelp": "Kung paano hina-handle ang mga upload sa account na ito. Ang lens chip sa Import page ay nagbabago lang ng nakikita mo roon; naka-save ang setting na ito para sa account.",
         "import": "Import",
         "importPreferences": "Mga preference sa import",
         "importHelp": "Kung magpapakita ng field-mapping preview ang mga CSV / OFX / QFX upload sa account na ito bago i-stage, at kung aling OFX field ang magiging payee.",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "Kategorya",
       "segmentTitle": "{name}: {amount}",
       "otherTitle": "Iba pa: {amount}",
-      "otherShare": "Iba pa {pct}%",
+      "otherShare": "Iba pa {pct}",
       "noneRecorded": "Wala pang naitalang {kind, select, income {kita} other {gastos}} sa {month}.",
       "byCategory": "Ayon sa kategorya",
       "byCategoryDescription": "Ikinukumpara sa average ng bawat kategorya sa mga nakaraang buong buwan (hanggang 11) · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "karaniwang {amount}",
       "newThisPeriod": "bago ngayong period",
       "budget": "budget {amount}",
-      "shareOfMonth": "{pct}% ng {month}",
+      "shareOfMonth": "{pct} ng {month}",
       "vsUsual": "{change} kumpara sa karaniwan",
       "partialNote": "Tumatakbo pa ang {month}, kaya month-to-date ang mga halaga nito. Ang mga halaga ay nasa {currency}, kinonvert sa historical rate ng bawat transaksyon."
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "Kabuuang Net Worth",
       "vsLastMonth": "{amount} kumpara noong nakaraang buwan",
       "monthSoFar": "{month} sa ngayon",
-      "pctOfIncome": " · {pct}% ng kita",
+      "pctOfIncome": " · {pct} ng kita",
       "uncategorized": "Walang kategorya",
       "monthlyIncome": "Buwanang Kita",
       "monthlyExpenses": "Buwanang Gastos",
@@ -2305,7 +2305,7 @@
       "remaining": "Natitira",
       "leftOver": "Natira",
       "income": "Kita",
-      "pctSpent": "{pct}% ng kita ang nagastos"
+      "pctSpent": "{pct} ng kita ang nagastos"
     },
     "emergencyFund": {
       "title": "Mga account ng emergency fund",
@@ -2341,7 +2341,7 @@
       "overallExplain": "Weighted average ng anim na score (pinagsasama ang mga sub-score nang hindi nira-round, at isang beses lang nira-round ang huling score para iwas sa off-by-one na paglihis). Nasa <code>{currency}</code> ang lahat ng kabuuang halaga sa ibaba.",
       "renormalized": "Inayos ulit ang timbang matapos hindi isama ang: {names}.",
       "excluded": "Hindi isinama",
-      "weight": "timbang {pct}%",
+      "weight": "timbang {pct}",
       "yourData": "Ang data mo: {detail}",
       "yourInputs": "Ang mga input mo",
       "income3m": "Kita (3b)",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "Kita bawas gastos, hinati sa kita, sa nakaraang 3 buwan.",
           "formula": "score = (savingsRate × 500), nililimitahan sa 0-100",
-          "note": "Ang 20% savings rate ay katumbas ng perpektong 100. Binibilang ang mga kategoryang type 'I' (kita) at 'E' (gastos); hindi kasama ang mga transfer at true-up."
+          "note": "Ang 20% savings rate ay katumbas ng perpektong 100. Binibilang ang mga kategorya ng kita at gastos; hindi kasama ang mga transfer at balance adjustment."
         },
         "debtToIncome": {
           "what": "Bayad sa utang sa nakaraang 12 buwan, hinati sa kita sa nakaraang 12 buwan.",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "Liquid na cash, hinati sa average na buwanang gastos.",
           "formula": "score = (monthsCovered / 6) × 100, nililimitahan sa 0-100",
-          "note": "Hindi kasama sa liquid asset ang mga investment account (gamit ang accounts.is_investment) at anumang asset group na wala sa Banks / Cash Accounts / Cash / Savings / Chequing / Checking. 6 na buwan ng gastos = perpektong 100."
+          "note": "Hindi kasama sa liquid asset ang mga investment account at anumang account na ang group ay hindi Banks, Cash Accounts, Cash, Savings, Chequing o Checking. Para mabilang ang isang account, ilagay ito sa isa sa mga group na iyon. 6 na buwan ng gastos = perpektong 100."
         },
         "netWorthTrend": {
           "what": "Pagbabago ng kabuuang net worth sa nakaraang 90 araw.",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "Mga Alerto sa Gastos",
       "alertsSubtitle": "Ngayong buwan vs ang buwanang average mo",
-      "aboveAvg": "{pct}% lampas sa average",
+      "aboveAvg": "{pct} lampas sa average",
       "avg": "avg {amount}",
       "recurringTitle": "Paulit-ulit ({count})",
       "perMonth": "{amount}/buwan",
@@ -2506,7 +2506,7 @@
       "otherSpending": "Ibang gastos",
       "linkIn": "{name} → Kita",
       "linkOut": "Kita → {name}",
-      "groupTitle": "{name} ({count} kategorya)",
+      "groupTitle": "{name} ({count, plural, one {# kategorya} other {# kategorya}})",
       "hintExpand": "I-click para makita ang mga kategorya nito",
       "hintFold": "Nasa {group}. I-click para itiklop ulit",
       "ariaExpand": "Ipakita ang mga kategorya sa {name}",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "Kita {amount}",
       "spendingHeader": "Gastos {amount}",
       "surplusLine": "Sobra <b>{amount}</b>",
-      "surplusLinePct": "Sobra <b>{amount}</b> ({pct}% ng kita)",
+      "surplusLinePct": "Sobra <b>{amount}</b> ({pct} ng kita)",
       "deficitLine": "Kulang <b>{amount}</b>: mas malaki ang gastos kaysa kita sa panahong ito",
       "equalLine": "Pantay ang kita at gastos sa panahong ito.",
-      "pctOfIncome": " ({pct}% ng kita)"
+      "pctOfIncome": " ({pct} ng kita)"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "Backdated",
       "linkedTransaction": "Naka-link na transaksyon",
       "filterByTag": "I-filter ayon sa tag: {tag}",
-      "kindPendingTitle": "{kind} — naghihintay ng canonicalization, pumunta sa /settings/backfill",
-      "canonicalTitle": "May canonical Phase-2 shape ang row — naka-set ang kind AT (pair-less kind O trade_link_id O link_id).",
-      "canonical": "canonical",
-      "pendingTitle": "Ang kind ay ''{kind}'' pero wala sa row ang canonical pair shape — pumunta sa /settings/backfill para i-canonicalize.",
+      "kindPendingTitle": "{kind}: may kulang na naka-link na row. Buksan ang I-backfill ang mga transaksyon sa Settings para ayusin ito.",
+      "canonicalTitle": "Kumpleto: may type ang row na ito at nandiyan na ang mga naka-link na row nito.",
+      "canonical": "kumpleto",
+      "pendingTitle": "May type ang row na ito, pero may kulang na naka-link na row. Buksan ang I-backfill ang mga transaksyon sa Settings para ayusin ito.",
       "pending": "pending",
-      "noKindTitle": "Walang naka-set na kind — mas luma ang row kaysa sa Phase-2 portfolio ops o walang portfolio-op classification.",
+      "noKindTitle": "Walang naka-set na type. Naitala ang row bago pa nagkaroon ng mga investment type, o hindi ito investment operation.",
       "markReviewed": "I-mark na na-review",
       "edit": "I-edit",
       "duplicate": "I-duplicate",
@@ -2984,7 +2984,7 @@
       "updatedAt": "Na-update",
       "source": "Pinagmulan",
       "kind": "Kind",
-      "canonical": "Canonical?",
+      "canonical": "Kumpleto?",
       "actions": "Mga Aksyon"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "Kabuuang Gastos",
       "netSavings": "Net na Ipon",
       "savingsRate": "Savings Rate",
-      "savingsRateLine": "Savings Rate: <b>{rate}%</b>"
+      "savingsRateLine": "Savings Rate: <b>{rate}</b>"
     },
     "trend": {
       "title": "Kita vs Gastos",
@@ -3881,10 +3881,10 @@
         "label": "Live preview (purong aksyon lang)",
         "samplePayee": "Halimbawang payee",
         "sampleAmount": "Halimbawang halaga",
-        "sample": "Halimbawa: <mono>{payee}</mono> @ ${amount}",
+        "sample": "Halimbawa: <mono>{payee}</mono> @ {amount}",
         "empty": "(blangko)",
         "patch": "Action patch: <mono>{patch}</mono>",
-        "sideEffectNote": "Ang mga side-effect na aksyon (set_account, create_transfer, record investment transaction) ay tumatakbo lang sa staging-approve / reconcile materialize path; hindi sila lumalabas sa patch."
+        "sideEffectNote": "Ang mga aksyon tulad ng paglipat sa account, paggawa ng transfer pair at pag-record ng investment na transaksyon ay tumatakbo lang kapag nag-approve ka ng import o nag-record ng bank row, kaya hindi sila lumalabas sa preview na ito."
       },
       "conditionFields": {
         "payee": "Payee",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "Step 0 — Mga symbol ng cash sleeve",
-        "description": "Kadalasang walang naka-set na Symbol ang mga cash sleeve. I-click para awtomatikong punan ang symbol = currency (hal., ang CAD cash sleeve ay magkakaroon ng symbol=\"CAD\"). Ligtas patakbuhin nang paulit-ulit — ang mga sleeve lang na walang symbol ang ginagalaw.",
+        "description": "Minsan nagagawa ang mga cash sleeve nang walang symbol. Ise-set nito ang symbol sa currency code ng sleeve (ang CAD cash sleeve ay magkakaroon ng CAD). Ligtas patakbuhin nang paulit-ulit: ang mga sleeve lang na walang symbol ang binabago.",
         "fixing": "Inaayos…",
         "fix": "Ayusin ang mga symbol ng cash sleeve",
         "result": "Naayos ang {fixed} sa {total, plural, one {# cash sleeve} other {# cash sleeve}}.",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{amount} ng {name}",
-      "percentOf": "{percent}% ng {name}"
+      "percentOf": "{percent} ng {name}"
     },
     "overAllocation": {
-      "percent": "{name}: {percent}% nito ang kinukuha ng mga goal",
+      "percent": "{name}: {percent} nito ang kinukuha ng mga goal",
       "amount": "{name}: {claimed} sa {balance} ang kinukuha ng mga goal",
       "title": "May mga account na binibilang ng mga goal nang higit sa laman nila",
       "help": "I-edit ang goal at itakda kung gaano karami ng account ang binibilang nito (halaga o porsyento) para hindi madoble ang bilang ng pera."
@@ -4482,7 +4482,7 @@
       "unreachable": "Hindi maabot ang server. Subukan ulit.",
       "title": "I-mark na kumpleto ang goal",
       "body": "I-mark na kumpleto ang <strong>{name}</strong>? Lilipat ito sa Mga Kumpletong Goal, at puwede mo itong i-reactivate anumang oras.",
-      "short": "Nasa {progress}% ito ({current} sa {target}), kulang pa sa target.",
+      "short": "Nasa {progress} ito ({current} sa {target}), kulang pa sa target.",
       "confirm": "Kumpletuhin ang goal",
       "saving": "Sine-save…"
     },
@@ -4543,11 +4543,11 @@
       "title": "Mga Detalye Mo",
       "currentAge": "Kasalukuyang Edad",
       "targetRetirementAge": "Target na Edad ng Pagreretiro",
-      "currentInvestments": "Kasalukuyang Investment ($)",
-      "monthlySavings": "Buwanang Ipon ($)",
+      "currentInvestments": "Kasalukuyang Investment ({currency})",
+      "monthlySavings": "Buwanang Ipon ({currency})",
       "annualReturn": "Taunang Return (%)",
       "inflation": "Inflation (%)",
-      "annualExpenses": "Taunang Gastos sa Pagreretiro ($)",
+      "annualExpenses": "Taunang Gastos sa Pagreretiro ({currency})",
       "withdrawalRate": "Safe Withdrawal Rate (%)",
       "calculate": "Kalkulahin ang FIRE",
       "calculating": "Kinakalkula..."
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "Preview ng {format} Investment Statement",
-      "description": "{count, plural, one {{rows} row sa # account.} other {{rows} row sa # account.}}",
+      "description": "{rows, plural, one {# row} other {# row}} sa {count, plural, one {# account} other {# account}}.",
       "dateRange": " {start} → {end}.",
       "bindEach": "Itugma ang bawat account sa file sa isang Finlynq account:",
       "typeBrokerage": "Brokerage",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "Default na Account (opsyonal)",
       "defaultAccountPlaceholder": "Iwanang blangko para gamitin ang account ng bawat row",
       "mapHelp": "I-map ang mga CSV column sa mga field ng transaksyon.",
-      "optionsHelp": "Ilapat ang mga parser setting na ito tuwing gagamitin ang template. Iwan sa default para sa mga karaniwang export.",
+      "optionsHelp": "Gamitin ang mga parsing option na ito tuwing gagamitin ang template na ito. Iwan sa default para sa mga karaniwang export.",
       "flipSignHelp": "I-multiply sa -1 ang bawat halaga sa pag-import. Gamitin kapag nag-e-export ang source na ito ng gastos bilang positibo (o kita bilang negatibo).",
       "editTitle": "I-edit ang Template",
       "editDescription": "I-update ang pangalan, default na account, column mapping, at mga parser option ng template na ito.",
@@ -5667,7 +5667,7 @@
         "1y": "1T",
         "all": "LAHAT"
       },
-      "noSnapshots": "Wala pang snapshot. Magsisimulang magpuno ng data ang nightly cron sa unang takbo; para sa lumang data, patakbuhin ang scripts/backfill-portfolio-snapshots.ts.",
+      "noSnapshots": "Wala pang history. Para punan ito mula sa mga transaksyon mo, gamitin ang I-rebuild ang history ng balanse sa Settings.",
       "twrrLabel": "TWRR (panahon)",
       "twrrHelp": "Return sa panahong ito, hindi pinapansin kung kailan nagdagdag o naglabas ng pera.",
       "twrrAnnLabel": "TWRR (taunan)",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, one {# grupo} other {# grupo}} · {lots, plural, one {# saradong lot} other {# saradong lot}}"
       },
       "closedLots": "{count, plural, one {# saradong lot} other {# saradong lot}}",
-      "empty": "Wala pang saradong lot sa range na ito. Gumagawa ng lot sa bawat bagong benta / in-kind transfer; ang history bago ang Phase 1 ay pinupunan ng lot backfill admin script.",
+      "empty": "Wala pang saradong lot sa range na ito. Nagsasara ang isang lot tuwing magbebenta ka o magta-transfer palabas ng share. Kung may kulang na lumang benta, buksan ang Lot inspector sa Portfolio page at piliin ang I-rebuild ang mga lot.",
       "allZero": "Walang row na tugma sa kasalukuyang filter. Zero ang realized na kita ng bawat closure sa range na ito — i-off ang “Itago ang mga row na zero ang kita” para makita sila.",
       "colHolding": "Holding",
       "colAccount": "Account",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "Bukas na short",
-          "tooltip": "Nagbukas ng short — lumampas ang isang Benta sa mga bukas na long at nagbukas ng bagong side='short' na lot sa presyo ng benta."
+          "tooltip": "Nagbukas ng short: mas malaki ang benta kaysa sa mga share na hawak mo, kaya nagbukas ng bagong short na lot sa presyo ng benta."
         },
         "shortClose": {
           "label": "Saradong short",
@@ -5811,7 +5811,6 @@
       "colSector": "Sektor",
       "colCountry": "Bansa",
       "colWeight": "Bigat",
-      "colValueCad": "Value (CAD)",
       "colExposure": "Exposure",
       "colViaEtfs": "Sa pamamagitan ng ETF",
       "stocksFooter": "{count, plural, one {# stock} other {# stock}} · Kabuuang bigat: {weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "Pangalan ng Fund",
       "colAccount": "Account",
       "colHoldings": "Mga holding",
-      "colPortfolioWeight": "Bigat sa Portfolio"
+      "colPortfolioWeight": "Bigat sa Portfolio",
+      "colValue": "Value ({currency})"
     },
     "holdingsTable": {
       "title": "Lahat ng Holding",
@@ -5841,13 +5841,13 @@
       "colPrice": "Presyo",
       "colMktValue": "Mkt Value",
       "colTotalCost": "Kabuuang Cost",
-      "colDayGL": "Day G/L $",
+      "colDayGL": "Day G/L",
       "colDayPct": "Day %",
-      "colUnrealGL": "Unreal G/L $",
+      "colUnrealGL": "Unreal G/L",
       "colUnrealPct": "Unreal %",
       "colRealizedGL": "Realized G/L",
       "colAccounts": "Mga account",
-      "shortTitle": "Net-short na posisyon — mas marami ang benta kaysa bili. Tina-track ang mga lot sa holding_lots.side='short'; isara sa pamamagitan ng pagbili para ma-cover.",
+      "shortTitle": "Net-short na posisyon: mas maraming share ang naibenta mo kaysa sa nabili mo. Bumili ng share para ma-cover ito at maisara ang posisyon.",
       "shortBadge": "Short",
       "firstPurchase": "Unang Bili",
       "daysHeld": "Araw na Hawak",
@@ -5908,7 +5908,7 @@
       "retireMonth": "Magretiro {month}",
       "retireMonthAt": "Magretiro {month}, sa edad na {age}",
       "notPlanned": "Hindi planado",
-      "tryRetire": "Subukan ang “Puwede na ba akong magretiro sa…?”"
+      "tryRetire": "Subukan ang “Puwede ba akong magretiro sa edad na gusto ko?”"
     },
     "notes": {
       "hidden": "{count, plural, one {# forecast note ang nakatago.} other {# forecast note ang nakatago.}}",
@@ -5984,12 +5984,12 @@
         "notGrown": "budget na itinakda mo (hindi pinalaki)"
       },
       "footnote": "Galing sa iskedyul ng bawat loan ang mga bayad sa loan; nasa loob ng bayad ang interes nila, hindi hiwalay na gastos. Ipinapalagay na buong binabayaran ang balanse ng card kada buwan. Hindi kasama ang buwis: ilagay ang kita at pensyon bilang take-home na halaga. Average ang return ng investment; tumataas at bumababa ang totoong market.",
-      "footnoteBirthYear": " Idagdag ang taon ng kapanganakan mo (Puwede na ba akong magretiro sa…) para makita ang edad.",
+      "footnoteBirthYear": " Idagdag ang taon ng kapanganakan mo sa tanong tungkol sa pagreretiro para makita ang edad.",
       "yourPlan": "Ang plano mo",
       "yourPlanHint": "Agad na ina-update ng bawat pagbabago ang forecast. I-save ito bilang scenario para maitago.",
       "startFromQuestion": "Magsimula sa isang tanong",
       "presetDebt": "Bayaran nang mas mabilis ang utang ko",
-      "presetRetire": "Puwede na ba akong magretiro sa…?",
+      "presetRetire": "Puwede ba akong magretiro sa edad na gusto ko?",
       "presetThreeMonths": "Susunod na 3 buwan ayon sa kategorya",
       "assumptions": "Mga palagay",
       "inflation": "Inflation, % kada taon",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "Puwede na ba akong magretiro sa…",
+      "title": "Puwede ba akong magretiro sa edad na gusto ko?",
       "description": "Nagdadagdag ng pagreretiro sa forecast na ito, pinapatakbo hanggang edad 100 sa halaga ng pera ngayon, at ikinukumpara sa hindi pagreretiro.",
       "birthYear": "Taon ng kapanganakan",
       "retireAge": "Magretiro sa edad na",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "Detalye ng Pagbili",
-      "purchasePrice": "Presyo ng Bahay ($)",
+      "purchasePrice": "Presyo ng Bahay ({currency})",
       "downPaymentPct": "Down Payment (%)",
       "interestRate": "Interest Rate (%)",
       "amortization": "Amortization (taon)",
-      "propertyTax": "Amilyar / Taon ($)",
-      "maintenance": "Maintenance / Taon ($)",
+      "propertyTax": "Amilyar / Taon ({currency})",
+      "maintenance": "Maintenance / Taon ({currency})",
       "monthlyMortgage": "Buwanang Hulog",
       "totalMonthlyCost": "Kabuuang Buwanang Gastos",
       "downPayment": "Down Payment",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "Detalye ng Ipon",
-      "monthlySavings": "Dagdag na Buwanang Ipon ($)",
+      "monthlySavings": "Dagdag na Buwanang Ipon ({currency})",
       "returnRate": "Inaasahang Taunang Return (%)",
       "years": "Time Horizon (taon)",
       "futureValue": "Future Value",
@@ -6534,7 +6534,7 @@
       "balance": "Balanse",
       "rate": "Rate",
       "minPayment": "Min na Bayad",
-      "extraBudget": "Dagdag na Buwanang Budget ($)",
+      "extraBudget": "Dagdag na Buwanang Budget ({currency})",
       "compare": "Ikumpara ang mga Strategy",
       "avalanche": "Avalanche",
       "snowball": "Snowball",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "Detalye ng Kita",
-      "currentIncome": "Kasalukuyang Taunang Kita ($)",
-      "newIncome": "Bagong Taunang Kita ($)",
+      "currentIncome": "Kasalukuyang Taunang Kita ({currency})",
+      "newIncome": "Bagong Taunang Kita ({currency})",
       "savingsRate": "Kasalukuyang Savings Rate (%)",
       "calculate": "Kuwentahin ang Epekto",
       "current": "Kasalukuyan",

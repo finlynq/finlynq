@@ -7,7 +7,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import type { HealthData, HealthText } from "./types";
 import { useLocale, useTranslations } from "next-intl";
 import { ltrIsolate } from "@/lib/i18n/format-locale";
@@ -62,7 +62,7 @@ export function useHealthText(): (english: string, text: HealthText | undefined)
     const values: Record<string, string | number> = {};
     for (const [k, v] of Object.entries(text.values ?? {})) {
       // Percentages and signed day counts read left to right inside the sentence.
-      values[k] = k === "pct" ? ltrIsolate(`${v}%`) : k === "trend" ? ltrIsolate(String(v)) : v;
+      values[k] = k === "pct" ? formatPercent(Number(v), { minDecimals: String(v).split(".")[1]?.length ?? 0 }) : k === "trend" ? ltrIsolate(String(v)) : v;
     }
     const detail = th(text.key as never, values as never);
     if (!text.caveat || !th.has(text.caveat as never)) return detail;
@@ -110,7 +110,7 @@ function ComponentBlock({
             <span className="font-semibold text-foreground">{score}</span>
             <span className="opacity-50"> / 100</span>
             {weightPct != null ? (
-              <span className="ms-2 opacity-70">{t("weight", { pct: weightPct })}</span>
+              <span className="ms-2 opacity-70">{t("weight", { pct: formatPercent(weightPct) })}</span>
             ) : null}
           </div>
         )}

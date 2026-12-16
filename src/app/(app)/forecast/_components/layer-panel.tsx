@@ -19,6 +19,7 @@ import { layerSchema, type ForecastLayer, type LayerKind } from "@/lib/forecast/
 import type { ForecastLineDef } from "@/lib/forecast/types";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, Bot } from "lucide-react";
 import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { formatPercent } from "@/lib/currency";
 
 type LayersT = ReturnType<typeof useTranslations<"forecast.layers">>;
 
@@ -92,7 +93,7 @@ function describe(l: ForecastLayer, t: LayersT): string {
   if (l.kind === "budget_realism") what = t("describe.lastMonths", { months: String(l.params.lookbackMonths) });
   if (l.kind === "growth") {
     what = t("describe.growth", {
-      rate: l.params.ratePct == null ? t("describe.inflation") : ltrIsolate(`${l.params.ratePct}%`),
+      rate: l.params.ratePct == null ? t("describe.inflation") : formatPercent(l.params.ratePct),
       carried: l.params.appliesTo === "carried" ? "yes" : "no",
     });
   }

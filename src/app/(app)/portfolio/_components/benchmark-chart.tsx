@@ -18,7 +18,8 @@ import { ColorDot } from "@/components/csp-safe-bar";
 import { GlassTooltip } from "./portfolio-ui";
 import type { BenchmarkData } from "../_types";
 import { prepareTimeSeries } from "@/lib/chart-series";
-import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
+import { intlTag } from "@/lib/i18n/format-locale";
+import { formatPercent } from "@/lib/currency";
 
 // ── Helper ──────────────────────────────────────────────────────────
 export function buildBenchmarkChartData(benchmarks: BenchmarkData[]): Record<string, unknown>[] {
@@ -108,11 +109,11 @@ export function BenchmarkChart({
                   fontSize={10}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={v => `${v > 0 ? "+" : ""}${v}%`}
+                  tickFormatter={v => formatPercent(Number(v), { signed: "positive" })}
                   domain={domain}
                 />
                 <Tooltip
-                  content={<GlassTooltip formatter={(v) => `${Number(v) > 0 ? "+" : ""}${Number(v).toFixed(2)}%`} />}
+                  content={<GlassTooltip formatter={(v) => formatPercent(Number(v), { decimals: 2, signed: "positive" })} />}
                   labelFormatter={label => {
                     const d = new Date(label + "T00:00:00");
                     return d.toLocaleDateString(intlTag("en-CA"), { month: "long", day: "numeric", year: "numeric" });
@@ -139,7 +140,7 @@ export function BenchmarkChart({
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted-foreground truncate">{b.name}</p>
                     <p className={`text-sm font-mono font-semibold ${b.returnPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                      {ltrIsolate(`${b.returnPct >= 0 ? "+" : ""}${b.returnPct.toFixed(2)}%`)}
+                      {formatPercent(b.returnPct, { decimals: 2, signed: true })}
                     </p>
                   </div>
                 </div>

@@ -17,7 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { Sparkline } from "@/components/sparkline";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { localDateISO } from "@/lib/utils/date";
 import { shiftMonth } from "@/lib/reports/category-detail";
@@ -42,7 +42,7 @@ function monthName(key: string, style: "long" | "short" = "long"): string {
 function changeLabel(change: number | null): string | null {
   if (change == null || !Number.isFinite(change)) return null;
   const pct = Math.round(change * 100);
-  return `${pct >= 0 ? "+" : ""}${pct}%`;
+  return formatPercent(pct, { signed: true });
 }
 
 export default function CategoriesPage() {
@@ -180,13 +180,13 @@ function CategoriesOverview() {
                 {segments.map((c, i) => (
                   <span key={c.id} className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: color(i) }} />
-                    {c.name != null ? <bdi>{c.name}</bdi> : t("categoryFallback")} {Math.round(c.share * 100)}%
+                    {c.name != null ? <bdi>{c.name}</bdi> : t("categoryFallback")} {formatPercent(Math.round(c.share * 100))}
                   </span>
                 ))}
                 {otherAmount > 0 && data.total > 0 && (
                   <span className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: CHART_COLORS.categories[11] }} />
-                    {t("otherShare", { pct: Math.round((otherAmount / data.total) * 100) })}
+                    {t("otherShare", { pct: formatPercent(Math.round((otherAmount / data.total) * 100)) })}
                   </span>
                 )}
               </div>
@@ -240,7 +240,7 @@ function CategoriesOverview() {
                         <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                           <div className="h-full rounded-full" style={{ width: `${Math.min(100, c.share * 100)}%`, backgroundColor: dot }} />
                         </div>
-                        <p className="text-[11px] text-muted-foreground mt-1">{t("shareOfMonth", { pct: Math.round(c.share * 100), month: monthName(month, "short") })}</p>
+                        <p className="text-[11px] text-muted-foreground mt-1">{t("shareOfMonth", { pct: formatPercent(Math.round(c.share * 100)), month: monthName(month, "short") })}</p>
                       </div>
                       <div className="flex items-center gap-2 justify-end">
                         <div className="text-end">

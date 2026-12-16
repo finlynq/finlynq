@@ -314,7 +314,7 @@
       "exportDescription": "Verilerinizi CSV dosyaları olarak dışa aktarın",
       "downloadCsv": "CSV indir",
       "backfillTitle": "İşlemleri tamamla",
-      "backfillDescription": "Gerçekleşmiş kârların ve lot takibinin çalışması için eski veya içe aktarılmış işlemleri standart biçime getirin",
+      "backfillDescription": "Gerçekleşmiş kârların ve lot takibinin çalışması için eski veya içe aktarılmış yatırım işlemlerini düzeltin",
       "openBackfill": "Tamamlama sihirbazını aç",
       "backfillHelp": "Uygulamadan önce önerileri gözden geçirir. Hesap bakiyelerini değiştirmez. <link>Daha fazla bilgi</link>.",
       "rebuildTitle": "Bakiye geçmişini yeniden oluştur",
@@ -464,7 +464,7 @@
       "aboutTagline": "Paranızı burada takip edin, her yerde analiz edin.",
       "zeroKnowledge": "Sıfır bilgi",
       "localFirst": "Önce yerel",
-      "aboutStorage": "Tüm veriler bilgisayarınızda yerel olarak saklanır. Hiçbir veri herhangi bir sunucuya gönderilmez."
+      "aboutStorage": "Verileriniz, oturum açtığınız Finlynq sunucusunun veritabanında tutulur: barındırılan hizmette Finlynq’in kendi sunucusu, Finlynq’i kendiniz barındırıyorsanız sizin sunucunuz. Adlar, alıcılar ve notlar, oturum açtığınızda kilidi açılan bir anahtarla şifrelenir. Fiyat sorgulanırken fiyat sağlayıcılarına yalnızca hisse sembolleri ve para birimi kodları gönderilir."
     },
     "integrations": {
       "title": "Entegrasyonlar",
@@ -680,7 +680,7 @@
       "notInvestment": "Bu bir yatırım ekstresine benzemiyor (IBKR XML / OFX-INVSTMTRS). CSV veya düz banka OFX/QFX dosyalarını İçe aktar sayfasından yükleyin.",
       "processFailed": "Dosya işlenemedi",
       "importFailed": "İçe aktarma başarısız oldu",
-      "imported": "{imported} satır içe aktarıldı ({skipped} mükerrer atlandı{errors, plural, =0 {} one {, # hata} other {, # hata}})",
+      "imported": "{imported, plural, one {# satır} other {# satır}} içe aktarıldı ({skipped, plural, one {# mükerrer kayıt} other {# mükerrer kayıt}} atlandı{errors, plural, =0 {} one {, # hata} other {, # hata}})",
       "title": "Yatırım ekstreleri",
       "intro": "Bir IBKR FlexQuery XML dosyası veya OFX/QFX yatırım ekstresi (<code>{tag}</code> içeren) yükleyin. Çok hesaplı dosyalarda, içe aktarmadan önce her aracı kurum alt hesabını farklı bir Finlynq hesabına bağlayabilirsiniz. Düz CSV veya banka OFX/QFX için İçe aktar sayfasındaki yüklemeyi kullanın.",
       "processing": "İşleniyor…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "görünüm",
       "viewLens": "Görünüm",
-      "intro": "Bu hesabı geçici olarak farklı bir onay modeliyle görün. Hesabın politikasını değiştirmez.",
+      "intro": "Bu hesabı farklı bir içe aktarma moduyla önizleyin. Hesabın politikası değişmez.",
       "na": "yok",
       "policy": "politika",
       "currentLens": "geçerli görünüm",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "Sonraki aşamada kullanılabilir: {phase}",
-      "body": "{feature}, Reconcile v4 sürecinin {phase} aşamasında gelecek. Bu arada iki panelli görünümü kullanmak için görünüm çipini Manuel’e geri alın veya çipteki dişli simgesinden hesabın politikasını değiştirin."
+      "title": "Henüz kullanılamıyor",
+      "body": "{feature} henüz kullanılamıyor. Şimdilik iki panelli görünümü kullanmak için görünüm çipini Manuel inceleme’ye geri alın veya çipteki dişli simgesinden hesabın politikasını değiştirin."
     },
     "ofxConfirm": {
       "title": "İçe aktarmayı onayla: {format} ekstresi",
@@ -776,7 +776,7 @@
       "hidden": "gizli",
       "overviewIntro": "Hangi hesaplarda bekleyen bir şey olduğunu görün, ardından birini açın veya tüm Otomatik pilot ve Tek tek onay hesaplarını tek listede inceleyin. Ekstre yüklemek için bir hesap seçin.",
       "account": "Hesap",
-      "accountIntro": "Her hesap için tek bir ekran. Bir ekstre yükleyin, ardından bu hesabın ayarına göre inceleyin. Görünümü değiştirmek için bir görünüm seçin veya çipteki dişli simgesinden hesabın politikasını değiştirin.",
+      "accountIntro": "Her hesap için tek bir sayfa. Bir ekstre yükleyin, ardından bu hesabın ayarına göre inceleyin: görünümü değiştirmek için bir görünüm seçin veya çipteki dişli simgesinden hesabın politikasını değiştirin.",
       "upload": "Yükle",
       "tabs": {
         "staging": "Hazırlık",
@@ -1602,7 +1602,7 @@
       "fixDetails": "Bilgilerini düzeltin",
       "openSchedule": "Ödeme planını açın",
       "manual": "Manuel",
-      "percentPaid": "%{pct} ödendi",
+      "percentPaid": "{pct} ödendi",
       "cantSchedule": "Plan oluşturulamıyor",
       "liveBalanceTitle": "Canlı bakiye: {account}. Hesabı açın.",
       "balanceFromLabel": "Bakiye kaynağı: {account}. Hesabı açın.",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, one {{amount} tutarında # {each} ödeme} other {{amount} tutarında # {each} ödeme}}",
         "thenAtEnd": ", ardından sonda {amount}",
         "detail": "İlk ödeme {first} · {span} içinde kapanır · toplam {interest} faiz",
-        "realRate": " · gerçek yıllık oran %{rate}",
+        "realRate": " · gerçek yıllık oran {rate}",
         "wontWork": "Bu kredi bu şekilde işlemez",
         "ownPayments": "{count, plural, one {Ödeme planınızdan # ödeme} other {Ödeme planınızdan # ödeme}}",
         "ownDecides": "Her ödemeyi ödeme planınız belirler",
@@ -1776,13 +1776,13 @@
         "notSteady": ". Fark bir ödemeden diğerine sabit değil, bu yüzden tek bir oran bunu açıklamıyor.",
         "ratio": "; bu, hesaplanan faizin {ratio} katı.",
         "fixedAmount": "Bu ödemelerin her birinden aynı {amount} alındı; bu bir orandan çok sabit bir faiz tutarına benziyor.",
-        "suggestedRate": "Yaklaşık <mono>%{suggested}</mono> oranı alınan tutarı verir. Kredi şu anda <mono>%{current}</mono> olarak ayarlı.",
+        "suggestedRate": "Yaklaşık <mono>{suggested}</mono> oranı alınan tutarı verir. Kredi şu anda <mono>{current}</mono> olarak ayarlı.",
         "windowNote": "Yalnızca son 12 aydaki en yeni {max} kayıtlı ödeme karşılaştırılır. Ek bir ödeme veya kredideki bir değişiklik sonraki tüm ödemeleri kaydırır; bu nedenle eski ödemelerin bugünkü plandan farklı olması normal olabilir."
       },
-      "useRate": "%{rate} kullan",
+      "useRate": "{rate} kullan",
       "rateDialog": {
-        "title": "Faiz oranı %{rate} olarak değiştirilsin mi?",
-        "description": "Bu işlem tüm ödeme planını %{from} yerine %{to} ile yeniden hesaplar. Daha önce kaydedilmiş faiz ve ödemeler değişmez."
+        "title": "Faiz oranı {rate} olarak değiştirilsin mi?",
+        "description": "Bu işlem tüm ödeme planını {from} yerine {to} ile yeniden hesaplar. Daha önce kaydedilmiş faiz ve ödemeler değişmez."
       },
       "table": {
         "paymentDate": "Ödeme tarihi",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "Mutabakat",
         "reconciliationMode": "Mutabakat modu",
-        "reconciliationHelp": "Bu hesaba yapılan yüklemelerin işlem hattında nasıl ilerlediği. <code>/inbox</code> etiketi yalnızca o anki görünüm içindir; bu seçici ise kalıcı olarak kaydedilen kuraldır.",
+        "reconciliationHelp": "Bu hesaba yapılan yüklemelerin nasıl işlendiği. İçe aktar sayfasındaki görünüm çipi yalnızca orada gördüklerinizi değiştirir; bu ayar ise hesap için kaydedilir.",
         "import": "İçe aktarma",
         "importPreferences": "İçe aktarma tercihleri",
         "importHelp": "Bu hesaba yapılan CSV / OFX / QFX yüklemelerinin hazırlamadan önce alan eşleme önizlemesi gösterip göstermeyeceği ve hangi OFX alanının alıcı olacağı.",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "Kategori",
       "segmentTitle": "{name}: {amount}",
       "otherTitle": "Diğer: {amount}",
-      "otherShare": "Diğer %{pct}",
+      "otherShare": "Diğer {pct}",
       "noneRecorded": "{month} döneminde henüz {kind, select, income {gelir} other {harcama}} kaydedilmedi.",
       "byCategory": "Kategoriye göre",
       "byCategoryDescription": "Her kategorinin önceki tam aylardaki (en fazla 11) ortalamasıyla karşılaştırma · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "genelde {amount}",
       "newThisPeriod": "bu dönem yeni",
       "budget": "bütçe {amount}",
-      "shareOfMonth": "{month} toplamının %{pct} kadarı",
+      "shareOfMonth": "{month} toplamının {pct} kadarı",
       "vsUsual": "olağana göre {change}",
       "partialNote": "{month} henüz bitmediği için tutarlar ay başından bugüne kadardır. Tutarlar {currency} cinsindendir ve her işlemin geçmiş tarihli kuruyla çevrilmiştir."
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "Toplam Net Varlık",
       "vsLastMonth": "geçen aya göre {amount}",
       "monthSoFar": "{month}, şu ana kadar",
-      "pctOfIncome": " · gelirin %{pct} kadarı",
+      "pctOfIncome": " · gelirin {pct} kadarı",
       "uncategorized": "Kategorisiz",
       "monthlyIncome": "Aylık Gelir",
       "monthlyExpenses": "Aylık Gider",
@@ -2305,7 +2305,7 @@
       "remaining": "Kalan",
       "leftOver": "Artan",
       "income": "Gelir",
-      "pctSpent": "Gelirin %{pct} kadarı harcandı"
+      "pctSpent": "Gelirin {pct} kadarı harcandı"
     },
     "emergencyFund": {
       "title": "Acil durum fonu hesapları",
@@ -2341,7 +2341,7 @@
       "overallExplain": "Altı bileşen puanının ağırlıklı ortalaması (alt puanlar yuvarlanmadan toplanır, bir birimlik kaymayı önlemek için nihai puan en sonda bir kez yuvarlanır). Aşağıdaki tüm para toplamları <code>{currency}</code> cinsindendir.",
       "renormalized": "Şunlar hariç tutularak yeniden dağıtıldı: {names}.",
       "excluded": "Hariç",
-      "weight": "ağırlık %{pct}",
+      "weight": "ağırlık {pct}",
       "yourData": "Verileriniz: {detail}",
       "yourInputs": "Girdileriniz",
       "income3m": "Gelir (3 ay)",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "Son 3 aydaki gelir eksi gider, gelire bölünür.",
           "formula": "puan = (tasarrufOranı × 500), 0-100 arasıyla sınırlı",
-          "note": "%20 tasarruf oranı tam 100 puana karşılık gelir. “I” (gelir) ve “E” (gider) türündeki kategoriler sayılır; transferler ve düzeltmeler hariç tutulur."
+          "note": "%20 tasarruf oranı tam 100 puan alır. Gelir ve gider kategorileri sayılır; transferler ve bakiye düzeltmeleri hariç tutulur."
         },
         "debtToIncome": {
           "what": "Son 12 aydaki borç ödemelerinin son 12 aydaki gelire bölümü.",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "Likit nakdin ortalama aylık gidere bölümü.",
           "formula": "puan = (karşılananAy / 6) × 100, 0-100 arasıyla sınırlı",
-          "note": "Likit varlıklara yatırım hesapları (accounts.is_investment kullanılır) ve Banks / Cash Accounts / Cash / Savings / Chequing / Checking dışındaki varlık grupları dahil değildir. 6 aylık gider = tam 100."
+          "note": "Likit varlıklara yatırım hesapları ve grubu Banks, Cash Accounts, Cash, Savings, Chequing ya da Checking olmayan hesaplar dahil edilmez. Bir hesabı saymak için onu bu gruplardan birine koyun. 6 aylık gider = tam 100."
         },
         "netWorthTrend": {
           "what": "Son 90 gündeki toplam net varlık değişimi.",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "Harcama Uyarıları",
       "alertsSubtitle": "Bu ay, aylık ortalamanıza göre",
-      "aboveAvg": "ortalamanın %{pct} üzerinde",
+      "aboveAvg": "ortalamanın {pct} üzerinde",
       "avg": "ort. {amount}",
       "recurringTitle": "Yinelenen ({count})",
       "perMonth": "{amount}/ay",
@@ -2506,7 +2506,7 @@
       "otherSpending": "Diğer harcamalar",
       "linkIn": "{name} → Gelir",
       "linkOut": "Gelir → {name}",
-      "groupTitle": "{name} ({count} kategori)",
+      "groupTitle": "{name} ({count, plural, one {# kategori} other {# kategori}})",
       "hintExpand": "Kategorilerini görmek için tıklayın",
       "hintFold": "Grup: {group}. Geri daraltmak için tıklayın",
       "ariaExpand": "Kategorileri göster: {name}",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "Gelir {amount}",
       "spendingHeader": "Harcama {amount}",
       "surplusLine": "Fazla <b>{amount}</b>",
-      "surplusLinePct": "Fazla <b>{amount}</b> (gelirin %{pct} kadarı)",
+      "surplusLinePct": "Fazla <b>{amount}</b> (gelirin {pct} kadarı)",
       "deficitLine": "Açık <b>{amount}</b>: bu dönemde harcama gelirden fazlaydı",
       "equalLine": "Bu dönemde gelir ve harcama eşitti.",
-      "pctOfIncome": " (gelirin %{pct} kadarı)"
+      "pctOfIncome": " (gelirin {pct} kadarı)"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "Geriye tarihli",
       "linkedTransaction": "Bağlantılı işlem",
       "filterByTag": "Etikete göre filtrele: {tag}",
-      "kindPendingTitle": "{kind} — standartlaştırma bekliyor, /settings/backfill sayfasını ziyaret edin",
-      "canonicalTitle": "Satır, Phase-2 standart yapısına sahip — tür ayarlı VE (eşsiz tür VEYA trade_link_id VEYA link_id).",
-      "canonical": "standart",
-      "pendingTitle": "Tür “{kind}” ancak satırda standart eş yapısı yok — standartlaştırmak için /settings/backfill sayfasını ziyaret edin.",
+      "kindPendingTitle": "{kind}: bağlantılı bir satır eksik. Düzeltmek için Ayarlar’da İşlemleri tamamla bölümünü açın.",
+      "canonicalTitle": "Tam: bu satırın türü var ve bağlantılı satırları yerinde.",
+      "canonical": "tam",
+      "pendingTitle": "Bu satırın türü var, ancak bağlantılı bir satır eksik. Düzeltmek için Ayarlar’da İşlemleri tamamla bölümünü açın.",
       "pending": "bekliyor",
-      "noKindTitle": "Tür ayarlı değil — satır Phase-2 portföy işlemlerinden önceye ait veya portföy işlemi sınıflandırması yok.",
+      "noKindTitle": "Tür ayarlı değil. Satır, yatırım türleri eklenmeden önce kaydedilmiş ya da bir yatırım işlemi değil.",
       "markReviewed": "İncelendi olarak işaretle",
       "edit": "Düzenle",
       "duplicate": "Kopyala",
@@ -2984,7 +2984,7 @@
       "updatedAt": "Güncellenme",
       "source": "Kaynak",
       "kind": "Tür",
-      "canonical": "Standart mı?",
+      "canonical": "Tam mı?",
       "actions": "İşlemler"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "Toplam Gider",
       "netSavings": "Net Tasarruf",
       "savingsRate": "Tasarruf Oranı",
-      "savingsRateLine": "Tasarruf Oranı: <b>%{rate}</b>"
+      "savingsRateLine": "Tasarruf Oranı: <b>{rate}</b>"
     },
     "trend": {
       "title": "Gelir ve Gider",
@@ -3881,10 +3881,10 @@
         "label": "Canlı önizleme (yalnızca saf eylemler)",
         "samplePayee": "Örnek alıcı",
         "sampleAmount": "Örnek tutar",
-        "sample": "Örnek: <mono>{payee}</mono> @ ${amount}",
+        "sample": "Örnek: <mono>{payee}</mono> @ {amount}",
         "empty": "(boş)",
         "patch": "Eylem yaması: <mono>{patch}</mono>",
-        "sideEffectNote": "Yan etkili eylemler (set_account, create_transfer, yatırım işlemi kaydetme) yalnızca hazırlananları onaylama ve mutabakatla oluşturma akışlarında çalışır; yamada görünmez."
+        "sideEffectNote": "Hesap belirleme, transfer oluşturma ve yatırım işlemi kaydetme gibi eylemler yalnızca bir içe aktarmayı onayladığınızda veya bir banka satırını kaydettiğinizde çalışır, bu yüzden bu önizlemede görünmez."
       },
       "conditionFields": {
         "payee": "Alıcı",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "Adım 0: Nakit bölümü sembolleri",
-        "description": "Nakit bölümleri çoğu zaman Sembol alanı boş gelir. Sembolü para birimiyle otomatik doldurmak için tıklayın (ör. CAD nakit bölümü symbol=\"CAD\" alır). Tekrar tekrar çalıştırmak güvenlidir; yalnızca sembolü eksik olan bölümlere dokunur.",
+        "description": "Nakit bölümleri bazen sembolsüz oluşturulur. Bu işlem sembolü bölümün para birimi koduna ayarlar (CAD nakit bölümü CAD alır). Birden çok kez çalıştırmak güvenlidir: yalnızca sembolü olmayan bölümleri değiştirir.",
         "fixing": "Düzeltiliyor…",
         "fix": "Nakit bölümü sembollerini düzelt",
         "result": "{total, plural, one {# nakit bölümünden} other {# nakit bölümünden}} {fixed} tanesi düzeltildi.",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{name} hesabından {amount}",
-      "percentOf": "{name} hesabının %{percent} kadarı"
+      "percentOf": "{name} hesabının {percent} kadarı"
     },
     "overAllocation": {
-      "percent": "{name}: hedefler bu hesabın %{percent} kadarını sayıyor",
+      "percent": "{name}: hedefler bu hesabın {percent} kadarını sayıyor",
       "amount": "{name}: hedefler {balance} bakiyenin {claimed} kadarını sayıyor",
       "title": "Bazı hesaplar hedeflerde, içerdiklerinden daha fazla sayılıyor",
       "help": "Paranın iki kez sayılmaması için bir hedefi düzenleyin ve hesabın ne kadarını saydığını (tutar veya yüzde olarak) belirleyin."
@@ -4482,7 +4482,7 @@
       "unreachable": "Sunucuya ulaşılamadı. Tekrar deneyin.",
       "title": "Hedefi tamamlandı olarak işaretle",
       "body": "<strong>{name}</strong> tamamlandı olarak işaretlensin mi? Tamamlanan hedeflere taşınır ve istediğiniz zaman yeniden etkinleştirebilirsiniz.",
-      "short": "Hedefin %{progress} kadarına ulaşıldı ({current} / {target}); hedef tutarın altında.",
+      "short": "Hedefin {progress} kadarına ulaşıldı ({current} / {target}); hedef tutarın altında.",
       "confirm": "Hedefi tamamla",
       "saving": "Kaydediliyor…"
     },
@@ -4543,11 +4543,11 @@
       "title": "Bilgileriniz",
       "currentAge": "Mevcut yaş",
       "targetRetirementAge": "Hedef emeklilik yaşı",
-      "currentInvestments": "Mevcut yatırımlar ($)",
-      "monthlySavings": "Aylık birikim ($)",
+      "currentInvestments": "Mevcut yatırımlar ({currency})",
+      "monthlySavings": "Aylık birikim ({currency})",
       "annualReturn": "Yıllık getiri (%)",
       "inflation": "Enflasyon (%)",
-      "annualExpenses": "Emeklilikte yıllık giderler ($)",
+      "annualExpenses": "Emeklilikte yıllık giderler ({currency})",
       "withdrawalRate": "Güvenli çekim oranı (%)",
       "calculate": "FIRE hesapla",
       "calculating": "Hesaplanıyor..."
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "{format} yatırım ekstresi önizlemesi",
-      "description": "{count, plural, one {# hesapta {rows} satır.} other {# hesapta {rows} satır.}}",
+      "description": "{count, plural, one {# hesapta} other {# hesapta}} {rows, plural, one {# satır} other {# satır}}.",
       "dateRange": " {start} → {end}.",
       "bindEach": "Dosyadaki her hesabı bir Finlynq hesabına bağlayın:",
       "typeBrokerage": "Aracı kurum",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "Varsayılan hesap (isteğe bağlı)",
       "defaultAccountPlaceholder": "Satır bazında hesabı korumak için boş bırakın",
       "mapHelp": "CSV sütunlarını işlem alanlarıyla eşleyin.",
-      "optionsHelp": "Bu şablon her kullanıldığında bu ayrıştırıcı ayarlarını uygula. Standart dışa aktarımlar için varsayılanlarda bırakın.",
+      "optionsHelp": "Bu şablon her kullanıldığında bu ayrıştırma seçeneklerini uygula. Standart dışa aktarımlar için varsayılanları koruyun.",
       "flipSignHelp": "İçe aktarırken her tutarı -1 ile çarpar. Bu kaynak giderleri pozitif (veya gelirleri negatif) dışa aktarıyorsa kullanın.",
       "editTitle": "Şablonu düzenle",
       "editDescription": "Bu şablonun adını, varsayılan hesabını, sütun eşlemesini ve ayrıştırıcı seçeneklerini güncelleyin.",
@@ -5667,7 +5667,7 @@
         "1y": "1Y",
         "all": "TÜMÜ"
       },
-      "noSnapshots": "Henüz anlık görüntü yok. Gece çalışan görev ilk çalıştığında verileri doldurmaya başlar; geçmişi doldurmak için scripts/backfill-portfolio-snapshots.ts dosyasını çalıştırın.",
+      "noSnapshots": "Henüz geçmiş yok. İşlemlerinizden doldurmak için Ayarlar’daki Bakiye geçmişini yeniden oluştur seçeneğini kullanın.",
       "twrrLabel": "TWRR (dönem)",
       "twrrHelp": "Paranın ne zaman eklendiğine veya çekildiğine bakmadan bu dönemdeki getiri.",
       "twrrAnnLabel": "TWRR (yıllık)",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, one {# grup} other {# grup}} · {lots, plural, one {# kapanan lot} other {# kapanan lot}}"
       },
       "closedLots": "{count, plural, one {# kapanan lot} other {# kapanan lot}}",
-      "empty": "Bu aralıkta henüz kapanan lot yok. Her yeni satışta / kıymet transferinde lot oluşturulur; Faz 1 öncesi geçmiş, lot geri doldurma yönetici betiğiyle doldurulur.",
+      "empty": "Bu aralıkta henüz kapanan lot yok. Her hisse satışında veya hisseleri dışarı transfer ettiğinizde bir lot kapanır. Eski satışlar eksikse Portföy sayfasında Lot denetçisi’ni açıp Lotları yeniden oluştur’u seçin.",
       "allZero": "Mevcut filtrelerle eşleşen satır yok. Bu aralıktaki tüm kapanışların gerçekleşmiş kârı sıfır; görmek için “Kârı sıfır olan satırları gizle” seçeneğini kapatın.",
       "colHolding": "Pozisyon",
       "colAccount": "Hesap",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "Açığa satış açılışı",
-          "tooltip": "Açığa satış açıldı: bir satış açık uzun pozisyonları aştı ve satış fiyatından side='short' olan yeni bir lot açtı."
+          "tooltip": "Açığa satış açıldı: bir satış elinizdeki hisselerden fazlaydı, bu yüzden satış fiyatından yeni bir açığa satış lotu açıldı."
         },
         "shortClose": {
           "label": "Açığa satış kapanışı",
@@ -5811,7 +5811,6 @@
       "colSector": "Sektör",
       "colCountry": "Ülke",
       "colWeight": "Ağırlık",
-      "colValueCad": "Değer (CAD)",
       "colExposure": "Maruziyet",
       "colViaEtfs": "Hangi ETF’ler",
       "stocksFooter": "{count, plural, one {# hisse} other {# hisse}} · Toplam ağırlık: {weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "Fon adı",
       "colAccount": "Hesap",
       "colHoldings": "Pozisyonlar",
-      "colPortfolioWeight": "Portföy ağırlığı"
+      "colPortfolioWeight": "Portföy ağırlığı",
+      "colValue": "Değer ({currency})"
     },
     "holdingsTable": {
       "title": "Tüm pozisyonlar",
@@ -5841,13 +5841,13 @@
       "colPrice": "Fiyat",
       "colMktValue": "Piy. değeri",
       "colTotalCost": "Toplam maliyet",
-      "colDayGL": "Günlük K/Z $",
+      "colDayGL": "Günlük K/Z",
       "colDayPct": "Günlük %",
-      "colUnrealGL": "Gerç.memiş K/Z $",
+      "colUnrealGL": "Gerç.memiş K/Z",
       "colUnrealPct": "Gerç.memiş %",
       "colRealizedGL": "Gerçekleşmiş K/Z",
       "colAccounts": "Hesaplar",
-      "shortTitle": "Net açığa satış pozisyonu: satışlar alımları aştı. Lotlar holding_lots.side='short' ile takip edilir; kapatmak için geri alım yapın.",
+      "shortTitle": "Net açığa satış pozisyonu: aldığınızdan daha fazla hisse sattınız. Kapatmak ve pozisyonu sonlandırmak için hisse alın.",
       "shortBadge": "Açığa",
       "firstPurchase": "İlk alım",
       "daysHeld": "Elde tutulan gün",
@@ -5908,7 +5908,7 @@
       "retireMonth": "Emeklilik: {month}",
       "retireMonthAt": "Emeklilik: {month}, {age} yaşında",
       "notPlanned": "Planlanmadı",
-      "tryRetire": "“Emekli olabilir miyim…?” sorusunu deneyin"
+      "tryRetire": "“İstediğim yaşta emekli olabilir miyim?” sorusunu deneyin"
     },
     "notes": {
       "hidden": "{count, plural, one {# tahmin notu gizli.} other {# tahmin notu gizli.}}",
@@ -5946,8 +5946,8 @@
       "horizonMonths": "{n} ay",
       "toAge100": "100 yaşına kadar",
       "showAmountsIn": "Tutarları göster",
-      "futureMoney": "Gelecekteki $",
-      "todayMoney": "Bugünkü $",
+      "futureMoney": "Gelecekteki para",
+      "todayMoney": "Bugünkü para",
       "refresh": "Verileri yenile",
       "chart": "Grafik",
       "balances": "Bakiyeler",
@@ -5984,12 +5984,12 @@
         "notGrown": "belirlediğiniz bir bütçe (artırılmadı)"
       },
       "footnote": "Kredi ödemeleri her kredinin ödeme planından gelir; faiz ayrı bir gider değil, ödemenin içindedir. Kart bakiyelerinin her ay tamamen ödendiği varsayılır. Vergiler modellenmez: gelir ve emekli maaşlarını net tutar olarak girin. Yatırım getirileri bir ortalamadır; gerçek piyasalar iner ve çıkar.",
-      "footnoteBirthYear": " Yaşları görmek için doğum yılınızı ekleyin (Emekli olabilir miyim…).",
+      "footnoteBirthYear": " Yaşları görmek için emeklilik sorusuna doğum yılınızı ekleyin.",
       "yourPlan": "Planınız",
       "yourPlanHint": "Her değişiklik tahmini hemen günceller. Saklamak için senaryo olarak kaydedin.",
       "startFromQuestion": "Bir sorudan başlayın",
       "presetDebt": "Borcumu daha hızlı kapat",
-      "presetRetire": "… yaşında emekli olabilir miyim?",
+      "presetRetire": "İstediğim yaşta emekli olabilir miyim?",
       "presetThreeMonths": "Kategoriye göre önümüzdeki 3 ay",
       "assumptions": "Varsayımlar",
       "inflation": "Enflasyon, yıllık %",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "… yaşında emekli olabilir miyim",
+      "title": "İstediğim yaşta emekli olabilir miyim?",
       "description": "Bu tahmine bir emeklilik ekler, bugünkü parayla 100 yaşına kadar hesaplar ve emekli olmamakla karşılaştırır.",
       "birthYear": "Doğum yılı",
       "retireAge": "Emeklilik yaşı",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "Alım Bilgileri",
-      "purchasePrice": "Alış Fiyatı ($)",
+      "purchasePrice": "Alış Fiyatı ({currency})",
       "downPaymentPct": "Peşinat (%)",
       "interestRate": "Faiz Oranı (%)",
       "amortization": "Vade (yıl)",
-      "propertyTax": "Emlak Vergisi / Yıl ($)",
-      "maintenance": "Bakım / Yıl ($)",
+      "propertyTax": "Emlak Vergisi / Yıl ({currency})",
+      "maintenance": "Bakım / Yıl ({currency})",
       "monthlyMortgage": "Aylık Konut Kredisi Taksiti",
       "totalMonthlyCost": "Toplam Aylık Maliyet",
       "downPayment": "Peşinat",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "Birikim Bilgileri",
-      "monthlySavings": "Ek Aylık Birikim ($)",
+      "monthlySavings": "Ek Aylık Birikim ({currency})",
       "returnRate": "Beklenen Yıllık Getiri (%)",
       "years": "Süre (yıl)",
       "futureValue": "Gelecekteki Değer",
@@ -6534,7 +6534,7 @@
       "balance": "Bakiye",
       "rate": "Oran",
       "minPayment": "Asgari Ödeme",
-      "extraBudget": "Ek Aylık Bütçe ($)",
+      "extraBudget": "Ek Aylık Bütçe ({currency})",
       "compare": "Stratejileri Karşılaştır",
       "avalanche": "Çığ",
       "snowball": "Kartopu",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "Gelir Bilgileri",
-      "currentIncome": "Mevcut Yıllık Gelir ($)",
-      "newIncome": "Yeni Yıllık Gelir ($)",
+      "currentIncome": "Mevcut Yıllık Gelir ({currency})",
+      "newIncome": "Yeni Yıllık Gelir ({currency})",
       "savingsRate": "Mevcut Birikim Oranı (%)",
       "calculate": "Etkiyi Hesapla",
       "current": "Mevcut",

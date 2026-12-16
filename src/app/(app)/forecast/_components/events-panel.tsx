@@ -21,6 +21,7 @@ import {
   ArrowUpDown, BarChart3, Bot, Car, Clock, Home, ListOrdered, Pencil, Plus, RefreshCw, Repeat, Trash2, TrendingUp,
   type LucideIcon,
 } from "lucide-react";
+import { formatPercent } from "@/lib/currency";
 
 type EventsT = ReturnType<typeof useTranslations<"forecast.events">>;
 
@@ -103,7 +104,7 @@ export function newEvent(kind: EventKind, month = nextMonth(), loans: LoanOption
 }
 
 const monthLabel = (ym?: string) => (ym ? monthLong(ym) : "");
-const pct = (v: unknown) => ltrIsolate(`${v}%`);
+const pct = (v: unknown) => (typeof v === "number" ? formatPercent(v) : ltrIsolate(`${v}%`));
 
 function summary(e: ForecastEvent, loanName: (k: string) => string, t: EventsT): string {
   const p = e.params as Record<string, unknown>;

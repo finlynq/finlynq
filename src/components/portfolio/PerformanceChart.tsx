@@ -20,7 +20,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ltrIsolate } from "@/lib/i18n/format-locale";
 import {
   LineChart,
   Line,
@@ -36,7 +35,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Info } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { formatCompactNumber } from "@/lib/utils/number";
 import { prepareTimeSeries } from "@/lib/chart-series";
 import {
@@ -157,7 +156,7 @@ export function PerformanceChart({ accountId }: PerformanceChartProps) {
       .finally(() => setHoldingsLoading(false));
   }, [groupMode, period, accountId]);
 
-  const fmtPct = (v: number) => ltrIsolate(`${(v * 100).toFixed(2)}%`);
+  const fmtPct = (v: number) => formatPercent(v * 100, { decimals: 2 });
   /** The return figures above the chart, each with a one-line explanation (GH #466). */
   const stats: Array<{ key: string; label: string; value: string; help: string }> = data
     ? [

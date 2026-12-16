@@ -21,7 +21,7 @@ import { LotInspectorDialog } from "@/components/portfolio/lot-inspector-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrencyAdaptive, magnitudeDecimals } from "@/lib/currency";
+import { formatCurrencyAdaptive, magnitudeDecimals, formatPercent } from "@/lib/currency";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
 import { exportByHoldingToCSV } from "./csv";
 import { holdingDescription } from "./holding-description";
@@ -33,7 +33,7 @@ import {
   type FilterType,
   type OverviewData,
 } from "../_types";
-import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type SortField =
   | "name"
@@ -338,7 +338,7 @@ export function HoldingsTable({
                       <TableCell className="text-end font-mono text-sm">
                         {r.dayChangePct != null ? (
                           <span className={`${r.dayChangePct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                            {ltrIsolate(`${r.dayChangePct >= 0 ? "+" : ""}${r.dayChangePct.toFixed(2)}%`)}
+                            {formatPercent(r.dayChangePct, { decimals: 2, signed: true })}
                           </span>
                         ) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
@@ -352,7 +352,7 @@ export function HoldingsTable({
                       <TableCell className="text-end font-mono text-sm">
                         {r.unrealizedGainPct != null ? (
                           <span className={`font-medium ${r.unrealizedGainPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                            {ltrIsolate(`${r.unrealizedGainPct >= 0 ? "+" : ""}${r.unrealizedGainPct.toFixed(2)}%`)}
+                            {formatPercent(r.unrealizedGainPct, { decimals: 2, signed: true })}
                           </span>
                         ) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
@@ -386,7 +386,7 @@ export function HoldingsTable({
                             </div>
                             <div>
                               <p className="text-muted-foreground">{t("holdingsTable.pctOfPortfolio")}</p>
-                              <p className="font-medium">{r.pctOfPortfolio != null ? ltrIsolate(`${r.pctOfPortfolio.toFixed(2)}%`) : "--"}</p>
+                              <p className="font-medium">{r.pctOfPortfolio != null ? formatPercent(r.pctOfPortfolio, { decimals: 2 }) : "--"}</p>
                             </div>
                             <div>
                               <p className="text-muted-foreground">{t("holdingsTable.costBasis")}</p>
@@ -403,7 +403,7 @@ export function HoldingsTable({
                               <p className={`font-medium font-mono ${totalReturn >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                 {totalReturn !== 0 ? `${totalReturn >= 0 ? "+" : ""}${formatCurrencyAdaptive(totalReturn, ccy)}` : "--"}
                                 {r.totalReturnPct != null && (
-                                  <span className="ms-1 text-[10px]">({ltrIsolate(`${r.totalReturnPct >= 0 ? "+" : ""}${r.totalReturnPct.toFixed(1)}%`)})</span>
+                                  <span className="ms-1 text-[10px]">({formatPercent(r.totalReturnPct, { decimals: 1, signed: true })})</span>
                                 )}
                               </p>
                             </div>

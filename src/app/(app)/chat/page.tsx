@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { Send, Trash2, MessageSquare, Bot, User, Sparkles } from "lucide-react";
@@ -27,7 +27,6 @@ import {
   Legend,
 } from "recharts";
 import { useTranslations } from "next-intl";
-import { ltrIsolate } from "@/lib/i18n/format-locale";
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -161,7 +160,7 @@ function InlinePieChart({ data, currency = "CAD" }: { data: Record<string, unkno
           outerRadius={80}
           innerRadius={40}
           paddingAngle={2}
-          label={({ name, percent }) => `${name} ${ltrIsolate(`${Math.round((percent ?? 0) * 100)}%`)}`}
+          label={({ name, percent }) => `${name} ${formatPercent(Math.round((percent ?? 0) * 100))}`}
           labelLine={false}
           className="text-[10px]"
         >

@@ -36,7 +36,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { useDropdownOrder } from "@/components/dropdown-order-provider";
-import { formatCurrency, formatDate } from "@/lib/currency";
+import { formatCurrency, formatDate, formatPercent } from "@/lib/currency";
 import { formatCompactNumber } from "@/lib/utils/number";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
@@ -76,14 +76,14 @@ function monthLabel(key: string, style: "short" | "long" = "short"): string {
 
 function pct(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
-  return `${(n * 100).toFixed(n * 100 < 10 ? 1 : 0)}%`;
+  return formatPercent(n * 100, { decimals: n * 100 < 10 ? 1 : 0 });
 }
 
 /** "+12% vs average" style comparison; null when there's no baseline. */
 function changeVs(value: number, base: number | null): { text: string; up: boolean } | null {
   if (base == null || base === 0) return null;
   const change = (value - base) / Math.abs(base);
-  return { text: `${change >= 0 ? "+" : ""}${Math.round(change * 100)}%`, up: change >= 0 };
+  return { text: formatPercent(Math.round(change * 100), { signed: change >= 0 }), up: change >= 0 };
 }
 
 /** Parse the range for a period from the URL; anything unknown is the default. */

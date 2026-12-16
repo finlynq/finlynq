@@ -314,7 +314,7 @@
       "exportDescription": "Eksport data anda sebagai fail CSV",
       "downloadCsv": "Muat Turun CSV",
       "backfillTitle": "Isi balik transaksi",
-      "backfillDescription": "Kanonikalkan transaksi lama atau yang diimport supaya untung direalisasi dan penjejakan lot berfungsi",
+      "backfillDescription": "Betulkan transaksi pelaburan lama atau yang diimport supaya untung direalisasi dan penjejakan lot berfungsi",
       "openBackfill": "Buka wizard isi balik",
       "backfillHelp": "Menyemak cadangan sebelum digunakan. Tidak akan mengubah baki akaun. <link>Ketahui lebih lanjut</link>.",
       "rebuildTitle": "Bina semula sejarah baki",
@@ -464,7 +464,7 @@
       "aboutTagline": "Jejaki wang anda di sini, analisis di mana-mana.",
       "zeroKnowledge": "Tanpa pengetahuan (zero-knowledge)",
       "localFirst": "Tempatan dahulu",
-      "aboutStorage": "Semua data disimpan secara tempatan pada mesin anda. Tiada data dihantar ke mana-mana pelayan."
+      "aboutStorage": "Data anda disimpan dalam pangkalan data pelayan Finlynq yang anda log masuk: pelayan Finlynq sendiri untuk perkhidmatan yang dihoskan, atau pelayan anda jika anda menghoskan Finlynq sendiri. Nama, penerima dan nota disulitkan dengan kunci yang dibuka apabila anda log masuk. Carian harga hanya menghantar simbol ticker dan kod mata wang kepada pembekal harga."
     },
     "integrations": {
       "title": "Integrasi",
@@ -680,7 +680,7 @@
       "notInvestment": "Itu tidak kelihatan seperti penyata pelaburan (IBKR XML / OFX-INVSTMTRS). Untuk CSV atau OFX/QFX bank biasa, muat naiknya dari halaman Import.",
       "processFailed": "Gagal memproses fail",
       "importFailed": "Import gagal",
-      "imported": "{imported} baris diimport ({skipped} pendua dilangkau{errors, plural, =0 {} other {, # ralat}})",
+      "imported": "{imported, plural, other {# baris}} diimport ({skipped, plural, other {# pendua}} dilangkau{errors, plural, =0 {} other {, # ralat}})",
       "title": "Penyata pelaburan",
       "intro": "Muat naik IBKR FlexQuery XML atau penyata pelaburan OFX/QFX (dengan <code>{tag}</code>). Fail berbilang akaun membolehkan anda mengikat setiap sub-akaun broker kepada akaun Finlynq yang berbeza sebelum import. Untuk CSV biasa atau OFX/QFX bank, gunakan muat naik di halaman Import.",
       "processing": "Memproses…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "kanta",
       "viewLens": "Kanta paparan",
-      "intro": "Lihat akaun ini buat sementara melalui model gerbang yang berbeza. Tidak mengubah polisi akaun.",
+      "intro": "Pratonton akaun ini dengan mod import yang berbeza. Polisi akaun tidak berubah.",
       "na": "t/b",
       "policy": "polisi",
       "currentLens": "kanta semasa",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "Tersedia pada fasa seterusnya — {phase}",
-      "body": "{feature} akan dilancarkan dalam {phase} pelancaran Reconcile v4. Tukar cip kanta kembali ke Manual untuk menggunakan paparan dua panel buat sementara, atau tukar polisi akaun melalui ikon gear pada cip."
+      "title": "Belum tersedia",
+      "body": "{feature} belum tersedia. Buat sementara, tukar cip kanta kembali ke Manual untuk menggunakan paparan dua panel, atau tukar polisi akaun melalui ikon gear pada cip."
     },
     "ofxConfirm": {
       "title": "Sahkan import — penyata {format}",
@@ -776,7 +776,7 @@
       "hidden": "disembunyikan",
       "overviewIntro": "Lihat akaun yang ada sesuatu menunggu, kemudian buka satu, atau semak setiap akaun Autopilot dan Luluskan setiap satu dalam satu senarai. Pilih akaun untuk memuat naik penyata.",
       "account": "Akaun",
-      "accountIntro": "Satu paparan bagi setiap akaun. Muat naik penyata, kemudian semaknya mengikut cara akaun ini disediakan — pilih kanta untuk menukar paparan, atau tukar polisi akaun melalui ikon gear pada cip.",
+      "accountIntro": "Satu halaman bagi setiap akaun. Muat naik penyata, kemudian semaknya mengikut cara akaun ini disediakan: pilih kanta untuk menukar paparan, atau tukar polisi akaun melalui ikon gear pada cip.",
       "upload": "Muat naik",
       "tabs": {
         "staging": "Pementasan",
@@ -1602,7 +1602,7 @@
       "fixDetails": "Betulkan butirannya",
       "openSchedule": "Buka jadualnya",
       "manual": "Manual",
-      "percentPaid": "{pct}% dibayar",
+      "percentPaid": "{pct} dibayar",
       "cantSchedule": "Tidak dapat dijadualkan",
       "liveBalanceTitle": "Baki langsung daripada {account}. Buka akaun.",
       "balanceFromLabel": "Baki daripada {account}. Buka akaun.",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, other {# bayaran {each} sebanyak {amount}}}",
         "thenAtEnd": ", kemudian {amount} pada akhirnya",
         "detail": "Bayaran pertama {first} · selesai dalam {span} · jumlah faedah {interest}",
-        "realRate": " · kadar tahunan sebenar {rate}%",
+        "realRate": " · kadar tahunan sebenar {rate}",
         "wontWork": "Pinjaman ini tidak akan berjaya dilunaskan",
         "ownPayments": "{count, plural, other {# bayaran daripada jadual anda}}",
         "ownDecides": "Jadual anda menentukan setiap bayaran",
@@ -1776,13 +1776,13 @@
         "notSteady": ". Perbezaannya tidak tetap dari satu bayaran ke bayaran seterusnya, jadi tiada satu kadar yang dapat menjelaskannya.",
         "ratio": ", iaitu {ratio} kali ganda faedah yang dikira.",
         "fixedAmount": "Setiap bayaran itu dikenakan {amount} yang sama, yang kelihatan seperti jumlah faedah tetap dan bukannya kadar.",
-        "suggestedRate": "Kadar kira-kira <mono>{suggested}%</mono> akan menghasilkan apa yang dikenakan. Pinjaman ditetapkan pada <mono>{current}%</mono>.",
+        "suggestedRate": "Kadar kira-kira <mono>{suggested}</mono> akan menghasilkan apa yang dikenakan. Pinjaman ditetapkan pada <mono>{current}</mono>.",
         "windowNote": "Hanya {max} bayaran terkini yang direkodkan daripada 12 bulan lepas dibandingkan. Bayaran tambahan atau perubahan pada pinjaman mengalihkan setiap bayaran kemudiannya, jadi bayaran lama boleh berbeza daripada jadual hari ini atas sebab yang munasabah."
       },
-      "useRate": "Guna {rate}%",
+      "useRate": "Guna {rate}",
       "rateDialog": {
-        "title": "Tukar kadar kepada {rate}%?",
-        "description": "Ini mengira semula keseluruhan jadual daripada {from}% kepada {to}%. Faedah dan bayaran yang sudah direkodkan tidak diubah."
+        "title": "Tukar kadar kepada {rate}?",
+        "description": "Ini mengira semula keseluruhan jadual daripada {from} kepada {to}. Faedah dan bayaran yang sudah direkodkan tidak diubah."
       },
       "table": {
         "paymentDate": "Tarikh bayaran",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "Penyesuaian",
         "reconciliationMode": "Mod penyesuaian",
-        "reconciliationHelp": "Cara muat naik ke akaun ini melalui saluran pemprosesan. Cip <code>/inbox</code> ialah paparan setiap kali dipaparkan; pemilih ini ialah dasar yang disimpan.",
+        "reconciliationHelp": "Cara muat naik ke akaun ini dikendalikan. Cip kanta pada halaman Import hanya mengubah paparan di sana; tetapan ini disimpan untuk akaun.",
         "import": "Import",
         "importPreferences": "Keutamaan import",
         "importHelp": "Sama ada muat naik CSV / OFX / QFX ke akaun ini menunjukkan pratonton pemetaan medan sebelum peringkat semakan, dan medan OFX mana yang menjadi penerima.",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "Kategori",
       "segmentTitle": "{name}: {amount}",
       "otherTitle": "Lain-lain: {amount}",
-      "otherShare": "Lain-lain {pct}%",
+      "otherShare": "Lain-lain {pct}",
       "noneRecorded": "Belum ada {kind, select, income {pendapatan} other {perbelanjaan}} direkodkan pada {month}.",
       "byCategory": "Mengikut kategori",
       "byCategoryDescription": "Dibandingkan dengan purata setiap kategori bagi bulan-bulan lengkap sebelumnya (sehingga 11) · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "biasanya {amount}",
       "newThisPeriod": "baharu dalam tempoh ini",
       "budget": "bajet {amount}",
-      "shareOfMonth": "{pct}% daripada {month}",
+      "shareOfMonth": "{pct} daripada {month}",
       "vsUsual": "{change} berbanding biasa",
       "partialNote": "{month} masih berjalan, jadi jumlahnya ialah setakat ini bagi bulan tersebut. Jumlah dalam {currency}, ditukar pada kadar sejarah setiap transaksi."
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "Jumlah Nilai Bersih",
       "vsLastMonth": "{amount} berbanding bulan lepas",
       "monthSoFar": "{month} setakat ini",
-      "pctOfIncome": " · {pct}% daripada pendapatan",
+      "pctOfIncome": " · {pct} daripada pendapatan",
       "uncategorized": "Tanpa kategori",
       "monthlyIncome": "Pendapatan Bulanan",
       "monthlyExpenses": "Perbelanjaan Bulanan",
@@ -2305,7 +2305,7 @@
       "remaining": "Baki",
       "leftOver": "Lebihan",
       "income": "Pendapatan",
-      "pctSpent": "{pct}% pendapatan dibelanjakan"
+      "pctSpent": "{pct} pendapatan dibelanjakan"
     },
     "emergencyFund": {
       "title": "Akaun dana kecemasan",
@@ -2341,7 +2341,7 @@
       "overallExplain": "Purata berpemberat bagi enam skor komponen (sub-skor dijumlahkan tanpa dibundarkan, skor akhir dibundarkan sekali sahaja pada penghujung untuk mengelakkan ralat satu angka). Semua jumlah wang di bawah adalah dalam <code>{currency}</code>.",
       "renormalized": "Dinormalkan semula selepas mengecualikan: {names}.",
       "excluded": "Dikecualikan",
-      "weight": "pemberat {pct}%",
+      "weight": "pemberat {pct}",
       "yourData": "Data anda: {detail}",
       "yourInputs": "Input anda",
       "income3m": "Pendapatan (3b)",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "Pendapatan tolak perbelanjaan, dibahagi dengan pendapatan, sepanjang 3 bulan lepas.",
           "formula": "skor = (kadarSimpanan × 500), dihadkan kepada 0-100",
-          "note": "Kadar simpanan 20% bersamaan skor sempurna 100. Kategori jenis 'I' (pendapatan) dan 'E' (perbelanjaan) dikira; pindahan dan pelarasan dikecualikan."
+          "note": "Kadar simpanan 20% mendapat skor sempurna 100. Kategori pendapatan dan perbelanjaan dikira; pindahan dan pelarasan baki tidak dikira."
         },
         "debtToIncome": {
           "what": "Bayaran hutang 12 bulan lepas dibahagi dengan pendapatan 12 bulan lepas.",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "Tunai cair dibahagi dengan purata perbelanjaan bulanan.",
           "formula": "skor = (bulanDitampung / 6) × 100, dihadkan kepada 0-100",
-          "note": "Aset cair tidak termasuk akaun pelaburan (menggunakan accounts.is_investment) dan sebarang kumpulan aset di luar Banks / Cash Accounts / Cash / Savings / Chequing / Checking. Perbelanjaan 6 bulan = skor sempurna 100."
+          "note": "Aset cair tidak termasuk akaun pelaburan dan mana-mana akaun yang kumpulannya bukan Banks, Cash Accounts, Cash, Savings, Chequing atau Checking. Untuk mengira sesuatu akaun, letakkannya dalam salah satu kumpulan tersebut. Perbelanjaan 6 bulan = skor sempurna 100."
         },
         "netWorthTrend": {
           "what": "Perubahan jumlah nilai bersih sepanjang 90 hari lepas.",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "Amaran Perbelanjaan",
       "alertsSubtitle": "Bulan ini berbanding purata bulanan anda",
-      "aboveAvg": "{pct}% melebihi purata",
+      "aboveAvg": "{pct} melebihi purata",
       "avg": "purata {amount}",
       "recurringTitle": "Berulang ({count})",
       "perMonth": "{amount}/bulan",
@@ -2506,7 +2506,7 @@
       "otherSpending": "Perbelanjaan lain",
       "linkIn": "{name} → Pendapatan",
       "linkOut": "Pendapatan → {name}",
-      "groupTitle": "{name} ({count} kategori)",
+      "groupTitle": "{name} ({count, plural, other {# kategori}})",
       "hintExpand": "Klik untuk melihat kategorinya",
       "hintFold": "Dalam {group}. Klik untuk melipatnya semula",
       "ariaExpand": "Tunjukkan kategori dalam {name}",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "Pendapatan {amount}",
       "spendingHeader": "Perbelanjaan {amount}",
       "surplusLine": "Lebihan <b>{amount}</b>",
-      "surplusLinePct": "Lebihan <b>{amount}</b> ({pct}% daripada pendapatan)",
+      "surplusLinePct": "Lebihan <b>{amount}</b> ({pct} daripada pendapatan)",
       "deficitLine": "Defisit <b>{amount}</b>: perbelanjaan melebihi pendapatan dalam tempoh ini",
       "equalLine": "Pendapatan dan perbelanjaan adalah sama dalam tempoh ini.",
-      "pctOfIncome": " ({pct}% daripada pendapatan)"
+      "pctOfIncome": " ({pct} daripada pendapatan)"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "Tarikh ke belakang",
       "linkedTransaction": "Transaksi dipautkan",
       "filterByTag": "Tapis mengikut tag: {tag}",
-      "kindPendingTitle": "{kind} — menunggu kanonikalisasi, lawati /settings/backfill",
-      "canonicalTitle": "Baris mempunyai bentuk kanonik Fasa 2 — kind ditetapkan DAN (kind tanpa pasangan ATAU trade_link_id ATAU link_id).",
-      "canonical": "kanonik",
-      "pendingTitle": "Kind ialah ''{kind}'' tetapi baris tiada bentuk pasangan kanonik — lawati /settings/backfill untuk mengkanonikalkan.",
+      "kindPendingTitle": "{kind}: satu baris terpaut tiada. Buka Isi balik transaksi dalam Tetapan untuk membetulkannya.",
+      "canonicalTitle": "Lengkap: baris ini mempunyai jenis dan baris terpautnya sudah ada.",
+      "canonical": "lengkap",
+      "pendingTitle": "Baris ini mempunyai jenis, tetapi satu baris terpaut tiada. Buka Isi balik transaksi dalam Tetapan untuk membetulkannya.",
       "pending": "belum selesai",
-      "noKindTitle": "Tiada kind ditetapkan — baris lebih awal daripada operasi portfolio Fasa 2 atau tiada klasifikasi operasi portfolio.",
+      "noKindTitle": "Tiada jenis ditetapkan. Baris ini direkodkan sebelum jenis pelaburan wujud, atau ia bukan operasi pelaburan.",
       "markReviewed": "Tandakan disemak",
       "edit": "Edit",
       "duplicate": "Duplikasi",
@@ -2984,7 +2984,7 @@
       "updatedAt": "Dikemas kini",
       "source": "Sumber",
       "kind": "Jenis",
-      "canonical": "Kanonik?",
+      "canonical": "Lengkap?",
       "actions": "Tindakan"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "Jumlah Perbelanjaan",
       "netSavings": "Simpanan Bersih",
       "savingsRate": "Kadar Simpanan",
-      "savingsRateLine": "Kadar Simpanan: <b>{rate}%</b>"
+      "savingsRateLine": "Kadar Simpanan: <b>{rate}</b>"
     },
     "trend": {
       "title": "Pendapatan lwn Perbelanjaan",
@@ -3881,10 +3881,10 @@
         "label": "Pratonton langsung (tindakan tulen sahaja)",
         "samplePayee": "Contoh penerima",
         "sampleAmount": "Contoh jumlah",
-        "sample": "Contoh: <mono>{payee}</mono> @ ${amount}",
+        "sample": "Contoh: <mono>{payee}</mono> @ {amount}",
         "empty": "(kosong)",
         "patch": "Tampalan tindakan: <mono>{patch}</mono>",
-        "sideEffectNote": "Tindakan kesan sampingan (set_account, create_transfer, rekod transaksi pelaburan) hanya berlaku daripada laluan lulus pementasan / penyesuaian; ia tidak muncul dalam tampalan."
+        "sideEffectNote": "Tindakan seperti alih ke akaun, cipta pasangan pindahan dan rekod transaksi pelaburan hanya berjalan apabila anda meluluskan import atau merekod baris bank, jadi ia tidak dipaparkan dalam pratonton ini."
       },
       "conditionFields": {
         "payee": "Penerima",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "Langkah 0 — Simbol pegangan tunai",
-        "description": "Pegangan tunai selalunya tiada Simbol ditetapkan. Klik untuk mengisi simbol = mata wang secara automatik (cth. pegangan tunai CAD mendapat symbol=\"CAD\"). Selamat dijalankan berulang kali — hanya menyentuh pegangan tunai yang tiada simbol.",
+        "description": "Pegangan tunai kadangkala dicipta tanpa simbol. Langkah ini menetapkan simbol kepada kod mata wang pegangan tersebut (pegangan tunai CAD mendapat CAD). Selamat dijalankan berulang kali: ia hanya mengubah pegangan tunai yang tiada simbol.",
         "fixing": "Membetulkan…",
         "fix": "Betulkan simbol pegangan tunai",
         "result": "{fixed} daripada {total, plural, other {# pegangan tunai}} dibetulkan.",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{amount} daripada {name}",
-      "percentOf": "{percent}% daripada {name}"
+      "percentOf": "{percent} daripada {name}"
     },
     "overAllocation": {
-      "percent": "{name}: matlamat menuntut {percent}% daripadanya",
+      "percent": "{name}: matlamat menuntut {percent} daripadanya",
       "amount": "{name}: matlamat menuntut {claimed} daripada {balance}",
       "title": "Sesetengah akaun dikira oleh matlamat melebihi apa yang ada di dalamnya",
       "help": "Edit matlamat dan tetapkan berapa banyak akaun yang dikiranya (jumlah atau peratus) supaya wang itu tidak dikira dua kali."
@@ -4482,7 +4482,7 @@
       "unreachable": "Tidak dapat menghubungi pelayan. Cuba lagi.",
       "title": "Tandakan matlamat selesai",
       "body": "Tandakan <strong>{name}</strong> sebagai selesai? Ia akan dipindahkan ke Matlamat selesai, dan anda boleh mengaktifkannya semula pada bila-bila masa.",
-      "short": "Ia berada pada {progress}% ({current} daripada {target}), belum mencapai sasarannya.",
+      "short": "Ia berada pada {progress} ({current} daripada {target}), belum mencapai sasarannya.",
       "confirm": "Selesaikan matlamat",
       "saving": "Menyimpan…"
     },
@@ -4543,11 +4543,11 @@
       "title": "Butiran Anda",
       "currentAge": "Umur Semasa",
       "targetRetirementAge": "Umur Sasaran Bersara",
-      "currentInvestments": "Pelaburan Semasa ($)",
-      "monthlySavings": "Simpanan Bulanan ($)",
+      "currentInvestments": "Pelaburan Semasa ({currency})",
+      "monthlySavings": "Simpanan Bulanan ({currency})",
       "annualReturn": "Pulangan Tahunan (%)",
       "inflation": "Inflasi (%)",
-      "annualExpenses": "Perbelanjaan Tahunan Semasa Bersara ($)",
+      "annualExpenses": "Perbelanjaan Tahunan Semasa Bersara ({currency})",
       "withdrawalRate": "Kadar Pengeluaran Selamat (%)",
       "calculate": "Kira FIRE",
       "calculating": "Mengira..."
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "Pratonton Penyata Pelaburan {format}",
-      "description": "{count, plural, other {{rows} baris merentasi # akaun.}}",
+      "description": "{rows, plural, other {# baris}} merentasi {count, plural, other {# akaun}}.",
       "dateRange": " {start} → {end}.",
       "bindEach": "Ikat setiap akaun dalam fail kepada akaun Finlynq:",
       "typeBrokerage": "Broker",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "Akaun Lalai (pilihan)",
       "defaultAccountPlaceholder": "Biarkan kosong untuk mengekalkan akaun setiap baris",
       "mapHelp": "Petakan lajur CSV kepada medan transaksi.",
-      "optionsHelp": "Gunakan tetapan penghurai ini setiap kali templat ini digunakan. Biarkan pada nilai lalai untuk eksport standard.",
+      "optionsHelp": "Gunakan pilihan penghuraian ini setiap kali templat ini digunakan. Kekalkan nilai lalai untuk eksport standard.",
       "flipSignHelp": "Darab setiap amaun dengan -1 semasa import. Gunakan apabila sumber ini mengeksport perbelanjaan sebagai positif (atau pendapatan sebagai negatif).",
       "editTitle": "Edit Templat",
       "editDescription": "Kemas kini nama, akaun lalai, pemetaan lajur dan pilihan penghurai templat ini.",
@@ -5667,7 +5667,7 @@
         "1y": "1T",
         "all": "SEMUA"
       },
-      "noSnapshots": "Belum ada petikan. Cron malam mula mengisi data pada larian pertama; untuk mengisi sejarah, jalankan scripts/backfill-portfolio-snapshots.ts.",
+      "noSnapshots": "Belum ada sejarah. Untuk mengisinya daripada transaksi anda, gunakan Bina semula sejarah baki dalam Tetapan.",
       "twrrLabel": "TWRR (tempoh)",
       "twrrHelp": "Pulangan sepanjang tempoh ini, tanpa mengambil kira bila wang ditambah atau dikeluarkan.",
       "twrrAnnLabel": "TWRR (tahunan)",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, other {# kumpulan}} · {lots, plural, other {# lot ditutup}}"
       },
       "closedLots": "{count, plural, other {# lot ditutup}}",
-      "empty": "Belum ada lot ditutup dalam julat ini. Lot dicipta pada setiap jualan / pindahan in-kind yang baharu; sejarah sebelum Fasa 1 diisi oleh skrip pentadbir pengisian lot.",
+      "empty": "Belum ada lot ditutup dalam julat ini. Lot ditutup setiap kali anda menjual atau memindahkan keluar unit. Jika jualan lama tiada, buka Pemeriksa lot pada halaman Portfolio dan pilih Bina semula lot.",
       "allZero": "Tiada baris sepadan dengan penapis semasa. Setiap penutupan dalam julat ini mempunyai untung direalisasi sifar — matikan “Sembunyikan baris tanpa untung” untuk melihatnya.",
       "colHolding": "Pegangan",
       "colAccount": "Akaun",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "Jual pendek dibuka",
-          "tooltip": "Jual pendek dibuka — satu Jualan melebihi kedudukan belian terbuka dan membuka lot side='short' baharu pada harga jualan."
+          "tooltip": "Jual pendek dibuka: jualan melebihi unit yang anda pegang, jadi lot jual pendek baharu dibuka pada harga jualan."
         },
         "shortClose": {
           "label": "Jual pendek ditutup",
@@ -5811,7 +5811,6 @@
       "colSector": "Sektor",
       "colCountry": "Negara",
       "colWeight": "Pemberat",
-      "colValueCad": "Nilai (CAD)",
       "colExposure": "Pendedahan",
       "colViaEtfs": "Melalui ETF",
       "stocksFooter": "{count, plural, other {# saham}} · Jumlah pemberat: {weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "Nama Dana",
       "colAccount": "Akaun",
       "colHoldings": "Pegangan",
-      "colPortfolioWeight": "Pemberat Portfolio"
+      "colPortfolioWeight": "Pemberat Portfolio",
+      "colValue": "Nilai ({currency})"
     },
     "holdingsTable": {
       "title": "Semua Pegangan",
@@ -5841,13 +5841,13 @@
       "colPrice": "Harga",
       "colMktValue": "Nilai Pasaran",
       "colTotalCost": "Jumlah Kos",
-      "colDayGL": "U/R Harian $",
+      "colDayGL": "U/R Harian",
       "colDayPct": "% Harian",
-      "colUnrealGL": "U/R Belum Realisasi $",
+      "colUnrealGL": "U/R Belum Realisasi",
       "colUnrealPct": "% Belum Realisasi",
       "colRealizedGL": "U/R Direalisasi",
       "colAccounts": "Akaun",
-      "shortTitle": "Kedudukan jual pendek bersih — jualan melebihi belian. Lot dijejaki melalui holding_lots.side='short'; tutup dengan membeli untuk menampung.",
+      "shortTitle": "Kedudukan jual pendek bersih: anda menjual lebih banyak unit daripada yang anda beli. Beli unit untuk menampungnya dan menutup kedudukan.",
       "shortBadge": "Jual pendek",
       "firstPurchase": "Belian Pertama",
       "daysHeld": "Hari Dipegang",
@@ -5908,7 +5908,7 @@
       "retireMonth": "Bersara {month}",
       "retireMonthAt": "Bersara {month}, pada umur {age}",
       "notPlanned": "Tidak dirancang",
-      "tryRetire": "Cuba \"Bolehkah saya bersara pada umur…?\""
+      "tryRetire": "Cuba “Bolehkah saya bersara pada umur yang saya mahu?”"
     },
     "notes": {
       "hidden": "{count, plural, other {# nota ramalan disembunyikan.}}",
@@ -5984,12 +5984,12 @@
         "notGrown": "bajet yang anda tetapkan (tidak dinaikkan)"
       },
       "footnote": "Bayaran pinjaman datang daripada jadual setiap pinjaman; faedahnya termasuk dalam bayaran, bukan perbelanjaan berasingan. Baki kad dianggap dibayar penuh setiap bulan. Cukai tidak dimodelkan: masukkan pendapatan dan pencen sebagai amaun bersih. Pulangan pelaburan ialah purata; pasaran sebenar naik dan turun.",
-      "footnoteBirthYear": " Tambah tahun lahir anda (Bolehkah saya bersara pada umur…) untuk melihat umur.",
+      "footnoteBirthYear": " Tambah tahun lahir anda dalam soalan persaraan untuk melihat umur.",
       "yourPlan": "Rancangan anda",
       "yourPlanHint": "Setiap perubahan mengemas kini ramalan serta-merta. Simpan sebagai senario untuk menyimpannya.",
       "startFromQuestion": "Mulakan dengan soalan",
       "presetDebt": "Lunaskan hutang saya lebih cepat",
-      "presetRetire": "Bolehkah saya bersara pada umur…?",
+      "presetRetire": "Bolehkah saya bersara pada umur yang saya mahu?",
       "presetThreeMonths": "3 bulan akan datang ikut kategori",
       "assumptions": "Andaian",
       "inflation": "Inflasi, % setahun",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "Bolehkah saya bersara pada umur…",
+      "title": "Bolehkah saya bersara pada umur yang saya mahu?",
       "description": "Menambah persaraan pada ramalan ini, menjalankannya hingga umur 100 dalam nilai wang hari ini, dan membandingkannya dengan tidak bersara.",
       "birthYear": "Tahun lahir",
       "retireAge": "Bersara pada umur",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "Butiran Pembelian",
-      "purchasePrice": "Harga Belian ($)",
+      "purchasePrice": "Harga Belian ({currency})",
       "downPaymentPct": "Bayaran Pendahuluan (%)",
       "interestRate": "Kadar Faedah (%)",
       "amortization": "Tempoh Pelunasan (tahun)",
-      "propertyTax": "Cukai Harta / Tahun ($)",
-      "maintenance": "Penyelenggaraan / Tahun ($)",
+      "propertyTax": "Cukai Harta / Tahun ({currency})",
+      "maintenance": "Penyelenggaraan / Tahun ({currency})",
       "monthlyMortgage": "Gadai Janji Bulanan",
       "totalMonthlyCost": "Jumlah Kos Bulanan",
       "downPayment": "Bayaran Pendahuluan",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "Butiran Simpanan",
-      "monthlySavings": "Simpanan Bulanan Tambahan ($)",
+      "monthlySavings": "Simpanan Bulanan Tambahan ({currency})",
       "returnRate": "Jangkaan Pulangan Tahunan (%)",
       "years": "Tempoh Masa (tahun)",
       "futureValue": "Nilai Masa Depan",
@@ -6534,7 +6534,7 @@
       "balance": "Baki",
       "rate": "Kadar",
       "minPayment": "Bayaran Min",
-      "extraBudget": "Bajet Bulanan Tambahan ($)",
+      "extraBudget": "Bajet Bulanan Tambahan ({currency})",
       "compare": "Bandingkan Strategi",
       "avalanche": "Avalanche",
       "snowball": "Snowball",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "Butiran Pendapatan",
-      "currentIncome": "Pendapatan Tahunan Semasa ($)",
-      "newIncome": "Pendapatan Tahunan Baharu ($)",
+      "currentIncome": "Pendapatan Tahunan Semasa ({currency})",
+      "newIncome": "Pendapatan Tahunan Baharu ({currency})",
       "savingsRate": "Kadar Simpanan Semasa (%)",
       "calculate": "Kira Kesan",
       "current": "Semasa",

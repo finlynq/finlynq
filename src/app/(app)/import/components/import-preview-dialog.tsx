@@ -24,6 +24,7 @@ import {
 import { AlertCircle, AlertTriangle, ArrowLeft, BookTemplate, CheckCircle2, Copy } from "lucide-react";
 import type { RawTransaction } from "@/lib/import-pipeline";
 import { SaveTemplateDialog } from "./save-template-dialog";
+import { formatPercent } from "@/lib/currency";
 
 interface PreviewRow extends RawTransaction {
   hash: string;
@@ -368,7 +369,7 @@ export function ImportPreviewDialog({
                                 amount: ltrIsolate(`$${probable.matchedTx.amount.toFixed(2)}`),
                                 days: probable.matchedTx.daysOff,
                                 delta: ltrIsolate(`$${probable.matchedTx.amountDeltaAbs.toFixed(2)}`),
-                                pct: ltrIsolate(`${(probable.matchedTx.amountDeltaPct * 100).toFixed(2)}%`),
+                                pct: formatPercent(probable.matchedTx.amountDeltaPct * 100, { decimals: 2 }),
                                 val: (c) => <span className="font-mono text-foreground">{c}</span>,
                                 b: (c) => <span className="font-medium text-foreground">{c}</span>,
                               })}

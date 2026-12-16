@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { exportCsv } from "@/lib/csv-export";
 import { parseScheduleCsv, SCHEDULE_CSV_COLUMNS } from "@/lib/loans/manual-schedule";
 import { LOAN_LABEL_SUGGESTIONS } from "@/lib/loans/loan-shape";
@@ -416,7 +416,7 @@ export function LoanForm(p: LoanFormProps) {
               </p>
               <p className="text-xs text-muted-foreground">
                 {t("summary.detail", { first: fmtDate(summary.firstDate), span: translateSpan(paymentsSpan(summary.payments, form.paymentFrequency), t), interest: money(summary.totalInterest) })}
-                {form.interestMethod !== "rate" && summary.effectiveAnnualRate != null ? t("summary.realRate", { rate: summary.effectiveAnnualRate }) : ""}
+                {form.interestMethod !== "rate" && summary.effectiveAnnualRate != null ? t("summary.realRate", { rate: formatPercent(summary.effectiveAnnualRate, { maxDecimals: 3, grouping: true }) }) : ""}
               </p>
             </>
           )}

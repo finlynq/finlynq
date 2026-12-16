@@ -9,6 +9,7 @@
  * months are ever recomputed; a month that has ended keeps its value.
  */
 import { shiftMonth } from "./lines";
+import { formatPercent } from "../currency";
 
 export interface RuleIncrease {
   mode: "percent" | "amount";
@@ -175,6 +176,6 @@ export function describeIncrease(
 ): string {
   if (!inc || !inc.value) return "";
   const sign = inc.value > 0 ? "+" : "−";
-  const size = `${sign}${inc.mode === "percent" ? `${Math.abs(inc.value)}%` : formatAmount(Math.abs(inc.value))}`;
+  const size = `${sign}${inc.mode === "percent" ? formatPercent(Math.abs(inc.value)) : formatAmount(Math.abs(inc.value))}`;
   return inc.every === "month" ? words.everyMonth(size) : words.everyYear(size, words.monthNames[(inc.stepMonth ?? 1) - 1]);
 }

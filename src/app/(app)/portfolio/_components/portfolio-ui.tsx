@@ -10,9 +10,8 @@
 
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { ColorDot } from "@/components/csp-safe-bar";
-import { ltrIsolate } from "@/lib/i18n/format-locale";
 
 // ── Tooltip Components ──────────────────────────────────────────────
 export function GlassTooltip({
@@ -51,7 +50,7 @@ export function ExposurePieTooltip({
   return (
     <div className="rounded-lg border border-border/50 bg-card/95 backdrop-blur-sm px-3 py-2 shadow-lg">
       <p className="text-xs font-semibold"><bdi>{entry.payload.name}</bdi></p>
-      <p className="text-sm font-bold">{ltrIsolate(`${entry.payload.pct}%`)}</p>
+      <p className="text-sm font-bold">{formatPercent(entry.payload.pct)}</p>
     </div>
   );
 }
@@ -63,7 +62,7 @@ export function ChangeBadge({ value, className = "" }: { value: number | null; c
   return (
     <span className={`inline-flex items-center gap-0.5 font-mono text-sm font-medium ${isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"} ${className}`}>
       {isPositive ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-      {ltrIsolate(`${Math.abs(value).toFixed(2)}%`)}
+      {formatPercent(Math.abs(value), { decimals: 2 })}
     </span>
   );
 }

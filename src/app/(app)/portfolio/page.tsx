@@ -2,14 +2,13 @@
 
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { ltrIsolate } from "@/lib/i18n/format-locale";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   TrendingUp, BarChart3, Coins, Briefcase, Plus, Flame, Snowflake,
 } from "lucide-react";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { useDevMode } from "@/hooks/use-dev-mode";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import {
@@ -389,7 +388,7 @@ export default function PortfolioPage() {
                   {summary.totalUnrealizedGainDisplay >= 0 ? "+" : ""}{formatCurrency(summary.totalUnrealizedGainDisplay, displayCurrency)}
                 </p>
                 <p className={`text-xs font-mono ${summary.totalUnrealizedGainPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                  {ltrIsolate(`${summary.totalUnrealizedGainPct >= 0 ? "+" : ""}${summary.totalUnrealizedGainPct.toFixed(2)}%`)}
+                  {formatPercent(summary.totalUnrealizedGainPct, { decimals: 2, signed: true })}
                 </p>
               </div>
               {/* Realized G/L */}
@@ -413,7 +412,7 @@ export default function PortfolioPage() {
                   {summary.totalReturnDisplay >= 0 ? "+" : ""}{formatCurrency(summary.totalReturnDisplay, displayCurrency)}
                 </p>
                 <p className={`text-xs font-mono ${summary.totalReturnPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                  {ltrIsolate(`${summary.totalReturnPct >= 0 ? "+" : ""}${summary.totalReturnPct.toFixed(2)}%`)}
+                  {formatPercent(summary.totalReturnPct, { decimals: 2, signed: true })}
                 </p>
               </div>
             </div>

@@ -314,7 +314,7 @@
       "exportDescription": "Ekspor data Anda sebagai file CSV",
       "downloadCsv": "Unduh CSV",
       "backfillTitle": "Backfill transaksi",
-      "backfillDescription": "Kanonikalisasi transaksi lama atau hasil impor agar keuntungan terealisasi dan pelacakan lot berfungsi",
+      "backfillDescription": "Perbaiki transaksi investasi lama atau hasil impor agar keuntungan terealisasi dan pelacakan lot berfungsi",
       "openBackfill": "Buka wizard backfill",
       "backfillHelp": "Meninjau usulan sebelum diterapkan. Tidak mengubah saldo akun. <link>Pelajari lebih lanjut</link>.",
       "rebuildTitle": "Bangun ulang riwayat saldo",
@@ -464,7 +464,7 @@
       "aboutTagline": "Catat uang Anda di sini, analisis di mana saja.",
       "zeroKnowledge": "Zero-knowledge",
       "localFirst": "Local-first",
-      "aboutStorage": "Semua data disimpan secara lokal di perangkat Anda. Tidak ada data yang dikirim ke server mana pun."
+      "aboutStorage": "Data Anda disimpan di database server Finlynq tempat Anda masuk: server milik Finlynq untuk layanan yang di-host, atau server Anda sendiri jika Anda meng-host Finlynq sendiri. Nama, penerima, dan catatan dienkripsi dengan kunci yang terbuka saat Anda masuk. Pencarian harga hanya mengirim simbol ticker dan kode mata uang ke penyedia harga."
     },
     "integrations": {
       "title": "Integrasi",
@@ -680,7 +680,7 @@
       "notInvestment": "Itu tidak terlihat seperti laporan investasi (IBKR XML / OFX-INVSTMTRS). Untuk CSV atau OFX/QFX bank biasa, unggah dari halaman Impor.",
       "processFailed": "Gagal memproses file",
       "importFailed": "Impor gagal",
-      "imported": "{imported} baris diimpor ({skipped} duplikat dilewati{errors, plural, =0 {} other {, # kesalahan}})",
+      "imported": "{imported, plural, other {# baris}} diimpor ({skipped, plural, other {# duplikat}} dilewati{errors, plural, =0 {} other {, # kesalahan}})",
       "title": "Laporan investasi",
       "intro": "Unggah IBKR FlexQuery XML atau laporan investasi OFX/QFX (dengan <code>{tag}</code>). File multi-akun memungkinkan Anda menghubungkan setiap subakun broker ke akun Finlynq yang berbeda sebelum impor. Untuk CSV biasa atau OFX/QFX bank, gunakan unggahan di halaman Impor.",
       "processing": "Memproses…"
@@ -688,7 +688,7 @@
     "lens": {
       "lens": "lensa",
       "viewLens": "Lensa tampilan",
-      "intro": "Lihat akun ini sementara melalui model gerbang yang berbeda. Tidak mengubah kebijakan akun.",
+      "intro": "Pratinjau akun ini dengan mode impor yang berbeda. Kebijakan akun tidak berubah.",
       "na": "t/a",
       "policy": "kebijakan",
       "currentLens": "lensa saat ini",
@@ -723,8 +723,8 @@
       }
     },
     "nextPhase": {
-      "title": "Tersedia di fase berikutnya — {phase}",
-      "body": "{feature} hadir di {phase} dari peluncuran Reconcile v4. Sementara itu, kembalikan chip lensa ke Manual untuk memakai tampilan dua panel, atau ubah kebijakan akun melalui ikon roda gigi di chip."
+      "title": "Belum tersedia",
+      "body": "{feature} belum tersedia. Untuk sementara, kembalikan chip lensa ke Manual untuk memakai tampilan dua panel, atau ubah kebijakan akun melalui ikon roda gigi di chip."
     },
     "ofxConfirm": {
       "title": "Konfirmasi impor — laporan {format}",
@@ -776,7 +776,7 @@
       "hidden": "disembunyikan",
       "overviewIntro": "Lihat akun mana yang memiliki sesuatu yang menunggu, lalu buka salah satunya, atau tinjau semua akun Otomatis dan Setujui satu per satu dalam satu daftar. Pilih akun untuk mengunggah laporan rekening.",
       "account": "Akun",
-      "accountIntro": "Satu tampilan per akun. Unggah laporan rekening, lalu tinjau sesuai pengaturan akun ini — pilih lensa untuk mengganti tampilan, atau ubah kebijakan akun melalui ikon roda gigi di chip.",
+      "accountIntro": "Satu halaman per akun. Unggah laporan rekening, lalu tinjau sesuai pengaturan akun ini: pilih lensa untuk mengganti tampilan, atau ubah kebijakan akun melalui ikon roda gigi di chip.",
       "upload": "Unggah",
       "tabs": {
         "staging": "Tahap tinjau",
@@ -1602,7 +1602,7 @@
       "fixDetails": "Perbaiki detailnya",
       "openSchedule": "Buka jadwalnya",
       "manual": "Manual",
-      "percentPaid": "{pct}% terbayar",
+      "percentPaid": "{pct} terbayar",
       "cantSchedule": "Tidak dapat dijadwalkan",
       "liveBalanceTitle": "Saldo terkini dari {account}. Buka akun.",
       "balanceFromLabel": "Saldo dari {account}. Buka akun.",
@@ -1733,7 +1733,7 @@
         "payments": "{count, plural, other {# cicilan {each} sebesar {amount}}}",
         "thenAtEnd": ", lalu {amount} di akhir",
         "detail": "Cicilan pertama {first} · lunas dalam {span} · total bunga {interest}",
-        "realRate": " · bunga tahunan riil {rate}%",
+        "realRate": " · bunga tahunan riil {rate}",
         "wontWork": "Pinjaman ini tidak akan berjalan",
         "ownPayments": "{count, plural, other {# cicilan dari jadwal Anda}}",
         "ownDecides": "Jadwal Anda menentukan setiap cicilan",
@@ -1776,13 +1776,13 @@
         "notSteady": ". Selisihnya tidak konsisten dari satu cicilan ke cicilan berikutnya, jadi tidak ada satu suku bunga yang dapat menjelaskannya.",
         "ratio": ", yaitu {ratio} kali bunga yang terhitung.",
         "fixedAmount": "Setiap cicilan tersebut dikenakan {amount} yang sama, tampaknya ini bunga nominal tetap, bukan persentase.",
-        "suggestedRate": "Suku bunga sekitar <mono>{suggested}%</mono> akan menghasilkan nilai yang dikenakan. Pinjaman diatur ke <mono>{current}%</mono>.",
+        "suggestedRate": "Suku bunga sekitar <mono>{suggested}</mono> akan menghasilkan nilai yang dikenakan. Pinjaman diatur ke <mono>{current}</mono>.",
         "windowNote": "Hanya {max} cicilan tercatat terbaru dari 12 bulan terakhir yang dibandingkan. Pembayaran tambahan atau perubahan pada pinjaman menggeser semua cicilan setelahnya, jadi cicilan yang lebih lama wajar bisa berbeda dari jadwal saat ini."
       },
-      "useRate": "Gunakan {rate}%",
+      "useRate": "Gunakan {rate}",
       "rateDialog": {
-        "title": "Ubah suku bunga menjadi {rate}%?",
-        "description": "Ini menghitung ulang seluruh jadwal dari {from}% menjadi {to}%. Bunga dan cicilan yang sudah tercatat tidak diubah."
+        "title": "Ubah suku bunga menjadi {rate}?",
+        "description": "Ini menghitung ulang seluruh jadwal dari {from} menjadi {to}. Bunga dan cicilan yang sudah tercatat tidak diubah."
       },
       "table": {
         "paymentDate": "Tanggal cicilan",
@@ -2080,7 +2080,7 @@
       "tabs": {
         "reconciliation": "Rekonsiliasi",
         "reconciliationMode": "Mode rekonsiliasi",
-        "reconciliationHelp": "Cara unggahan ke akun ini mengalir melalui proses. Chip <code>/inbox</code> hanyalah tampilan per halaman; pemilih ini adalah kebijakan yang disimpan.",
+        "reconciliationHelp": "Cara unggahan ke akun ini ditangani. Chip lensa di halaman Impor hanya mengubah tampilan di sana; pengaturan ini disimpan untuk akun.",
         "import": "Impor",
         "importPreferences": "Preferensi impor",
         "importHelp": "Apakah unggahan CSV / OFX / QFX ke akun ini menampilkan pratinjau pemetaan kolom sebelum masuk tahap tinjau, dan kolom OFX mana yang menjadi penerima.",
@@ -2128,7 +2128,7 @@
       "categoryFallback": "Kategori",
       "segmentTitle": "{name}: {amount}",
       "otherTitle": "Lainnya: {amount}",
-      "otherShare": "Lainnya {pct}%",
+      "otherShare": "Lainnya {pct}",
       "noneRecorded": "Belum ada {kind, select, income {pemasukan} other {pengeluaran}} yang tercatat pada {month}.",
       "byCategory": "Per kategori",
       "byCategoryDescription": "Dibandingkan dengan rata-rata setiap kategori selama bulan-bulan penuh sebelumnya (hingga 11) · {currency}",
@@ -2138,7 +2138,7 @@
       "usually": "biasanya {amount}",
       "newThisPeriod": "baru pada periode ini",
       "budget": "anggaran {amount}",
-      "shareOfMonth": "{pct}% dari {month}",
+      "shareOfMonth": "{pct} dari {month}",
       "vsUsual": "{change} dibanding biasanya",
       "partialNote": "{month} masih berjalan, jadi jumlahnya adalah sejak awal bulan hingga hari ini. Jumlah dalam {currency}, dikonversi dengan kurs historis setiap transaksi."
     },
@@ -2224,7 +2224,7 @@
       "totalNetWorth": "Total Kekayaan Bersih",
       "vsLastMonth": "{amount} dibanding bulan lalu",
       "monthSoFar": "{month} sejauh ini",
-      "pctOfIncome": " · {pct}% dari pemasukan",
+      "pctOfIncome": " · {pct} dari pemasukan",
       "uncategorized": "Tanpa kategori",
       "monthlyIncome": "Pemasukan Bulanan",
       "monthlyExpenses": "Pengeluaran Bulanan",
@@ -2305,7 +2305,7 @@
       "remaining": "Tersisa",
       "leftOver": "Sisa",
       "income": "Pemasukan",
-      "pctSpent": "{pct}% pemasukan terpakai"
+      "pctSpent": "{pct} pemasukan terpakai"
     },
     "emergencyFund": {
       "title": "Akun dana darurat",
@@ -2341,7 +2341,7 @@
       "overallExplain": "Rata-rata tertimbang dari enam skor komponen (sub-skor dijumlahkan tanpa pembulatan, skor akhir dibulatkan sekali di akhir untuk menghindari selisih satu angka). Semua total uang di bawah dalam <code>{currency}</code>.",
       "renormalized": "Dinormalkan ulang setelah mengecualikan: {names}.",
       "excluded": "Dikecualikan",
-      "weight": "bobot {pct}%",
+      "weight": "bobot {pct}",
       "yourData": "Data Anda: {detail}",
       "yourInputs": "Input Anda",
       "income3m": "Pemasukan (3 bln)",
@@ -2368,7 +2368,7 @@
         "savingsRate": {
           "what": "Pemasukan dikurangi pengeluaran, dibagi pemasukan, selama 3 bulan terakhir.",
           "formula": "skor = (tingkatTabungan × 500), dibatasi 0-100",
-          "note": "Tingkat tabungan 20% setara skor sempurna 100. Kategori bertipe 'I' (pemasukan) dan 'E' (pengeluaran) dihitung; transfer dan penyesuaian saldo dikecualikan."
+          "note": "Tingkat tabungan 20% mendapat skor sempurna 100. Kategori pemasukan dan pengeluaran dihitung; transfer dan penyesuaian saldo tidak dihitung."
         },
         "debtToIncome": {
           "what": "Pembayaran utang 12 bulan terakhir dibagi pemasukan 12 bulan terakhir.",
@@ -2378,7 +2378,7 @@
         "emergencyFund": {
           "what": "Kas likuid dibagi rata-rata pengeluaran bulanan.",
           "formula": "skor = (bulanTercukupi / 6) × 100, dibatasi 0-100",
-          "note": "Aset likuid tidak mencakup akun investasi (memakai accounts.is_investment) dan grup aset apa pun di luar Banks / Cash Accounts / Cash / Savings / Chequing / Checking. Pengeluaran 6 bulan = skor sempurna 100."
+          "note": "Aset likuid tidak mencakup akun investasi dan akun apa pun yang grupnya bukan Banks, Cash Accounts, Cash, Savings, Chequing, atau Checking. Agar sebuah akun dihitung, masukkan ke salah satu grup tersebut. Pengeluaran 6 bulan = skor sempurna 100."
         },
         "netWorthTrend": {
           "what": "Perubahan total kekayaan bersih selama 90 hari terakhir.",
@@ -2435,7 +2435,7 @@
       },
       "alertsTitle": "Peringatan Pengeluaran",
       "alertsSubtitle": "Bulan ini vs rata-rata bulanan Anda",
-      "aboveAvg": "{pct}% di atas rata-rata",
+      "aboveAvg": "{pct} di atas rata-rata",
       "avg": "rata-rata {amount}",
       "recurringTitle": "Berulang ({count})",
       "perMonth": "{amount}/bulan",
@@ -2506,7 +2506,7 @@
       "otherSpending": "Pengeluaran lain",
       "linkIn": "{name} → Pemasukan",
       "linkOut": "Pemasukan → {name}",
-      "groupTitle": "{name} ({count} kategori)",
+      "groupTitle": "{name} ({count, plural, other {# kategori}})",
       "hintExpand": "Klik untuk melihat kategorinya",
       "hintFold": "Di {group}. Klik untuk melipat kembali",
       "ariaExpand": "Tampilkan kategori di {name}",
@@ -2524,10 +2524,10 @@
       "incomeHeader": "Pemasukan {amount}",
       "spendingHeader": "Pengeluaran {amount}",
       "surplusLine": "Surplus <b>{amount}</b>",
-      "surplusLinePct": "Surplus <b>{amount}</b> ({pct}% dari pemasukan)",
+      "surplusLinePct": "Surplus <b>{amount}</b> ({pct} dari pemasukan)",
       "deficitLine": "Defisit <b>{amount}</b>: pengeluaran melebihi pemasukan pada periode ini",
       "equalLine": "Pemasukan dan pengeluaran sama besar pada periode ini.",
-      "pctOfIncome": " ({pct}% dari pemasukan)"
+      "pctOfIncome": " ({pct} dari pemasukan)"
     }
   },
   "onboarding": {
@@ -2872,12 +2872,12 @@
       "backdated": "Tanggal mundur",
       "linkedTransaction": "Transaksi tertaut",
       "filterByTag": "Filter menurut tag: {tag}",
-      "kindPendingTitle": "{kind} — menunggu kanonikalisasi, buka /settings/backfill",
-      "canonicalTitle": "Baris memiliki bentuk kanonis Fase 2 — kind diatur DAN (kind tanpa pasangan ATAU trade_link_id ATAU link_id).",
-      "canonical": "kanonis",
-      "pendingTitle": "Kind adalah ''{kind}'' tetapi baris tidak memiliki bentuk pasangan kanonis — buka /settings/backfill untuk kanonikalisasi.",
+      "kindPendingTitle": "{kind}: ada baris tertaut yang belum ada. Buka Backfill transaksi di Pengaturan untuk memperbaikinya.",
+      "canonicalTitle": "Lengkap: baris ini memiliki tipe dan baris tertautnya sudah ada.",
+      "canonical": "lengkap",
+      "pendingTitle": "Baris ini memiliki tipe, tetapi ada baris tertaut yang belum ada. Buka Backfill transaksi di Pengaturan untuk memperbaikinya.",
       "pending": "tertunda",
-      "noKindTitle": "Kind belum diatur — baris lebih lama dari operasi portofolio Fase 2 atau tidak memiliki klasifikasi operasi portofolio.",
+      "noKindTitle": "Tipe belum diatur. Baris ini dicatat sebelum tipe investasi ada, atau bukan operasi investasi.",
       "markReviewed": "Tandai sudah ditinjau",
       "edit": "Ubah",
       "duplicate": "Duplikat",
@@ -2984,7 +2984,7 @@
       "updatedAt": "Diperbarui",
       "source": "Sumber",
       "kind": "Jenis",
-      "canonical": "Kanonis?",
+      "canonical": "Lengkap?",
       "actions": "Tindakan"
     },
     "sources": {
@@ -3518,7 +3518,7 @@
       "totalExpenses": "Total Pengeluaran",
       "netSavings": "Tabungan Bersih",
       "savingsRate": "Tingkat Tabungan",
-      "savingsRateLine": "Tingkat Tabungan: <b>{rate}%</b>"
+      "savingsRateLine": "Tingkat Tabungan: <b>{rate}</b>"
     },
     "trend": {
       "title": "Pemasukan vs Pengeluaran",
@@ -3881,10 +3881,10 @@
         "label": "Pratinjau langsung (hanya tindakan murni)",
         "samplePayee": "Contoh penerima",
         "sampleAmount": "Contoh nominal",
-        "sample": "Contoh: <mono>{payee}</mono> @ ${amount}",
+        "sample": "Contoh: <mono>{payee}</mono> @ {amount}",
         "empty": "(kosong)",
         "patch": "Patch tindakan: <mono>{patch}</mono>",
-        "sideEffectNote": "Tindakan dengan efek samping (set_account, create_transfer, catat transaksi investasi) hanya berjalan dari jalur persetujuan tahap tinjau / materialisasi rekonsiliasi; tindakan ini tidak muncul di patch."
+        "sideEffectNote": "Tindakan seperti pindahkan ke akun, buat pasangan transfer, dan catat transaksi investasi hanya berjalan saat Anda menyetujui impor atau mencatat baris bank, sehingga tidak muncul di pratinjau ini."
       },
       "conditionFields": {
         "payee": "Penerima",
@@ -4036,7 +4036,7 @@
       },
       "step0": {
         "title": "Langkah 0 — Simbol kantong kas",
-        "description": "Kantong kas sering kali belum memiliki Simbol. Klik untuk mengisi otomatis simbol = mata uang (mis. kantong kas CAD mendapat simbol=\"CAD\"). Aman dijalankan berulang kali — hanya menyentuh kantong tanpa simbol.",
+        "description": "Kantong kas terkadang dibuat tanpa simbol. Langkah ini mengisi simbolnya dengan kode mata uang kantong tersebut (kantong kas CAD mendapat CAD). Aman dijalankan berulang kali: hanya mengubah kantong tanpa simbol.",
         "fixing": "Memperbaiki…",
         "fix": "Perbaiki simbol kantong kas",
         "result": "Diperbaiki {fixed} dari {total, plural, other {# kantong kas}}.",
@@ -4409,10 +4409,10 @@
   "goals": {
     "link": {
       "amountOf": "{amount} dari {name}",
-      "percentOf": "{percent}% dari {name}"
+      "percentOf": "{percent} dari {name}"
     },
     "overAllocation": {
-      "percent": "{name}: target-target mengklaim {percent}% darinya",
+      "percent": "{name}: target-target mengklaim {percent} darinya",
       "amount": "{name}: target-target mengklaim {claimed} dari {balance}",
       "title": "Beberapa akun dihitung oleh target melebihi isinya",
       "help": "Ubah target dan atur berapa bagian akun yang dihitungnya (jumlah atau persen) agar uang tidak terhitung dua kali."
@@ -4482,7 +4482,7 @@
       "unreachable": "Tidak dapat terhubung ke server. Coba lagi.",
       "title": "Tandai target selesai",
       "body": "Tandai <strong>{name}</strong> sebagai selesai? Target akan pindah ke Target Selesai, dan Anda dapat mengaktifkannya kembali kapan saja.",
-      "short": "Progresnya {progress}% ({current} dari {target}), belum mencapai target.",
+      "short": "Progresnya {progress} ({current} dari {target}), belum mencapai target.",
       "confirm": "Selesaikan target",
       "saving": "Menyimpan…"
     },
@@ -4543,11 +4543,11 @@
       "title": "Data Anda",
       "currentAge": "Usia Saat Ini",
       "targetRetirementAge": "Target Usia Pensiun",
-      "currentInvestments": "Investasi Saat Ini ($)",
-      "monthlySavings": "Tabungan Bulanan ($)",
+      "currentInvestments": "Investasi Saat Ini ({currency})",
+      "monthlySavings": "Tabungan Bulanan ({currency})",
       "annualReturn": "Imbal Hasil Tahunan (%)",
       "inflation": "Inflasi (%)",
-      "annualExpenses": "Pengeluaran Tahunan saat Pensiun ($)",
+      "annualExpenses": "Pengeluaran Tahunan saat Pensiun ({currency})",
       "withdrawalRate": "Tingkat Penarikan Aman (%)",
       "calculate": "Hitung FIRE",
       "calculating": "Menghitung..."
@@ -4980,7 +4980,7 @@
     },
     "investmentPreview": {
       "title": "Pratinjau Laporan Investasi {format}",
-      "description": "{count, plural, other {{rows} baris di # akun.}}",
+      "description": "{rows, plural, other {# baris}} di {count, plural, other {# akun}}.",
       "dateRange": " {start} → {end}.",
       "bindEach": "Hubungkan setiap akun di file ke akun Finlynq:",
       "typeBrokerage": "Broker",
@@ -5128,7 +5128,7 @@
       "defaultAccountOptional": "Akun Bawaan (opsional)",
       "defaultAccountPlaceholder": "Kosongkan untuk memakai akun per baris",
       "mapHelp": "Petakan kolom CSV ke kolom transaksi.",
-      "optionsHelp": "Terapkan pengaturan pembaca ini setiap kali templat dipakai. Biarkan bawaan untuk ekspor standar.",
+      "optionsHelp": "Gunakan opsi penguraian ini setiap kali templat ini dipakai. Biarkan bawaan untuk ekspor standar.",
       "flipSignHelp": "Kalikan setiap jumlah dengan -1 saat impor. Gunakan jika sumber ini mengekspor pengeluaran sebagai positif (atau pemasukan sebagai negatif).",
       "editTitle": "Ubah Templat",
       "editDescription": "Perbarui nama templat, akun bawaan, pemetaan kolom, dan opsi pembaca.",
@@ -5667,7 +5667,7 @@
         "1y": "1T",
         "all": "SEMUA"
       },
-      "noSnapshots": "Belum ada snapshot. Cron malam mulai mengisi data pada saat pertama berjalan; untuk mengisi riwayat, jalankan scripts/backfill-portfolio-snapshots.ts.",
+      "noSnapshots": "Belum ada riwayat. Untuk mengisinya dari transaksi Anda, gunakan Bangun ulang riwayat saldo di Pengaturan.",
       "twrrLabel": "TWRR (periode)",
       "twrrHelp": "Imbal hasil selama periode ini, tanpa memperhitungkan kapan uang ditambahkan atau ditarik.",
       "twrrAnnLabel": "TWRR (disetahunkan)",
@@ -5749,7 +5749,7 @@
         "group": "{count, plural, other {# grup}} · {lots, plural, other {# lot ditutup}}"
       },
       "closedLots": "{count, plural, other {# lot ditutup}}",
-      "empty": "Belum ada lot yang ditutup dalam rentang ini. Lot dibuat pada setiap penjualan / transfer efek baru; riwayat sebelum Fase 1 diisi oleh skrip admin pengisian lot.",
+      "empty": "Belum ada lot yang ditutup dalam rentang ini. Lot ditutup setiap kali Anda menjual atau mentransfer keluar saham. Jika penjualan lama tidak muncul, buka Pemeriksa lot di halaman Portofolio lalu pilih Bangun ulang lot.",
       "allZero": "Tidak ada baris yang cocok dengan filter saat ini. Setiap penutupan dalam rentang ini memiliki keuntungan terealisasi nol — matikan “Sembunyikan baris tanpa keuntungan” untuk melihatnya.",
       "colHolding": "Kepemilikan",
       "colAccount": "Akun",
@@ -5767,7 +5767,7 @@
       "kind": {
         "shortOpen": {
           "label": "Buka short",
-          "tooltip": "Short dibuka — penjualan melebihi posisi long yang terbuka dan membuka lot side='short' baru pada harga jual."
+          "tooltip": "Short dibuka: penjualan melebihi jumlah saham yang Anda miliki, sehingga lot short baru dibuka pada harga jual."
         },
         "shortClose": {
           "label": "Tutup short",
@@ -5811,7 +5811,6 @@
       "colSector": "Sektor",
       "colCountry": "Negara",
       "colWeight": "Bobot",
-      "colValueCad": "Nilai (CAD)",
       "colExposure": "Eksposur",
       "colViaEtfs": "Melalui ETF",
       "stocksFooter": "{count, plural, other {# saham}} · Total bobot: {weight}",
@@ -5823,7 +5822,8 @@
       "colFundName": "Nama Reksa Dana",
       "colAccount": "Akun",
       "colHoldings": "Kepemilikan",
-      "colPortfolioWeight": "Bobot Portofolio"
+      "colPortfolioWeight": "Bobot Portofolio",
+      "colValue": "Nilai ({currency})"
     },
     "holdingsTable": {
       "title": "Semua Kepemilikan",
@@ -5847,7 +5847,7 @@
       "colUnrealPct": "% Belum Real.",
       "colRealizedGL": "U/R Terealisasi",
       "colAccounts": "Akun",
-      "shortTitle": "Posisi net short — penjualan melebihi pembelian. Lot dilacak melalui holding_lots.side='short'; tutup dengan membeli kembali.",
+      "shortTitle": "Posisi net short: Anda menjual lebih banyak saham daripada yang Anda beli. Beli saham untuk menutupi dan menutup posisi ini.",
       "shortBadge": "Short",
       "firstPurchase": "Pembelian Pertama",
       "daysHeld": "Lama Dimiliki",
@@ -5908,7 +5908,7 @@
       "retireMonth": "Pensiun {month}",
       "retireMonthAt": "Pensiun {month}, di usia {age}",
       "notPlanned": "Belum direncanakan",
-      "tryRetire": "Coba “Bisakah saya pensiun di usia…?”"
+      "tryRetire": "Coba “Bisakah saya pensiun di usia yang saya inginkan?”"
     },
     "notes": {
       "hidden": "{count, plural, other {# catatan proyeksi disembunyikan.}}",
@@ -5984,12 +5984,12 @@
         "notGrown": "anggaran yang Anda atur (tidak ditumbuhkan)"
       },
       "footnote": "Pembayaran pinjaman berasal dari jadwal setiap pinjaman; bunganya termasuk dalam pembayaran, bukan pengeluaran terpisah. Saldo kartu diasumsikan dilunasi penuh setiap bulan. Pajak tidak dimodelkan: masukkan pemasukan dan pensiun sebagai jumlah bersih yang diterima. Imbal hasil investasi adalah rata-rata; pasar sebenarnya naik turun.",
-      "footnoteBirthYear": " Tambahkan tahun lahir Anda (Bisakah saya pensiun di usia…) untuk melihat usia.",
+      "footnoteBirthYear": " Tambahkan tahun lahir Anda di pertanyaan pensiun untuk melihat usia.",
       "yourPlan": "Rencana Anda",
       "yourPlanHint": "Setiap perubahan langsung memperbarui proyeksi. Simpan sebagai skenario untuk menyimpannya.",
       "startFromQuestion": "Mulai dari pertanyaan",
       "presetDebt": "Lunasi utang saya lebih cepat",
-      "presetRetire": "Bisakah saya pensiun di usia…?",
+      "presetRetire": "Bisakah saya pensiun di usia yang saya inginkan?",
       "presetThreeMonths": "3 bulan ke depan per kategori",
       "assumptions": "Asumsi",
       "inflation": "Inflasi, % per tahun",
@@ -6023,7 +6023,7 @@
       }
     },
     "retireDialog": {
-      "title": "Bisakah saya pensiun di usia…",
+      "title": "Bisakah saya pensiun di usia yang saya inginkan?",
       "description": "Menambahkan pensiun ke proyeksi ini, menjalankannya hingga usia 100 dalam nilai uang hari ini, dan membandingkannya dengan tidak pensiun.",
       "birthYear": "Tahun lahir",
       "retireAge": "Pensiun di usia",
@@ -6497,12 +6497,12 @@
     },
     "home": {
       "title": "Detail Pembelian",
-      "purchasePrice": "Harga Beli ($)",
+      "purchasePrice": "Harga Beli ({currency})",
       "downPaymentPct": "Uang Muka (%)",
       "interestRate": "Suku Bunga (%)",
       "amortization": "Tenor (tahun)",
-      "propertyTax": "Pajak Properti / Tahun ($)",
-      "maintenance": "Pemeliharaan / Tahun ($)",
+      "propertyTax": "Pajak Properti / Tahun ({currency})",
+      "maintenance": "Pemeliharaan / Tahun ({currency})",
       "monthlyMortgage": "Cicilan KPR Bulanan",
       "totalMonthlyCost": "Total Biaya Bulanan",
       "downPayment": "Uang Muka",
@@ -6517,7 +6517,7 @@
     },
     "savings": {
       "title": "Detail Tabungan",
-      "monthlySavings": "Tabungan Bulanan Tambahan ($)",
+      "monthlySavings": "Tabungan Bulanan Tambahan ({currency})",
       "returnRate": "Perkiraan Imbal Hasil Tahunan (%)",
       "years": "Jangka Waktu (tahun)",
       "futureValue": "Nilai Masa Depan",
@@ -6534,7 +6534,7 @@
       "balance": "Saldo",
       "rate": "Bunga",
       "minPayment": "Bayar Minimum",
-      "extraBudget": "Anggaran Tambahan Bulanan ($)",
+      "extraBudget": "Anggaran Tambahan Bulanan ({currency})",
       "compare": "Bandingkan Strategi",
       "avalanche": "Avalanche",
       "snowball": "Snowball",
@@ -6551,8 +6551,8 @@
     },
     "income": {
       "title": "Detail Penghasilan",
-      "currentIncome": "Penghasilan Tahunan Saat Ini ($)",
-      "newIncome": "Penghasilan Tahunan Baru ($)",
+      "currentIncome": "Penghasilan Tahunan Saat Ini ({currency})",
+      "newIncome": "Penghasilan Tahunan Baru ({currency})",
       "savingsRate": "Tingkat Tabungan Saat Ini (%)",
       "calculate": "Hitung Dampak",
       "current": "Saat Ini",

@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { parseSaveError } from "@/lib/save-error";
 import { todayISO } from "@/lib/utils/date";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
@@ -371,13 +371,13 @@ export function LoanInterestEntries({
                 <div className="flex flex-wrap items-center gap-3">
                   <p className="text-muted-foreground">
                     {t.rich("verdict.suggestedRate", {
-                      suggested: assessment.suggestedRate,
-                      current: loan.annualRate,
+                      suggested: formatPercent(assessment.suggestedRate, { maxDecimals: 3, grouping: true }),
+                      current: formatPercent(loan.annualRate, { maxDecimals: 3, grouping: true }),
                       mono: (c) => <bdi className="font-mono text-foreground">{c}</bdi>,
                     })}
                   </p>
                   <Button size="sm" variant="outline" onClick={() => setRateToApply(assessment.suggestedRate)}>
-                    {t("useRate", { rate: assessment.suggestedRate })}
+                    {t("useRate", { rate: formatPercent(assessment.suggestedRate, { maxDecimals: 3, grouping: true }) })}
                   </Button>
                 </div>
               )}
@@ -394,9 +394,9 @@ export function LoanInterestEntries({
       <ConfirmDialog
         open={rateToApply != null}
         onOpenChange={(open) => { if (!open) setRateToApply(null); }}
-        title={t("rateDialog.title", { rate: rateToApply ?? "" })}
-        description={t("rateDialog.description", { from: loan.annualRate, to: rateToApply ?? "" })}
-        confirmLabel={t("useRate", { rate: rateToApply ?? "" })}
+        title={t("rateDialog.title", { rate: rateToApply == null ? "" : formatPercent(rateToApply, { maxDecimals: 3, grouping: true }) })}
+        description={t("rateDialog.description", { from: formatPercent(loan.annualRate, { maxDecimals: 3, grouping: true }), to: rateToApply == null ? "" : formatPercent(rateToApply, { maxDecimals: 3, grouping: true }) })}
+        confirmLabel={t("useRate", { rate: rateToApply == null ? "" : formatPercent(rateToApply, { maxDecimals: 3, grouping: true }) })}
         busy={rateSaving}
         busyLabel={tc("saving")}
         onConfirm={() => void applyRate()}

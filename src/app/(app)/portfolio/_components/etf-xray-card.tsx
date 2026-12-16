@@ -20,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { ColorDot, CspSafeColorBar } from "@/components/csp-safe-bar";
 import { ExposurePieTooltip } from "./portfolio-ui";
 import { exportStocksToCSV } from "./csv";
@@ -103,7 +103,7 @@ export function EtfXrayCard({
                     <TableHead>{t("etfXray.colSector")}</TableHead>
                     <TableHead>{t("etfXray.colCountry")}</TableHead>
                     <TableHead className="text-end">{t("etfXray.colWeight")}</TableHead>
-                    <TableHead className="text-end">{t("etfXray.colValueCad")}</TableHead>
+                    <TableHead className="text-end">{t("etfXray.colValue", { currency: displayCurrency })}</TableHead>
                     <TableHead className="w-28">{t("etfXray.colExposure")}</TableHead>
                     <TableHead>{t("etfXray.colViaEtfs")}</TableHead>
                   </TableRow>
@@ -137,10 +137,10 @@ export function EtfXrayCard({
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">{s.country}</TableCell>
                           <TableCell className="text-end">
-                            <span className="text-sm font-mono font-semibold">{ltrIsolate(`${s.effectiveWeight.toFixed(1)}%`)}</span>
+                            <span className="text-sm font-mono font-semibold">{formatPercent(s.effectiveWeight, { decimals: 1 })}</span>
                           </TableCell>
                           <TableCell className="text-end">
-                            <span className="text-sm font-mono text-muted-foreground">{formatCurrency(s.effectiveValueDisplay, "CAD")}</span>
+                            <span className="text-sm font-mono text-muted-foreground">{formatCurrency(s.effectiveValueDisplay, displayCurrency)}</span>
                           </TableCell>
                           <TableCell>
                             <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
@@ -156,7 +156,7 @@ export function EtfXrayCard({
                             <div className="flex gap-1 flex-wrap">
                               {s.contributingEtfs.map((e, ei) => (
                                 <span key={`${e.symbol}-${ei}`} className="text-[10px] font-mono text-muted-foreground bg-muted px-1 py-0.5 rounded">
-                                  {ltrIsolate(`${e.symbol} ${e.weight}%`)}
+                                  {ltrIsolate(`${e.symbol} ${formatPercent(e.weight)}`)}
                                 </span>
                               ))}
                             </div>
@@ -173,7 +173,7 @@ export function EtfXrayCard({
               return (
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                   <p className="text-xs text-muted-foreground">
-                    {t("etfXray.stocksFooter", { count: etfXray.aggregatedStocks.length, weight: ltrIsolate(`${totalWeight.toFixed(1)}%`) })}
+                    {t("etfXray.stocksFooter", { count: etfXray.aggregatedStocks.length, weight: formatPercent(totalWeight, { decimals: 1 }) })}
                   </p>
                   <div className="flex items-center gap-2">
                     {totalPages > 1 && (
@@ -253,7 +253,7 @@ export function EtfXrayCard({
                         <div className="w-24 h-2 rounded-full bg-muted overflow-hidden">
                           <CspSafeColorBar percent={d.pct} color={d.color} />
                         </div>
-                        <span className="text-sm font-mono font-semibold w-12 text-end">{ltrIsolate(`${d.pct}%`)}</span>
+                        <span className="text-sm font-mono font-semibold w-12 text-end">{formatPercent(d.pct)}</span>
                       </div>
                     </div>
                   ))}
@@ -301,7 +301,7 @@ export function EtfXrayCard({
                         <div className="w-24 h-2 rounded-full bg-muted overflow-hidden">
                           <CspSafeColorBar percent={d.pct} color={d.color} />
                         </div>
-                        <span className="text-sm font-mono font-semibold w-12 text-end">{ltrIsolate(`${d.pct}%`)}</span>
+                        <span className="text-sm font-mono font-semibold w-12 text-end">{formatPercent(d.pct)}</span>
                       </div>
                     </div>
                   ))}
@@ -344,7 +344,7 @@ export function EtfXrayCard({
                       {etf.totalHoldings.toLocaleString(intlTag(null))}
                     </TableCell>
                     <TableCell className="text-end">
-                      <span className="text-sm font-mono font-semibold">{ltrIsolate(`${etf.weightPct}%`)}</span>
+                      <span className="text-sm font-mono font-semibold">{formatPercent(etf.weightPct)}</span>
                     </TableCell>
                     <TableCell>
                       <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
