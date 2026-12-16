@@ -30,17 +30,37 @@ function prfExtension(saltB64url: string) {
  * Pull the PRF result out of a credential's extension results (and delete it
  * there, so the secret isn't also serialized into the response body).
  */
+function isArrayBufferLike(value: unknown): value is ArrayBuffer {
+  return (
+    value instanceof ArrayBuffer ||
+    Object.prototype.toString.call(value) === "[object ArrayBuffer]"
+  );
+}
+
+function toArrayBuffer(value: unknown): ArrayBuffer | null {
+  if (!value || typeof value !== "object") return null;
+  if (isArrayBufferLike(value)) {
+    const src = new Uint8Array(value);
+    const copy = new Uint8Array(src.byteLength);
+    copy.set(src);
+    return copy.buffer;
+  }
+  if (ArrayBuffer.isView(value) && isArrayBufferLike(value.buffer)) {
+    const src = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    const copy = new Uint8Array(src.byteLength);
+    copy.set(src);
+    return copy.buffer;
+  }
+  return null;
+}
+
 export function takePrf(clientExtensionResults: unknown): { output: string | null; enabled: boolean } {
   const ext = (clientExtensionResults ?? {}) as { prf?: PrfResults };
   const prf = ext.prf;
   if (!prf) return { output: null, enabled: false };
   delete ext.prf;
-  const first = prf.results?.first;
-  if (!first) return { output: null, enabled: prf.enabled === true };
-  const buf =
-    first instanceof ArrayBuffer
-      ? first
-      : (first.buffer.slice(first.byteOffset, first.byteOffset + first.byteLength) as ArrayBuffer);
+  const buf = toArrayBuffer(prf.results?.first);
+  if (!buf) return { output: null, enabled: prf.enabled === true };
   return { output: bufferToBase64URLString(buf), enabled: true };
 }
 

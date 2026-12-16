@@ -7,6 +7,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "fs";
 import path from "path";
 import crypto from "node:crypto";
+import vm from "node:vm";
 import {
   PRF_SALT_B64URL,
   challengeFromClientData,
@@ -162,5 +163,30 @@ describe("public demo accounts", () => {
   it("the nightly demo reset clears passkeys and device unlocks", () => {
     const src = read("scripts/seed-demo.ts");
     expect(src).toMatch(/"passkey_devices",\s*\n\s*"user_passkeys",/);
+  });
+});
+
+describe("takePrf extension handling", () => {
+  it("extracts cross-realm ArrayBuffers and ArrayBufferViews", () => {
+    const crossRealm = vm.runInNewContext("new Uint8Array([1, 2, 3, 4]).buffer") as ArrayBuffer;
+    const crossRes = takePrf({ prf: { enabled: true, results: { first: crossRealm } } });
+    expect(crossRes).toEqual({ output: "AQIDBA", enabled: true });
+
+    const view = new Uint8Array([9, 1, 2, 3, 4, 8]).subarray(1, 5);
+    const viewRes = takePrf({ prf: { results: { first: view } } });
+    expect(viewRes).toEqual({ output: "AQIDBA", enabled: true });
+  });
+
+  it("falls back cleanly without throwing when prf.results.first has an unexpected shape", () => {
+    for (const bad of [{}, [1, 2, 3], "AQIDBA", null]) {
+      expect(takePrf({ prf: { enabled: true, results: { first: bad } } })).toEqual({
+        output: null,
+        enabled: true,
+      });
+      expect(takePrf({ prf: { results: { first: bad } } })).toEqual({
+        output: null,
+        enabled: false,
+      });
+    }
   });
 });
