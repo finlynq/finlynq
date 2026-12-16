@@ -160,8 +160,10 @@ really cover the language on screen. The data:
 - **`src/lib/fonts/registry.ts`** lists every UI font with the scripts its
   self-hosted files cover (`latin`, `latin-ext`, `cyrillic`, `arabic`,
   `devanagari`, `bengali`), plus "System UI" (the device's own font,
-  offered everywhere). `onlyFor` limits a font to some languages (Noto
-  Nastaliq Urdu is Urdu-only).
+  offered everywhere), and `madeFor`, its writing system: Arabic, Devanagari
+  and Bengali fonts carry Latin letters too but are offered only in their own
+  languages. `onlyFor` limits a font to some languages (Noto Nastaliq Urdu is
+  Urdu-only).
 - **Each language** in `locales.ts` names the `scripts` a font must cover,
   its `fontGroup` and its `defaultFont`. The picker list is
   `fontsForLocale(locale)`, computed, never a per-language list.
@@ -183,6 +185,10 @@ really cover the language on screen. The data:
   when its font is the active one (or drawn in the open picker list, where each
   option shows its name and a sample in its own font) and the page has a
   character in that file's `unicode-range`.
+- **Urdu** defaults to IBM Plex Sans Arabic, not Nastaliq: Nastaliq is about
+  twice as tall, so in the dense tables and the sidebar it needs line heights
+  of 1.7 to 2 and extra room in truncated text (`globals.css` applies both only
+  while it is picked). It stays one click away in the picker.
 - **Digits:** amount cells (`.tabular-nums`, `[data-value]`) always use Geist
   Mono, whatever the picked font. Every picker font also has equal-width digits
   or a `tnum` feature.

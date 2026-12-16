@@ -20,6 +20,9 @@
  */
 export type FontScript = "latin" | "latin-ext" | "cyrillic" | "arabic" | "devanagari" | "bengali";
 
+/** A font's main writing system; Latin-script fonts here also carry Cyrillic. */
+export type WritingSystem = "latin" | "arabic" | "devanagari" | "bengali" | "any";
+
 export type FontKey =
   | "geist"
   | "inter"
@@ -51,6 +54,12 @@ export interface FontDef {
   /** Scripts the font's self-hosted files cover. `system` covers whatever the device has. */
   covers: readonly FontScript[] | "device";
   /**
+   * The writing system the font is made for. Arabic, Devanagari and Bengali
+   * fonts carry Latin letters too (for mixed text), but they are offered only
+   * in their own languages, never in English or Russian.
+   */
+  madeFor: WritingSystem;
+  /**
    * Offer the font only in these languages, even where another language shares
    * its script: Nastaliq is how Urdu is written, not how Arabic is.
    */
@@ -60,48 +69,54 @@ export interface FontDef {
 const SYSTEM_STACK = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
 export const FONTS: readonly FontDef[] = [
-  { key: "geist", label: "Geist", family: "var(--font-geist-sans)", covers: ["latin", "latin-ext", "cyrillic"] },
-  { key: "inter", label: "Inter", family: "var(--font-inter)", covers: ["latin", "latin-ext", "cyrillic"] },
+  { key: "geist", label: "Geist", family: "var(--font-geist-sans)", covers: ["latin", "latin-ext", "cyrillic"] , madeFor: "latin" },
+  { key: "inter", label: "Inter", family: "var(--font-inter)", covers: ["latin", "latin-ext", "cyrillic"] , madeFor: "latin" },
   {
     key: "ibm-plex-sans",
     label: "IBM Plex Sans",
     family: "var(--font-ibm-plex-sans)",
     covers: ["latin", "latin-ext", "cyrillic"],
+    madeFor: "latin",
   },
-  { key: "noto-sans", label: "Noto Sans", family: "var(--font-noto-sans)", covers: ["latin", "latin-ext", "cyrillic"] },
+  { key: "noto-sans", label: "Noto Sans", family: "var(--font-noto-sans)", covers: ["latin", "latin-ext", "cyrillic"] , madeFor: "latin" },
   {
     key: "source-sans-3",
     label: "Source Sans 3",
     family: "var(--font-source-sans-3)",
     covers: ["latin", "latin-ext", "cyrillic"],
+    madeFor: "latin",
   },
-  { key: "roboto", label: "Roboto", family: "var(--font-roboto)", covers: ["latin", "latin-ext", "cyrillic"] },
+  { key: "roboto", label: "Roboto", family: "var(--font-roboto)", covers: ["latin", "latin-ext", "cyrillic"] , madeFor: "latin" },
   // Upstream has no Cyrillic, and its Latin Extended lacks Turkish İ.
-  { key: "atkinson", label: "Atkinson Hyperlegible", family: "var(--font-atkinson)", covers: ["latin"] },
+  { key: "atkinson", label: "Atkinson Hyperlegible", family: "var(--font-atkinson)", covers: ["latin"], madeFor: "latin" },
   {
     key: "ibm-plex-sans-arabic",
     label: "IBM Plex Sans Arabic",
     family: "var(--font-ibm-plex-sans-arabic)",
     covers: ["latin", "arabic"],
+    madeFor: "arabic",
   },
   {
     key: "noto-sans-arabic",
     label: "Noto Sans Arabic",
     family: "var(--font-noto-sans-arabic)",
     covers: ["latin", "arabic"],
+    madeFor: "arabic",
   },
-  { key: "cairo", label: "Cairo", family: "var(--font-cairo)", covers: ["latin", "arabic"] },
+  { key: "cairo", label: "Cairo", family: "var(--font-cairo)", covers: ["latin", "arabic"], madeFor: "arabic" },
   {
     key: "noto-naskh-arabic",
     label: "Noto Naskh Arabic",
     family: "var(--font-noto-naskh-arabic)",
     covers: ["latin", "arabic"],
+    madeFor: "arabic",
   },
   {
     key: "noto-nastaliq-urdu",
     label: "Noto Nastaliq Urdu",
     family: "var(--font-noto-nastaliq-urdu)",
     covers: ["latin", "arabic"],
+    madeFor: "arabic",
     onlyFor: ["ur"],
   },
   {
@@ -109,16 +124,18 @@ export const FONTS: readonly FontDef[] = [
     label: "Noto Sans Devanagari",
     family: "var(--font-noto-sans-devanagari)",
     covers: ["latin", "devanagari"],
+    madeFor: "devanagari",
   },
-  { key: "mukta", label: "Mukta", family: "var(--font-mukta)", covers: ["latin", "devanagari"] },
+  { key: "mukta", label: "Mukta", family: "var(--font-mukta)", covers: ["latin", "devanagari"], madeFor: "devanagari" },
   {
     key: "noto-sans-bengali",
     label: "Noto Sans Bengali",
     family: "var(--font-noto-sans-bengali)",
     covers: ["latin", "bengali"],
+    madeFor: "bengali",
   },
-  { key: "anek-bangla", label: "Anek Bangla", family: "var(--font-anek-bangla)", covers: ["latin", "bengali"] },
-  { key: "system", label: "System UI", family: SYSTEM_STACK, covers: "device" },
+  { key: "anek-bangla", label: "Anek Bangla", family: "var(--font-anek-bangla)", covers: ["latin", "bengali"], madeFor: "bengali" },
+  { key: "system", label: "System UI", family: SYSTEM_STACK, covers: "device", madeFor: "any" },
 ];
 
 export const FONT_KEYS: readonly FontKey[] = FONTS.map((f) => f.key);
@@ -142,10 +159,17 @@ export interface FontLocale {
   defaultFont: FontKey;
 }
 
-/** Does this font cover everything the language needs? */
+/** The writing system a language is written in (Cyrillic is served by the Latin-script fonts). */
+export function writingSystemOf(locale: FontLocale): WritingSystem {
+  for (const s of locale.scripts) if (s === "arabic" || s === "devanagari" || s === "bengali") return s;
+  return "latin";
+}
+
+/** Is this font made for the language's writing system, and does it cover everything the language needs? */
 export function fontCovers(font: FontDef, locale: FontLocale): boolean {
   if (font.onlyFor && !font.onlyFor.includes(locale.code)) return false;
   if (font.covers === "device") return true;
+  if (font.madeFor !== writingSystemOf(locale)) return false;
   const covers = font.covers;
   return locale.scripts.every((s) => covers.includes(s));
 }

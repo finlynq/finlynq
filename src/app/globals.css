@@ -261,6 +261,31 @@ html {
   font-family: var(--font-sans);
 }
 
+/* Noto Nastaliq Urdu (an Urdu choice, never the default) is far taller than
+   the other fonts (ascent 1.9em): at the usual 1.25-1.5 line heights wrapped
+   lines run into each other, and text at the edge of an overflow-hidden box
+   loses its strokes. While it is picked: looser line heights, and truncated
+   text gets a taller clipping box (padding) without moving anything (the
+   negative margin cancels it). Checked on dev on the sidebar, the brand line,
+   the Transactions table and the dashboard (docs/localization.md "Fonts"). */
+html[data-font="noto-nastaliq-urdu"] {
+  line-height: 1.9;
+  --text-xs--line-height: 2;
+  --text-sm--line-height: 1.9;
+  --text-base--line-height: 1.8;
+  --text-lg--line-height: 1.7;
+  --text-xl--line-height: 1.6;
+  --text-2xl--line-height: 1.5;
+  --text-3xl--line-height: 1.4;
+}
+html[data-font="noto-nastaliq-urdu"] :is(.leading-none, .leading-tight) {
+  line-height: 1.7;
+}
+html[data-font="noto-nastaliq-urdu"] :is(.truncate, [class*="line-clamp-"]) {
+  padding-block: 0.4em;
+  margin-block: -0.4em;
+}
+
 /* The `font-sans` utility is pinned to Geist at build time; make it follow the
    picked font like the rest of the page (it would show Arial in Arabic). */
 .font-sans {

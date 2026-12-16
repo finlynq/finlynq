@@ -18,6 +18,7 @@ import {
   getFontDef,
   parseStoredFonts,
   resolveFont,
+  writingSystemOf,
   type FontDef,
   type FontScript,
 } from "@/lib/fonts/registry";
@@ -198,6 +199,15 @@ describe("font coverage", () => {
     expect(coverage.get("noto-nastaliq-urdu")!.has(0x6d2)).toBe(true); // ے
   });
 
+  it("the picker only offers fonts made for the language's writing system", () => {
+    for (const locale of LOCALES) {
+      for (const font of fontsForLocale(locale)) {
+        if (font.covers === "device") continue;
+        expect(font.madeFor, `${font.key} in ${locale.code}`).toBe(writingSystemOf(locale));
+      }
+    }
+  });
+
   it("the picker never offers a font that lacks a letter the language's catalog uses", () => {
     for (const locale of LOCALES) {
       const needed = [...catalogLetters(locale.code)].filter((c) => {
@@ -240,7 +250,12 @@ describe("font coverage", () => {
 
   it("the expected lists: Russian loses Atkinson, Arabic gets only Arabic fonts, Nastaliq is Urdu-only", () => {
     const keys = (code: string) => fontsForLocale(LOCALES.find((l) => l.code === code)!).map((f) => f.key);
-    expect(keys("en")).toContain("atkinson");
+    const latin = ["geist", "inter", "ibm-plex-sans", "noto-sans", "source-sans-3", "roboto"];
+    // Arabic, Hindi and Bengali fonts carry Latin letters but are never offered in a Latin-script language.
+    expect(keys("en")).toEqual([...latin, "atkinson", "system"]);
+    expect(keys("fr")).toEqual(keys("en"));
+    expect(keys("pl")).toEqual([...latin, "system"]);
+    expect(keys("ru")).toEqual([...latin, "system"]);
     expect(keys("ru")).not.toContain("atkinson");
     expect(keys("tr")).not.toContain("atkinson");
     expect(keys("ar")).toEqual(["ibm-plex-sans-arabic", "noto-sans-arabic", "cairo", "noto-naskh-arabic", "system"]);
