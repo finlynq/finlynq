@@ -989,6 +989,11 @@ async function deleteAllUserDataTx(tx: TxClient, userId: string) {
   await tx
     .delete(s.simplefinHoldingSnapshots)
     .where(eq(s.simplefinHoldingSnapshots.userId, userId));
+  // GH #501: passkeys and their device fallback. Their wrapped copies of the
+  // data key would be stale after a password reset (new DEK), and Clear All
+  // Data drops every other sign-in too (OAuth tokens, recovery codes).
+  await tx.delete(s.passkeyDevices).where(eq(s.passkeyDevices.userId, userId));
+  await tx.delete(s.userPasskeys).where(eq(s.userPasskeys.userId, userId));
   await tx.delete(s.passwordResetTokens).where(eq(s.passwordResetTokens.userId, userId));
   await tx.delete(s.oauthAccessTokens).where(eq(s.oauthAccessTokens.userId, userId));
   await tx.delete(s.oauthAuthorizationCodes).where(eq(s.oauthAuthorizationCodes.userId, userId));

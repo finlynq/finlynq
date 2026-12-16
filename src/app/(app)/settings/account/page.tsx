@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TwoFactorCard } from "@/components/settings/two-factor-card";
+import { PasskeysCard } from "@/components/settings/passkeys-card";
 import { Key, RefreshCw, Eye, EyeOff, FileText, Check, Shield, Lock, Mail, Download, Upload, AlertTriangle } from "lucide-react";
 
 export default function AccountSettingsPage() {
@@ -330,6 +331,9 @@ export default function AccountSettingsPage() {
 
       {/* Two-factor authentication (GH #500) — managed mode only. */}
       {meLoaded && me?.username && <TwoFactorCard />}
+
+      {/* Passkeys (GH #501) — managed mode only. */}
+      {meLoaded && me?.username && <PasskeysCard />}
 
       {/* API Key */}
       <Card>

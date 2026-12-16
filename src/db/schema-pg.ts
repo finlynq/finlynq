@@ -2195,6 +2195,46 @@ export const simplefinHoldingSnapshots = pgTable("simplefin_holding_snapshots", 
   uniqueIndex("simplefin_holding_snapshots_uniq").on(t.userId, t.accountId, t.symbolLookup, t.asOf),
 ]);
 
+// ─── user_passkeys + passkey_devices — passkey sign-in (GH #501) ──────────────
+//
+// A passkey row holds the WebAuthn public key and counter. `dek_wrapped` is the
+// data key wrapped with the passkey's PRF output (wrapDEKForSecret, as MCP
+// tokens do); NULL when the authenticator has no PRF. passkey_devices is the
+// fallback: a per-browser random secret in an HttpOnly cookie, stored here only
+// as its hash plus the data key wrapped with it. src/lib/auth/passkeys.ts.
+export const userPasskeys = pgTable("user_passkeys", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  credentialId: text("credential_id").notNull(),
+  publicKey: text("public_key").notNull(),
+  counter: bigint("counter", { mode: "number" }).notNull().default(0),
+  transports: text("transports"),
+  name: text("name").notNull().default("Passkey"),
+  backedUp: boolean("backed_up").notNull().default(false),
+  dekWrapped: text("dek_wrapped"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+}, (t) => [
+  uniqueIndex("user_passkeys_credential_id_uniq").on(t.credentialId),
+  index("user_passkeys_user_idx").on(t.userId),
+]);
+
+export const passkeyDevices = pgTable("passkey_devices", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  secretHash: text("secret_hash").notNull(),
+  dekWrapped: text("dek_wrapped").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+}, (t) => [
+  uniqueIndex("passkey_devices_secret_hash_uniq").on(t.secretHash),
+  index("passkey_devices_user_idx").on(t.userId),
+]);
+
 // ─── transaction_bank_links — many-to-many between transactions and bank_transactions
 //
 // 2026-05-23. The 2026-05-22 two-ledger refactor added a 1:1 lineage FK
