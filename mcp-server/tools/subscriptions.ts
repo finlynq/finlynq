@@ -103,7 +103,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
       await advanceStaleSubscriptionDatesSafe(db, userId);
       // Stream D Phase 4: s.name + c.name + a.name dropped — read *_ct only.
       const raw = await q(db, sql`
-        SELECT s.id, s.name_ct, s.amount, s.currency, s.frequency, s.next_date, s.status,
+        SELECT s.id, s.name_ct, s.amount, s.currency, s.frequency, s.next_date, s.status, s.type,
                s.cancel_reminder_date, s.notes,
                s.category_id, c.name_ct AS category_name_ct,
                s.account_id, a.name_ct AS account_name_ct
@@ -124,6 +124,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
         frequency: r.frequency,
         next_date: r.next_date,
         status: r.status,
+        type: r.type,
         cancel_reminder_date: r.cancel_reminder_date,
         // Free-text notes is user-DEK encrypted at rest (2026-06-01).
         notes: decNote(r.notes as string | null),
@@ -148,8 +149,9 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
     account?: string;
     account_id?: number;
     notes?: string;
+    type?: "bill" | "income";
   }): Promise<ToolResult> {
-      const { name, amount, cadence, next_billing_date, currency, category, category_id, account, account_id, notes } = args;
+      const { name, amount, cadence, next_billing_date, currency, category, category_id, account, account_id, notes, type } = args;
       // Stream D Phase 4: subscriptions.name plaintext column dropped — uniqueness
       // gate now relies on name_lookup HMAC. No DEK ⇒ no lookup ⇒ refuse cleanly.
       if (!dek) return err("Cannot create subscription without an unlocked DEK (Stream D Phase 4).");
@@ -188,8 +190,8 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
       const n = dek ? encryptName(dek, name) : { ct: null, lookup: null };
       // Stream D Phase 4 — plaintext name dropped.
       const result = await q(db, sql`
-        INSERT INTO subscriptions (user_id, amount, currency, frequency, category_id, account_id, next_date, status, notes, name_ct, name_lookup)
-        VALUES (${userId}, ${amount}, ${resolvedCurrency}, ${normalizeFrequency(cadence) ?? "monthly"}, ${categoryId}, ${accountId}, ${next_billing_date}, 'active', ${notes != null ? encNote(notes) : null}, ${n.ct}, ${n.lookup})
+        INSERT INTO subscriptions (user_id, amount, currency, frequency, category_id, account_id, next_date, status, type, notes, name_ct, name_lookup)
+        VALUES (${userId}, ${amount}, ${resolvedCurrency}, ${normalizeFrequency(cadence) ?? "monthly"}, ${categoryId}, ${accountId}, ${next_billing_date}, 'active', ${type ?? "bill"}, ${notes != null ? encNote(notes) : null}, ${n.ct}, ${n.lookup})
         RETURNING id
       `);
       return text({ success: true, data: { id: Number(result[0]?.id), message: `Subscription "${name}" created — ${resolvedCurrency} ${amount} ${cadence}, next ${next_billing_date}` } });
@@ -208,10 +210,11 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
     account?: string;
     account_id?: number;
     status?: "active" | "paused" | "cancelled";
+    type?: "bill" | "income";
     cancel_reminder_date?: string;
     notes?: string;
   }): Promise<ToolResult> {
-      const { id, name, amount, cadence, next_billing_date, currency, category, category_id, account, account_id, status, cancel_reminder_date, notes } = args;
+      const { id, name, amount, cadence, next_billing_date, currency, category, category_id, account, account_id, status, type, cancel_reminder_date, notes } = args;
       const existing = await q(db, sql`SELECT id FROM subscriptions WHERE id = ${id} AND user_id = ${userId}`);
       if (!existing.length) return err(`Subscription #${id} not found`);
 
@@ -271,6 +274,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
       if (categoryIdUpdate !== undefined) updates.push(sql`category_id = ${categoryIdUpdate}`);
       if (accountIdUpdate !== undefined) updates.push(sql`account_id = ${accountIdUpdate}`);
       if (status !== undefined) updates.push(sql`status = ${status}`);
+      if (type !== undefined) updates.push(sql`type = ${type}`);
       if (cancel_reminder_date !== undefined) updates.push(sql`cancel_reminder_date = ${cancel_reminder_date}`);
       if (notes !== undefined) updates.push(sql`notes = ${notes != null ? encNote(notes) : null}`);
       if (!updates.length) return err("No fields to update");
@@ -311,7 +315,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
       const { reportingCurrency } = args;
       await advanceStaleSubscriptionDatesSafe(db, userId);
       const rawSubs = await q(db, sql`
-        SELECT s.id, s.name_ct, s.amount, s.currency, s.frequency, s.next_date, s.status,
+        SELECT s.id, s.name_ct, s.amount, s.currency, s.frequency, s.next_date, s.status, s.type,
                c.name_ct AS category_name_ct
         FROM subscriptions s
         LEFT JOIN categories c ON s.category_id = c.id
@@ -328,6 +332,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
         frequency: r.frequency,
         next_date: r.next_date,
         status: r.status,
+        type: r.type === "income" ? "income" : "bill",
         category_id: r.category_id,
         name: r.name_ct && dek ? decryptField(dek, r.name_ct) : null,
         category_name: r.category_name_ct && dek ? decryptField(dek, r.category_name_ct) : null,
@@ -342,7 +347,9 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
         fxByCcy.set(ccy, await getRate(ccy, reporting, today, userId));
       }
 
+      // Feedback #36: income rows are money in, never a cost.
       let totalMonthlyCostReporting = 0;
+      let totalMonthlyIncomeReporting = 0;
       const taggedSubs = subs.map(s => {
         const ccy = String(s.currency ?? reporting);
         const fx = fxByCcy.get(ccy) ?? 1;
@@ -355,7 +362,9 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
       for (const s of active) {
         const ccy = String(s.currency ?? reporting);
         const fx = fxByCcy.get(ccy) ?? 1;
-        totalMonthlyCostReporting += monthlyEquivalent(Number(s.amount) * fx, String(s.frequency ?? ""));
+        const monthly = monthlyEquivalent(Number(s.amount) * fx, String(s.frequency ?? ""));
+        if (s.type === "income") totalMonthlyIncomeReporting += monthly;
+        else totalMonthlyCostReporting += monthly;
       }
 
       const thirtyDays = new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
@@ -366,6 +375,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
           const fx = fxByCcy.get(ccy) ?? 1;
           return {
             name: s.name,
+            type: s.type,
             amount: s.amount,
             date: s.next_date,
             currency: s.currency,
@@ -379,6 +389,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
         reportingCurrency: reporting,
         totalMonthlyCost: tagAmount(totalMonthlyCostReporting, reporting, "reporting"),
         totalAnnualCost: tagAmount(totalMonthlyCostReporting * 12, reporting, "reporting"),
+        totalMonthlyIncome: tagAmount(totalMonthlyIncomeReporting, reporting, "reporting"),
         activeCount: active.length,
         totalCount: subs.length,
         upcomingRenewals: upcoming,
@@ -598,7 +609,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
   registerManageTool(
     server,
     "manage_subscriptions",
-    "Manage subscriptions and dismissed suggestions: `op` picks the action. Ops: add / update / delete / list / dismiss_suggestion / undismiss_suggestion / list_dismissed. add: one (name/amount/cadence/next_billing_date) or many (pass `items[]` + the `confirmation_token` from detect_subscriptions). update: change any field by id. delete: remove by id. list: raw editable rows (filter by `status`); `include_summary:true` also adds cost/renewal totals under a `summary` key. dismiss_suggestion: mark detected payees as not subscriptions so detect_subscriptions and the app stop suggesting them (kept even if a subscription with that name is later deleted). undismiss_suggestion: undo by `ids` or `payees`. list_dismissed: the dismissed payees.",
+    "Manage subscriptions and dismissed suggestions: `op` picks the action. Ops: add / update / delete / list / dismiss_suggestion / undismiss_suggestion / list_dismissed. add: one (name/amount/cadence/next_billing_date) or many (pass `items[]` + the `confirmation_token` from detect_subscriptions). update: change any field by id. delete: remove by id. list: raw editable rows (filter by `status`); `include_summary:true` also adds cost/renewal totals under a `summary` key. A row's `type` is bill (money out) or income (money in, kept out of the cost totals). dismiss_suggestion: mark detected payees as not subscriptions so detect_subscriptions and the app stop suggesting them (kept even if a subscription with that name is later deleted). undismiss_suggestion: undo by `ids` or `payees`. list_dismissed: the dismissed payees.",
     z.discriminatedUnion("op", [
       z.object({
         op: z.literal("add"),
@@ -613,6 +624,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
         account: z.string().optional().describe("Account name or alias (fuzzy matched against name; exact match on alias — mistyped/unmatched is REFUSED). Single add."),
         account_id: z.number().int().positive().optional().describe("Account FK fast-path — wins over the fuzzy `account` name. Single add."),
         notes: z.string().optional(),
+        type: z.enum(["bill", "income"]).optional().describe("bill (money out, default) or income (money in, e.g. a salary). The amount stays positive either way. Single add."),
         // Bulk-add fields (used when `items` is present):
         items: z.array(z.object({
           payee: z.string(),
@@ -636,6 +648,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
         account: z.string().optional().describe("Account name or alias (fuzzy matched against name; exact match on alias — mistyped/unmatched is REFUSED). Empty string clears."),
         account_id: z.number().int().positive().optional().describe("Account FK fast-path — wins over the fuzzy `account` name."),
         status: z.enum(["active", "paused", "cancelled"]).optional(),
+        type: z.enum(["bill", "income"]).optional().describe("bill (money out) or income (money in)."),
         cancel_reminder_date: ymdDate.optional().describe("YYYY-MM-DD"),
         notes: z.string().optional(),
       }),
@@ -683,6 +696,7 @@ export function registerSubscriptionsTools(server: McpServer, ctx: PgToolContext
             account: input.account,
             account_id: input.account_id,
             notes: input.notes,
+            type: input.type,
           });
         case "update":
           return opUpdate(input);

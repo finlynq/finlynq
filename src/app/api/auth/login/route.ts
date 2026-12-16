@@ -17,7 +17,6 @@ import { getDialect } from "@/db";
 import {
   verifyPassword,
   createSessionToken,
-  AUTH_COOKIE,
 } from "@/lib/auth";
 
 /**
@@ -35,27 +34,21 @@ const DUMMY_BCRYPT_HASH = bcrypt.hashSync(
   "never-actually-matched-anything",
   12
 );
-import { SESSION_TTL_MS } from "@/lib/auth/jwt";
 import {
   getUserByIdentifier,
-  recordSuccessfulLogin,
   promoteUserToEncryption,
 } from "@/lib/auth/queries";
 import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { deriveKEK, unwrapDEK, wrapDEK, createWrappedDEKForPassword } from "@/lib/crypto/envelope";
 import { putDEK } from "@/lib/crypto/dek-cache";
+import { startSession, setSessionCookie } from "@/lib/auth/finish-login";
 // Stream D Phase 4 (2026-05-03): plaintext display-name columns dropped.
 // `stream-d-backfill` (encrypts plaintext into ct) and
 // `stream-d-phase3-null` (NULLs plaintext after backfill) are obsolete with
 // no plaintext source; both helpers were deleted. FINLYNQ-198 (2026-06-18)
 // also retired the per-user `enqueueCanonicalizePortfolioNames` login pass —
 // display names are now managed at the `securities` level.
-import { enqueueBackfillSecurities } from "@/lib/securities/backfill";
-import { enqueueUpgradeStagingEncryption } from "@/lib/email-import/upgrade-staging-encryption";
-import { enqueueProcessPendingInbox } from "@/lib/email-import/process-pending-inbox";
-import { enqueueUpgradeUserFieldEncryption } from "@/lib/crypto/upgrade-user-fields";
-import { enqueueAutoSyncSimpleFin } from "@/lib/external-import/simplefin-orchestrator";
 
 // Accept either {identifier, password} (preferred) OR {email, password}
 // (legacy clients). Both shapes normalise to an `identifier` string.
@@ -259,44 +252,11 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // No MFA — issue full session and cache the DEK under this session's jti.
-    await recordSuccessfulLogin(user.id);
-    const { token, jti } = await createSessionToken(user.id, false);
-    if (dek) {
-      putDEK(jti, dek, SESSION_TTL_MS, user.id);
-      // Securities master (Phase C, 2026-06-16): cluster existing positions
-      // under `securities` rows + set security_id, using the same canonicalKey
-      // partition as the read aggregators. Idempotent, fire-and-forget,
-      // DEK-bearing — runs once per user (users.securities_backfilled_at).
-      enqueueBackfillSecurities(user.id, dek);
-      // Service→user staging-row encryption upgrade (2026-05-06). Flips this
-      // user's pending email-staged rows from PF_STAGING_KEY to user-DEK so
-      // the 60-day window isn't service-key-decryptable for active users.
-      // Idempotent, fire-and-forget, errors swallowed.
-      enqueueUpgradeStagingEncryption(user.id, dek);
-      // Plaintext-gap closure backstop (2026-06-01): encrypt any remaining
-      // plaintext note/payee/tags columns + rule sensitive fields under the
-      // user's DEK. Idempotent, fire-and-forget. Fixes legacy/stdio plaintext.
-      enqueueUpgradeUserFieldEncryption(user.id, dek);
-      // Email-inbox sweep (Epic B5): upgrade service-tier inbox rows, then
-      // auto-record any body emails that match a user's email-import rule.
-      // Idempotent, fire-and-forget, DEK-bearing.
-      enqueueProcessPendingInbox(user.id, dek);
-      // SimpleFIN bank-feed auto-sync (~12h throttle): if connected, pull fresh
-      // transactions for mapped accounts, each advancing per its own mode.
-      // Fire-and-forget, DEK-bearing — covers web + mobile (shared endpoint).
-      enqueueAutoSyncSimpleFin(user.id, dek);
-    }
-
+    // No MFA — issue full session, cache the DEK under this session's jti and
+    // start the login jobs (shared with passkey sign-in, GH #501).
+    const { token } = await startSession(user.id, dek);
     const response = NextResponse.json({ success: true });
-
-    response.cookies.set(AUTH_COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 hours
-      path: "/",
-    });
+    setSessionCookie(response, token);
 
     return response;
   } catch (error) {

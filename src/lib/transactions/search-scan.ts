@@ -64,6 +64,8 @@ export async function findMatchingTransactionIds(
       accountAlias: account?.alias ?? null,
       portfolioHolding:
         r.portfolioHoldingId != null ? holdingNames.get(r.portfolioHoldingId) ?? null : null,
+      amount: r.amount,
+      enteredAmount: r.enteredAmount,
     };
   });
   return filterTextRows(candidates, criteria).map((r) => r.id);

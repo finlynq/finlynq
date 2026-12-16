@@ -116,6 +116,8 @@ async function getUpcomingLargeBills(
       and(
         eq(subscriptions.userId, userId),
         eq(subscriptions.status, "active"),
+        // Feedback #36: recurring income is money in, not a bill to act on.
+        eq(subscriptions.type, "bill"),
         gte(subscriptions.nextDate, todayStr),
         lte(subscriptions.nextDate, weekAhead)
       )
@@ -454,6 +456,8 @@ async function getUpcomingSubscriptions(
       and(
         eq(subscriptions.userId, userId),
         eq(subscriptions.status, "active"),
+        // Feedback #36: recurring income is money in, not a bill to act on.
+        eq(subscriptions.type, "bill"),
         gte(subscriptions.nextDate, todayStr),
         lte(subscriptions.nextDate, weekAhead)
       )

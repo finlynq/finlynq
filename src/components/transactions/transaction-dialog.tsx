@@ -62,6 +62,7 @@ import {
   Link2,
   Plus,
   Scissors,
+  Search,
   Trash2,
 } from "lucide-react";
 import { labelForSource, type TransactionSource } from "@/lib/tx-source";
@@ -77,6 +78,7 @@ import { buildPayeeCategoryRule } from "@/lib/rules/build-payee-category-rule";
 import { parseSaveError } from "@/lib/save-error";
 import { SPLIT_SUM_TOLERANCE, splitMismatch } from "@/lib/transactions/split-balance";
 import { formatMerchantCategory } from "@/lib/transactions/merchant-category-names";
+import { lookupUrl } from "@/lib/transactions/lookup";
 import type { Condition, Action } from "@/lib/rules/schema";
 import { LotReallocationNotice } from "@/components/portfolio/lot-reallocation-notice";
 import type { LotReallocationPreview } from "@/lib/portfolio/lots/types";
@@ -1382,7 +1384,25 @@ export function TransactionDialog({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label>Payee</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Payee</Label>
+                  {/* GH #494 phase one: search the web for an unfamiliar payee.
+                      Opens in a new tab; only the payee text leaves the app. */}
+                  {(() => {
+                    const href = lookupUrl(form.payee);
+                    return href ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                        title="Search the web for this payee (opens a new tab; only the payee text is sent)"
+                      >
+                        <Search className="h-3 w-3" /> Look it up
+                      </a>
+                    ) : null;
+                  })()}
+                </div>
                 <PayeeInput
                   value={form.payee}
                   onValueChange={(v) => setForm((f) => ({ ...f, payee: v }))}

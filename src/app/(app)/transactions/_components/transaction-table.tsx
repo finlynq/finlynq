@@ -129,7 +129,7 @@ export function TransactionTable({
       <EmptyState
         icon={Inbox}
         title="Nothing new to review"
-        description="Rows that arrive by bank feed, statement import or an Auto-pilot rule show up here until you mark them reviewed."
+        description="Rows that arrive by bank feed, statement import, an Auto-pilot rule or an AI assistant show up here until you mark them reviewed."
       />
     );
   }

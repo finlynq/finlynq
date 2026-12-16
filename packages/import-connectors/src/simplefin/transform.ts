@@ -47,6 +47,35 @@ export interface SimpleFinAccount {
   /** Epoch seconds. */
   "balance-date"?: number;
   transactions?: SimpleFinTransaction[];
+  /** SimpleFIN Bridge extension: positions on an investment account (GH #511). */
+  holdings?: SimpleFinHolding[];
+}
+
+/**
+ * One SimpleFIN Bridge holding record. Every field is optional and loosely
+ * typed: brokerages differ, and a 401k feed can send one record per lot or
+ * source (employee vs employer) for the same symbol. `cost_basis` is sometimes
+ * the whole position's cost, not per share, so it is not read.
+ */
+export interface SimpleFinHolding {
+  id?: string;
+  symbol?: string | null;
+  description?: string | null;
+  currency?: string | null;
+  shares?: string | number | null;
+  market_value?: string | number | null;
+  cost_basis?: string | number | null;
+  purchase_price?: string | number | null;
+}
+
+/** Holdings summed per symbol for one account (GH #511). */
+export interface SimplefinHoldingRow {
+  /** Upper-cased, trimmed symbol. */
+  symbol: string;
+  /** Total shares across every record for the symbol. */
+  shares: number;
+  /** Total market value across the records, or null when any record lacks one. */
+  marketValue: number | null;
 }
 
 export interface SimpleFinAccountsResponse {
@@ -89,6 +118,8 @@ export interface SimplefinAccountRows {
   rows: RawTransaction[];
   /** Pending transactions (excluded from `rows`) — for the snapshot table. */
   pending: SimplefinPendingRow[];
+  /** Holdings per symbol (GH #511); empty when the feed sends none. */
+  holdings: SimplefinHoldingRow[];
 }
 
 export interface SimplefinTransformResult {
@@ -111,6 +142,36 @@ export interface SimplefinTransformOptions {
 }
 
 /** Epoch seconds → "YYYY-MM-DD" (UTC). Empty string on a non-finite input. */
+function toFiniteNumber(v: unknown): number | null {
+  if (v == null || v === "") return null;
+  const n = typeof v === "number" ? v : parseFloat(String(v).replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * GH #511: sum a SimpleFIN account's holding records per symbol. Records with
+ * no symbol or no usable share count are skipped. Symbols are compared
+ * upper-cased and trimmed.
+ */
+export function sumHoldingsBySymbol(holdings: SimpleFinHolding[] | undefined | null): SimplefinHoldingRow[] {
+  if (!Array.isArray(holdings)) return [];
+  const bySymbol = new Map<string, SimplefinHoldingRow>();
+  for (const h of holdings) {
+    const symbol = typeof h?.symbol === "string" ? h.symbol.trim().toUpperCase() : "";
+    const shares = toFiniteNumber(h?.shares);
+    if (!symbol || shares == null) continue;
+    const mv = toFiniteNumber(h?.market_value);
+    const cur = bySymbol.get(symbol);
+    if (cur) {
+      cur.shares += shares;
+      cur.marketValue = cur.marketValue == null || mv == null ? null : cur.marketValue + mv;
+    } else {
+      bySymbol.set(symbol, { symbol, shares, marketValue: mv });
+    }
+  }
+  return [...bySymbol.values()];
+}
+
 export function epochToISODate(epochSeconds: number): string {
   if (!Number.isFinite(epochSeconds) || epochSeconds <= 0) return "";
   return new Date(epochSeconds * 1000).toISOString().slice(0, 10);
@@ -269,6 +330,7 @@ export function simplefinToRawTransactions(
       balanceDate,
       rows,
       pending,
+      holdings: sumHoldingsBySymbol(acct.holdings),
     });
   }
 

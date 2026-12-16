@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   buildScheduleEvents,
+  detectedType,
+  subscriptionType,
   detectedSuggestions,
   effectiveNextDate,
   subscriptionTotals,
@@ -106,5 +109,57 @@ describe("schedule events (calendar view)", () => {
   it("effectiveNextDate rolls active rows forward only", () => {
     expect(effectiveNextDate(sub({ nextDate: "2026-02-14" }), "2026-10-01")).toBe("2026-10-14");
     expect(effectiveNextDate(sub({ nextDate: "2026-02-14", status: "paused" }), "2026-10-01")).toBe("2026-02-14");
+  });
+});
+
+// Feedback #36 — recurring income on the Subscriptions page.
+describe("recurring income (feedback #36)", () => {
+  it("reads a missing or unknown type as a bill", () => {
+    expect(subscriptionType({})).toBe("bill");
+    expect(subscriptionType({ type: null })).toBe("bill");
+    expect(subscriptionType({ type: "bill" })).toBe("bill");
+    expect(subscriptionType({ type: "income" })).toBe("income");
+    expect(detectedType({ avgAmount: 2500 })).toBe("income");
+    expect(detectedType({ avgAmount: -12 })).toBe("bill");
+  });
+
+  it("keeps income out of the cost totals and the due-soon bills", () => {
+    const subs = [
+      sub({ id: 1, displayAmount: 15 }),
+      sub({ id: 2, name: "Salary", type: "income", amount: 3000, displayAmount: 3000, nextDate: "2026-10-15" }),
+    ];
+    const t = subscriptionTotals(subs, "2026-10-01", "2026-10-31");
+    expect(t.monthly).toBe(15);
+    expect(t.annual).toBe(180);
+    expect(t.incomeMonthly).toBe(3000);
+    expect(t.activeCount).toBe(2);
+    expect(t.dueSoonCount).toBe(1);
+    expect(t.dueSoonAmount).toBe(15);
+  });
+
+  it("puts tracked income on the calendar as income", () => {
+    const events = buildScheduleEvents(
+      [sub({ id: 2, name: "Salary", type: "income", amount: 3000, displayAmount: 3000, nextDate: "2026-10-15" })],
+      [],
+      "2026-10-01",
+      "2026-10-31",
+    );
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ type: "income", source: "subscription", amount: 3000 });
+  });
+
+  it("schema, migration and every bill-only reader agree", () => {
+    const read = (f: string) => readFileSync(f, "utf8");
+    expect(read("scripts/migrations/20261216_subscriptions_type.sql")).toMatch(/CHECK \(type IN \('bill', 'income'\)\)/);
+    expect(read("src/db/schema-pg.ts")).toMatch(/subscriptions_type_check/);
+    // Bill alerts and the weekly recap's upcoming bills never show income.
+    const spotlight = read("src/lib/spotlight.ts");
+    expect(spotlight.match(/eq\(subscriptions\.type, "bill"\)/g)?.length).toBe(2);
+    expect(read("src/lib/weekly-recap.ts")).toMatch(/eq\(schema\.subscriptions\.type, "bill"\)/);
+    expect(read("mcp-server/tools/reads.ts")).toMatch(/status = 'active' AND type = 'bill'/);
+    // The REST route reads and writes the type.
+    const route = read("src/app/api/subscriptions/route.ts");
+    expect(route).toMatch(/type: schema\.subscriptions\.type/);
+    expect(route).toMatch(/type: d\.type \?\? "bill"/);
   });
 });

@@ -115,6 +115,9 @@ const CSRF_BYPASS_PATHS = new Set([
   // sends no Origin, was refused whenever its cookie jar still held an old
   // session cookie.
   "/api/auth/mfa/verify",
+  // GH #501 — passkey sign-in. Authenticates with the signed WebAuthn
+  // assertion in the body (challenge-bound, origin-checked), not the cookie.
+  "/api/auth/passkey/login",
 ]);
 
 /**

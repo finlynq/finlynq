@@ -35,6 +35,8 @@
     "@base-ui/react": "^1.2.0",
     "@finlynq/import-connectors": "*",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.0",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

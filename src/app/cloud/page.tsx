@@ -7,6 +7,12 @@ import { AnalyticsConsent } from "@/components/analytics-consent";
 import { LogoMark } from "@/components/logo-mark";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { isSafeNext } from "@/lib/auth/safe-redirect";
+import {
+  enableDeviceUnlock,
+  isPasskeyCancel,
+  passkeysSupported,
+  signInWithPasskey,
+} from "@/lib/auth/passkey-client";
 
 type Tab = "login" | "register" | "forgot";
 
@@ -76,6 +82,14 @@ function CloudAuthPageInner() {
   const [mfaPendingToken, setMfaPendingToken] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [mfaUseRecovery, setMfaUseRecovery] = useState(false);
+  // GH #501: passkey sign-in. When the passkey can't unlock the data on this
+  // browser, the password is asked once and this browser's unlock turned on.
+  const [canUsePasskey, setCanUsePasskey] = useState(false);
+  const [passkeyNotice, setPasskeyNotice] = useState("");
+  const rememberDeviceRef = useRef(false);
+  useEffect(() => {
+    setCanUsePasskey(passkeysSupported());
+  }, []);
 
   const [availability, setAvailability] = useState<AvailabilityState>({
     status: "idle",
@@ -140,10 +154,55 @@ function CloudAuthPageInner() {
         setMfaPendingToken(data.mfaPendingToken);
         return;
       }
+      await afterPasswordSignIn();
       router.push(redirectTo);
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /** After a password sign-in that a passkey started, let this browser unlock next time. */
+  const afterPasswordSignIn = async () => {
+    if (!rememberDeviceRef.current) return;
+    rememberDeviceRef.current = false;
+    try {
+      await enableDeviceUnlock();
+    } catch {
+      // Not fatal: the next passkey sign-in here just asks for the password again.
+    }
+  };
+
+  const handlePasskeySignIn = async () => {
+    if (loading) return;
+    setError("");
+    setPasskeyNotice("");
+    setLoading(true);
+    try {
+      const result = await signInWithPasskey();
+      if (result.kind === "signed-in") {
+        router.push(redirectTo);
+        router.refresh();
+        return;
+      }
+      if (result.kind === "needs-password") {
+        rememberDeviceRef.current = true;
+        setIdentifier(result.identifier);
+        setPassword("");
+        setPasskeyNotice(
+          "Your passkey checked out. Enter your password once to unlock your data on this browser; after that, the passkey alone is enough here.",
+        );
+        return;
+      }
+      setError(result.message);
+    } catch (err) {
+      setError(
+        isPasskeyCancel(err)
+          ? "The passkey prompt was cancelled."
+          : "Passkey sign-in did not work. Try again, or sign in with your password.",
+      );
     } finally {
       setLoading(false);
     }
@@ -164,6 +223,7 @@ function CloudAuthPageInner() {
         setError(data.error || "Verification failed");
         return;
       }
+      await afterPasswordSignIn();
       router.push(redirectTo);
       router.refresh();
     } catch {
@@ -524,6 +584,10 @@ function CloudAuthPageInner() {
                 </label>
               )}
 
+              {passkeyNotice && tab === "login" && (
+                <p className="text-sm text-emerald-600">{passkeyNotice}</p>
+              )}
+
               {error && (
                 <p className="text-sm text-destructive">{error}</p>
               )}
@@ -538,6 +602,17 @@ function CloudAuthPageInner() {
                   : tab === "login" ? "Sign In" : "Create Account"
                 }
               </button>
+
+              {tab === "login" && canUsePasskey && !passkeyNotice && (
+                <button
+                  type="button"
+                  onClick={() => void handlePasskeySignIn()}
+                  disabled={loading}
+                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                >
+                  Sign in with a passkey
+                </button>
+              )}
             </form>
 
             {registrationOpen && (

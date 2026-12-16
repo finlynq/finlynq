@@ -24,8 +24,23 @@ export interface SubscriptionRow {
   frequency: string;
   nextDate: string | null;
   status: string;
+  /** Feedback #36: "income" = money in; anything else (or missing) is a bill. */
+  type?: string | null;
   /** Current-rate conversion of `amount` into `displayCurrency` (FINLYNQ-123). */
   displayAmount?: number;
+}
+
+export type SubscriptionType = "bill" | "income";
+export const SUBSCRIPTION_TYPES: readonly SubscriptionType[] = ["bill", "income"];
+
+/** Feedback #36: an income row is money in; every other row (and old rows without a type) is a bill. */
+export function subscriptionType(s: { type?: string | null }): SubscriptionType {
+  return s.type === "income" ? "income" : "bill";
+}
+
+/** The type to record for a detected recurring series (money in = income). */
+export function detectedType(r: { avgAmount: number }): SubscriptionType {
+  return r.avgAmount > 0 ? "income" : "bill";
 }
 
 /** GET /api/recurring `recurring[]` row. */
@@ -95,13 +110,16 @@ export function effectiveNextDate(s: SubscriptionRow, today: string): string | n
 }
 
 export interface SubscriptionTotals {
-  /** Active subscriptions, monthly-equivalent, display currency. */
+  /** Active BILLS, monthly-equivalent, display currency. Income is never a cost. */
   monthly: number;
   annual: number;
+  /** Active rows of either type. */
   activeCount: number;
-  /** Payments falling in [today, today + horizonDays], display currency. */
+  /** Bill payments falling in [today, today + horizonDays], display currency. */
   dueSoonAmount: number;
   dueSoonCount: number;
+  /** Feedback #36: active income, monthly-equivalent, display currency. */
+  incomeMonthly: number;
 }
 
 export function subscriptionTotals(
@@ -110,22 +128,26 @@ export function subscriptionTotals(
   dueSoonEnd: string,
 ): SubscriptionTotals {
   const active = subs.filter((s) => s.status === "active");
-  const monthly = active.reduce((sum, s) => sum + monthlyEquivalent(subDisplayAmount(s), s.frequency), 0);
+  const bills = active.filter((s) => subscriptionType(s) === "bill");
+  const monthlyOf = (rows: SubscriptionRow[]) =>
+    rows.reduce((sum, s) => sum + monthlyEquivalent(Math.abs(subDisplayAmount(s)), s.frequency), 0);
+  const monthly = monthlyOf(bills);
+  const incomeMonthly = monthlyOf(active.filter((s) => subscriptionType(s) === "income"));
   let dueSoonAmount = 0;
   let dueSoonCount = 0;
-  for (const s of active) {
+  for (const s of bills) {
     if (!s.nextDate) continue;
     const n = occurrencesBetween(s.nextDate, s.frequency, today, dueSoonEnd).length;
     dueSoonAmount += n * Math.abs(subDisplayAmount(s));
     dueSoonCount += n;
   }
-  return { monthly, annual: monthly * 12, activeCount: active.length, dueSoonAmount, dueSoonCount };
+  return { monthly, annual: monthly * 12, activeCount: active.length, dueSoonAmount, dueSoonCount, incomeMonthly };
 }
 
 /**
- * Every expected payment in [start, end]: active subscriptions (bills) plus
- * detected recurring series that aren't tracked (bills AND income), sorted by
- * date then name.
+ * Every expected payment in [start, end]: active subscriptions (bills and, since
+ * feedback #36, income) plus detected recurring series that aren't tracked
+ * (bills AND income), sorted by date then name.
  */
 export function buildScheduleEvents(
   subs: SubscriptionRow[],
@@ -145,7 +167,7 @@ export function buildScheduleEvents(
         amount: Math.abs(s.amount),
         currency: s.currency,
         displayAmount: Math.abs(subDisplayAmount(s)),
-        type: "bill",
+        type: subscriptionType(s),
         source: "subscription",
         frequency,
         subscriptionId: s.id,
@@ -163,7 +185,7 @@ export function buildScheduleEvents(
         amount: Math.abs(r.avgAmount),
         currency: r.currency,
         displayAmount: Math.abs(r.avgAmountDisplay ?? r.avgAmount),
-        type: r.avgAmount > 0 ? "income" : "bill",
+        type: detectedType(r),
         source: "detected",
         frequency,
         detected: r,

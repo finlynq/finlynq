@@ -464,6 +464,10 @@ async function main() {
       // staged_transactions cascades from staged_imports via ON DELETE
       // CASCADE; dropping the parent rows is enough.
       "staged_imports",
+      // GH #501: passkeys are refused on the demo now, but clear any that
+      // were added (and their per-browser unlocks) every night regardless.
+      "passkey_devices",
+      "user_passkeys",
     ];
     for (const t of tables) {
       await client.query(`DELETE FROM ${t} WHERE user_id = $1`, [userId]);

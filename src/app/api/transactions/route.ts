@@ -36,7 +36,7 @@ import { isTransactionSource, type TransactionSource } from "@/lib/tx-source";
 import { verifyOwnership, OwnershipError } from "@/lib/verify-ownership";
 import { securitiesReadEnabledForUser } from "@/lib/securities/flag";
 import { transferLegChanges } from "@/lib/transactions/transfer-leg-guard";
-import { getReviewedThrough, markTransactionsReviewed } from "@/lib/transactions/review-store";
+import { getReviewState, markTransactionsReviewed } from "@/lib/transactions/review-store";
 
 const postSchema = z.object({
   date: isoDateSchema,
@@ -309,7 +309,7 @@ export async function GET(request: NextRequest) {
     quantityEq: parseNum("quantityEq"),
     sources: parseSourcesList(),
     // GH #474 — the New review list (`review=new`).
-    reviewNewSince: params.get("review") === "new" ? await getReviewedThrough(userId) : undefined,
+    reviewNew: params.get("review") === "new" ? await getReviewState(userId) : undefined,
     sortColumnId,
     sortDirection,
     limit,

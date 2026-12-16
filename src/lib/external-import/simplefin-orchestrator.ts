@@ -38,6 +38,8 @@ import {
   deleteConnectorCredentials,
 } from "./credentials";
 import { replacePendingTransactions } from "./simplefin-pending";
+import { saveHoldingSnapshot } from "./simplefin-holdings";
+import { todayISO } from "@/lib/utils/date";
 import { simplefin } from "@finlynq/import-connectors";
 import { normalizeDbRows } from "@/lib/db-utils";
 import {
@@ -405,6 +407,17 @@ export async function syncSimpleFin(
       acct.externalId,
       acct.pending,
     );
+
+    // GH #511: keep today's holdings (shares per symbol) BEFORE the rows are
+    // advanced, so an Auto-pilot rule recording this sync's amount-only rows
+    // as buys can already use them. A failure here never blocks the sync.
+    if (acct.holdings.length > 0) {
+      try {
+        await saveHoldingSnapshot(userId, dek, finAccountId, acct.balanceDate ?? todayISO(), acct.holdings);
+      } catch (err) {
+        console.warn("[simplefin] holdings snapshot failed:", err instanceof Error ? err.message : "unknown");
+      }
+    }
 
     if (acct.rows.length === 0) continue;
 

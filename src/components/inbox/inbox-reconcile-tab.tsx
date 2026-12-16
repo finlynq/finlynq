@@ -938,7 +938,7 @@ export function InboxReconcileTab({
         setError(
           `Rule matched but did not record a transaction${
             per?.skipReason ? ` (${per.skipReason})` : ""
-          }.`,
+          }.${per?.skipMessage ? ` ${per.skipMessage}` : ""}`,
         );
       }
     } catch (e) {

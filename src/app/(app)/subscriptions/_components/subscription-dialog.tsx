@@ -12,9 +12,13 @@ import { useDisplayCurrency } from "@/components/currency-provider";
 import { useActiveCurrencies } from "@/lib/hooks/useActiveCurrencies";
 import { parseSaveError } from "@/lib/save-error";
 import { FREQUENCY_LABELS, SUBSCRIPTION_FREQUENCIES, frequencyOrMonthly } from "@/lib/subscriptions/schedule";
+import { subscriptionType, type SubscriptionType } from "@/lib/subscriptions/calendar-events";
+import { amountInputValue } from "@/lib/currency";
 import type { Subscription } from "./types";
 
 export type SubscriptionDraft = {
+  /** Feedback #36: money out ("bill") or money in ("income"). */
+  type: SubscriptionType;
   name: string;
   amount: string;
   currency: string;
@@ -27,6 +31,7 @@ export type SubscriptionDraft = {
 };
 
 export const EMPTY_DRAFT: SubscriptionDraft = {
+  type: "bill",
   name: "",
   amount: "",
   currency: "",
@@ -40,8 +45,9 @@ export const EMPTY_DRAFT: SubscriptionDraft = {
 
 export function draftFromSubscription(sub: Subscription): SubscriptionDraft {
   return {
+    type: subscriptionType(sub),
     name: sub.name ?? "",
-    amount: String(sub.amount),
+    amount: amountInputValue(sub.amount, sub.currency),
     currency: sub.currency,
     frequency: frequencyOrMonthly(sub.frequency),
     categoryId: sub.categoryId ? String(sub.categoryId) : "",
@@ -99,6 +105,7 @@ export function SubscriptionDialog({
   // and late-binds to the display currency, so the async CurrencyProvider fetch
   // can't be captured stale.
   const formCurrency = form.currency || displayCurrency;
+  const isIncome = form.type === "income";
   const currencyOptions = useActiveCurrencies(formCurrency);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -109,6 +116,7 @@ export function SubscriptionDialog({
     if (!Number.isFinite(amount) || amount <= 0) return setError("Amount must be greater than 0");
 
     const payload = {
+      type: form.type,
       name: form.name.trim(),
       amount,
       currency: formCurrency,
@@ -117,7 +125,8 @@ export function SubscriptionDialog({
       accountId: form.accountId ? parseInt(form.accountId) : null,
       nextDate: form.nextDate || null,
       notes: form.notes || null,
-      cancelReminderDate: form.cancelReminderDate || null,
+      // A reminder to cancel only makes sense for money going out.
+      cancelReminderDate: form.type === "bill" ? form.cancelReminderDate || null : null,
     };
 
     setSaving(true);
@@ -145,16 +154,33 @@ export function SubscriptionDialog({
     <Dialog open={open} onOpenChange={(o) => { if (!saving) onOpenChange(o); }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit subscription" : "New subscription"}</DialogTitle>
+          <DialogTitle>
+            {editing
+              ? isIncome ? "Edit recurring income" : "Edit subscription"
+              : isIncome ? "New recurring income" : "New subscription"}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
+          <div>
+            <Label>Type</Label>
+            {/* Feedback #36: recurring income lives here too, as money in. */}
+            <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v === "income" ? "income" : "bill" })}>
+              <SelectTrigger className="w-full">
+                <SelectValue>{(v: unknown) => (v === "income" ? "Income (money in)" : "Bill or subscription (money out)")}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="bill">Bill or subscription (money out)</SelectItem>
+                <SelectItem value="income">Income (money in)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div>
             <Label htmlFor="sub-name">Name</Label>
             <Input
               id="sub-name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Netflix, car insurance, domain renewal"
+              placeholder={isIncome ? "e.g. Salary, rent received, pension" : "e.g. Netflix, car insurance, domain renewal"}
               required
             />
           </div>
@@ -204,7 +230,7 @@ export function SubscriptionDialog({
               />
             </div>
             <div>
-              <Label htmlFor="sub-next">Next payment</Label>
+              <Label htmlFor="sub-next">{isIncome ? "Next expected" : "Next payment"}</Label>
               <Input
                 id="sub-next"
                 type="date"
@@ -231,7 +257,7 @@ export function SubscriptionDialog({
               />
             </div>
             <div>
-              <Label>Paid from</Label>
+              <Label>{isIncome ? "Paid into" : "Paid from"}</Label>
               <Combobox
                 value={form.accountId}
                 onValueChange={(v) => setForm({ ...form, accountId: v })}
@@ -247,22 +273,24 @@ export function SubscriptionDialog({
               />
             </div>
           </div>
-          <div>
-            <Label htmlFor="sub-reminder">Remind me to cancel on</Label>
-            <Input
-              id="sub-reminder"
-              type="date"
-              value={form.cancelReminderDate}
-              onChange={(e) => setForm({ ...form, cancelReminderDate: e.target.value })}
-            />
-          </div>
+          {!isIncome && (
+            <div>
+              <Label htmlFor="sub-reminder">Remind me to cancel on</Label>
+              <Input
+                id="sub-reminder"
+                type="date"
+                value={form.cancelReminderDate}
+                onChange={(e) => setForm({ ...form, cancelReminderDate: e.target.value })}
+              />
+            </div>
+          )}
           <div>
             <Label htmlFor="sub-notes">Notes</Label>
             <Input id="sub-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
           <Button type="submit" className="w-full" disabled={saving}>
-            {saving ? "Saving…" : editing ? "Save changes" : "Add subscription"}
+            {saving ? "Saving…" : editing ? "Save changes" : isIncome ? "Add recurring income" : "Add subscription"}
           </Button>
         </form>
       </DialogContent>
