@@ -128,3 +128,22 @@
     var(--font-atkinson-latin-ext),
     "Atkinson Hyperlegible Fallback";
 }
+
+@font-face {
+  font-family: "IBM Plex Sans Arabic Fallback";
+  src: local("Arial");
+}
+
+/* IBM Plex Sans Arabic: latin, latin-ext, cyrillic-ext, arabic, then the fallback.
+   The UI font when the app renders in Arabic (src/lib/i18n/locales.ts). The
+   fallback is plain Arial (no metric overrides: next/font/google never computed
+   them for this font); Arial carries Arabic glyphs on Windows and macOS. */
+
+:root {
+  --font-ibm-plex-sans-arabic:
+    var(--font-ibm-plex-sans-arabic-latin),
+    var(--font-ibm-plex-sans-arabic-latin-ext),
+    var(--font-ibm-plex-sans-arabic-cyrillic-ext),
+    var(--font-ibm-plex-sans-arabic-arabic),
+    "IBM Plex Sans Arabic Fallback";
+}

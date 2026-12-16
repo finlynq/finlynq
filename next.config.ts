@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// next-intl without locale-prefixed routing: the locale comes from the user's
+// setting / cookie / Accept-Language (src/i18n/request.ts, docs/localization.md).
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // Security headers applied to every route. CSP was shipped as Report-Only in
 // `50a1742` (2026-04-22) for a watch window; flipped to enforced on
@@ -110,4 +115,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

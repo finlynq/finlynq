@@ -223,12 +223,75 @@ html {
   font-family: var(--font-sans);
 }
 
+/* A language whose script the picker fonts lack (Arabic) brings its own font
+   (src/lib/i18n/locales.ts `font`); the layout sets --font-locale and
+   data-locale-font on <html>. It also wins over the `font-sans` utility, which
+   is pinned to Geist at build time. */
+html[data-locale-font],
+html[data-locale-font] .font-sans {
+  font-family: var(--font-locale);
+}
+
 /* Numerics/tabular figures stay Geist Mono regardless of the chosen UI font.
    Reference --font-geist-mono DIRECTLY (the next/font runtime var on <html>) —
    NOT --font-mono, which is @theme inline and not a readable :root property.
    Number-only spans/cells only — td/th carry table TEXT and keep the sans. */
 .tabular-nums, [data-value] {
   font-family: var(--font-geist-mono);
+}
+
+/* Right-to-left: mirror the icons that point along the reading direction
+   (back/forward arrows, chevrons, pagination), so "back" still points to where
+   the reader came from. Icons that point up/down or diagonally (trend arrows)
+   are left alone, and so is a chevron while it is rotated (an open disclosure
+   chevron pointing down). Lucide puts `lucide-<name>` on every icon; add the
+   `rtl-mirror` class to mirror anything else. docs/localization.md. */
+[dir="rtl"] :is(
+  .lucide-chevron-right, .lucide-chevron-left,
+  .lucide-chevrons-right, .lucide-chevrons-left,
+  .lucide-chevron-first, .lucide-chevron-last,
+  .lucide-arrow-right, .lucide-arrow-left,
+  .lucide-arrow-big-right, .lucide-arrow-big-left,
+  .lucide-move-right, .lucide-move-left,
+  .lucide-log-out, .lucide-log-in,
+  .lucide-reply, .lucide-forward, .lucide-undo, .lucide-redo,
+  .lucide-undo-2, .lucide-redo-2,
+  .rtl-mirror
+):not([class*="rotate-"]) {
+  transform: scaleX(-1);
+}
+
+/* Right-to-left: charts keep time running left to right (Recharts lays out
+   its SVG for ltr; under rtl its text anchors flip and axis labels overlap).
+   Tooltips and legends read in the page's direction. */
+[dir="rtl"] .recharts-wrapper {
+  direction: ltr;
+}
+[dir="rtl"] .recharts-tooltip-wrapper,
+[dir="rtl"] .recharts-legend-wrapper {
+  direction: rtl;
+}
+
+/* Right-to-left: typed text takes the direction of what is typed (an English
+   payee reads left to right, an Arabic note right to left), and number fields
+   stay left to right so "-12.50" keeps its minus in front. */
+[dir="rtl"] input:not([type="number"]):not([type="checkbox"]):not([type="radio"]),
+[dir="rtl"] textarea {
+  unicode-bidi: plaintext;
+}
+[dir="rtl"] input[type="number"] {
+  direction: ltr;
+}
+
+/* Right-to-left languages (docs/localization.md): a number span built by hand
+   ("-12.5%", "3.25 sh") reads left to right as one unit, so a leading minus
+   doesn't jump to the far side. formatCurrency & co. carry their own isolate;
+   this covers the rest. Inline spans only: a block's direction would also flip
+   its text alignment. */
+[dir="rtl"] span.tabular-nums,
+[dir="rtl"] span[data-value] {
+  unicode-bidi: isolate;
+  direction: ltr;
 }
 
 /* ═══════════════════════════════════════════════

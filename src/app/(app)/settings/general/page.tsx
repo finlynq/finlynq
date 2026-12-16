@@ -31,6 +31,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { useDisplayCurrencyOptions } from "@/lib/hooks/useDisplayCurrencyOptions";
 import { FxOverridesSection } from "@/components/fx-overrides-section";
 import { ActiveCurrenciesSection } from "@/components/active-currencies-section";
+import { LanguagePicker } from "@/components/settings/language-picker";
 
 type RecomputeState = { active: boolean; target: string; done: number; total: number; finished: boolean };
 
@@ -113,6 +114,8 @@ export default function GeneralSettingsPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
+          <LanguagePicker />
+
           <div className="flex items-center justify-between">
             <div>
               <Label>Display Currency</Label>

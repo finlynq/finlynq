@@ -14,6 +14,7 @@ one error per `@font-face`, always IBM Plex Sans) and failed prod deploys.
 | `inter/` | Inter (variable, 100–900) | `--font-inter` | Font picker option |
 | `ibm-plex-sans/` | IBM Plex Sans (variable, 400–700) | `--font-ibm-plex-sans` | Font picker option |
 | `atkinson-hyperlegible/` | Atkinson Hyperlegible 400 + 700 | `--font-atkinson` | Font picker option |
+| `ibm-plex-sans-arabic/` | IBM Plex Sans Arabic 400/500/600/700 | `--font-ibm-plex-sans-arabic` | UI font in Arabic (locale registry `font`) |
 
 ## Where the files came from
 
@@ -21,9 +22,10 @@ They are the unmodified woff2 files Google Fonts served on 2026-11-10 to the
 user agent `next/font/google` sends (Chrome 104 on macOS), byte-identical
 to what the previous build put in `.next/static/media`. Versions: Geist v5,
 Geist Mono v6, Instrument Serif v5, Inter v20, IBM Plex Sans v23, Atkinson
-Hyperlegible v12. All six are under the SIL Open Font License 1.1; each folder
+Hyperlegible v12. IBM Plex Sans Arabic v15 was added on 2026-12-16 the same
+way (Chrome 104 UA, weights 400;500;600;700). All seven are under the SIL Open Font License 1.1; each folder
 carries the font's `OFL.txt` (from `github.com/google/fonts`, `ofl/<family>/`),
-which must stay next to the files. IBM Plex Sans reserves the font name "Plex",
+which must stay next to the files. IBM Plex Sans and IBM Plex Sans Arabic reserve the font name "Plex",
 so don't modify those files.
 
 ## How it fits together

@@ -1,0 +1,41 @@
+{
+  "common": {
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "add": "Add",
+    "create": "Create",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "loading": "Loading…",
+    "search": "Search",
+    "clear": "Clear",
+    "confirm": "Confirm",
+    "apply": "Apply",
+    "reset": "Reset",
+    "open": "Open",
+    "more": "More",
+    "none": "None",
+    "all": "All",
+    "yes": "Yes",
+    "no": "No",
+    "retry": "Try again",
+    "done": "Done",
+    "optional": "Optional"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "dekLocked": "Unlock your data to make changes"
+  },
+  "settings": {
+    "language": {
+      "label": "Language",
+      "description": "The language and text direction of the app. Saved to your account.",
+      "saveFailed": "Couldn't save the language. Try again."
+    }
+  }
+}

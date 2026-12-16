@@ -12,6 +12,8 @@ import { db, getDialect, schema } from "@/db";
 import { getUserById } from "@/lib/auth/queries";
 import { and, eq } from "drizzle-orm";
 import { getFxRatesInverted } from "@/lib/settings/fx-rate-view";
+import { getUserLocale, LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS } from "@/lib/settings/locale";
+import type { LocaleCode } from "@/lib/i18n/locales";
 import { enqueueAutoSyncOnAppOpen } from "@/lib/external-import/simplefin-orchestrator";
 
 export async function GET(request: NextRequest) {
@@ -33,6 +35,7 @@ export async function GET(request: NextRequest) {
   let displayName: string | null = null;
   let displayCurrency = "USD";
   let fxRatesInverted = false;
+  let locale: LocaleCode | null = null;
   if (getDialect() === "postgres" && auth.context.userId) {
     // Opening the app (web page load, phone resume) offers the 12h SimpleFIN
     // auto-sync, not only signing in. Signed-in sessions only, never API keys;
@@ -64,9 +67,13 @@ export async function GET(request: NextRequest) {
     // View preference: show FX rates inverted. Read here so the first paint
     // already uses it; a failed read keeps the default (not inverted).
     fxRatesInverted = await getFxRatesInverted(auth.context.userId).catch(() => false);
+
+    // The user's language (null = never chosen). The cookie below mirrors it
+    // so the next server render on this device uses it (docs/localization.md).
+    locale = await getUserLocale(auth.context.userId).catch(() => null);
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     authenticated: true,
     method: auth.context.method,
     authMethod: auth.context.method,
@@ -86,5 +93,10 @@ export async function GET(request: NextRequest) {
     displayName,
     displayCurrency,
     fxRatesInverted,
+    locale,
   });
+  if (locale && request.cookies.get(LOCALE_COOKIE)?.value !== locale) {
+    response.cookies.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
+  }
+  return response;
 }

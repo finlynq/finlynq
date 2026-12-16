@@ -4,6 +4,10 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { JsonLd, organizationSchema } from "@/components/seo/json-ld";
 import { SITE_URL } from "@/lib/seo/site";
 import { fontVariables } from "@/fonts/fonts";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
+import { getLocaleDef } from "@/lib/i18n/locales";
+import { LocaleSync } from "@/components/locale-sync";
 import "./globals.css";
 
 /** Inline script run before first paint to apply the stored font preference.
@@ -64,6 +68,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Falls back to undefined if middleware didn't run (e.g. static export);
   // next-themes treats `undefined` as "no nonce".
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Localization (docs/localization.md): the resolved locale sets lang + dir,
+  // and a script without glyphs in the picker fonts swaps in its own font.
+  const locale = await getLocale();
+  const messages = await getMessages();
+  const localeDef = getLocaleDef(locale);
+  const localeFontStyle = localeDef.font
+    ? ({ "--font-locale": `var(${localeDef.font})` } as React.CSSProperties)
+    : undefined;
 
   return (
     // Font CSS variables (self-hosted via next/font/local, src/fonts/fonts.ts)
@@ -73,9 +85,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // they'd be invisible to :root and --font-sans would resolve to nothing
     // (FINLYNQ-225 cycle-2 fix).
     <html
-      lang="en"
+      lang={localeDef.code}
+      dir={localeDef.dir}
       suppressHydrationWarning
       className={fontVariables}
+      style={localeFontStyle}
+      data-locale-font={localeDef.font ? "" : undefined}
     >
       {/* FOUC-prevention for font preference (FINLYNQ-225).
           Runs before paint, sets data-font on <html> from localStorage.
@@ -96,7 +111,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           disableTransitionOnChange
           nonce={nonce}
         >
-          {children}
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <LocaleSync />
+            {children}
+          </NextIntlClientProvider>
         </ThemeProvider>
       </body>
     </html>
