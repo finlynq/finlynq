@@ -65,7 +65,7 @@ export function scenarioTree<T extends TreeScenario>(scenarios: T[]): Array<{ sc
 function TreeLabel({ name, depth, prefix = "" }: { name: string; depth: number; prefix?: string }) {
   return (
     <span className="truncate" style={{ paddingLeft: Math.max(0, depth - 1) * 14 }}>
-      {depth > 0 && <span className="mr-1 text-muted-foreground">↳</span>}
+      {depth > 0 && <span className="me-1 text-muted-foreground">↳</span>}
       {prefix}{name}
     </span>
   );
@@ -159,21 +159,21 @@ export function ScenarioBar({
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Bot className="h-3.5 w-3.5" /> Last changed by your assistant</span>
         )}
         <Button size="sm" className="h-8" disabled={!isSaved || !dirty || hook.busy} onClick={async () => report(await hook.save(working), "Saved.")}>
-          <Save className="h-3.5 w-3.5 mr-1" /> Save
+          <Save className="h-3.5 w-3.5 me-1" /> Save
         </Button>
         <Button size="sm" variant="outline" className="h-8" onClick={() => { setNameValue(""); setAsVariant(true); setNameDialog("saveAs"); }}>
           Save as…
         </Button>
         <Button size="sm" variant="outline" className="h-8" onClick={() => { setNameValue(""); setNameDialog("freeze"); }}>
-          <Camera className="h-3.5 w-3.5 mr-1" /> Freeze
+          <Camera className="h-3.5 w-3.5 me-1" /> Freeze
         </Button>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button size="sm" variant="ghost" className="h-8">More <ChevronDown className="h-3.5 w-3.5 ml-1" /></Button>} />
+          <DropdownMenuTrigger render={<Button size="sm" variant="ghost" className="h-8">More <ChevronDown className="h-3.5 w-3.5 ms-1" /></Button>} />
           <DropdownMenuContent align="end" className="min-w-52">
             <DropdownMenuGroup>
               <DropdownMenuItem disabled={!isSaved} onClick={() => { setNameValue(open.name); setNameDialog("rename"); }}>Rename</DropdownMenuItem>
               <DropdownMenuItem disabled={!isSaved} onClick={async () => { setRevisions(await hook.loadRevisions()); setHistoryOpen(true); }}>
-                <History className="h-3.5 w-3.5 mr-1.5" /> History
+                <History className="h-3.5 w-3.5 me-1.5" /> History
               </DropdownMenuItem>
               <DropdownMenuItem disabled={!isSaved || open.kind !== "variant"} onClick={async () => report(await hook.detach(working), "Detached: it no longer follows its parent.")}>
                 Detach from parent
@@ -186,7 +186,7 @@ export function ScenarioBar({
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        {trailing && <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">{trailing}</div>}
+        {trailing && <div className="ms-auto flex max-w-full flex-wrap items-center gap-2">{trailing}</div>}
       </div>
       {variantNote && <p className="text-xs text-muted-foreground">{variantNote}</p>}
       {message && (

@@ -95,7 +95,7 @@ export function ReconcileHeader({
             className={buttonVariants({ variant: "outline" })}
           >
             Open reconciliation
-            <ArrowRight className="h-4 w-4 ml-1.5" />
+            <ArrowRight className="h-4 w-4 ms-1.5" />
           </Link>
           <Button
             variant="outline"
@@ -103,7 +103,7 @@ export function ReconcileHeader({
             disabled={acting || reapplying}
             title="Re-apply all active rules over every row in this batch"
           >
-            <Sparkles className="h-4 w-4 mr-1.5" />
+            <Sparkles className="h-4 w-4 me-1.5" />
             Re-apply rules
           </Button>
           <Button
@@ -112,11 +112,11 @@ export function ReconcileHeader({
             disabled={acting}
             className="text-rose-700 hover:text-rose-800 hover:bg-rose-50"
           >
-            <X className="h-4 w-4 mr-1.5" />
+            <X className="h-4 w-4 me-1.5" />
             Discard all
           </Button>
           <Button onClick={approve} disabled={acting || selectedCount === 0}>
-            <Check className="h-4 w-4 mr-1.5" />
+            <Check className="h-4 w-4 me-1.5" />
             Send to bank ledger {selectedCount > 0 && `(${selectedCount})`}
           </Button>
         </div>
@@ -148,7 +148,7 @@ export function ReconcileHeader({
               Cancel
             </Button>
             <Button onClick={reapplyRules} disabled={reapplying}>
-              <Sparkles className="h-4 w-4 mr-1.5" />
+              <Sparkles className="h-4 w-4 me-1.5" />
               {reapplying ? "Re-applying…" : "Re-apply"}
             </Button>
           </DialogFooter>

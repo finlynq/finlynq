@@ -275,7 +275,7 @@ export function RulesDialog({
                 </div>
               ) : (
                 <Button variant="outline" size="sm" onClick={() => { setError(""); setDraft(emptyDraft(view.from)); }}>
-                  <Plus className="mr-1 h-4 w-4" /> Add a rule
+                  <Plus className="me-1 h-4 w-4" /> Add a rule
                 </Button>
               )}
 
@@ -285,21 +285,21 @@ export function RulesDialog({
                   <table className="w-full text-xs">
                     <thead className="sticky top-0 bg-muted text-muted-foreground">
                       <tr>
-                        <th className="px-2 py-1 text-left font-medium">Month</th>
-                        <th className="px-2 py-1 text-right font-medium">Rules</th>
-                        <th className="px-2 py-1 text-right font-medium">Typed</th>
-                        <th className="px-2 py-1 text-right font-medium">Budget</th>
+                        <th className="px-2 py-1 text-start font-medium">Month</th>
+                        <th className="px-2 py-1 text-end font-medium">Rules</th>
+                        <th className="px-2 py-1 text-end font-medium">Typed</th>
+                        <th className="px-2 py-1 text-end font-medium">Budget</th>
                       </tr>
                     </thead>
                     <tbody>
                       {view.months.map((m) => (
                         <tr key={m.month} className="border-t">
                           <td className="px-2 py-1">{getMonthLabel(m.month)}</td>
-                          <td className={`px-2 py-1 text-right font-mono ${m.override ? "text-muted-foreground line-through" : ""}`}>{m.fromRules ? fmt(m.fromRules) : "—"}</td>
-                          <td className="px-2 py-1 text-right font-mono">
+                          <td className={`px-2 py-1 text-end font-mono ${m.override ? "text-muted-foreground line-through" : ""}`}>{m.fromRules ? fmt(m.fromRules) : "—"}</td>
+                          <td className="px-2 py-1 text-end font-mono">
                             {m.override ? "only this" : m.adjustment ? `${m.adjustment > 0 ? "+" : ""}${fmt(m.adjustment)}` : "—"}
                           </td>
-                          <td className={`px-2 py-1 text-right font-mono font-medium ${m.total != null && m.total < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
+                          <td className={`px-2 py-1 text-end font-mono font-medium ${m.total != null && m.total < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
                             {m.total == null ? "—" : fmt(m.total)}
                           </td>
                         </tr>

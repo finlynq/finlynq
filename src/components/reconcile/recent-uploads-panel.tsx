@@ -230,7 +230,7 @@ export function RecentUploadsPanel({
                         <button
                           type="button"
                           onClick={() => onOpenBatch(b.stagedImportId)}
-                          className="min-w-0 flex-1 text-left hover:opacity-80"
+                          className="min-w-0 flex-1 text-start hover:opacity-80"
                           title="Open the staging review for this import"
                         >
                           {meta}
@@ -245,7 +245,7 @@ export function RecentUploadsPanel({
                         onClick={() => void deleteBatch(b.id, false)}
                         disabled={deletingId === b.id}
                       >
-                        <Trash2 className="h-4 w-4 mr-1.5" />
+                        <Trash2 className="h-4 w-4 me-1.5" />
                         {deletingId === b.id ? "Deleting…" : "Delete batch"}
                       </Button>
                     </div>

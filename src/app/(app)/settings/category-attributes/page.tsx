@@ -253,7 +253,7 @@ export default function CategoryAttributesPage() {
               />
             </div>
             <Button type="submit" disabled={busy}>
-              <Plus className="h-4 w-4 mr-1" /> Add attribute
+              <Plus className="h-4 w-4 me-1" /> Add attribute
             </Button>
           </form>
           {unusedStarters.length > 0 && (
@@ -470,7 +470,7 @@ function AttributeCard(props: {
         {rows.map(({ value, depth }) => (
           <div key={value.id} className="group flex items-center gap-1 rounded-md px-2 py-1 hover:bg-muted/60">
             <span className="flex-1 truncate text-sm" style={{ paddingLeft: depth * 20 }}>
-              {depth > 0 && <span className="text-muted-foreground mr-1">└</span>}
+              {depth > 0 && <span className="text-muted-foreground me-1">└</span>}
               {value.name ?? "(locked)"}
             </span>
             <Button size="sm" variant="ghost" aria-label={`Add a value under ${value.name ?? ""}`} onClick={() => props.onAddValue(value.id)}>
@@ -485,7 +485,7 @@ function AttributeCard(props: {
           </div>
         ))}
         <Button size="sm" variant="outline" className="mt-2" disabled={busy} onClick={() => props.onAddValue(null)}>
-          <Plus className="h-4 w-4 mr-1" /> Add value
+          <Plus className="h-4 w-4 me-1" /> Add value
         </Button>
       </CardContent>
     </Card>
@@ -593,17 +593,17 @@ function AssignmentMatrix({
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="sticky left-0 z-10 bg-card py-2 pr-3 font-medium">Category</th>
+            <tr className="border-b text-start text-xs text-muted-foreground">
+              <th className="sticky start-0 z-10 bg-card py-2 pe-3 font-medium">Category</th>
               {attributes.map((a) => (
-                <th key={a.id} className="py-2 pr-3 font-medium min-w-[180px]">{a.name ?? "(locked)"}</th>
+                <th key={a.id} className="py-2 pe-3 font-medium min-w-[180px]">{a.name ?? "(locked)"}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {sorted.map((c) => (
               <tr key={c.id} className="border-b last:border-0">
-                <td className="sticky left-0 z-10 bg-card py-1.5 pr-3 min-w-[140px]">
+                <td className="sticky start-0 z-10 bg-card py-1.5 pe-3 min-w-[140px]">
                   <div className="font-medium">{c.name ?? "(locked)"}</div>
                   <div className="text-xs text-muted-foreground">
                     {c.type === "I" ? "Income" : "Expense"}{c.group ? ` · ${c.group}` : ""}
@@ -612,7 +612,7 @@ function AssignmentMatrix({
                 {attributes.map((a) => {
                   const current = assignmentMap.get(`${c.id}:${a.id}`);
                   return (
-                    <td key={a.id} className="py-1.5 pr-3">
+                    <td key={a.id} className="py-1.5 pe-3">
                       <Select
                         value={current ?? NOT_SET}
                         items={labelsByAttr.get(a.id)}

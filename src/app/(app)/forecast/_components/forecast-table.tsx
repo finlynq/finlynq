@@ -86,10 +86,10 @@ export function ForecastTable({
   const allIds = ["s:income", "s:spending", ...(debt.length ? ["s:debt"] : []), ...[...groups.keys()].map((g) => `g:${g}`)];
   const allCollapsed = allIds.every((id) => collapsed.has(id));
 
-  const headCell = "sticky left-0 z-10 bg-card px-3 py-1.5 text-left text-sm font-medium whitespace-nowrap";
-  const numCell = "px-2 py-1.5 text-right text-xs tabular-nums whitespace-nowrap";
+  const headCell = "sticky start-0 z-10 bg-card px-3 py-1.5 text-start text-sm font-medium whitespace-nowrap";
+  const numCell = "px-2 py-1.5 text-end text-xs tabular-nums whitespace-nowrap";
 
-  const lineRow = (l: TableLine, indent = "pl-6") => (
+  const lineRow = (l: TableLine, indent = "ps-6") => (
     <tr key={l.key} className="border-t border-border/40">
       <td className={cn(headCell, "font-normal", indent)}>{l.label}</td>
       {l.amounts.map((v, i) => {
@@ -137,7 +137,7 @@ export function ForecastTable({
     const totals = groupTotals(lines, model.columns.length);
     return (
       <tr className="border-t border-border/40">
-        <td className={cn(headCell, "pl-3")}>
+        <td className={cn(headCell, "ps-3")}>
           <button
             type="button"
             aria-expanded={open}
@@ -191,7 +191,7 @@ export function ForecastTable({
             {!collapsed.has("s:spending") && [...groups.entries()].map(([g, ls]) => (
               <Fragment key={g}>
                 {groupRow(g, ls)}
-                {!collapsed.has(`g:${g}`) && ls.map((l) => lineRow(l, "pl-9"))}
+                {!collapsed.has(`g:${g}`) && ls.map((l) => lineRow(l, "ps-9"))}
               </Fragment>
             ))}
             {totalRow("Total spending", model.totals.expense, true)}

@@ -79,7 +79,7 @@ export function ReportingRecomputeIndicator() {
   if (!view) return null;
 
   return (
-    <div className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full bg-background px-3.5 py-2 text-xs text-muted-foreground shadow-lg ring-1 ring-foreground/10 md:bottom-4">
+    <div className="fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full bg-background px-3.5 py-2 text-xs text-muted-foreground shadow-lg ring-1 ring-foreground/10 md:bottom-4">
       {view.running ? (
         <>
           <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />

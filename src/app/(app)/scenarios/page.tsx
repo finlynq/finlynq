@@ -105,7 +105,7 @@ function HomePurchaseTab() {
             <div><Label>Maintenance / Year ($)</Label><Input type="number" value={form.maintenanceYear} onChange={(e) => setForm({ ...form, maintenanceYear: e.target.value })} /></div>
           </div>
           <Button onClick={calculate} disabled={loading} className="w-full">
-            <Calculator className="h-4 w-4 mr-1" /> {loading ? "Calculating..." : "Calculate"}
+            <Calculator className="h-4 w-4 me-1" /> {loading ? "Calculating..." : "Calculate"}
           </Button>
         </CardContent>
       </Card>
@@ -186,7 +186,7 @@ function ExtraSavingsTab() {
           <div><Label>Expected Annual Return (%)</Label><Input type="number" step="0.5" value={form.returnRate} onChange={(e) => setForm({ ...form, returnRate: e.target.value })} /></div>
           <div><Label>Time Horizon (years)</Label><Input type="number" value={form.years} onChange={(e) => setForm({ ...form, years: e.target.value })} /></div>
           <Button onClick={calculate} disabled={loading} className="w-full">
-            <Calculator className="h-4 w-4 mr-1" /> {loading ? "Calculating..." : "Calculate"}
+            <Calculator className="h-4 w-4 me-1" /> {loading ? "Calculating..." : "Calculate"}
           </Button>
         </CardContent>
       </Card>
@@ -329,7 +329,7 @@ function DebtPayoffTab() {
                 <Input type="number" value={extraBudget} onChange={(e) => setExtraBudget(e.target.value)} />
               </div>
               <Button onClick={calculate} disabled={loading} className="w-full">
-                <Calculator className="h-4 w-4 mr-1" /> {loading ? "Calculating..." : "Compare Strategies"}
+                <Calculator className="h-4 w-4 me-1" /> {loading ? "Calculating..." : "Compare Strategies"}
               </Button>
             </>
           )}
@@ -340,7 +340,7 @@ function DebtPayoffTab() {
         {result && (
           <>
             <div className="grid grid-cols-2 gap-4">
-              <Card className="border-l-4 border-l-indigo-500">
+              <Card className="border-s-4 border-s-indigo-500">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2">
                     Avalanche <Badge variant="secondary" className="bg-indigo-100 text-indigo-700">Highest Rate First</Badge>
@@ -357,7 +357,7 @@ function DebtPayoffTab() {
                   </div>
                 </CardContent>
               </Card>
-              <Card className="border-l-4 border-l-amber-500">
+              <Card className="border-s-4 border-s-amber-500">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2">
                     Snowball <Badge variant="secondary" className="bg-amber-100 text-amber-700">Lowest Balance First</Badge>
@@ -450,7 +450,7 @@ function IncomeChangeTab() {
           <div><Label>New Annual Income ($)</Label><Input type="number" value={form.newIncome} onChange={(e) => setForm({ ...form, newIncome: e.target.value })} /></div>
           <div><Label>Current Savings Rate (%)</Label><Input type="number" value={form.currentSavingsRate} onChange={(e) => setForm({ ...form, currentSavingsRate: e.target.value })} /></div>
           <Button onClick={calculate} disabled={loading} className="w-full">
-            <Calculator className="h-4 w-4 mr-1" /> {loading ? "Calculating..." : "Calculate Impact"}
+            <Calculator className="h-4 w-4 me-1" /> {loading ? "Calculating..." : "Calculate Impact"}
           </Button>
         </CardContent>
       </Card>

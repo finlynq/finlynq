@@ -101,7 +101,7 @@ function SyncProblems({ problems }: { problems: string[] }) {
           ? "1 problem was reported during this sync"
           : `${problems.length} problems were reported during this sync`}
       </p>
-      <ul className="list-disc pl-5 space-y-0.5 break-words">
+      <ul className="list-disc ps-5 space-y-0.5 break-words">
         {problems.map((p, i) => (
           <li key={i}>{p}</li>
         ))}
@@ -316,7 +316,7 @@ export default function BankFeedsSettingsPage() {
                 SimpleFIN
                 {status?.connected && (
                   <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-600/40">
-                    <CheckCircle2 className="h-3 w-3 mr-1" /> Connected
+                    <CheckCircle2 className="h-3 w-3 me-1" /> Connected
                   </Badge>
                 )}
               </CardTitle>
@@ -355,11 +355,11 @@ export default function BankFeedsSettingsPage() {
                     <Button size="sm" onClick={handleDetect} disabled={detecting}>
                       {detecting ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Detecting…
+                          <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> Detecting…
                         </>
                       ) : (
                         <>
-                          <RefreshCw className="h-4 w-4 mr-1.5" /> Sync now
+                          <RefreshCw className="h-4 w-4 me-1.5" /> Sync now
                         </>
                       )}
                     </Button>
@@ -424,7 +424,7 @@ export default function BankFeedsSettingsPage() {
                         </div>
                         {a.status === "mapped" && (
                           <Badge variant="outline" className="text-xs shrink-0">
-                            <Link2 className="h-3 w-3 mr-1" /> Linked to {a.accountName}
+                            <Link2 className="h-3 w-3 me-1" /> Linked to {a.accountName}
                           </Badge>
                         )}
                       </div>
@@ -437,7 +437,7 @@ export default function BankFeedsSettingsPage() {
                             variant={choices[a.externalId]?.mode === "create" ? "default" : "outline"}
                             onClick={() => setChoice(a.externalId, { mode: "create" })}
                           >
-                            <Plus className="h-3.5 w-3.5 mr-1" /> Create new
+                            <Plus className="h-3.5 w-3.5 me-1" /> Create new
                           </Button>
                           {preview.existingAccounts.length > 0 && (
                             <>
@@ -455,7 +455,7 @@ export default function BankFeedsSettingsPage() {
                                   })
                                 }
                               >
-                                <Link2 className="h-3.5 w-3.5 mr-1" /> Link existing
+                                <Link2 className="h-3.5 w-3.5 me-1" /> Link existing
                               </Button>
                               {choices[a.externalId]?.mode === "existing" && (
                                 <select
@@ -494,7 +494,7 @@ export default function BankFeedsSettingsPage() {
                     <Button size="sm" onClick={handleStage} disabled={staging}>
                       {staging ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Importing…
+                          <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> Importing…
                         </>
                       ) : (
                         `Import ${totalToStage} to review`
@@ -571,7 +571,7 @@ export default function BankFeedsSettingsPage() {
                 <Button size="sm" onClick={handleConnect} disabled={connecting || !token.trim()}>
                   {connecting ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Connecting…
+                      <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> Connecting…
                     </>
                   ) : (
                     "Connect"

@@ -142,7 +142,7 @@ export function TransactionsPane({
               <TableHead>Date</TableHead>
               <TableHead>Payee</TableHead>
               <TableHead className={PANE_WIDE_ONLY}>Status</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
               <TableHead className="w-11">
                 <span className="sr-only">Edit</span>
               </TableHead>
@@ -208,10 +208,10 @@ export function TransactionsPane({
                       <div className={PANE_NARROW_ONLY}>{pill}</div>
                     </TableCell>
                     <TableCell className={`text-xs ${PANE_WIDE_ONLY}`}>{pill}</TableCell>
-                    <TableCell className="text-right font-mono text-xs">
+                    <TableCell className="text-end font-mono text-xs">
                       {formatCurrency(r.amount, r.currency || "CAD")}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Button
                         size="sm"
                         variant="ghost"

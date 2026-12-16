@@ -98,7 +98,7 @@ export function RuleBudgetCell({
         aria-label={label}
         aria-expanded={open}
         title={plan.override ? "Only this amount this month (rules ignored)" : "From rules. Click to adjust"}
-        className={`h-6 w-full rounded-md border px-2 text-right font-mono text-xs tabular-nums transition-colors hover:border-primary ${
+        className={`h-6 w-full rounded-md border px-2 text-end font-mono text-xs tabular-nums transition-colors hover:border-primary ${
           plan.override ? "border-amber-400/70 bg-amber-50 dark:bg-amber-950/30" : "border-primary/30 bg-primary/5"
         } ${value != null && value < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}
       >
@@ -109,7 +109,7 @@ export function RuleBudgetCell({
           role="dialog"
           aria-label={label}
           /* Phones put the cell at the left of the row, wider screens near the right. */
-          className="absolute left-0 top-7 z-30 w-72 sm:left-auto sm:right-0 space-y-2.5 rounded-lg border bg-popover p-3 text-left text-sm text-popover-foreground shadow-lg"
+          className="absolute start-0 top-7 z-30 w-72 sm:start-auto sm:end-0 space-y-2.5 rounded-lg border bg-popover p-3 text-start text-sm text-popover-foreground shadow-lg"
         >
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-muted-foreground">
@@ -128,7 +128,7 @@ export function RuleBudgetCell({
               disabled={useOnly}
               onChange={(e) => setAdj(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void save()}
-              className="h-8 text-right font-mono"
+              className="h-8 text-end font-mono"
               autoFocus
             />
           </label>
@@ -143,7 +143,7 @@ export function RuleBudgetCell({
               value={only}
               onChange={(e) => setOnly(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void save()}
-              className="h-8 text-right font-mono"
+              className="h-8 text-end font-mono"
             />
           )}
           <div className="flex items-baseline justify-between border-t pt-2">

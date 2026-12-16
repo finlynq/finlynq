@@ -205,7 +205,7 @@ function CarryCell({ carriedIn, currency, strong }: { carriedIn: number | null; 
           ? "text-muted-foreground"
           : "";
   return (
-    <div className={`hidden sm:block text-right ${NUM} ${strong ? "font-medium" : ""} ${tone}`}>
+    <div className={`hidden sm:block text-end ${NUM} ${strong ? "font-medium" : ""} ${tone}`}>
       {carriedIn != null ? formatCurrency(carriedIn, currency) : null}
     </div>
   );
@@ -330,7 +330,7 @@ function SpendingLineRow({
     : null;
   const bar = inGroupBudget ? null : spendBar(line);
   return (
-    <div className={`${gridFor(carry)} ${ROW_EXTRA} ${indent == null ? "pl-6" : ""}`} style={indent == null ? undefined : { paddingLeft: `${indent}rem` }}>
+    <div className={`${gridFor(carry)} ${ROW_EXTRA} ${indent == null ? "ps-6" : ""}`} style={indent == null ? undefined : { paddingLeft: `${indent}rem` }}>
       <div className={NAME}>
         <div className="flex items-center gap-1.5 min-w-0">
           {line.categoryId ? (
@@ -351,7 +351,7 @@ function SpendingLineRow({
       <BarColumn bar={bar} />
       <div>
         {inGroupBudget ? (
-          <span className="block text-right text-xs text-muted-foreground">{line.key.startsWith("c:") && valueIdOf(groupKeyOf ?? "") != null ? "in line" : "in group"}</span>
+          <span className="block text-end text-xs text-muted-foreground">{line.key.startsWith("c:") && valueIdOf(groupKeyOf ?? "") != null ? "in line" : "in group"}</span>
         ) : (
           <LineBudgetCell
             lineKey={line.key}
@@ -366,7 +366,7 @@ function SpendingLineRow({
         )}
       </div>
       {carry && <CarryCell carriedIn={inGroupBudget ? null : line.carriedIn} currency={cur} />}
-      <div className={`hidden sm:block text-right ${NUM}`}>
+      <div className={`hidden sm:block text-end ${NUM}`}>
         {drill ? (
           <Link href={drill} className="hover:underline">
             {formatCurrency(line.actual, cur)}
@@ -375,7 +375,7 @@ function SpendingLineRow({
           formatCurrency(line.actual, cur)
         )}
       </div>
-      <div className="text-right">
+      <div className="text-end">
         {inGroupBudget ? (
           <span className={`${NUM} text-muted-foreground sm:hidden`}>{formatCurrency(line.actual, cur)}</span>
         ) : (
@@ -506,7 +506,7 @@ function SpendingGroupBlock({
     <div className="border-t first:border-t-0">
       <div className={`${gridFor(carry)} px-2 py-1.5`}>
         <div className={NAME}>
-          <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex w-full min-w-0 items-center gap-1.5 text-left">
+          <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex w-full min-w-0 items-center gap-1.5 text-start">
             {collapsed ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
             <span className="truncate text-sm font-semibold">{group.name}</span>
             {group.byGroup && <span className="shrink-0 rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">one budget</span>}
@@ -535,18 +535,18 @@ function SpendingGroupBlock({
               actions={actions}
             />
           ) : (
-            <span className={`block pr-2 text-right font-medium ${NUM}`}>
+            <span className={`block pe-2 text-end font-medium ${NUM}`}>
               {group.budgeted != null ? formatCurrency(group.budgeted, cur) : <span className="text-muted-foreground">—</span>}
             </span>
           )}
         </div>
         {carry && <CarryCell carriedIn={group.carriedIn} currency={cur} strong />}
-        <div className={`hidden sm:block text-right font-medium ${NUM}`}>{formatCurrency(group.actual, cur)}</div>
-        <div className="text-right">
+        <div className={`hidden sm:block text-end font-medium ${NUM}`}>{formatCurrency(group.actual, cur)}</div>
+        <div className="text-end">
           {group.byGroup ? (
             <LeftCell line={group} currency={cur} />
           ) : group.left != null ? (
-            <span className={`pr-2 font-medium ${NUM} ${group.left < -0.005 ? "text-rose-600 dark:text-rose-400" : ""}`}>
+            <span className={`pe-2 font-medium ${NUM} ${group.left < -0.005 ? "text-rose-600 dark:text-rose-400" : ""}`}>
               {formatCurrency(group.left, cur)}
             </span>
           ) : null}
@@ -643,7 +643,7 @@ function SectionHeader({
   carryLabel?: string;
   toolbar?: React.ReactNode;
 }) {
-  const label = "text-right text-[11px] uppercase tracking-wide text-muted-foreground";
+  const label = "text-end text-[11px] uppercase tracking-wide text-muted-foreground";
   const heading = <h3 className="text-sm font-semibold">{title}</h3>;
   return (
     <>
@@ -656,10 +656,10 @@ function SectionHeader({
       <div className={`${gridFor(!!carryLabel)} border-b px-2 pb-1.5 ${toolbar ? "" : "pt-0.5"}`}>
         {toolbar ? <span className="hidden sm:block" /> : <div className={NAME}>{heading}</div>}
         <span className="hidden xl:block" />
-        <span className={`pr-2 ${label}`}>{budgetLabel}</span>
+        <span className={`pe-2 ${label}`}>{budgetLabel}</span>
         {carryLabel && <span className={`hidden sm:block ${label}`}>{carryLabel}</span>}
         <span className={`hidden sm:block ${label}`}>{actualLabel}</span>
-        <span className={`pr-2 ${label}`}>{leftLabel}</span>
+        <span className={`pe-2 ${label}`}>{leftLabel}</span>
         <span />
       </div>
     </>
@@ -713,8 +713,8 @@ function IncomeLineRow({
         actions={actions}
       />
       {carry && <CarryCell carriedIn={null} currency={cur} />}
-      <span className={`hidden sm:block text-right ${NUM}`}>{formatCurrency(l.actual, cur)}</span>
-      <span className="text-right">
+      <span className={`hidden sm:block text-end ${NUM}`}>{formatCurrency(l.actual, cur)}</span>
+      <span className="text-end">
         {l.budgeted == null ? (
           <span className={`${NUM} text-muted-foreground sm:hidden`}>{formatCurrency(l.actual, cur)}</span>
         ) : (
@@ -807,9 +807,9 @@ export function DebtSection({ data, actions }: { data: BudgetMonth; actions: Row
               <InlineBar bar={bar} />
             </div>
             <BarColumn bar={bar} />
-            <span className={`pr-2 text-right ${NUM}`}>{formatCurrency(d.planned, cur)}</span>
-            <span className={`hidden sm:block text-right ${NUM}`}>{formatCurrency(d.paid, cur)}</span>
-            <span className="text-right">
+            <span className={`pe-2 text-end ${NUM}`}>{formatCurrency(d.planned, cur)}</span>
+            <span className={`hidden sm:block text-end ${NUM}`}>{formatCurrency(d.paid, cur)}</span>
+            <span className="text-end">
               <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${pillClass(tone.pill)}`}>{statusText}</span>
             </span>
             <DropdownMenu>
@@ -929,9 +929,9 @@ function ValueHeadingRow({
   const settings = (patch: { rollover?: boolean; rolloverNegative?: "carry" | "reset"; byGroup?: boolean }) => actions.valueSettings(node.id, node.name, patch);
   const fillKeys = lineKeysIn(node, node.side);
   return (
-    <div className={`${gridFor(carry)} py-1.5 pr-2`} style={{ paddingLeft: `${0.5 + depth}rem` }}>
+    <div className={`${gridFor(carry)} py-1.5 pe-2`} style={{ paddingLeft: `${0.5 + depth}rem` }}>
       <div className={NAME}>
-        <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex w-full min-w-0 items-center gap-1.5 text-left">
+        <button type="button" onClick={onToggle} aria-expanded={!collapsed} className="flex w-full min-w-0 items-center gap-1.5 text-start">
           {collapsed ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
           <span className={`truncate text-sm ${depth === 0 ? "font-semibold" : "font-medium"}`}>{node.name}</span>
           {node.isLine && <span className="shrink-0 rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">one budget</span>}
@@ -960,16 +960,16 @@ function ValueHeadingRow({
             actions={actions}
           />
         ) : node.inLine ? (
-          <span className="block text-right text-xs text-muted-foreground">in line</span>
+          <span className="block text-end text-xs text-muted-foreground">in line</span>
         ) : (
-          <span className={`block pr-2 text-right ${depth === 0 ? "font-medium" : ""} ${NUM}`}>
+          <span className={`block pe-2 text-end ${depth === 0 ? "font-medium" : ""} ${NUM}`}>
             {node.budgeted != null ? formatCurrency(node.budgeted, cur) : <span className="text-muted-foreground">—</span>}
           </span>
         )}
       </div>
       {carry && <CarryCell carriedIn={node.carriedIn} currency={cur} strong={depth === 0} />}
-      <div className={`hidden sm:block text-right ${depth === 0 ? "font-medium" : ""} ${NUM}`}>{formatCurrency(node.actual, cur)}</div>
-      <div className="text-right">
+      <div className={`hidden sm:block text-end ${depth === 0 ? "font-medium" : ""} ${NUM}`}>{formatCurrency(node.actual, cur)}</div>
+      <div className="text-end">
         {node.isLine && expense ? (
           <LeftCell line={line} currency={cur} />
         ) : node.isLine ? (
@@ -982,10 +982,10 @@ function ValueHeadingRow({
           // An income heading: what is still to come (expected less received, net of the lines inside).
           node.budgeted != null &&
           node.budgeted - node.actual > 0.005 && (
-            <span className={`whitespace-nowrap pr-2 text-xs text-muted-foreground ${NUM}`}>{formatCurrency(node.budgeted - node.actual, cur)} to come</span>
+            <span className={`whitespace-nowrap pe-2 text-xs text-muted-foreground ${NUM}`}>{formatCurrency(node.budgeted - node.actual, cur)} to come</span>
           )
         ) : node.left != null ? (
-          <span className={`pr-2 ${depth === 0 ? "font-medium" : ""} ${NUM} ${node.left < -0.005 ? "text-rose-600 dark:text-rose-400" : ""}`}>
+          <span className={`pe-2 ${depth === 0 ? "font-medium" : ""} ${NUM} ${node.left < -0.005 ? "text-rose-600 dark:text-rose-400" : ""}`}>
             {formatCurrency(node.left, cur)}
           </span>
         ) : null}

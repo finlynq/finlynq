@@ -42,7 +42,7 @@ export function ChartTooltip({
                 }}
               />
               <span className="text-muted-foreground text-xs">{entry.name}</span>
-              <span className="font-semibold text-xs ml-auto tabular-nums">
+              <span className="font-semibold text-xs ms-auto tabular-nums">
                 {formatCurrency(Number(entry.value), currency)}
               </span>
             </div>

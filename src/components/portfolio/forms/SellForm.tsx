@@ -428,7 +428,7 @@ export default function SellForm() {
               <Label>
                 Quantity to sell
                 {useLotPicker && (
-                  <span className="text-muted-foreground text-xs ml-1.5">
+                  <span className="text-muted-foreground text-xs ms-1.5">
                     (sum of selected lots)
                   </span>
                 )}

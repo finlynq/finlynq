@@ -79,7 +79,7 @@ export default function TermsPage() {
           <p>
             The Service comes in two forms:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>Managed cloud:</strong> hosted at <code>finlynq.com</code>{" "}
               and operated by us. These Terms govern that use.
@@ -104,7 +104,7 @@ export default function TermsPage() {
           <h2 className="text-xl font-semibold mt-12 mb-3">
             4. Account Registration and Security
           </h2>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               You choose a username and provide a recovery email address. We
               hash your password; we never see or store it in clear text.
@@ -154,7 +154,7 @@ export default function TermsPage() {
             6. Acceptable Use Policy
           </h2>
           <p>You agree not to:</p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               Use the Service to violate any law or the rights of any third
               party.
@@ -192,7 +192,7 @@ export default function TermsPage() {
           <h2 className="text-xl font-semibold mt-12 mb-3">
             7. User Data Ownership and Portability
           </h2>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               You own the data you put into the Service. We claim no ownership
               of your financial records, notes, attachments, or any other
@@ -231,7 +231,7 @@ export default function TermsPage() {
             Finlynq is a personal-finance <em>tracking</em> app. Finlynq
             isn&apos;t, and doesn&apos;t hold itself out as:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>a broker, dealer, or money transmitter;</li>
             <li>a bank or financial institution;</li>
             <li>
@@ -324,7 +324,7 @@ export default function TermsPage() {
             we&apos;re not responsible for outages, data errors, or changes on
             their side:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>Price feeds:</strong> Yahoo Finance (equities, FX),
               CoinGecko (crypto), Stooq (precious metals). Quotes are anonymous
@@ -363,7 +363,7 @@ export default function TermsPage() {
           </p>
 
           <h2 className="text-xl font-semibold mt-12 mb-3">14. Termination</h2>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>By you:</strong> you can stop using the Service at any
               time and delete your account from <code>Settings → Data → Delete

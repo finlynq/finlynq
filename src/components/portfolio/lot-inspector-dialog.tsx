@@ -432,7 +432,7 @@ export function LotInspectorDialog({
                   {rebuildResult.txProcessed === 1 ? "" : "s"}.
                 </p>
                 {rebuildResult.warnings.length > 0 && (
-                  <ul className="list-disc pl-4 text-amber-700 dark:text-amber-400">
+                  <ul className="list-disc ps-4 text-amber-700 dark:text-amber-400">
                     {rebuildResult.warnings.map((w, i) => (
                       <li key={i}>{w}</li>
                     ))}
@@ -501,7 +501,7 @@ export function LotInspectorDialog({
                       max={boughtAfterSale ? available : undefined}
                       step="any"
                       aria-label={`Shares from lot #${lot.id}`}
-                      className="h-7 w-24 shrink-0 text-right"
+                      className="h-7 w-24 shrink-0 text-end"
                       value={alloc[lot.id] ?? ""}
                       onChange={(e) => {
                         const v = e.target.value;
@@ -535,7 +535,7 @@ export function LotInspectorDialog({
                     min={0}
                     step="any"
                     aria-label="Shares sold short"
-                    className="h-7 w-24 shrink-0 text-right"
+                    className="h-7 w-24 shrink-0 text-end"
                     value={alloc[SHORT_LOT_ID] ?? ""}
                     onChange={(e) => {
                       const v = e.target.value;

@@ -79,7 +79,7 @@ export function SpendingCategoryChart({ data, currency = "CAD" }: { data: Spendi
                       <span className="text-[11px] font-semibold tabular-nums">{pct}%</span>
                     </div>
                     {/* Mini bar — width + color set via ref-callback (CSP, FINLYNQ-83) */}
-                    <div className="ml-4 h-1 rounded-full bg-muted/40 overflow-hidden">
+                    <div className="ms-4 h-1 rounded-full bg-muted/40 overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all"
                         ref={(el) => {

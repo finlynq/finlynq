@@ -291,7 +291,7 @@ export default function AccountsPage() {
             {(() => {
               const total = Math.round(accts.reduce((s, a) => s + (a.convertedBalance ?? a.balance), 0) * 100) / 100;
               return (
-                <span className={`font-mono text-sm font-bold mr-2 ${balanceTone(total, title === "Liabilities")}`}>
+                <span className={`font-mono text-sm font-bold me-2 ${balanceTone(total, title === "Liabilities")}`}>
                   {formatCurrency(total, displayCurrency)}
                 </span>
               );
@@ -316,7 +316,7 @@ export default function AccountsPage() {
                       <div className="flex items-center gap-2 min-w-0">
                         <p className="font-medium text-sm truncate">
                           {a.accountName}
-                          {a.alias && <span className="ml-1.5 text-xs text-muted-foreground font-normal">({a.alias})</span>}
+                          {a.alias && <span className="ms-1.5 text-xs text-muted-foreground font-normal">({a.alias})</span>}
                         </p>
                         <Badge variant="outline" className="text-[10px] shrink-0">{a.currency}</Badge>
                         {a.archived && <Badge variant="secondary" className="text-[10px] shrink-0">Archived</Badge>}
@@ -353,7 +353,7 @@ export default function AccountsPage() {
                       equivalent beneath it when they differ. The totals below
                       remain reporting-only (a cross-currency sum has no native
                       basis). */}
-                  <span className="shrink-0 mr-2 text-right">
+                  <span className="shrink-0 me-2 text-end">
                     <span className={`font-mono text-sm font-semibold block ${balanceTone(a.balance, title === "Liabilities")}`}>
                       {formatCurrency(a.balance, a.currency)}
                     </span>
@@ -388,7 +388,7 @@ export default function AccountsPage() {
                     href={loanHref(l.id)}
                     title={`Open the loan "${l.name}" and its schedule`}
                     aria-label={`Open the loan ${l.name}`}
-                    className="shrink-0 mr-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-primary"
+                    className="shrink-0 me-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-primary"
                   >
                     <Landmark className="h-3.5 w-3.5" /> Loan
                   </Link>
@@ -413,7 +413,7 @@ export default function AccountsPage() {
         className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-sm"
         onClick={() => setDialogOpen(true)}
       >
-        <Plus className="h-4 w-4 mr-1.5" /> Create Account
+        <Plus className="h-4 w-4 me-1.5" /> Create Account
       </Button>
       <AccountDialog
         mode="create"
@@ -471,7 +471,7 @@ export default function AccountsPage() {
             onClick={() => setManageGroupsOpen(true)}
             title="Rename, reorder, or merge account groups"
           >
-            <FolderCog className="h-4 w-4 mr-1.5" />
+            <FolderCog className="h-4 w-4 me-1.5" />
             Manage groups
           </Button>
           <Button
@@ -480,7 +480,7 @@ export default function AccountsPage() {
             onClick={() => setShowArchived((v) => !v)}
             title={showArchived ? "Hide archived accounts" : "Show archived accounts"}
           >
-            <Archive className="h-4 w-4 mr-1.5" />
+            <Archive className="h-4 w-4 me-1.5" />
             {showArchived ? "Hide archived" : "Show archived"}
           </Button>
           {createAccountDialog}

@@ -202,7 +202,7 @@ export function RebuildSnapshotsButton({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant={variant} size={size} onClick={run} disabled={isRunning}>
-          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isRunning ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${isRunning ? "animate-spin" : ""}`} />
           {isRunning ? "Rebuilding…" : label}
         </Button>
         {msg && !isRunning && (

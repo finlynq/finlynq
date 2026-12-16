@@ -172,7 +172,7 @@ export function InboxReconciledTab({
                 </Badge>
               )}
               <span
-                className={`text-sm font-mono w-28 text-right shrink-0 ${
+                className={`text-sm font-mono w-28 text-end shrink-0 ${
                   bank.amount < 0 ? "text-rose-500" : "text-emerald-500"
                 }`}
               >

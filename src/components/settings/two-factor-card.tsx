@@ -233,11 +233,11 @@ export function TwoFactorCard() {
             </ul>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={copyCodes}>
-                {copied ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+                {copied ? <Check className="me-1.5 h-3.5 w-3.5" /> : <Copy className="me-1.5 h-3.5 w-3.5" />}
                 {copied ? "Copied" : "Copy"}
               </Button>
               <Button type="button" variant="outline" size="sm" onClick={downloadCodes}>
-                <Download className="mr-1.5 h-3.5 w-3.5" />
+                <Download className="me-1.5 h-3.5 w-3.5" />
                 Download
               </Button>
               <Button type="button" size="sm" onClick={() => setCodes(null)}>

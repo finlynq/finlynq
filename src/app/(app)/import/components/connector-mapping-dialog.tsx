@@ -95,7 +95,7 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 overflow-y-auto flex-1 pr-1">
+        <div className="space-y-4 overflow-y-auto flex-1 pe-1">
           {/* Defaults */}
           <div className="space-y-3 rounded-md border p-3 bg-muted/30">
             <div className="flex items-center justify-between gap-2">

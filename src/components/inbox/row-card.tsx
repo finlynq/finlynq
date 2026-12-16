@@ -192,7 +192,7 @@ export function RowCard({
               {bank.payee ?? "(no payee)"}
             </span>
             <span
-              className={`ml-auto text-sm font-mono ${
+              className={`ms-auto text-sm font-mono ${
                 bank.amount < 0 ? "text-rose-500" : "text-emerald-500"
               }`}
             >

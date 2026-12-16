@@ -211,7 +211,7 @@ function ThreadDialog({
 
         {thread && (
           <>
-            <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
+            <div className="max-h-[50vh] space-y-3 overflow-y-auto pe-1">
               <Bubble side="right" label="You" at={thread.createdAt} body={thread.seed} />
               {thread.attachment && feedbackId != null && (
                 <FeedbackAttachmentView
@@ -306,7 +306,7 @@ function ThreadDialog({
                   </Button>
                 )}
                 <Button
-                  className="ml-auto"
+                  className="ms-auto"
                   onClick={send}
                   disabled={sending || !reply.trim()}
                 >
@@ -380,7 +380,7 @@ export default function FeedbackPage() {
                 {t.status}
               </Badge>
               {t.unread && <Badge className="bg-primary/15 text-primary">New reply</Badge>}
-              <span className="ml-auto text-xs text-muted-foreground">
+              <span className="ms-auto text-xs text-muted-foreground">
                 {fmt(t.lastMessageAt)}
               </span>
             </div>

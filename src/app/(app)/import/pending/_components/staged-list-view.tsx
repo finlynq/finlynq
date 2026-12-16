@@ -93,7 +93,7 @@ export function StagedListView({
             className="h-7"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`}
+              className={`h-3.5 w-3.5 me-1.5 ${loading ? "animate-spin" : ""}`}
             />
             Refresh
           </Button>
@@ -108,7 +108,7 @@ export function StagedListView({
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={loadList} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-4 w-4 me-1.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
         </div>
@@ -250,7 +250,7 @@ export function StagedListView({
                         </Badge>
                       )}
                       <Badge variant="outline" className="bg-muted/60 text-xs">
-                        <Clock className="h-3 w-3 mr-1" />
+                        <Clock className="h-3 w-3 me-1" />
                         {daysUntil(row.expiresAt)}d left
                       </Badge>
                     </div>

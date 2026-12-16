@@ -150,7 +150,7 @@ export function FilePane({
               <TableHead />
               <TableHead>Date</TableHead>
               <TableHead>Payee</TableHead>
-              <TableHead className="text-right">
+              <TableHead className="text-end">
                 Amount
                 {/* In a narrow pane the balance goes under the amount. */}
                 {hasAnyAnchor && (
@@ -160,9 +160,9 @@ export function FilePane({
                 )}
               </TableHead>
               {hasAnyAnchor && (
-                <TableHead className="hidden text-right @[36rem]/pane:table-cell">Balance</TableHead>
+                <TableHead className="hidden text-end @[36rem]/pane:table-cell">Balance</TableHead>
               )}
-              {rowActions && <TableHead className="text-right">Actions</TableHead>}
+              {rowActions && <TableHead className="text-end">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -289,7 +289,7 @@ export function FilePane({
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs">
+                    <TableCell className="text-end font-mono text-xs">
                       {formatCurrency(r.amount, r.currency || "CAD")}
                       {showBalance && dayBalance !== undefined && (
                         <span
@@ -302,7 +302,7 @@ export function FilePane({
                     </TableCell>
                     {hasAnyAnchor && (
                       <TableCell
-                        className="hidden text-right font-mono text-xs @[36rem]/pane:table-cell"
+                        className="hidden text-end font-mono text-xs @[36rem]/pane:table-cell"
                         title={
                           showBalance
                             ? `Bank-stated balance from file on ${r.date}`
@@ -315,7 +315,7 @@ export function FilePane({
                       </TableCell>
                     )}
                     {rowActions && (
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {rowActions(r)}
                       </TableCell>
                     )}

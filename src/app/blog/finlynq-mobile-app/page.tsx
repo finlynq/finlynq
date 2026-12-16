@@ -91,7 +91,7 @@ export default function FinlynqMobileAppPage() {
             you sign in. On day one you can:
           </p>
 
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               See your <strong>net worth and a dashboard</strong> of recent
               activity at a glance.
@@ -196,7 +196,7 @@ export default function FinlynqMobileAppPage() {
 
           <StoreBadges className="not-prose" />
 
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               New to Finlynq? The cloud app is free, and there is a public demo
               at{" "}

@@ -278,7 +278,7 @@ export default function RulesSettingsPage() {
       {catchAllNotice && (
         <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
           {catchAllNotice}
-          <button className="ml-2 text-xs underline" onClick={() => setCatchAllNotice("")}>dismiss</button>
+          <button className="ms-2 text-xs underline" onClick={() => setCatchAllNotice("")}>dismiss</button>
         </div>
       )}
 
@@ -295,7 +295,7 @@ export default function RulesSettingsPage() {
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={() => startEditor()}>
-              <Plus className="h-4 w-4 mr-1" /> Add Rule
+              <Plus className="h-4 w-4 me-1" /> Add Rule
             </Button>
           </div>
         </CardHeader>
@@ -304,7 +304,7 @@ export default function RulesSettingsPage() {
             <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-lg">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               {error}
-              <button className="ml-auto text-xs underline" onClick={() => setError("")}>dismiss</button>
+              <button className="ms-auto text-xs underline" onClick={() => setError("")}>dismiss</button>
             </div>
           )}
 

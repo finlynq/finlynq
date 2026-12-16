@@ -382,7 +382,7 @@ export default function DataSettingsPage() {
                   <thead>
                     <tr className="bg-muted/50">
                       {importHeaders.map((h) => (
-                        <th key={h} className="px-2 py-1.5 text-left font-medium text-muted-foreground whitespace-nowrap">{h}</th>
+                        <th key={h} className="px-2 py-1.5 text-start font-medium text-muted-foreground whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -434,8 +434,8 @@ export default function DataSettingsPage() {
           <div className="grid grid-cols-2 gap-3">
             {exportItems.map((item) => (
               <Button key={item.type} variant="outline" className="justify-start h-auto py-3 px-4" onClick={() => handleExport(item.type)}>
-                <item.icon className={`h-4 w-4 mr-2 ${item.iconColor}`} />
-                <div className="text-left">
+                <item.icon className={`h-4 w-4 me-2 ${item.iconColor}`} />
+                <div className="text-start">
                   <p className="text-sm font-medium">{item.label}</p>
                   <p className="text-[10px] text-muted-foreground">Download CSV</p>
                 </div>
@@ -512,7 +512,7 @@ export default function DataSettingsPage() {
         <CardContent className="space-y-3">
           {clearStep === 0 && (
             <Button variant="outline" className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={handleClearData}>
-              <Trash2 className="h-4 w-4 mr-2" />
+              <Trash2 className="h-4 w-4 me-2" />
               Clear All Data
             </Button>
           )}
@@ -554,7 +554,7 @@ export default function DataSettingsPage() {
             {delStep === 0 && (
               <div className="space-y-1.5">
                 <Button variant="outline" className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={handleDeleteAccount}>
-                  <Trash2 className="h-4 w-4 mr-2" />
+                  <Trash2 className="h-4 w-4 me-2" />
                   Delete Account
                 </Button>
                 <p className="text-xs text-muted-foreground">Permanently deletes your account, login, and all data.</p>

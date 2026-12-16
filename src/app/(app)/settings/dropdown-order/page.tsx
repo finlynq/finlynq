@@ -255,7 +255,7 @@ export default function DropdownOrderPage() {
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={reload} disabled={loading || saving}>
-          <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-4 w-4 me-1.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
@@ -302,11 +302,11 @@ export default function DropdownOrderPage() {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={resetCurrent} disabled={pinnedItems.length === 0 || saving}>
-                <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                <RotateCcw className="h-3.5 w-3.5 me-1" />
                 Clear pins
               </Button>
               <Button size="sm" onClick={save} disabled={!dirty || saving}>
-                <Save className="h-3.5 w-3.5 mr-1" />
+                <Save className="h-3.5 w-3.5 me-1" />
                 {saving ? "Saving…" : "Save"}
               </Button>
             </div>
@@ -378,7 +378,7 @@ export default function DropdownOrderPage() {
                   key={String(item.key)}
                   type="button"
                   onClick={() => pin(item.key)}
-                  className="w-full flex items-center gap-2 border rounded-md px-2 py-1.5 text-left hover:bg-muted/30 transition-colors"
+                  className="w-full flex items-center gap-2 border rounded-md px-2 py-1.5 text-start hover:bg-muted/30 transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium truncate">{item.label}</div>

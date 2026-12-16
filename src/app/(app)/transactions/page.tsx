@@ -20,7 +20,7 @@ function TableSkeleton() {
           <div className="h-5 w-16 rounded-full bg-muted animate-pulse" />
           <div className="h-4 w-28 rounded bg-muted animate-pulse" />
           <div className="h-4 w-32 rounded bg-muted animate-pulse flex-1" />
-          <div className="h-4 w-20 rounded bg-muted animate-pulse ml-auto" />
+          <div className="h-4 w-20 rounded bg-muted animate-pulse ms-auto" />
           <div className="h-6 w-14 rounded bg-muted animate-pulse" />
         </div>
       ))}

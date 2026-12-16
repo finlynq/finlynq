@@ -83,7 +83,7 @@ export default function DeveloperSettingsPage() {
               onClick={handleDevModeToggle}
               disabled={devModeLoading}
             >
-              {devMode ? <ToggleRight className="h-4 w-4 mr-1.5" /> : <ToggleLeft className="h-4 w-4 mr-1.5" />}
+              {devMode ? <ToggleRight className="h-4 w-4 me-1.5" /> : <ToggleLeft className="h-4 w-4 me-1.5" />}
               {devMode ? "Disable" : "Enable"}
             </Button>
           </div>

@@ -67,7 +67,7 @@ export function TooltipBreakdownList({
       )}
       {/* Cap height so a long list scrolls instead of running off small screens,
           UNLESS `uncapped` — then auto-size to show the full list (FINLYNQ-181). */}
-      <div className={uncapped ? "pr-1 space-y-0.5" : "max-h-40 overflow-y-auto pr-1 space-y-0.5"}>
+      <div className={uncapped ? "pe-1 space-y-0.5" : "max-h-40 overflow-y-auto pe-1 space-y-0.5"}>
         {rows.map((r, i) => (
           <div key={`${r.name}-${i}`} className="flex items-center gap-3 text-xs">
             {/* FINLYNQ-192 — colored dot only when a color is supplied; set via
@@ -90,7 +90,7 @@ export function TooltipBreakdownList({
             >
               {r.name}
             </span>
-            <span className="font-medium tabular-nums ml-auto whitespace-nowrap">
+            <span className="font-medium tabular-nums ms-auto whitespace-nowrap">
               {formatCurrency(Number(r.value), currency)}
             </span>
           </div>

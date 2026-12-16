@@ -72,7 +72,7 @@ export function LensChip({
             className="fixed inset-0 z-20"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute left-0 top-full mt-2 z-30 w-[340px] rounded-lg border bg-popover shadow-xl p-1">
+          <div className="absolute start-0 top-full mt-2 z-30 w-[340px] rounded-lg border bg-popover shadow-xl p-1">
             <div className="px-2 py-2 border-b mb-1">
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
                 View lens
@@ -101,7 +101,7 @@ export function LensChip({
                     onLensChange(m);
                     setOpen(false);
                   }}
-                  className={`w-full text-left p-2.5 rounded-md transition-colors ${
+                  className={`w-full text-start p-2.5 rounded-md transition-colors ${
                     disabled
                       ? "opacity-40 cursor-not-allowed"
                       : isLens
@@ -115,7 +115,7 @@ export function LensChip({
                     {disabled && (
                       <Badge
                         variant="outline"
-                        className="ml-auto text-[10px] font-mono"
+                        className="ms-auto text-[10px] font-mono"
                       >
                         n/a
                       </Badge>
@@ -123,7 +123,7 @@ export function LensChip({
                     {!disabled && isPolicy && (
                       <Badge
                         variant="outline"
-                        className="ml-auto text-[10px] font-mono"
+                        className="ms-auto text-[10px] font-mono"
                       >
                         policy
                       </Badge>
@@ -131,13 +131,13 @@ export function LensChip({
                     {!disabled && isLens && !isPolicy && (
                       <Badge
                         variant="outline"
-                        className="ml-auto text-[10px] font-mono"
+                        className="ms-auto text-[10px] font-mono"
                       >
                         current lens
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 ml-6">
+                  <p className="text-xs text-muted-foreground mt-1 ms-6">
                     {disabled
                       ? "Approve-each isn't available for investment accounts yet — use Auto-pilot or Manual."
                       : c.subLabel}
@@ -154,11 +154,11 @@ export function LensChip({
               <Link
                 href={`/accounts/${accountId}#reconciliation-mode`}
                 onClick={() => setOpen(false)}
-                className="w-full text-left inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors py-1"
+                className="w-full text-start inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors py-1"
               >
                 <SettingsIcon className="h-3.5 w-3.5" />
                 Open account settings (to change the policy)
-                <ExternalLink className="h-3 w-3 ml-auto" />
+                <ExternalLink className="h-3 w-3 ms-auto" />
               </Link>
             </div>
           </div>

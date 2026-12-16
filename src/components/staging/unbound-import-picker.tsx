@@ -111,7 +111,7 @@ export function UnboundImportPicker({
           This email import didn&apos;t match any saved template
         </CardTitle>
         <p className="text-xs text-muted-foreground mt-1.5">
-          <Mail className="h-3 w-3 inline mr-1" />
+          <Mail className="h-3 w-3 inline me-1" />
           From <span className="font-mono">{fromAddress ?? "(unknown)"}</span>
           {subject ? <> · &ldquo;{subject}&rdquo;</> : null}
           {" · "}
@@ -127,7 +127,7 @@ export function UnboundImportPicker({
               <thead className="bg-muted/50">
                 <tr>
                   {headers.map((h) => (
-                    <th key={h} className="px-2 py-1.5 text-left font-medium whitespace-nowrap">
+                    <th key={h} className="px-2 py-1.5 text-start font-medium whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -190,7 +190,7 @@ export function UnboundImportPicker({
                   selectedTemplateId != null && apply({ templateId: selectedTemplateId })
                 }
               >
-                <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                <Sparkles className="h-3.5 w-3.5 me-1.5" />
                 Apply template
               </Button>
             </div>

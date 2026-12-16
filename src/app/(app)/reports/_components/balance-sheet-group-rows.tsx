@@ -40,11 +40,11 @@ export function BalanceSheetGroupRows({
           <TableRow className="bg-muted/30 hover:bg-muted/30">
             <TableCell colSpan={3} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {g.group}
-              <span className="ml-2 font-normal normal-case tracking-normal">
+              <span className="ms-2 font-normal normal-case tracking-normal">
                 {g.rows.length} {g.rows.length === 1 ? "account" : "accounts"}
               </span>
             </TableCell>
-            <TableCell className="text-right font-mono text-sm font-semibold">
+            <TableCell className="text-end font-mono text-sm font-semibold">
               <SignedAmount value={g.subtotal} currency={displayCurrency} kind={kind} />
             </TableCell>
           </TableRow>
@@ -57,7 +57,7 @@ export function BalanceSheetGroupRows({
                   {r.currency}
                 </Badge>
               </TableCell>
-              <TableCell className="text-right font-mono text-sm">
+              <TableCell className="text-end font-mono text-sm">
                 <SignedAmount value={r.balance} currency={r.currency} kind={kind} />
               </TableCell>
             </TableRow>
@@ -74,7 +74,7 @@ function SignedAmount({ value, currency, kind }: { value: number; currency: stri
     return (
       <>
         {formatCurrency(-value, currency)}
-        <span className="ml-1 text-xs font-normal text-emerald-600 dark:text-emerald-400">credit</span>
+        <span className="ms-1 text-xs font-normal text-emerald-600 dark:text-emerald-400">credit</span>
       </>
     );
   }

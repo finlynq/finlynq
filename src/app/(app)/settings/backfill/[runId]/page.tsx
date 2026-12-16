@@ -307,10 +307,10 @@ export default function BackfillReviewPage({ params }: { params: Promise<{ runId
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.push("/settings/backfill")}>
-            <RefreshCw className="size-4 mr-2" /> New run
+            <RefreshCw className="size-4 me-2" /> New run
           </Button>
           <Button onClick={applyAll} disabled={applying || approvedCount === 0}>
-            {applying ? (<><Loader2 className="size-4 animate-spin mr-2" /> Applying…</>) : `Apply ${approvedCount} approved`}
+            {applying ? (<><Loader2 className="size-4 animate-spin me-2" /> Applying…</>) : `Apply ${approvedCount} approved`}
           </Button>
         </div>
       </div>
@@ -354,7 +354,7 @@ export default function BackfillReviewPage({ params }: { params: Promise<{ runId
                 </button>
               </div>
             </div>
-            <div className="space-y-2 max-h-[70vh] overflow-y-auto pr-2">
+            <div className="space-y-2 max-h-[70vh] overflow-y-auto pe-2">
               {sortedProposals.map((p) => (
                 <ProposalCard
                   key={p.id}
@@ -436,7 +436,7 @@ function ProposalCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full text-left rounded-lg border p-3 transition-colors ${
+      className={`w-full text-start rounded-lg border p-3 transition-colors ${
         selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
       }`}
     >
@@ -532,7 +532,7 @@ function ProposalDetail({
               </>
             )}
             {isApplied && (
-              <Button size="sm" variant="outline" onClick={onUndo}><Undo2 className="size-4 mr-1" /> Undo</Button>
+              <Button size="sm" variant="outline" onClick={onUndo}><Undo2 className="size-4 me-1" /> Undo</Button>
             )}
           </div>
         </div>
@@ -685,13 +685,13 @@ function DisplacedRowsTable({
         <table className="w-full text-xs">
           <thead className="bg-muted/40">
             <tr>
-              <th className="text-left px-2 py-1.5">Tx</th>
-              <th className="text-left px-2 py-1.5">Date</th>
-              <th className="text-left px-2 py-1.5">Account</th>
-              <th className="text-left px-2 py-1.5">Holding</th>
-              <th className="text-right px-2 py-1.5">Qty</th>
-              <th className="text-right px-2 py-1.5">Amount</th>
-              <th className="text-left px-2 py-1.5">Kind</th>
+              <th className="text-start px-2 py-1.5">Tx</th>
+              <th className="text-start px-2 py-1.5">Date</th>
+              <th className="text-start px-2 py-1.5">Account</th>
+              <th className="text-start px-2 py-1.5">Holding</th>
+              <th className="text-end px-2 py-1.5">Qty</th>
+              <th className="text-end px-2 py-1.5">Amount</th>
+              <th className="text-start px-2 py-1.5">Kind</th>
             </tr>
           </thead>
           <tbody>
@@ -710,8 +710,8 @@ function DisplacedRowsTable({
                     <td className="px-2 py-1.5">{r.date}</td>
                     <td className="px-2 py-1.5">{accountLabelFor(r.accountId, accountMap)}</td>
                     <td className="px-2 py-1.5">{holdingLabelFor(r.portfolioHoldingId, holdingMap)}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{r.quantity ?? "—"}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{r.amount.toFixed(2)} {r.currency}</td>
+                    <td className="px-2 py-1.5 text-end font-mono">{r.quantity ?? "—"}</td>
+                    <td className="px-2 py-1.5 text-end font-mono">{r.amount.toFixed(2)} {r.currency}</td>
                     <td className="px-2 py-1.5 font-mono">{r.kind ?? "—"}</td>
                   </tr>
                   <RowDetailsLine row={r} holdingMap={holdingMap} categoryMap={categoryMap} colSpan={7} />
@@ -814,17 +814,17 @@ function ReplacementPreviewTable({
             <table className="w-full text-xs">
               <thead className="bg-muted/40">
                 <tr>
-                  <th className="text-left px-2 py-1.5">Tx</th>
-                  <th className="text-right px-2 py-1.5">New amount</th>
-                  <th className="text-left px-2 py-1.5">New kind</th>
-                  <th className="text-left px-2 py-1.5">trade_link_id</th>
+                  <th className="text-start px-2 py-1.5">Tx</th>
+                  <th className="text-end px-2 py-1.5">New amount</th>
+                  <th className="text-start px-2 py-1.5">New kind</th>
+                  <th className="text-start px-2 py-1.5">trade_link_id</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.txId} className="border-t">
                     <td className="px-2 py-1.5 font-mono">#{r.txId}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{r.amount?.toFixed(2) ?? "(unchanged)"}</td>
+                    <td className="px-2 py-1.5 text-end font-mono">{r.amount?.toFixed(2) ?? "(unchanged)"}</td>
                     <td className="px-2 py-1.5 font-mono">{r.kind ?? "(unchanged)"}</td>
                     <td className="px-2 py-1.5 font-mono text-muted-foreground truncate max-w-[120px]">{r.tradeLinkId ?? "—"}</td>
                   </tr>
@@ -841,12 +841,12 @@ function ReplacementPreviewTable({
             <table className="w-full text-xs">
               <thead className="bg-amber-500/10">
                 <tr>
-                  <th className="text-left px-2 py-1.5">Date</th>
-                  <th className="text-left px-2 py-1.5">Account</th>
-                  <th className="text-left px-2 py-1.5">Holding</th>
-                  <th className="text-right px-2 py-1.5">Qty</th>
-                  <th className="text-right px-2 py-1.5">Amount</th>
-                  <th className="text-left px-2 py-1.5">Kind</th>
+                  <th className="text-start px-2 py-1.5">Date</th>
+                  <th className="text-start px-2 py-1.5">Account</th>
+                  <th className="text-start px-2 py-1.5">Holding</th>
+                  <th className="text-end px-2 py-1.5">Qty</th>
+                  <th className="text-end px-2 py-1.5">Amount</th>
+                  <th className="text-start px-2 py-1.5">Kind</th>
                 </tr>
               </thead>
               <tbody>
@@ -855,8 +855,8 @@ function ReplacementPreviewTable({
                     <td className="px-2 py-1.5">{r.date}</td>
                     <td className="px-2 py-1.5">{accountLabelFor(r.accountId, accountMap)}</td>
                     <td className="px-2 py-1.5">{holdingLabelFor(r.portfolioHoldingId, holdingMap)}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{r.quantity ?? "—"}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{r.amount.toFixed(2)} {r.currency}</td>
+                    <td className="px-2 py-1.5 text-end font-mono">{r.quantity ?? "—"}</td>
+                    <td className="px-2 py-1.5 text-end font-mono">{r.amount.toFixed(2)} {r.currency}</td>
                     <td className="px-2 py-1.5 font-mono">{r.kind}</td>
                   </tr>
                 ))}
@@ -1217,7 +1217,7 @@ function KindOverridePicker({
                   ? opt.explanation
                   : "This paired kind isn't wired yet — its converter + counterpart picker ship in a later phase. Use Buy / Sell or a pair-less kind for now."
               }
-              className={`text-left rounded border p-2 text-xs ${
+              className={`text-start rounded border p-2 text-xs ${
                 isSelected
                   ? "border-primary bg-primary/5"
                   : "border-border hover:border-primary/50"
@@ -1232,7 +1232,7 @@ function KindOverridePicker({
                 <div className="min-w-0">
                   <div className="font-medium">
                     {opt.label}
-                    {!enabled && <span className="ml-1 opacity-60">(soon)</span>}
+                    {!enabled && <span className="ms-1 opacity-60">(soon)</span>}
                   </div>
                   <div className="text-muted-foreground mt-0.5">{opt.explanation}</div>
                 </div>
@@ -1298,12 +1298,12 @@ function KindOverridePicker({
                         key={c.id}
                         type="button"
                         onClick={() => setCounterpartTxId(c.id)}
-                        className={`w-full text-left px-2 py-1.5 text-xs flex items-center gap-2 ${sel ? "bg-primary/5" : "hover:bg-muted/40"}`}
+                        className={`w-full text-start px-2 py-1.5 text-xs flex items-center gap-2 ${sel ? "bg-primary/5" : "hover:bg-muted/40"}`}
                       >
                         <span className={`size-3 rounded-full shrink-0 ${sel ? "bg-primary" : "border border-border"}`} />
                         <span className="font-mono">#{c.id}</span>
                         <span>{c.date}</span>
-                        <span className="font-mono ml-auto">{c.amount.toFixed(2)} {c.currency}</span>
+                        <span className="font-mono ms-auto">{c.amount.toFixed(2)} {c.currency}</span>
                         <span className="text-muted-foreground truncate max-w-[45%]">
                           {c.isCashSleeve ? (c.holdingName ?? "cash sleeve") : "no holding"} · {c.reason}
                         </span>
@@ -1720,13 +1720,13 @@ function WillBecomeTable({
         <table className="w-full text-xs">
           <thead className="bg-emerald-500/10">
             <tr>
-              <th className="text-left px-2 py-1.5">Tx</th>
-              <th className="text-left px-2 py-1.5">Date</th>
-              <th className="text-left px-2 py-1.5">Account</th>
-              <th className="text-left px-2 py-1.5">Holding</th>
-              <th className="text-right px-2 py-1.5">Qty</th>
-              <th className="text-right px-2 py-1.5">Amount</th>
-              <th className="text-left px-2 py-1.5">Kind</th>
+              <th className="text-start px-2 py-1.5">Tx</th>
+              <th className="text-start px-2 py-1.5">Date</th>
+              <th className="text-start px-2 py-1.5">Account</th>
+              <th className="text-start px-2 py-1.5">Holding</th>
+              <th className="text-end px-2 py-1.5">Qty</th>
+              <th className="text-end px-2 py-1.5">Amount</th>
+              <th className="text-start px-2 py-1.5">Kind</th>
             </tr>
           </thead>
           <tbody>
@@ -1737,8 +1737,8 @@ function WillBecomeTable({
               <td className={`px-2 py-1.5 ${hi("holding")}`}>
                 {holdingLabelFor(willBecome.portfolioHoldingId, holdingMap)}
               </td>
-              <td className="px-2 py-1.5 text-right font-mono">{willBecome.quantity ?? "—"}</td>
-              <td className="px-2 py-1.5 text-right font-mono">{willBecome.amount.toFixed(2)} {willBecome.currency}</td>
+              <td className="px-2 py-1.5 text-end font-mono">{willBecome.quantity ?? "—"}</td>
+              <td className="px-2 py-1.5 text-end font-mono">{willBecome.amount.toFixed(2)} {willBecome.currency}</td>
               <td className={`px-2 py-1.5 font-mono ${hi("kind")}`}>{willBecome.kind ?? "—"}</td>
             </tr>
             <RowDetailsLine
@@ -1882,7 +1882,7 @@ function VariantOption({ label, explanation, selected, onSelect }: { label: stri
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full text-left rounded border p-2 ${
+      className={`w-full text-start rounded border p-2 ${
         selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
       }`}
     >
@@ -1940,7 +1940,7 @@ function CoverageDashboard({ coverage, proposals }: { coverage: Coverage; propos
         <div className="mt-4 space-y-1">
           <div className="h-2 w-full rounded-full bg-muted/40 overflow-hidden relative">
             <div
-              className="h-full bg-emerald-500/70 absolute left-0 top-0"
+              className="h-full bg-emerald-500/70 absolute start-0 top-0"
               style={{ width: `${coverage.canonicalPct}%` }}
               title={`${coverage.canonicalPct}% already canonical`}
             />
@@ -1966,28 +1966,28 @@ function CoverageDashboard({ coverage, proposals }: { coverage: Coverage; propos
               <table className="w-full text-xs">
                 <thead className="bg-muted/40">
                   <tr>
-                    <th className="text-left px-2 py-1.5">Account</th>
-                    <th className="text-right px-2 py-1.5">Total</th>
-                    <th className="text-right px-2 py-1.5">Canonical</th>
-                    <th className="text-right px-2 py-1.5">Pending</th>
-                    <th className="text-right px-2 py-1.5">Not inv.</th>
-                    <th className="text-left px-2 py-1.5 w-40">Coverage</th>
+                    <th className="text-start px-2 py-1.5">Account</th>
+                    <th className="text-end px-2 py-1.5">Total</th>
+                    <th className="text-end px-2 py-1.5">Canonical</th>
+                    <th className="text-end px-2 py-1.5">Pending</th>
+                    <th className="text-end px-2 py-1.5">Not inv.</th>
+                    <th className="text-start px-2 py-1.5 w-40">Coverage</th>
                   </tr>
                 </thead>
                 <tbody>
                   {coverage.perAccount.map((a) => (
                     <tr key={a.accountId} className="border-t">
                       <td className="px-2 py-1.5">{a.name}</td>
-                      <td className="px-2 py-1.5 text-right font-mono">{a.total}</td>
-                      <td className="px-2 py-1.5 text-right font-mono">{a.canonical}</td>
-                      <td className="px-2 py-1.5 text-right font-mono">
+                      <td className="px-2 py-1.5 text-end font-mono">{a.total}</td>
+                      <td className="px-2 py-1.5 text-end font-mono">{a.canonical}</td>
+                      <td className="px-2 py-1.5 text-end font-mono">
                         {a.pending > 0 ? (
                           <span className="text-amber-600 dark:text-amber-400">{a.pending}</span>
                         ) : (
                           <span className="text-emerald-600 dark:text-emerald-400">0</span>
                         )}
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono">
+                      <td className="px-2 py-1.5 text-end font-mono">
                         {(a.nonInvestmentRows ?? 0) > 0 ? (
                           <span className="text-amber-600 dark:text-amber-400">{a.nonInvestmentRows}</span>
                         ) : (

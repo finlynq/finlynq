@@ -116,7 +116,7 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-9 text-sm" />
           </div>
           <Button onClick={fetchReconciliation} disabled={loading}>
-            {loading && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+            {loading && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
             Check
           </Button>
         </div>
@@ -134,9 +134,9 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
               <TableHeader>
                 <TableRow>
                   <TableHead>Account</TableHead>
-                  <TableHead className="text-right">WP balance</TableHead>
-                  <TableHead className="text-right">Finlynq sum</TableHead>
-                  <TableHead className="text-right">Diff</TableHead>
+                  <TableHead className="text-end">WP balance</TableHead>
+                  <TableHead className="text-end">Finlynq sum</TableHead>
+                  <TableHead className="text-end">Diff</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
@@ -145,12 +145,12 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
                   <TableRow key={row.finlynqAccountId}>
                     <TableCell className="font-medium">
                       {row.accountName}
-                      <span className="text-muted-foreground ml-1">({row.currency})</span>
+                      <span className="text-muted-foreground ms-1">({row.currency})</span>
                     </TableCell>
-                    <TableCell className="text-right font-mono">{row.wpBalance.toFixed(2)}</TableCell>
-                    <TableCell className="text-right font-mono">{row.pfBalance.toFixed(2)}</TableCell>
+                    <TableCell className="text-end font-mono">{row.wpBalance.toFixed(2)}</TableCell>
+                    <TableCell className="text-end font-mono">{row.pfBalance.toFixed(2)}</TableCell>
                     <TableCell
-                      className={`text-right font-mono ${
+                      className={`text-end font-mono ${
                         row.matches ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"
                       }`}
                     >
@@ -162,7 +162,7 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
                         row.diff.toFixed(2)
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {!row.matches && (
                         <Button
                           size="sm"

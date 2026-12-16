@@ -22,7 +22,7 @@ export function SplitBadge({ transactionId }: { transactionId: number }) {
 
   if (!hasSplits) return null;
   return (
-    <Badge variant="outline" className="text-[10px] border-violet-300 bg-violet-50 text-violet-700 ml-1">
+    <Badge variant="outline" className="text-[10px] border-violet-300 bg-violet-50 text-violet-700 ms-1">
       split
     </Badge>
   );

@@ -82,16 +82,16 @@ export function CostBasisExplainer() {
         <p className="text-muted-foreground">
           Buy 100 at 10, buy 100 at 20, sell 100, then buy 100 at 30. You hold 200 shares.
         </p>
-        <table className="mt-2 w-full text-left">
+        <table className="mt-2 w-full text-start">
           <tbody>
             <tr>
-              <td className="py-1 pr-4 align-top">Simple</td>
-              <td className="py-1 pr-4 align-top font-mono whitespace-nowrap">4,000</td>
+              <td className="py-1 pe-4 align-top">Simple</td>
+              <td className="py-1 pe-4 align-top font-mono whitespace-nowrap">4,000</td>
               <td className="py-1 align-top text-muted-foreground">average of all three purchases (20) × 200</td>
             </tr>
             <tr>
-              <td className="py-1 pr-4 align-top">Advanced lot allocation</td>
-              <td className="py-1 pr-4 align-top font-mono whitespace-nowrap">5,000</td>
+              <td className="py-1 pe-4 align-top">Advanced lot allocation</td>
+              <td className="py-1 pe-4 align-top font-mono whitespace-nowrap">5,000</td>
               <td className="py-1 align-top text-muted-foreground">the sale used the first lot; 100 at 20 and 100 at 30 remain</td>
             </tr>
           </tbody>
@@ -163,7 +163,7 @@ export function CostBasisSetting() {
                 onClick={() => void choose(m.enabled)}
                 disabled={saving || !status}
                 aria-pressed={active}
-                className={`rounded-lg border p-3 text-left transition-colors disabled:opacity-60 ${
+                className={`rounded-lg border p-3 text-start transition-colors disabled:opacity-60 ${
                   active ? "border-primary bg-primary/5" : "hover:bg-muted/50"
                 }`}
               >

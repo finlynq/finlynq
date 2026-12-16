@@ -143,7 +143,7 @@ export default function CategorizationSettingsPage() {
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={() => setShowAddCat(!showAddCat)}>
-              <Plus className="h-4 w-4 mr-1" /> Add
+              <Plus className="h-4 w-4 me-1" /> Add
             </Button>
           </div>
         </CardHeader>

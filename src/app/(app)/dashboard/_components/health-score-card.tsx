@@ -90,7 +90,7 @@ function ScoreBar({ label, score, detail, onClick }: { label: string; score: num
             onClick,
             title: "Choose which accounts count",
             "aria-label": `${label}: choose which accounts count`,
-            className: "group/bar block w-full cursor-pointer rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            className: "group/bar block w-full cursor-pointer rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           }
         : { className: "group/bar" })}
     >
@@ -140,7 +140,7 @@ export function HealthScoreCard({ health: healthProp, onReload }: { health?: Hea
   return (
     <motion.div variants={itemVariants} className="h-full">
       <Card className="h-full relative overflow-hidden">
-        <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-emerald-500/5 blur-2xl pointer-events-none" />
+        <div className="absolute -top-12 -end-12 w-32 h-32 rounded-full bg-emerald-500/5 blur-2xl pointer-events-none" />
         <CardContent className="relative pt-5 pb-5 h-full">
           <div className="flex items-center justify-between mb-4">
             <p className="text-xs font-medium text-muted-foreground tracking-wide uppercase">

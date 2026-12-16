@@ -76,12 +76,12 @@ export function BalanceWarningBanner({
             {open ? (
               <>
                 Hide
-                <ChevronUp className="h-3.5 w-3.5 ml-1" />
+                <ChevronUp className="h-3.5 w-3.5 ms-1" />
               </>
             ) : (
               <>
                 Details
-                <ChevronDown className="h-3.5 w-3.5 ml-1" />
+                <ChevronDown className="h-3.5 w-3.5 ms-1" />
               </>
             )}
           </Button>
@@ -91,17 +91,17 @@ export function BalanceWarningBanner({
             <table className="w-full text-xs">
               <thead className="bg-amber-100/60 text-amber-900">
                 <tr>
-                  <th className="text-left px-2 py-1.5 font-medium">Date</th>
-                  <th className="text-left px-2 py-1.5 font-medium">
+                  <th className="text-start px-2 py-1.5 font-medium">Date</th>
+                  <th className="text-start px-2 py-1.5 font-medium">
                     Prior anchor
                   </th>
-                  <th className="text-right px-2 py-1.5 font-medium">
+                  <th className="text-end px-2 py-1.5 font-medium">
                     Expected
                   </th>
-                  <th className="text-right px-2 py-1.5 font-medium">
+                  <th className="text-end px-2 py-1.5 font-medium">
                     Bank says
                   </th>
-                  <th className="text-right px-2 py-1.5 font-medium">Δ</th>
+                  <th className="text-end px-2 py-1.5 font-medium">Δ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-amber-100 text-amber-950">
@@ -110,19 +110,19 @@ export function BalanceWarningBanner({
                     <td className="px-2 py-1.5 font-mono">{w.date}</td>
                     <td className="px-2 py-1.5">
                       <span className="font-mono">{w.priorAnchorDate}</span>
-                      <span className="text-amber-800/80 ml-1">
+                      <span className="text-amber-800/80 ms-1">
                         ({fmt(w.priorAnchorBalance, currency)})
                       </span>
                     </td>
-                    <td className="px-2 py-1.5 text-right font-mono">
+                    <td className="px-2 py-1.5 text-end font-mono">
                       {fmt(w.expected, currency)}
                     </td>
-                    <td className="px-2 py-1.5 text-right font-mono">
+                    <td className="px-2 py-1.5 text-end font-mono">
                       {fmt(w.actual, currency)}
                     </td>
                     <td
                       className={
-                        "px-2 py-1.5 text-right font-mono " +
+                        "px-2 py-1.5 text-end font-mono " +
                         (w.delta >= 0 ? "text-emerald-700" : "text-rose-700")
                       }
                     >

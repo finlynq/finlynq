@@ -99,7 +99,7 @@ export function SuggestionsGroup({
                 disabled={busy}
                 className="h-7 px-2"
               >
-                <Check className="h-3.5 w-3.5 mr-1" />
+                <Check className="h-3.5 w-3.5 me-1" />
                 Link
               </Button>
               <Button

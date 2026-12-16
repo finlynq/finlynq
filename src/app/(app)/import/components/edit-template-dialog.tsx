@@ -165,7 +165,7 @@ export function EditTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pe-1">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="edit-tpl-name">Template Name</Label>
@@ -240,7 +240,7 @@ export function EditTemplateDialog({
                   />
                   <span className="font-medium">Detailed</span>
                 </div>
-                <p className="text-xs text-muted-foreground pl-6">
+                <p className="text-xs text-muted-foreground ps-6">
                   Review the parse on /import/pending before rows land. Recommended for new or messy formats.
                 </p>
               </label>
@@ -262,7 +262,7 @@ export function EditTemplateDialog({
                   />
                   <span className="font-medium">Simplified</span>
                 </div>
-                <p className="text-xs text-muted-foreground pl-6">
+                <p className="text-xs text-muted-foreground ps-6">
                   Rows land directly in the bank ledger. Categorize on /reconcile. Use only for trusted, clean formats.
                 </p>
               </label>

@@ -191,7 +191,7 @@ export function SubscriptionsCalendar({
                         {/* Feedback #36: detected income can be tracked too (as an income row). */}
                         {ev.source === "detected" && ev.detected && (
                           <Button variant="outline" size="sm" onClick={() => onTrack(ev.detected!)}>
-                            <Plus className="h-3.5 w-3.5 mr-1" /> Track
+                            <Plus className="h-3.5 w-3.5 me-1" /> Track
                           </Button>
                         )}
                       </div>

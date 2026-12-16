@@ -97,7 +97,7 @@ interface Props {
 // render (react-hooks/static-components, FINLYNQ-119). Depends only on `shown`.
 function Spinner({ shown }: { shown: boolean }) {
   return shown ? (
-    <span className="text-[10px] text-muted-foreground ml-1">saving…</span>
+    <span className="text-[10px] text-muted-foreground ms-1">saving…</span>
   ) : null;
 }
 
@@ -260,7 +260,7 @@ export function StagedRowEditor({
       {local.txType === "R" && (
         <div className="space-y-2 p-2 border rounded-md bg-background">
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Transfer pairing <Badge variant="outline" className="ml-1 text-[9px]">choose one</Badge>
+            Transfer pairing <Badge variant="outline" className="ms-1 text-[9px]">choose one</Badge>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {/* Peer staged row */}

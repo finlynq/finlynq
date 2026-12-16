@@ -843,7 +843,7 @@ export default function InvestmentsSettingsPage() {
               Every security you hold or track appears once. Filter by any column.
             </p>
             <Button onClick={openAdd} size="sm">
-              <Plus className="h-4 w-4 mr-1.5" /> Add security
+              <Plus className="h-4 w-4 me-1.5" /> Add security
             </Button>
           </div>
 
@@ -901,7 +901,7 @@ export default function InvestmentsSettingsPage() {
                                 onClick={() => switchToManualPricing(s)}
                               >
                                 {manualBusyId === s.id && (
-                                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                  <Loader2 className="me-1 h-3 w-3 animate-spin" />
                                 )}
                                 Use manual price
                               </Button>
@@ -937,7 +937,7 @@ export default function InvestmentsSettingsPage() {
                     <TableHead>{sortHeader("type", "Type")}</TableHead>
                     <TableHead>{sortHeader("currency", "Currency")}</TableHead>
                     <TableHead>Pricing</TableHead>
-                    <TableHead className="text-right" />
+                    <TableHead className="text-end" />
                   </TableRow>
                   <TableRow>
                     <TableHead className="py-1">{filterInput("symbol")}</TableHead>
@@ -966,13 +966,13 @@ export default function InvestmentsSettingsPage() {
                             </span>
                           )}
                           {r.s.isCash && (
-                            <Badge variant="outline" className="ml-1.5 text-[10px]">
+                            <Badge variant="outline" className="ms-1.5 text-[10px]">
                               cash
                             </Badge>
                           )}
                           {advisoryFor(r.s) && (
                             <span
-                              className="ml-1.5 inline-flex align-text-bottom"
+                              className="ms-1.5 inline-flex align-text-bottom"
                               title={advisoryFor(r.s)!.message}
                             >
                               <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
@@ -1017,15 +1017,15 @@ export default function InvestmentsSettingsPage() {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <div className="inline-flex gap-1">
                             {r.s.priceSource === "manual" && (
                               <Button variant="ghost" size="sm" onClick={() => setPricesTarget(r.s)}>
-                                <DollarSign className="h-3.5 w-3.5 mr-1" /> Prices
+                                <DollarSign className="h-3.5 w-3.5 me-1" /> Prices
                               </Button>
                             )}
                             <Button variant="ghost" size="sm" onClick={() => openRename(r.s)}>
-                              <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
+                              <Pencil className="h-3.5 w-3.5 me-1" /> Edit
                             </Button>
                             {r.s.accounts.length === 0 && (
                               <Button
@@ -1074,7 +1074,7 @@ export default function InvestmentsSettingsPage() {
                     <button
                       type="button"
                       onClick={() => toggleSecurity(s.id)}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted/40"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start hover:bg-muted/40"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {open ? (
@@ -1092,7 +1092,7 @@ export default function InvestmentsSettingsPage() {
                       </Badge>
                     </button>
                     {open && (
-                      <div className="px-3 pb-3 pl-9 space-y-1.5">
+                      <div className="px-3 pb-3 ps-9 space-y-1.5">
                         {s.accounts.length === 0 ? (
                           <p className="text-xs text-muted-foreground">Not in any account yet.</p>
                         ) : (
@@ -1104,7 +1104,7 @@ export default function InvestmentsSettingsPage() {
                               <span className="text-sm">
                                 {a.accountName ?? "(account)"}
                                 {a.isCash && (
-                                  <span className="ml-1.5 text-[10px] text-muted-foreground">cash sleeve</span>
+                                  <span className="ms-1.5 text-[10px] text-muted-foreground">cash sleeve</span>
                                 )}
                               </span>
                               <Button
@@ -1120,7 +1120,7 @@ export default function InvestmentsSettingsPage() {
                           ))
                         )}
                         <Button variant="outline" size="sm" onClick={() => openLinkAccount(s.id)}>
-                          <Plus className="h-3.5 w-3.5 mr-1" /> Account
+                          <Plus className="h-3.5 w-3.5 me-1" /> Account
                         </Button>
                       </div>
                     )}
@@ -1151,7 +1151,7 @@ export default function InvestmentsSettingsPage() {
                     <button
                       type="button"
                       onClick={() => toggleAccount(account.id)}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted/40"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start hover:bg-muted/40"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {open ? (
@@ -1169,7 +1169,7 @@ export default function InvestmentsSettingsPage() {
                       </Badge>
                     </button>
                     {open && (
-                      <div className="px-3 pb-3 pl-9 space-y-1.5">
+                      <div className="px-3 pb-3 ps-9 space-y-1.5">
                         {items.length === 0 ? (
                           <p className="text-xs text-muted-foreground">No securities in this account yet.</p>
                         ) : (
@@ -1181,7 +1181,7 @@ export default function InvestmentsSettingsPage() {
                               <span className="text-sm font-mono">
                                 {symbolLabel(security)}
                                 {isCash && (
-                                  <span className="ml-1.5 font-sans text-[10px] text-muted-foreground">
+                                  <span className="ms-1.5 font-sans text-[10px] text-muted-foreground">
                                     cash sleeve
                                   </span>
                                 )}
@@ -1200,10 +1200,10 @@ export default function InvestmentsSettingsPage() {
                         )}
                         <div className="flex flex-wrap gap-2">
                           <Button variant="outline" size="sm" onClick={() => openLinkSecurity(account.id)}>
-                            <Plus className="h-3.5 w-3.5 mr-1" /> Security
+                            <Plus className="h-3.5 w-3.5 me-1" /> Security
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => openCash(account.id)}>
-                            <Plus className="h-3.5 w-3.5 mr-1" /> Cash
+                            <Plus className="h-3.5 w-3.5 me-1" /> Cash
                           </Button>
                         </div>
                       </div>
@@ -1243,7 +1243,7 @@ export default function InvestmentsSettingsPage() {
                   autoFocus
                 />
                 {lookupLoading && (
-                  <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                  <Loader2 className="absolute end-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
                 )}
               </div>
               {addErrors.symbol && <p className="text-xs text-rose-600 mt-1">{addErrors.symbol}</p>}

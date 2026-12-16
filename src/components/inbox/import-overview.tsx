@@ -108,7 +108,7 @@ export function ImportOverview({
         <button
           type="button"
           onClick={onOpenAll}
-          className="w-full flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-left hover:bg-primary/10 transition-colors"
+          className="w-full flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-start hover:bg-primary/10 transition-colors"
         >
           <span className="flex items-center gap-3">
             <Layers className="h-5 w-5 text-primary shrink-0" />

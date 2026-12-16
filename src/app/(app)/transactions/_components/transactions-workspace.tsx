@@ -719,7 +719,7 @@ export function TransactionsWorkspace({
                   setDialogOpen(true);
                 }}
               >
-                <Plus className="h-4 w-4 mr-2" /> Add Transaction
+                <Plus className="h-4 w-4 me-2" /> Add Transaction
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -742,7 +742,7 @@ export function TransactionsWorkspace({
                         setDialogOpen(true);
                       }}
                     >
-                      <Receipt className="h-4 w-4 mr-2" /> Transaction
+                      <Receipt className="h-4 w-4 me-2" /> Transaction
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => {
@@ -750,7 +750,7 @@ export function TransactionsWorkspace({
                         setDialogOpen(true);
                       }}
                     >
-                      <ArrowRightLeft className="h-4 w-4 mr-2" /> Transfer
+                      <ArrowRightLeft className="h-4 w-4 me-2" /> Transfer
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
@@ -787,7 +787,7 @@ export function TransactionsWorkspace({
                 variant="outline"
                 onClick={() => router.push("/portfolio/new")}
               >
-                <TrendingUp className="h-4 w-4 mr-2" /> Investment Transactions
+                <TrendingUp className="h-4 w-4 me-2" /> Investment Transactions
               </Button>
             </div>
           </div>
@@ -826,7 +826,7 @@ export function TransactionsWorkspace({
               <TabsTrigger value="new" className="px-3">
                 <Inbox className="h-4 w-4" /> New
                 {reviewInbox.count > 0 && (
-                  <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground">
+                  <span className="ms-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground">
                     {reviewInbox.count > 999 ? "999+" : reviewInbox.count}
                   </span>
                 )}
@@ -856,15 +856,15 @@ export function TransactionsWorkspace({
       <Card className="bg-muted/30 border-dashed">
         <CardContent className="pt-4 space-y-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
-              className="pl-9 pr-8"
+              className="ps-9 pe-8"
               placeholder="Search payee, note, tags or amount…"
               value={searchInput}
               onChange={(e) => handleSearchChange(e.target.value)}
             />
             {searchInput && (
-              <button onClick={() => { setSearchInput(""); setFilters({ ...filters, search: "" }); setPage(0); }} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-muted transition-colors">
+              <button onClick={() => { setSearchInput(""); setFilters({ ...filters, search: "" }); setPage(0); }} className="absolute end-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-muted transition-colors">
                 <X className="h-3.5 w-3.5 text-muted-foreground" />
               </button>
             )}
@@ -951,7 +951,7 @@ export function TransactionsWorkspace({
                   <button
                     type="button"
                     onClick={resetColPrefs}
-                    className="w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted/50 transition-colors mt-1 border-t"
+                    className="w-full text-start px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted/50 transition-colors mt-1 border-t"
                   >
                     Reset to default
                   </button>
@@ -959,14 +959,14 @@ export function TransactionsWorkspace({
               </DropdownMenuContent>
             </DropdownMenu>
             {(filters.id || filters.startDate || filters.endDate || (!locked && filters.accountId) || filters.categoryId || filters.search || filters.portfolioHolding || filters.tag || colFilters.length > 0 || sortPref.columnId) && (
-              <button onClick={clearFilters} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors ml-1">
+              <button onClick={clearFilters} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors ms-1">
                 <X className="h-3 w-3" /> Clear all
               </button>
             )}
             <Button
               variant="outline"
               size="sm"
-              className="h-8 text-xs gap-1.5 ml-auto"
+              className="h-8 text-xs gap-1.5 ms-auto"
               onClick={handleExport}
               disabled={exporting || total === 0}
             >
@@ -980,7 +980,7 @@ export function TransactionsWorkspace({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">Column filters:</span>
               {sortPref.columnId && sortPref.direction && (
-                <Badge variant="outline" className="h-7 gap-1.5 pr-1 border-primary/30 bg-primary/5 text-primary">
+                <Badge variant="outline" className="h-7 gap-1.5 pe-1 border-primary/30 bg-primary/5 text-primary">
                   <span className="font-medium text-xs">
                     Sort: {COLUMN_LABELS[sortPref.columnId]} {sortPref.direction === "asc" ? "↑" : "↓"}
                   </span>
@@ -1022,7 +1022,7 @@ export function TransactionsWorkspace({
                   if (f.exclude) summary = `not ${summary}`;
                 }
                 return (
-                  <Badge key={f.columnId} variant="outline" className="h-7 gap-1.5 pr-1">
+                  <Badge key={f.columnId} variant="outline" className="h-7 gap-1.5 pe-1">
                     <span className="font-medium text-xs">{label}: {summary}</span>
                     <button
                       onClick={() => setColFilter(null, f.columnId)}
@@ -1039,7 +1039,7 @@ export function TransactionsWorkspace({
           {filters.portfolioHolding && (
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Holding:</span>
-              <Badge variant="outline" className="h-7 gap-1.5 pr-1 border-primary/30 bg-primary/5 text-primary">
+              <Badge variant="outline" className="h-7 gap-1.5 pe-1 border-primary/30 bg-primary/5 text-primary">
                 <span className="font-medium">{filters.portfolioHolding}</span>
                 <button
                   onClick={() => { setFilters({ ...filters, portfolioHolding: "" }); setPage(0); }}
@@ -1054,7 +1054,7 @@ export function TransactionsWorkspace({
           {filters.tag && (
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Tag:</span>
-              <Badge variant="outline" className="h-7 gap-1.5 pr-1 border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300">
+              <Badge variant="outline" className="h-7 gap-1.5 pe-1 border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300">
                 <span className="font-medium font-mono">{filters.tag}</span>
                 <button
                   onClick={() => { setFilters({ ...filters, tag: "" }); setPage(0); }}
@@ -1071,7 +1071,7 @@ export function TransactionsWorkspace({
           {filters.id && (
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Transaction:</span>
-              <Badge variant="outline" className="h-7 gap-1.5 pr-1 border-primary/30 bg-primary/5 text-primary">
+              <Badge variant="outline" className="h-7 gap-1.5 pe-1 border-primary/30 bg-primary/5 text-primary">
                 <span className="font-medium font-mono">#{filters.id}</span>
                 <button
                   onClick={() => { setFilters({ ...filters, id: "" }); setPage(0); }}

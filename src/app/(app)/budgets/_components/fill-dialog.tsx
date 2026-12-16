@@ -310,17 +310,17 @@ export function FillDialog({
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-muted text-muted-foreground">
                   <tr>
-                    <th className="px-2 py-1 text-left font-medium">Line</th>
-                    <th className="px-2 py-1 text-right font-medium">Now</th>
-                    <th className="px-2 py-1 text-right font-medium">{getMonthLabel(start)}</th>
+                    <th className="px-2 py-1 text-start font-medium">Line</th>
+                    <th className="px-2 py-1 text-end font-medium">Now</th>
+                    <th className="px-2 py-1 text-end font-medium">{getMonthLabel(start)}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {preview.rows.slice(0, 300).map((r) => (
                     <tr key={r.key} className="border-t">
                       <td className="px-2 py-1">{r.name}</td>
-                      <td className="px-2 py-1 text-right font-mono">{r.previous == null ? "—" : fmt(r.previous)}</td>
-                      <td className="px-2 py-1 text-right font-mono">{fmt(r.amount)}</td>
+                      <td className="px-2 py-1 text-end font-mono">{r.previous == null ? "—" : fmt(r.previous)}</td>
+                      <td className="px-2 py-1 text-end font-mono">{fmt(r.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

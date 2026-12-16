@@ -138,10 +138,10 @@ const PROGRESS_MODE_LABELS: Record<string, string> = {
 };
 
 const goalTypeConfig: Record<string, { label: string; badgeClass: string; borderClass: string }> = {
-  savings: { label: "Savings", badgeClass: "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60", borderClass: "border-l-emerald-500" },
-  debt_payoff: { label: "Debt Payoff", badgeClass: "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900/60", borderClass: "border-l-rose-500" },
-  investment: { label: "Investment", badgeClass: "bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-900/60", borderClass: "border-l-indigo-500" },
-  emergency_fund: { label: "Emergency Fund", badgeClass: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60", borderClass: "border-l-amber-500" },
+  savings: { label: "Savings", badgeClass: "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60", borderClass: "border-s-emerald-500" },
+  debt_payoff: { label: "Debt Payoff", badgeClass: "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900/60", borderClass: "border-s-rose-500" },
+  investment: { label: "Investment", badgeClass: "bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-900/60", borderClass: "border-s-indigo-500" },
+  emergency_fund: { label: "Emergency Fund", badgeClass: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60", borderClass: "border-s-amber-500" },
 };
 
 // value→label maps for base-ui Select triggers (FINLYNQ-197).
@@ -626,7 +626,7 @@ export default function GoalsPage() {
           <p className="text-sm text-muted-foreground mt-1">Track your savings targets and measure progress over time</p>
         </div>
         <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) setSeedForm(emptyForm(displayCurrency)); }}>
-          <DialogTrigger render={<Button />}><Plus className="h-4 w-4 mr-1" /> Add Goal</DialogTrigger>
+          <DialogTrigger render={<Button />}><Plus className="h-4 w-4 me-1" /> Add Goal</DialogTrigger>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader><DialogTitle>New Financial Goal</DialogTitle></DialogHeader>
             <GoalEditForm
@@ -768,7 +768,7 @@ export default function GoalsPage() {
       {active.map((g) => {
         const config = goalTypeConfig[g.type] ?? goalTypeConfig.savings;
         return (
-          <Card key={g.id} className={`border-l-4 ${config.borderClass}`}>
+          <Card key={g.id} className={`border-s-4 ${config.borderClass}`}>
             <CardContent className="pt-6">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-2">
@@ -858,13 +858,13 @@ export default function GoalsPage() {
             Completed Goals
           </h2>
           {completed.map((g) => (
-            <Card key={g.id} className="border-l-4 border-l-emerald-400 bg-emerald-50/30 dark:bg-emerald-950/20">
+            <Card key={g.id} className="border-s-4 border-s-emerald-400 bg-emerald-50/30 dark:bg-emerald-950/20">
               <CardContent className="py-3 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <div>
                     <span className="line-through text-muted-foreground">{g.name}</span>
-                    <Badge className="ml-2 bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60">{formatCurrency(g.targetAmount, g.currency || displayCurrency)}</Badge>
+                    <Badge className="ms-2 bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60">{formatCurrency(g.targetAmount, g.currency || displayCurrency)}</Badge>
                   </div>
                 </div>
                 <div className="flex gap-1">

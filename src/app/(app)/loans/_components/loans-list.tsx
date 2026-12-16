@@ -94,7 +94,7 @@ export function LoansList<T extends LoanListRow>({
             <div className="flex min-w-0 items-center gap-1.5">
               <button
                 type="button"
-                className="truncate text-left font-medium hover:underline"
+                className="truncate text-start font-medium hover:underline"
                 title={broken ? "Fix its details" : "Open its schedule"}
                 onClick={() => (broken ? onEdit(l) : onSchedule(l))}
               >
@@ -172,7 +172,7 @@ export function LoansList<T extends LoanListRow>({
       render: (l) => (
         <span className="whitespace-nowrap font-mono">
           {formatCurrency(l.paymentPerPeriod ?? l.monthlyPayment, l.currency)}
-          <span className="ml-1 font-sans text-xs text-muted-foreground">
+          <span className="ms-1 font-sans text-xs text-muted-foreground">
             {PAYMENT_FREQUENCY_SHORT[l.paymentFrequency] ?? ""}
           </span>
         </span>
@@ -191,7 +191,7 @@ export function LoansList<T extends LoanListRow>({
             className="font-mono"
             title={effective ? "Effective rate: the yearly rate, on the balance still owed, that this loan works out to" : undefined}
           >
-            {rate}%{effective && <span className="ml-0.5 font-sans text-xs text-muted-foreground">eff.</span>}
+            {rate}%{effective && <span className="ms-0.5 font-sans text-xs text-muted-foreground">eff.</span>}
           </span>
         );
       },
@@ -241,7 +241,7 @@ export function LoansList<T extends LoanListRow>({
               fillClassName="bg-emerald-500"
               ariaLabel={`Loan ${l.name} paid`}
             />
-            <span className="w-9 text-right">{Math.round(pct)}%</span>
+            <span className="w-9 text-end">{Math.round(pct)}%</span>
           </span>
         );
       },

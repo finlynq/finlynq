@@ -105,7 +105,7 @@ function LoansSkeleton() {
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="flex items-center gap-4 px-4 py-3">
             <div className="h-4 w-40 bg-muted animate-pulse rounded" />
-            <div className="ml-auto h-4 w-24 bg-muted animate-pulse rounded" />
+            <div className="ms-auto h-4 w-24 bg-muted animate-pulse rounded" />
             <div className="hidden sm:block h-4 w-20 bg-muted animate-pulse rounded" />
             <div className="hidden sm:block h-1.5 w-16 bg-muted animate-pulse rounded-full" />
           </div>
@@ -373,7 +373,7 @@ function LoansPageContent() {
             /api/auth/session lands, so seeding at open (not at useState) is
             what stops a RUB user being shown USD preselected — the form SENDS
             that value, persisting the wrong currency rather than displaying it. */}
-        <Button id="add-loan-btn" onClick={openCreate}><Plus className="h-4 w-4 mr-1" /> Add Loan</Button>
+        <Button id="add-loan-btn" onClick={openCreate}><Plus className="h-4 w-4 me-1" /> Add Loan</Button>
         <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingLoan(null); }}>
           <DialogContent className="sm:max-w-2xl">
             <DialogHeader>

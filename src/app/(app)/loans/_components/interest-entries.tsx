@@ -398,7 +398,7 @@ export function LoanInterestEntries({
               <TableHead>Payment date</TableHead>
               <TableHead>Calculated interest</TableHead>
               <TableHead>Booked</TableHead>
-              <TableHead className="text-right">Entry</TableHead>
+              <TableHead className="text-end">Entry</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -409,7 +409,7 @@ export function LoanInterestEntries({
                 <TableRow key={r.date}>
                   <TableCell className="font-mono">
                     {r.date}
-                    {r.date > today && <span className="ml-2 text-xs text-muted-foreground">upcoming</span>}
+                    {r.date > today && <span className="ms-2 text-xs text-muted-foreground">upcoming</span>}
                   </TableCell>
                   <TableCell className="font-mono text-rose-600">{formatCurrency(r.interest, loan.currency)}</TableCell>
                   <TableCell>
@@ -417,7 +417,7 @@ export function LoanInterestEntries({
                       <span className="font-mono">
                         {formatCurrency(got.amount, loan.currency)}
                         {Math.abs(diff) >= 0.01 && (
-                          <span className="ml-2 text-xs text-muted-foreground">
+                          <span className="ms-2 text-xs text-muted-foreground">
                             {formatCurrency(Math.abs(diff), loan.currency)} {diff > 0 ? "more" : "less"} than calculated
                           </span>
                         )}
@@ -434,7 +434,7 @@ export function LoanInterestEntries({
                       />
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     {got ? (
                       <Link
                         href={entriesUrl(got.transactionIds)}

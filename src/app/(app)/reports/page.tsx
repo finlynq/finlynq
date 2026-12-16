@@ -617,7 +617,7 @@ export default function ReportsPage() {
             {/* Period granularity */}
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">
-                <Calendar className="inline h-3 w-3 mr-1" />
+                <Calendar className="inline h-3 w-3 me-1" />
                 Period
               </Label>
               <Select value={period} onValueChange={(v) => setPeriod((v ?? "monthly") as Period)}>
@@ -635,7 +635,7 @@ export default function ReportsPage() {
             {/* Group by */}
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">
-                <Layers className="inline h-3 w-3 mr-1" />
+                <Layers className="inline h-3 w-3 me-1" />
                 Group By
               </Label>
               <Select value={groupAttributeId != null && !groupAttribute && attributeData ? "category" : groupBy} onValueChange={(v) => setGroupBy((v ?? "category") as GroupByOption)}>
@@ -657,7 +657,7 @@ export default function ReportsPage() {
             {/* Account scoping — applies to every report on this page. */}
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">
-                <Wallet className="inline h-3 w-3 mr-1" />
+                <Wallet className="inline h-3 w-3 me-1" />
                 Accounts
               </Label>
               <AccountFilter selected={accountIds} onChange={setAccountIds} />
@@ -666,7 +666,7 @@ export default function ReportsPage() {
             {/* Tag scoping (GH #427): one tag, exact match. */}
             <div>
               <Label className="text-xs text-muted-foreground mb-1 block">
-                <Tag className="inline h-3 w-3 mr-1" />
+                <Tag className="inline h-3 w-3 me-1" />
                 Tag
               </Label>
               <Combobox
@@ -842,16 +842,16 @@ export default function ReportsPage() {
       >
         <TabsList>
           <TabsTrigger value="income">
-            <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> Income Statement
+            <BarChart3 className="h-3.5 w-3.5 me-1.5" /> Income Statement
           </TabsTrigger>
           <TabsTrigger value="balance">
-            <FileText className="h-3.5 w-3.5 mr-1.5" /> Balance Sheet
+            <FileText className="h-3.5 w-3.5 me-1.5" /> Balance Sheet
           </TabsTrigger>
           <TabsTrigger value="cashflow">
-            <Workflow className="h-3.5 w-3.5 mr-1.5" /> Cash Flow
+            <Workflow className="h-3.5 w-3.5 me-1.5" /> Cash Flow
           </TabsTrigger>
           <TabsTrigger value="yoy">
-            <GitCompareArrows className="h-3.5 w-3.5 mr-1.5" /> Year over Year
+            <GitCompareArrows className="h-3.5 w-3.5 me-1.5" /> Year over Year
           </TabsTrigger>
         </TabsList>
 
@@ -1050,7 +1050,7 @@ export default function ReportsPage() {
                         size="sm"
                         onClick={() => exportBreakdownCSV(trendsData.income, "income-breakdown.csv")}
                       >
-                        <Download className="h-4 w-4 mr-1" /> Export
+                        <Download className="h-4 w-4 me-1" /> Export
                       </Button>
                     </div>
                   </div>
@@ -1109,7 +1109,7 @@ export default function ReportsPage() {
                         size="sm"
                         onClick={() => exportBreakdownCSV(trendsData.expenses, "expense-breakdown.csv")}
                       >
-                        <Download className="h-4 w-4 mr-1" /> Export
+                        <Download className="h-4 w-4 me-1" /> Export
                       </Button>
                     </div>
                   </div>
@@ -1217,11 +1217,11 @@ export default function ReportsPage() {
                           <TableRow>
                             <TableHead>Account</TableHead>
                             <TableHead>Currency</TableHead>
-                            <TableHead className="text-right">Cost basis</TableHead>
-                            <TableHead className="text-right">Market value</TableHead>
-                            <TableHead className="text-right">Valuation G/L</TableHead>
-                            <TableHead className="text-right">FX G/L</TableHead>
-                            <TableHead className="text-right">Total</TableHead>
+                            <TableHead className="text-end">Cost basis</TableHead>
+                            <TableHead className="text-end">Market value</TableHead>
+                            <TableHead className="text-end">Valuation G/L</TableHead>
+                            <TableHead className="text-end">FX G/L</TableHead>
+                            <TableHead className="text-end">Total</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -1230,7 +1230,7 @@ export default function ReportsPage() {
                               <TableCell className="font-medium">
                                 {a.accountName}
                                 {a.costBasisMissing && (
-                                  <span className="ml-2 text-[10px] text-amber-600 dark:text-amber-400" title="Cost basis defaulted to market value (no buy transactions)">
+                                  <span className="ms-2 text-[10px] text-amber-600 dark:text-amber-400" title="Cost basis defaulted to market value (no buy transactions)">
                                     no cost basis
                                   </span>
                                 )}
@@ -1238,28 +1238,28 @@ export default function ReportsPage() {
                               <TableCell>
                                 <Badge variant="outline" className="text-[10px]">{a.accountCurrency}</Badge>
                               </TableCell>
-                              <TableCell className="text-right font-mono text-xs">
+                              <TableCell className="text-end font-mono text-xs">
                                 {formatCurrency(a.costBasis, displayCurrency)}
                               </TableCell>
-                              <TableCell className="text-right font-mono text-xs">
+                              <TableCell className="text-end font-mono text-xs">
                                 {formatCurrency(a.marketValue, displayCurrency)}
                               </TableCell>
                               <TableCell
-                                className={`text-right font-mono text-xs ${
+                                className={`text-end font-mono text-xs ${
                                   a.valuationGL >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                                 }`}
                               >
                                 {formatCurrency(a.valuationGL, displayCurrency)}
                               </TableCell>
                               <TableCell
-                                className={`text-right font-mono text-xs ${
+                                className={`text-end font-mono text-xs ${
                                   a.fxGL >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                                 }`}
                               >
                                 {formatCurrency(a.fxGL, displayCurrency)}
                               </TableCell>
                               <TableCell
-                                className={`text-right font-mono text-xs font-semibold ${
+                                className={`text-end font-mono text-xs font-semibold ${
                                   a.totalGL >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                                 }`}
                               >
@@ -1310,7 +1310,7 @@ export default function ReportsPage() {
                       )
                     }
                   >
-                    <Download className="h-4 w-4 mr-1" /> Export
+                    <Download className="h-4 w-4 me-1" /> Export
                   </Button>
                 </div>
               </CardHeader>
@@ -1329,7 +1329,7 @@ export default function ReportsPage() {
                     />
                     <TableRow className="font-bold border-t-2">
                       <TableCell colSpan={3}>Total Assets</TableCell>
-                      <TableCell className="text-right font-mono text-emerald-600 dark:text-emerald-400">
+                      <TableCell className="text-end font-mono text-emerald-600 dark:text-emerald-400">
                         {formatCurrency(balanceSheet.totalAssets, displayCurrency)}
                       </TableCell>
                     </TableRow>
@@ -1350,7 +1350,7 @@ export default function ReportsPage() {
                     />
                     <TableRow className="font-bold border-t-2">
                       <TableCell colSpan={3}>Total Liabilities</TableCell>
-                      <TableCell className="text-right font-mono text-rose-600 dark:text-rose-400">
+                      <TableCell className="text-end font-mono text-rose-600 dark:text-rose-400">
                         {formatCurrency(balanceSheet.totalLiabilities, displayCurrency)}
                       </TableCell>
                     </TableRow>
@@ -1533,22 +1533,22 @@ export default function ReportsPage() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Category</TableHead>
-                          <TableHead className="text-right">{yoyData.year1}</TableHead>
-                          <TableHead className="text-right">{yoyData.year2}</TableHead>
-                          <TableHead className="text-right">Change</TableHead>
+                          <TableHead className="text-end">{yoyData.year1}</TableHead>
+                          <TableHead className="text-end">{yoyData.year2}</TableHead>
+                          <TableHead className="text-end">Change</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {yoyData.categories.map((cat, i) => (
                           <TableRow key={i} className="hover:bg-muted/30">
                             <TableCell className="text-sm font-medium">{cat.name}</TableCell>
-                            <TableCell className="text-right font-mono text-sm">
+                            <TableCell className="text-end font-mono text-sm">
                               {formatCurrency(cat.year1Amount, displayCurrency)}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-sm">
+                            <TableCell className="text-end font-mono text-sm">
                               {formatCurrency(cat.year2Amount, displayCurrency)}
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell className="text-end">
                               <Badge
                                 variant="outline"
                                 className={
@@ -1599,10 +1599,10 @@ function CategoryInsightsLink({ categoryId, name }: { categoryId: number; name: 
 
 function PeriodCell({ value, currency, colorClass }: { value: number | undefined; currency: string; colorClass: string }) {
   if (value == null || value === 0) {
-    return <TableCell className="text-right text-xs text-muted-foreground/50 font-mono">--</TableCell>;
+    return <TableCell className="text-end text-xs text-muted-foreground/50 font-mono">--</TableCell>;
   }
   return (
-    <TableCell className={`text-right font-mono text-xs ${colorClass}`}>
+    <TableCell className={`text-end font-mono text-xs ${colorClass}`}>
       {formatCurrency(value, currency)}
     </TableCell>
   );
@@ -1628,16 +1628,16 @@ function TotalsRow({
 }) {
   return (
     <TableRow className="border-t-2 bg-muted/40 font-semibold hover:bg-muted/40">
-      {leadingCol && <TableCell className="w-8 pr-0"></TableCell>}
+      {leadingCol && <TableCell className="w-8 pe-0"></TableCell>}
       <TableCell className="text-sm font-semibold">{label}</TableCell>
       {visibleTs.map((pt) => {
         const periodSum = items.reduce((s, item) => s + (item.periods[pt.period] ?? 0), 0);
         return <PeriodCell key={pt.period} value={periodSum} currency={currency} colorClass={`${colorClass} font-semibold`} />;
       })}
-      <TableCell className={`text-right font-mono text-sm font-bold ${colorClass}`}>
+      <TableCell className={`text-end font-mono text-sm font-bold ${colorClass}`}>
         {formatCurrency(total, currency)}
       </TableCell>
-      <TableCell className="text-right text-xs text-muted-foreground">100%</TableCell>
+      <TableCell className="text-end text-xs text-muted-foreground">100%</TableCell>
     </TableRow>
   );
 }
@@ -1673,7 +1673,7 @@ function ExpandAllToggle({
       size="sm"
       onClick={() => onChange(allOpen ? new Set() : new Set(groupNames))}
     >
-      {allOpen ? <ChevronsDownUp className="h-4 w-4 mr-1" /> : <ChevronsUpDown className="h-4 w-4 mr-1" />}
+      {allOpen ? <ChevronsDownUp className="h-4 w-4 me-1" /> : <ChevronsUpDown className="h-4 w-4 me-1" />}
       {allOpen ? "Collapse all" : "Expand all"}
     </Button>
   );
@@ -1717,12 +1717,12 @@ function GroupedTable({
               <TableHead className="w-8"></TableHead>
               <TableHead className="min-w-[140px]">Name</TableHead>
               {visibleTs.map((pt) => (
-                <TableHead key={pt.period} className="text-right text-xs whitespace-nowrap min-w-[80px]">
+                <TableHead key={pt.period} className="text-end text-xs whitespace-nowrap min-w-[80px]">
                   {pt.label}
                 </TableHead>
               ))}
-              <TableHead className="text-right font-semibold min-w-[90px]">Total</TableHead>
-              <TableHead className="text-right w-20">%</TableHead>
+              <TableHead className="text-end font-semibold min-w-[90px]">Total</TableHead>
+              <TableHead className="text-end w-20">%</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1791,7 +1791,7 @@ function GroupRow({
         className="hover:bg-muted/30 cursor-pointer font-medium"
         onClick={onToggle}
       >
-        <TableCell className="w-8 pr-0">
+        <TableCell className="w-8 pe-0">
           {isOpen ? (
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
           ) : (
@@ -1803,10 +1803,10 @@ function GroupRow({
           const periodSum = group.items.reduce((s, item) => s + (item.periods[pt.period] ?? 0), 0);
           return <PeriodCell key={pt.period} value={periodSum} currency={currency} colorClass={`${colorClass} font-semibold`} />;
         })}
-        <TableCell className={`text-right font-mono text-sm font-semibold ${colorClass}`}>
+        <TableCell className={`text-end font-mono text-sm font-semibold ${colorClass}`}>
           {formatCurrency(group.total, currency)}
         </TableCell>
-        <TableCell className="text-right text-xs text-muted-foreground">{pct}%</TableCell>
+        <TableCell className="text-end text-xs text-muted-foreground">{pct}%</TableCell>
       </TableRow>
       {isOpen &&
         group.items
@@ -1816,7 +1816,7 @@ function GroupRow({
             return (
               <TableRow key={i} className="hover:bg-muted/20 bg-muted/10">
                 <TableCell></TableCell>
-                <TableCell className="text-sm pl-6 text-muted-foreground">
+                <TableCell className="text-sm ps-6 text-muted-foreground">
                   {item.categoryId != null ? (
                     <span className="inline-flex items-center gap-1.5">
                       <Link
@@ -1835,10 +1835,10 @@ function GroupRow({
                 {visibleTs.map((pt) => (
                   <PeriodCell key={pt.period} value={item.periods[pt.period]} currency={currency} colorClass={colorClass} />
                 ))}
-                <TableCell className={`text-right font-mono text-sm ${colorClass}`}>
+                <TableCell className={`text-end font-mono text-sm ${colorClass}`}>
                   {formatCurrency(item.total, currency)}
                 </TableCell>
-                <TableCell className="text-right text-xs text-muted-foreground">{itemPct}%</TableCell>
+                <TableCell className="text-end text-xs text-muted-foreground">{itemPct}%</TableCell>
               </TableRow>
             );
           })}
@@ -1916,7 +1916,7 @@ function AttributeGroupedTable({
       const isOpen = expanded.has(n.key);
       rows.push(
         <TableRow key={n.key} className="hover:bg-muted/30 cursor-pointer font-medium" onClick={() => onToggle(n.key)}>
-          <TableCell className="w-8 pr-0">
+          <TableCell className="w-8 pe-0">
             {isOpen ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
           </TableCell>
           <TableCell className={`text-sm font-semibold ${n.valueId == null ? "text-muted-foreground" : ""}`} style={{ paddingLeft: 8 + depth * 18 }}>
@@ -1926,7 +1926,7 @@ function AttributeGroupedTable({
             const v = n.periods[pt.period] ?? 0;
             return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={`${signedClass(v)} font-semibold`} />;
           })}
-          <TableCell className={`text-right font-mono text-sm font-semibold ${signedClass(n.total)}`}>{formatCurrency(n.total, currency)}</TableCell>
+          <TableCell className={`text-end font-mono text-sm font-semibold ${signedClass(n.total)}`}>{formatCurrency(n.total, currency)}</TableCell>
         </TableRow>,
       );
       if (!isOpen) continue;
@@ -1955,7 +1955,7 @@ function AttributeGroupedTable({
               const v = item.periods[pt.period];
               return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={signedClass(v ?? 0)} />;
             })}
-            <TableCell className={`text-right font-mono text-sm ${signedClass(item.total)}`}>{formatCurrency(item.total, currency)}</TableCell>
+            <TableCell className={`text-end font-mono text-sm ${signedClass(item.total)}`}>{formatCurrency(item.total, currency)}</TableCell>
           </TableRow>,
         );
       }
@@ -1975,9 +1975,9 @@ function AttributeGroupedTable({
               <TableHead className="w-8"></TableHead>
               <TableHead className="min-w-[140px]">Name</TableHead>
               {visibleTs.map((pt) => (
-                <TableHead key={pt.period} className="text-right text-xs whitespace-nowrap min-w-[80px]">{pt.label}</TableHead>
+                <TableHead key={pt.period} className="text-end text-xs whitespace-nowrap min-w-[80px]">{pt.label}</TableHead>
               ))}
-              <TableHead className="text-right font-semibold min-w-[90px]">Total</TableHead>
+              <TableHead className="text-end font-semibold min-w-[90px]">Total</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1989,7 +1989,7 @@ function AttributeGroupedTable({
                 const v = Math.round(grandPeriods(pt.period) * 100) / 100;
                 return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={`${signedClass(v)} font-semibold`} />;
               })}
-              <TableCell className={`text-right font-mono text-sm ${signedClass(grand)}`}>{formatCurrency(Math.round(grand * 100) / 100, currency)}</TableCell>
+              <TableCell className={`text-end font-mono text-sm ${signedClass(grand)}`}>{formatCurrency(Math.round(grand * 100) / 100, currency)}</TableCell>
             </TableRow>
           </TableBody>
         </Table>
@@ -2032,12 +2032,12 @@ function FlatTable({
             <TableRow>
               <TableHead className="min-w-[140px]">Name</TableHead>
               {visibleTs.map((pt) => (
-                <TableHead key={pt.period} className="text-right text-xs whitespace-nowrap min-w-[80px]">
+                <TableHead key={pt.period} className="text-end text-xs whitespace-nowrap min-w-[80px]">
                   {pt.label}
                 </TableHead>
               ))}
-              <TableHead className="text-right font-semibold min-w-[90px]">Total</TableHead>
-              <TableHead className="text-right w-20">%</TableHead>
+              <TableHead className="text-end font-semibold min-w-[90px]">Total</TableHead>
+              <TableHead className="text-end w-20">%</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -2064,10 +2064,10 @@ function FlatTable({
                   {visibleTs.map((pt) => (
                     <PeriodCell key={pt.period} value={item.periods[pt.period]} currency={currency} colorClass={colorClass} />
                   ))}
-                  <TableCell className={`text-right font-mono text-sm font-semibold ${colorClass}`}>
+                  <TableCell className={`text-end font-mono text-sm font-semibold ${colorClass}`}>
                     {formatCurrency(item.total, currency)}
                   </TableCell>
-                  <TableCell className="text-right text-xs text-muted-foreground">{pct}%</TableCell>
+                  <TableCell className="text-end text-xs text-muted-foreground">{pct}%</TableCell>
                 </TableRow>
               );
             })}

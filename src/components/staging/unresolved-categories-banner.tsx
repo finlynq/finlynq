@@ -181,10 +181,10 @@ export function UnresolvedCategoriesBanner({
         </div>
 
         {loadError && (
-          <p className="ml-6 text-[11px] text-rose-700">{loadError}</p>
+          <p className="ms-6 text-[11px] text-rose-700">{loadError}</p>
         )}
 
-        <ul className="space-y-1.5 ml-6">
+        <ul className="space-y-1.5 ms-6">
           {rowIds.map((rid, idx) => {
             const payee = payees[idx] ?? "(no payee)";
             return (
@@ -201,7 +201,7 @@ export function UnresolvedCategoriesBanner({
                     onClick={() => openDialogForRow(rid)}
                     disabled={loading}
                   >
-                    <PlusCircle className="h-3 w-3 mr-1" />
+                    <PlusCircle className="h-3 w-3 me-1" />
                     {loading && dialogRowId === null ? "Loading…" : "Create rule"}
                   </Button>
                 </div>

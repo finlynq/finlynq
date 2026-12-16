@@ -139,16 +139,16 @@ export function ReconcileHideAccountsCard() {
                     <span className="text-sm font-medium">
                       {safeAccountName(a)}
                     </span>
-                    <span className="ml-1.5 text-xs text-muted-foreground">
+                    <span className="ms-1.5 text-xs text-muted-foreground">
                       {a.currency}
                     </span>
                     {a.archived && (
-                      <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      <span className="ms-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                         archived
                       </span>
                     )}
                     {isHidden && (
-                      <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                      <span className="ms-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
                         hidden
                       </span>
                     )}
@@ -161,11 +161,11 @@ export function ReconcileHideAccountsCard() {
                   >
                     {isHidden ? (
                       <>
-                        <Eye className="h-4 w-4 mr-1.5" /> Show
+                        <Eye className="h-4 w-4 me-1.5" /> Show
                       </>
                     ) : (
                       <>
-                        <EyeOff className="h-4 w-4 mr-1.5" /> Hide
+                        <EyeOff className="h-4 w-4 me-1.5" /> Hide
                       </>
                     )}
                   </Button>

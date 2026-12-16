@@ -170,11 +170,11 @@ export function OnboardingWizard({
     formatCurrency(0, currency, { decimals: 0 }).replace(/[\d\s.,]/g, "") || "$";
   // Symbols are not all one character — `$` and `€` are, but `C$` is two and
   // `JP¥` / `CHF` are three, and the budget inputs below overlay the symbol on
-  // the field. A fixed `pl-7` sized for `$` made JPY render as "JP¥600" with the
+  // the field. A fixed `ps-7` sized for `$` made JPY render as "JP¥600" with the
   // symbol sitting on top of the amount. Only reachable since the currency list
   // widened past USD/CAD, so scale the padding with the symbol instead.
   const amountPadding =
-    currencySymbol.length >= 3 ? "pl-12" : currencySymbol.length === 2 ? "pl-9" : "pl-7";
+    currencySymbol.length >= 3 ? "ps-12" : currencySymbol.length === 2 ? "ps-9" : "ps-7";
 
   function goNext() {
     setDirection(1);
@@ -446,7 +446,7 @@ export function OnboardingWizard({
                         <button
                           key={preset.name}
                           onClick={() => toggleAccount(idx)}
-                          className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-all ${
+                          className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-start transition-all ${
                             selected
                               ? "border-foreground bg-foreground/5"
                               : "border-muted hover:border-foreground/30"
@@ -454,7 +454,7 @@ export function OnboardingWizard({
                         >
                           <Icon className="h-5 w-5 shrink-0" />
                           <span className="text-sm font-medium leading-tight">{preset.name}</span>
-                          {selected && <Check className="h-4 w-4 ml-auto text-emerald-500" />}
+                          {selected && <Check className="h-4 w-4 ms-auto text-emerald-500" />}
                         </button>
                       );
                     })}
@@ -514,7 +514,7 @@ export function OnboardingWizard({
                         <div key={category} className="flex items-center gap-3">
                           <span className="w-32 text-sm shrink-0">{category}</span>
                           <div className="relative flex-1">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                            <span className="absolute start-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                               {currencySymbol}
                             </span>
                             <input
@@ -531,7 +531,7 @@ export function OnboardingWizard({
                                   [category]: e.target.value,
                                 }))
                               }
-                              className={`w-full rounded-lg border bg-background ${amountPadding} pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20`}
+                              className={`w-full rounded-lg border bg-background ${amountPadding} pe-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20`}
                             />
                           </div>
                         </div>
@@ -582,7 +582,7 @@ export function OnboardingWizard({
                         key={key}
                         type="button"
                         onClick={() => setDataChoice(key)}
-                        className={`flex items-start gap-3 w-full rounded-xl border-2 p-3.5 text-left transition-all ${
+                        className={`flex items-start gap-3 w-full rounded-xl border-2 p-3.5 text-start transition-all ${
                           dataChoice === key
                             ? "border-foreground bg-foreground/5"
                             : "border-muted hover:border-foreground/30"
@@ -594,7 +594,7 @@ export function OnboardingWizard({
                           <p className="text-xs text-muted-foreground">{desc}</p>
                         </div>
                         {dataChoice === key && (
-                          <Check className="h-4 w-4 ml-auto mt-0.5 text-emerald-500 shrink-0" />
+                          <Check className="h-4 w-4 ms-auto mt-0.5 text-emerald-500 shrink-0" />
                         )}
                       </button>
                     ))}
@@ -722,7 +722,7 @@ export function OnboardingWizard({
                     onComplete();
                   }
                 }}
-                className="ml-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
+                className="ms-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
               >
                 {DATA_DESTINATIONS[dataChoice].label}
                 <ArrowRight className="h-4 w-4" />
@@ -731,7 +731,7 @@ export function OnboardingWizard({
               <button
                 onClick={handleFinish}
                 disabled={loading}
-                className="ml-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="ms-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {loading ? "Setting up..." : "Finish Setup"}
                 {!loading && <Check className="h-4 w-4" />}
@@ -739,7 +739,7 @@ export function OnboardingWizard({
             ) : (
               <button
                 onClick={goNext}
-                className="ml-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
+                className="ms-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
               >
                 Continue
                 <ArrowRight className="h-4 w-4" />

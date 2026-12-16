@@ -151,9 +151,9 @@ export function DbPane({
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Payee</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
               <TableHead
-                className="text-right"
+                className="text-end"
                 title="System's running balance — derived by walking bank rows from the latest loaded anchor"
               >
                 Calculated
@@ -163,12 +163,12 @@ export function DbPane({
                 </span>
               </TableHead>
               <TableHead
-                className="hidden text-right @[36rem]/pane:table-cell"
+                className="hidden text-end @[36rem]/pane:table-cell"
                 title="Bank's reported balance — the actual value loaded from a statement anchor for that exact date"
               >
                 Loaded
               </TableHead>
-              {rowActions && <TableHead className="text-right">Actions</TableHead>}
+              {rowActions && <TableHead className="text-end">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -272,11 +272,11 @@ export function DbPane({
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-end font-mono text-xs">
                     {formatCurrency(r.amount, r.currency || "CAD")}
                   </TableCell>
                   <TableCell
-                    className="text-right font-mono text-xs"
+                    className="text-end font-mono text-xs"
                     title={
                       showCalc
                         ? `Calculated end-of-day balance for ${r.date} (anchor + transactions)`
@@ -300,7 +300,7 @@ export function DbPane({
                     )}
                   </TableCell>
                   <TableCell
-                    className="hidden text-right font-mono text-xs @[36rem]/pane:table-cell"
+                    className="hidden text-end font-mono text-xs @[36rem]/pane:table-cell"
                     title={
                       showLoaded && r.anchorBalance != null
                         ? `Bank-reported balance for ${r.date}${r.anchorSource ? ` (${r.anchorSource})` : ""}`
@@ -316,7 +316,7 @@ export function DbPane({
                         : ""}
                   </TableCell>
                   {rowActions && (
-                    <TableCell className="text-right">{rowActions(r)}</TableCell>
+                    <TableCell className="text-end">{rowActions(r)}</TableCell>
                   )}
                 </TableRow>
               );

@@ -122,7 +122,7 @@ export function OfxConfirmDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-auto flex-1 space-y-4 pr-1">
+        <div className="overflow-auto flex-1 space-y-4 pe-1">
           {/* Statement snapshot */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
             <span className="flex items-center gap-1.5 font-medium">
@@ -180,11 +180,11 @@ export function OfxConfirmDialog({
               <table className="w-full text-xs">
                 <thead className="bg-muted/50 sticky top-0">
                   <tr>
-                    <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Date</th>
-                    <th className="text-left px-2 py-1.5 font-medium">Payee</th>
-                    <th className="text-left px-2 py-1.5 font-medium">Note</th>
-                    <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Type</th>
-                    <th className="text-right px-2 py-1.5 font-medium whitespace-nowrap">Amount</th>
+                    <th className="text-start px-2 py-1.5 font-medium whitespace-nowrap">Date</th>
+                    <th className="text-start px-2 py-1.5 font-medium">Payee</th>
+                    <th className="text-start px-2 py-1.5 font-medium">Note</th>
+                    <th className="text-start px-2 py-1.5 font-medium whitespace-nowrap">Type</th>
+                    <th className="text-end px-2 py-1.5 font-medium whitespace-nowrap">Amount</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -198,7 +198,7 @@ export function OfxConfirmDialog({
                         {r.note || "—"}
                       </td>
                       <td className="px-2 py-1 whitespace-nowrap text-muted-foreground">{r.type || "—"}</td>
-                      <td className="px-2 py-1 text-right font-mono whitespace-nowrap">
+                      <td className="px-2 py-1 text-end font-mono whitespace-nowrap">
                         {formatCurrency(r.amount, currency)}
                       </td>
                     </tr>

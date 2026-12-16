@@ -103,7 +103,7 @@ export function BulkLinkActionBar({
               : `Create ${total} link${total === 1 ? "" : "s"}`
           }
         >
-          <LinkIcon className="h-3.5 w-3.5 mr-1.5" />
+          <LinkIcon className="h-3.5 w-3.5 me-1.5" />
           {busy ? "Linking…" : "Reconcile selected"}
         </Button>
         <Button

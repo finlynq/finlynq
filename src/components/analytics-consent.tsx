@@ -80,7 +80,7 @@ function ConsentBanner({ onChoice }: { onChoice: (v: "accepted" | "declined") =>
       role="dialog"
       aria-live="polite"
       aria-label="Analytics cookies"
-      className="fixed left-0 right-0 bottom-0 z-[9999] bg-[#0e1116] border-t border-[#2a3139] text-[#e8eaed] px-[18px] py-[14px] shadow-[0_-8px_24px_rgba(0,0,0,0.35)]"
+      className="fixed start-0 end-0 bottom-0 z-[9999] bg-[#0e1116] border-t border-[#2a3139] text-[#e8eaed] px-[18px] py-[14px] shadow-[0_-8px_24px_rgba(0,0,0,0.35)]"
     >
       <div className="max-w-[1100px] mx-auto flex gap-[18px] items-center flex-wrap text-[13px] leading-[1.45]">
         <p className="flex-[1_1_320px] m-0 text-[#cdd2d8]">

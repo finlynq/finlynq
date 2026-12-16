@@ -38,7 +38,7 @@ export function MarkdownView({ markdown }: { markdown: string }) {
         if (b.kind === "list") {
           const ListTag = b.ordered ? "ol" : "ul";
           return (
-            <ListTag key={i} className={`${b.ordered ? "list-decimal" : "list-disc"} space-y-1 pl-5`}>
+            <ListTag key={i} className={`${b.ordered ? "list-decimal" : "list-disc"} space-y-1 ps-5`}>
               {b.items.map((item, j) => (
                 <li key={j}>
                   <Inline parts={item} />

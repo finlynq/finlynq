@@ -109,7 +109,7 @@ function FetchedAtCell({ iso }: { iso: string }) {
   return (
     <span className="whitespace-nowrap">
       {fmtDateTime(iso)}
-      <span className="ml-1.5 text-muted-foreground">({ago(iso)})</span>
+      <span className="ms-1.5 text-muted-foreground">({ago(iso)})</span>
     </span>
   );
 }
@@ -314,7 +314,7 @@ export default function AdminPriceCachePage() {
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-4 w-4 me-1.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
@@ -443,11 +443,11 @@ export default function AdminPriceCachePage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mr-1 border-rose-300 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/60 dark:hover:bg-rose-950/30"
+                  className="me-1 border-rose-300 text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-900/60 dark:hover:bg-rose-950/30"
                   disabled={loading || bulkDeleting}
                   onClick={() => setBulkOpen(true)}
                 >
-                  <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                  <Trash2 className="me-1.5 h-3.5 w-3.5" />
                   Delete {total.toLocaleString()} matching
                 </Button>
               )}

@@ -52,7 +52,7 @@ export function WeeklyRecap() {
   return (
     <motion.div variants={itemVariants}>
       <Card className="card-hover relative overflow-hidden">
-        <div className="absolute -top-16 -right-16 w-40 h-40 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
+        <div className="absolute -top-16 -end-16 w-40 h-40 rounded-full bg-primary/5 blur-3xl pointer-events-none" />
 
         <CardHeader className="pb-2 px-5 pt-5">
           <div className="flex items-center justify-between">
@@ -193,9 +193,9 @@ export function WeeklyRecap() {
                           <div key={i} className="flex items-center justify-between text-[12px] py-1.5 px-2 rounded-lg hover:bg-muted/30 transition-colors">
                             <div className="min-w-0">
                               <span className="font-medium">{t.payee || t.category}</span>
-                              <span className="text-muted-foreground ml-2 text-[11px]">{t.date}</span>
+                              <span className="text-muted-foreground ms-2 text-[11px]">{t.date}</span>
                             </div>
-                            <span className="font-mono font-semibold text-rose-500 tabular-nums shrink-0 ml-2">
+                            <span className="font-mono font-semibold text-rose-500 tabular-nums shrink-0 ms-2">
                               {formatCurrency(t.amount, displayCurrency)}
                             </span>
                           </div>
@@ -213,9 +213,9 @@ export function WeeklyRecap() {
                           <div key={i} className="flex items-center justify-between text-[12px] py-1.5 px-2 rounded-lg hover:bg-muted/30 transition-colors">
                             <div className="min-w-0">
                               <span className="font-medium">{b.name}</span>
-                              <span className="text-muted-foreground ml-2 text-[11px]">{b.date}</span>
+                              <span className="text-muted-foreground ms-2 text-[11px]">{b.date}</span>
                             </div>
-                            <span className="font-mono font-semibold tabular-nums shrink-0 ml-2">
+                            <span className="font-mono font-semibold tabular-nums shrink-0 ms-2">
                               {formatCurrency(b.amount, displayCurrency)}
                             </span>
                           </div>

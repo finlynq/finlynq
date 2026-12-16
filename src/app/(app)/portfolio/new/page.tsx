@@ -134,7 +134,7 @@ function PortfolioNewInner() {
             size="sm"
             onClick={() => router.push(returnTo ?? "/portfolio/new")}
           >
-            <ArrowLeft className="mr-1 h-4 w-4" />
+            <ArrowLeft className="me-1 h-4 w-4" />
             {returnTo ? "Back" : "Operations"}
           </Button>
           <Link

@@ -253,7 +253,7 @@ function NumberKnob({
           max={max}
           step={step}
           disabled={disabled}
-          className="w-28 text-right font-mono text-xs"
+          className="w-28 text-end font-mono text-xs"
         />
       </div>
       <p className="text-xs text-muted-foreground">{description}</p>

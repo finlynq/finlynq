@@ -109,7 +109,7 @@ export function PayeeInput({
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 top-full z-50 mt-1 max-h-64 w-max min-w-full max-w-[min(24rem,90vw)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-md"
+          className="absolute start-0 top-full z-50 mt-1 max-h-64 w-max min-w-full max-w-[min(24rem,90vw)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-md"
         >
           {suggestions.map((s, i) => (
             <li
@@ -123,7 +123,7 @@ export function PayeeInput({
               }}
               onMouseEnter={() => setActive(i)}
               className={cn(
-                "flex cursor-pointer items-center gap-2 rounded-md py-1 pl-2 pr-1",
+                "flex cursor-pointer items-center gap-2 rounded-md py-1 ps-2 pe-1",
                 i === active && "bg-accent text-accent-foreground",
               )}
             >

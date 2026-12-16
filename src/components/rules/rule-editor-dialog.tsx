@@ -360,7 +360,7 @@ export function RuleEditorDialog({
             <div className="flex items-center justify-between">
               <Label>Conditions (AND — all must match)</Label>
               <Button size="sm" variant="outline" onClick={() => setConditions([...conditions, blankCondition()])}>
-                <Plus className="h-3 w-3 mr-1" /> Add condition
+                <Plus className="h-3 w-3 me-1" /> Add condition
               </Button>
             </div>
             {conditions.map((cond, i) => (
@@ -379,7 +379,7 @@ export function RuleEditorDialog({
             <div className="flex items-center justify-between">
               <Label>Actions (applied in order)</Label>
               <Button size="sm" variant="outline" onClick={() => setActions([...actions, blankAction()])}>
-                <Plus className="h-3 w-3 mr-1" /> Add action
+                <Plus className="h-3 w-3 me-1" /> Add action
               </Button>
             </div>
             {actions.map((act, i) => (
@@ -671,7 +671,7 @@ function ActionRow({
 
   return (
     <div
-      className={`${isSideEffect ? "border-l-2 border-amber-500/50 pl-2" : ""} ${
+      className={`${isSideEffect ? "border-s-2 border-amber-500/50 ps-2" : ""} ${
         isInvestmentOp ? "flex flex-col gap-2" : "flex items-center gap-2"
       }`}
     >
@@ -815,7 +815,7 @@ function InvestmentOpFields({
   const acctItems = accounts.map((a): ComboboxItemShape => ({ value: String(a.id), label: a.name }));
 
   return (
-    <div className="ml-2 grid gap-2 rounded-md border bg-muted/20 p-2 text-sm">
+    <div className="ms-2 grid gap-2 rounded-md border bg-muted/20 p-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <Label className="w-28 text-xs text-muted-foreground">Transaction</Label>
         <Select

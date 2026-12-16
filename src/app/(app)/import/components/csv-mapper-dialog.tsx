@@ -112,7 +112,7 @@ export function CsvMapperDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-auto flex-1 space-y-3 pr-1">
+        <div className="overflow-auto flex-1 space-y-3 pe-1">
           <p className="text-xs text-muted-foreground font-medium">Column Mapping</p>
           {headers.map((header) => (
             <div key={header} className="flex items-center gap-2">

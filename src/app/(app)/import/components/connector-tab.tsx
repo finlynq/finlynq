@@ -392,7 +392,7 @@ export function ConnectorTab() {
                 onChange={(e) => onFileChosen(e.target.files?.[0] ?? null)}
               />
               <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="h-3.5 w-3.5 mr-1.5" />
+                <Upload className="h-3.5 w-3.5 me-1.5" />
                 {zipFile ? "Choose a different file" : "Choose ZIP file"}
               </Button>
               {zipFile && (
@@ -405,9 +405,9 @@ export function ConnectorTab() {
                     onClick={runZipProbe}
                     disabled={zipStage === "probing" || zipStage === "previewing" || zipStage === "executing"}
                   >
-                    {zipStage === "probing" && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-                    {zipStage === "previewing" && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-                    {zipStage === "executing" && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+                    {zipStage === "probing" && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
+                    {zipStage === "previewing" && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
+                    {zipStage === "executing" && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
                     {zipStage === "executed" ? "Re-import" : "Preview import"}
                   </Button>
                 </>
@@ -449,21 +449,21 @@ export function ConnectorTab() {
                     <div className="text-xs font-medium">Balance reconciliation (as of {zipSummary.reconciliation.date})</div>
                     <div className="max-h-56 overflow-y-auto">
                       <table className="w-full text-xs font-mono">
-                        <thead className="text-muted-foreground text-left">
+                        <thead className="text-muted-foreground text-start">
                           <tr>
                             <th className="pb-1">Account</th>
-                            <th className="pb-1 text-right">WP</th>
-                            <th className="pb-1 text-right">Finlynq</th>
-                            <th className="pb-1 text-right">Diff</th>
+                            <th className="pb-1 text-end">WP</th>
+                            <th className="pb-1 text-end">Finlynq</th>
+                            <th className="pb-1 text-end">Diff</th>
                           </tr>
                         </thead>
                         <tbody>
                           {zipSummary.reconciliation.rows.map((r) => (
                             <tr key={r.finlynqAccountId} className={r.matches ? "" : "text-amber-700 dark:text-amber-400"}>
-                              <td className="py-0.5 pr-2">{r.accountName} <span className="text-muted-foreground">{r.currency}</span></td>
-                              <td className="py-0.5 text-right">{r.wpBalance.toFixed(2)}</td>
-                              <td className="py-0.5 text-right">{r.pfBalance.toFixed(2)}</td>
-                              <td className="py-0.5 text-right">{r.matches ? "✓" : r.diff.toFixed(2)}</td>
+                              <td className="py-0.5 pe-2">{r.accountName} <span className="text-muted-foreground">{r.currency}</span></td>
+                              <td className="py-0.5 text-end">{r.wpBalance.toFixed(2)}</td>
+                              <td className="py-0.5 text-end">{r.pfBalance.toFixed(2)}</td>
+                              <td className="py-0.5 text-end">{r.matches ? "✓" : r.diff.toFixed(2)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -512,7 +512,7 @@ export function ConnectorTab() {
             {credsPresent ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">
-                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  <CheckCircle2 className="h-3 w-3 me-1" />
                   API key on file
                 </Badge>
                 <Button size="sm" variant="outline" onClick={() => setReconcileOpen(true)} disabled={!zipSummary}>
@@ -537,7 +537,7 @@ export function ConnectorTab() {
                   disabled={credsBusy}
                 />
                 <Button onClick={saveApiKey} disabled={credsBusy || !apiKey.trim()} size="sm">
-                  {credsBusy && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
+                  {credsBusy && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
                   Save key
                 </Button>
               </div>

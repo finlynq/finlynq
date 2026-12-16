@@ -58,7 +58,7 @@ function TableSkeleton() {
           <div className="h-5 w-16 rounded-full bg-muted animate-pulse" />
           <div className="h-4 w-28 rounded bg-muted animate-pulse" />
           <div className="h-4 w-32 rounded bg-muted animate-pulse flex-1" />
-          <div className="h-4 w-20 rounded bg-muted animate-pulse ml-auto" />
+          <div className="h-4 w-20 rounded bg-muted animate-pulse ms-auto" />
           <div className="h-6 w-14 rounded bg-muted animate-pulse" />
         </div>
       ))}
@@ -164,7 +164,7 @@ export function TransactionTable({
             return (
               <TableHead
                 key={c.id}
-                className={`${widthClass} ${isAmount ? "text-right" : ""} ${isDraggable ? "select-none" : ""} ${isDragging ? "opacity-50" : ""}`}
+                className={`${widthClass} ${isAmount ? "text-end" : ""} ${isDraggable ? "select-none" : ""} ${isDragging ? "opacity-50" : ""}`}
                 draggable={isDraggable}
                 onDragStart={isDraggable ? onColDragStart(c.id) : undefined}
                 onDragOver={isDraggable ? onColDragOver(c.id) : undefined}
@@ -354,7 +354,7 @@ export function TransactionTable({
                   );
                 case "quantity":
                   return (
-                    <TableCell key={c.id} className="text-right font-mono text-xs text-muted-foreground">
+                    <TableCell key={c.id} className="text-end font-mono text-xs text-muted-foreground">
                       {t.quantity != null && t.quantity !== 0
                         ? t.quantity.toLocaleString(intlTag("en-CA"), {
                             minimumFractionDigits: 0,
@@ -373,7 +373,7 @@ export function TransactionTable({
                   const enteredCcy = t.enteredCurrency ?? t.currency;
                   const showSecondary = enteredCcy !== t.currency;
                   return (
-                    <TableCell key={c.id} className={`text-right font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                    <TableCell key={c.id} className={`text-end font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                       <div className="flex flex-col items-end">
                         <span>{formatCurrency(enteredAmt, enteredCcy)}</span>
                         {showSecondary && (

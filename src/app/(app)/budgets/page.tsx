@@ -274,7 +274,7 @@ export default function BudgetsPage() {
             }`}
           >
             {c.label}
-            {c.count != null && <span className="ml-1.5 font-mono tabular-nums">{c.count}</span>}
+            {c.count != null && <span className="ms-1.5 font-mono tabular-nums">{c.count}</span>}
           </button>
         );
       })}
@@ -294,14 +294,14 @@ export default function BudgetsPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setStructureOpen(true)}>
-            <Network className="mr-1 h-4 w-4" />
+            <Network className="me-1 h-4 w-4" />
             {data.structure.kind === "attribute" ? `By ${data.structure.attributeName}` : data.structure.kind === "leaf" ? "By category" : "Structure"}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>
-            <Settings2 className="mr-1 h-4 w-4" /> What counts
+            <Settings2 className="me-1 h-4 w-4" /> What counts
           </Button>
           <Button size="sm" onClick={() => setFill({ scope: { kind: "all", label: "all spending lines" }, section: "spending" })}>
-            <Wand2 className="mr-1 h-4 w-4" /> Fill budgets
+            <Wand2 className="me-1 h-4 w-4" /> Fill budgets
           </Button>
         </div>
       </div>

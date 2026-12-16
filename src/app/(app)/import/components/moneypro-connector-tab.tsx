@@ -301,7 +301,7 @@ export function MoneyProConnectorTab() {
               size="sm"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="h-3.5 w-3.5 mr-1.5" />
+              <Upload className="h-3.5 w-3.5 me-1.5" />
               {file ? "Choose a different file" : "Choose CSV file"}
             </Button>
             {file && (
@@ -311,7 +311,7 @@ export function MoneyProConnectorTab() {
                 </Badge>
                 <Button size="sm" onClick={runPreview} disabled={busy}>
                   {stage === "previewing" && (
-                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
                   )}
                   {stage === "executed" ? "Re-preview" : "Preview import"}
                 </Button>
@@ -356,7 +356,7 @@ export function MoneyProConnectorTab() {
                       >
                         <div className="flex-1 min-w-[160px]">
                           <span className="font-medium">{p.sourceName}</span>
-                          <span className="text-muted-foreground text-xs ml-2 font-mono">
+                          <span className="text-muted-foreground text-xs ms-2 font-mono">
                             {p.currency} · {p.txCount} tx
                           </span>
                         </div>
@@ -401,7 +401,7 @@ export function MoneyProConnectorTab() {
 
               <Button onClick={runExecute} disabled={busy}>
                 {stage === "executing" && (
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
                 )}
                 Import {summary.transactions.toLocaleString(intlTag(null))} transactions
               </Button>

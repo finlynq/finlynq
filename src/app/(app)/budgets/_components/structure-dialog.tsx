@@ -213,7 +213,7 @@ function ValueRow({
       <div className="flex flex-wrap items-center gap-2 border-t px-2 py-1.5 first:border-t-0" style={{ paddingLeft: 8 + depth * 18 }}>
         <span className={`min-w-0 flex-1 truncate text-sm ${depth === 0 ? "font-medium" : ""}`}>
           {node.name}
-          {cats > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{cats} categor{cats === 1 ? "y" : "ies"}</span>}
+          {cats > 0 && <span className="ms-1.5 text-xs text-muted-foreground">{cats} categor{cats === 1 ? "y" : "ies"}</span>}
         </span>
         {depth === 0 && (
           <Select value={node.side} onValueChange={(v) => v && v !== node.side && onValueSettings(node.id, { side: v as "income" | "expense" })}>

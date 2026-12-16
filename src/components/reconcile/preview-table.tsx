@@ -75,20 +75,20 @@ function StatusBadge({ status, match }: { status: ReconcileStatus; match?: Recon
   if (status === "new") {
     return (
       <Badge className="bg-emerald-600 text-white text-[10px]">
-        <Sparkles className="h-3 w-3 mr-1" /> New
+        <Sparkles className="h-3 w-3 me-1" /> New
       </Badge>
     );
   }
   if (status === "existing") {
     return (
       <Badge variant="secondary" className="text-[10px] bg-slate-200 text-slate-700">
-        <CheckCircle2 className="h-3 w-3 mr-1" /> Existing
+        <CheckCircle2 className="h-3 w-3 me-1" /> Existing
       </Badge>
     );
   }
   return (
     <Badge variant="secondary" className="text-[10px] bg-amber-100 text-amber-800">
-      <AlertTriangle className="h-3 w-3 mr-1" />
+      <AlertTriangle className="h-3 w-3 me-1" />
       Probable duplicate
       {match && match.daysOff > 0 ? ` · ${match.daysOff}d off` : ""}
     </Badge>
@@ -140,7 +140,7 @@ export function ReconcilePreviewTable({
             <TableHead className="w-[7rem]">Status</TableHead>
             <TableHead className="w-[6.5rem]">Date</TableHead>
             <TableHead>Payee</TableHead>
-            <TableHead className="text-right w-[6rem]">Amount</TableHead>
+            <TableHead className="text-end w-[6rem]">Amount</TableHead>
             <TableHead className="min-w-[12rem]">Account</TableHead>
             <TableHead className="min-w-[12rem]">Category</TableHead>
             <TableHead className="min-w-[10rem]">Holding</TableHead>
@@ -205,7 +205,7 @@ export function ReconcilePreviewTable({
                   )}
                 </TableCell>
                 <TableCell
-                  className={`text-right font-mono text-xs align-top pt-3 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}
+                  className={`text-end font-mono text-xs align-top pt-3 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}
                 >
                   {row.amount.toFixed(2)}
                 </TableCell>

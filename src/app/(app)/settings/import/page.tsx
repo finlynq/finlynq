@@ -284,9 +284,9 @@ export default function ImportSettingsPage() {
               disabled={confirmCsvLoading}
             >
               {confirmCsvMapping ? (
-                <ToggleRight className="h-4 w-4 mr-1.5" />
+                <ToggleRight className="h-4 w-4 me-1.5" />
               ) : (
-                <ToggleLeft className="h-4 w-4 mr-1.5" />
+                <ToggleLeft className="h-4 w-4 me-1.5" />
               )}
               {confirmCsvMapping ? "Disable" : "Enable"}
             </Button>
@@ -322,11 +322,11 @@ export default function ImportSettingsPage() {
             <EyeOff className="h-4 w-4 text-muted-foreground" />
             Manage account visibility
             {hiddenAccountCount !== null && hiddenAccountCount > 0 && (
-              <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+              <span className="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
                 {hiddenAccountCount} hidden
               </span>
             )}
-            <ChevronRight className="h-4 w-4 text-muted-foreground ml-auto" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground ms-auto" />
           </Link>
         </CardContent>
       </Card>
@@ -334,24 +334,24 @@ export default function ImportSettingsPage() {
       <Tabs value={tab} onValueChange={(v) => setTab(v ?? "templates")}>
         <TabsList>
           <TabsTrigger value="templates">
-            <BookTemplate className="h-4 w-4 mr-1.5" />
+            <BookTemplate className="h-4 w-4 me-1.5" />
             Templates
             {templates.length > 0 && (
-              <span className="ml-1.5 text-[10px] bg-muted rounded-full px-1.5 py-0.5 font-mono">
+              <span className="ms-1.5 text-[10px] bg-muted rounded-full px-1.5 py-0.5 font-mono">
                 {templates.length}
               </span>
             )}
           </TabsTrigger>
           <TabsTrigger value="email">
-            <Mail className="h-4 w-4 mr-1.5" />
+            <Mail className="h-4 w-4 me-1.5" />
             Email Import
           </TabsTrigger>
           <TabsTrigger value="migrate">
-            <LinkIcon className="h-4 w-4 mr-1.5" />
+            <LinkIcon className="h-4 w-4 me-1.5" />
             Migrate from another app
           </TabsTrigger>
           <TabsTrigger value="statements">
-            <Landmark className="h-4 w-4 mr-1.5" />
+            <Landmark className="h-4 w-4 me-1.5" />
             Investment statements
           </TabsTrigger>
         </TabsList>
@@ -414,7 +414,7 @@ export default function ImportSettingsPage() {
                         {importEmail}
                       </div>
                       <Button variant="outline" size="sm" onClick={copyEmail}>
-                        <Copy className="h-4 w-4 mr-1" />
+                        <Copy className="h-4 w-4 me-1" />
                         {copied ? "Copied!" : "Copy"}
                       </Button>
                     </div>
@@ -425,14 +425,14 @@ export default function ImportSettingsPage() {
                       disabled={emailLoading}
                     >
                       <RefreshCw
-                        className={`h-3.5 w-3.5 mr-1.5 ${emailLoading ? "animate-spin" : ""}`}
+                        className={`h-3.5 w-3.5 me-1.5 ${emailLoading ? "animate-spin" : ""}`}
                       />
                       Regenerate Address
                     </Button>
                   </>
                 ) : (
                   <Button onClick={generateEmail} disabled={emailLoading}>
-                    <Mail className="h-4 w-4 mr-2" />
+                    <Mail className="h-4 w-4 me-2" />
                     {emailLoading
                       ? "Generating..."
                       : "Generate Import Email Address"}
@@ -543,7 +543,7 @@ export default function ImportSettingsPage() {
                   <button
                     type="button"
                     onClick={() => setProvider("wealthposition")}
-                    className="flex items-start gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/40"
+                    className="flex items-start gap-3 rounded-lg border p-4 text-start transition-colors hover:bg-muted/40"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
                       <LinkIcon className="h-5 w-5" />
@@ -559,7 +559,7 @@ export default function ImportSettingsPage() {
                   <button
                     type="button"
                     onClick={() => setProvider("moneypro")}
-                    className="flex items-start gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/40"
+                    className="flex items-start gap-3 rounded-lg border p-4 text-start transition-colors hover:bg-muted/40"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
                       <FileSpreadsheet className="h-5 w-5" />
@@ -574,7 +574,7 @@ export default function ImportSettingsPage() {
                   <button
                     type="button"
                     onClick={() => setProvider("generic-csv")}
-                    className="flex items-start gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/40"
+                    className="flex items-start gap-3 rounded-lg border p-4 text-start transition-colors hover:bg-muted/40"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
                       <FileSpreadsheet className="h-5 w-5" />

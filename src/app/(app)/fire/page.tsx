@@ -254,7 +254,7 @@ function FirePageContent() {
               <Input type="number" step="0.25" value={form.withdrawalRate} onChange={(e) => setForm({ ...form, withdrawalRate: e.target.value })} />
             </div>
             <Button onClick={calculate} disabled={loading} className="w-full">
-              <Flame className="h-4 w-4 mr-1" /> {loading ? "Calculating..." : "Calculate FIRE"}
+              <Flame className="h-4 w-4 me-1" /> {loading ? "Calculating..." : "Calculate FIRE"}
             </Button>
           </CardContent>
         </Card>
@@ -417,7 +417,7 @@ function FirePageContent() {
                       size="sm"
                       className="h-8"
                     >
-                      <Dice5 className="h-3.5 w-3.5 mr-1" />
+                      <Dice5 className="h-3.5 w-3.5 me-1" />
                       {mcLoading ? "Running..." : "Run Simulation"}
                     </Button>
                   </div>

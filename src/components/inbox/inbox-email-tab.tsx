@@ -373,7 +373,7 @@ export function InboxEmailTab() {
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      className="min-w-0 flex-1 text-left"
+                      className="min-w-0 flex-1 text-start"
                       onClick={() => void openRow(it.id)}
                     >
                       <div className="flex items-center gap-2">
@@ -464,7 +464,7 @@ export function InboxEmailTab() {
                               <span className="font-medium">
                                 {formatCurrency(detail.candidate.amount, detail.candidate.currency)}
                               </span>
-                              <span className="ml-2 text-xs text-muted-foreground">
+                              <span className="ms-2 text-xs text-muted-foreground">
                                 {detail.candidate.amount < 0 ? "outflow" : "inflow"}
                                 {detail.signals && !detail.signals.signExplicit ? " · sign assumed" : ""}
                                 {detail.candidate.last4 ? ` · card ending ${detail.candidate.last4}` : ""}
@@ -476,12 +476,12 @@ export function InboxEmailTab() {
                             <span>
                               {detail.candidate.date}
                               {detail.signals?.usedFallbackDate && (
-                                <span className="ml-2 text-xs text-muted-foreground">
+                                <span className="ms-2 text-xs text-muted-foreground">
                                   · from received date (none in body)
                                 </span>
                               )}
                               {detail.signals?.dateAmbiguous && (
-                                <span className="ml-2 text-xs text-muted-foreground">· ambiguous DD/MM</span>
+                                <span className="ms-2 text-xs text-muted-foreground">· ambiguous DD/MM</span>
                               )}
                             </span>
                           </div>
@@ -503,7 +503,7 @@ export function InboxEmailTab() {
                             return (
                               <div className="mt-1.5 border-t pt-1.5 text-xs text-amber-700 dark:text-amber-300">
                                 <span className="font-medium">Why this needs review:</span>
-                                <ul className="ml-4 list-disc">
+                                <ul className="ms-4 list-disc">
                                   {reasons.map((r) => (
                                     <li key={r}>{r}</li>
                                   ))}

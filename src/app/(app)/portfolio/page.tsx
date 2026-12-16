@@ -254,7 +254,7 @@ export default function PortfolioPage() {
             href="/settings/investments"
             className={buttonVariants({ size: "sm" })}
           >
-            <Plus className="h-4 w-4 mr-1.5" /> Add holding
+            <Plus className="h-4 w-4 me-1.5" /> Add holding
           </Link>
         </div>
       </div>

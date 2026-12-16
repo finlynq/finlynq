@@ -113,7 +113,7 @@ export function PdfPreview({
             size="sm"
             onClick={() => setShowRawText(true)}
           >
-            <Eye className="h-3.5 w-3.5 mr-1" />
+            <Eye className="h-3.5 w-3.5 me-1" />
             Raw Text
           </Button>
         </div>
@@ -131,7 +131,7 @@ export function PdfPreview({
                   <span className="font-mono text-muted-foreground w-20 shrink-0">{row.date}</span>
                   <span className="flex-1 truncate">{row.payee}</span>
                   <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
-                  <span className={`font-mono w-20 text-right shrink-0 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                  <span className={`font-mono w-20 text-end shrink-0 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}>
                     {row.amount.toFixed(2)}
                   </span>
                 </div>

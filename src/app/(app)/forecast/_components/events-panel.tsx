@@ -159,18 +159,18 @@ export function EventsPanel({
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Events</h3>
         <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-primary" onClick={() => setPickerOpen(true)}>
-          <Plus className="h-3.5 w-3.5 mr-1" /> Add event
+          <Plus className="h-3.5 w-3.5 me-1" /> Add event
         </Button>
       </div>
       {sorted.length === 0 && <p className="text-sm text-muted-foreground">No events yet. Add one to see how a change plays out.</p>}
       {sorted.length > 0 && (
-        <ol className="ml-1.5 border-l-2 border-border">
+        <ol className="ms-1.5 border-s-2 border-border">
           {sorted.map((e) => (
-            <li key={e.id} className={cn("relative flex items-start gap-2 py-1.5 pl-4", !e.enabled && "opacity-60")}>
+            <li key={e.id} className={cn("relative flex items-start gap-2 py-1.5 ps-4", !e.enabled && "opacity-60")}>
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute -left-[7px] top-3 h-3 w-3 rounded-full border-2",
+                  "absolute -start-[7px] top-3 h-3 w-3 rounded-full border-2",
                   e.enabled ? "border-primary bg-primary" : "border-dashed border-muted-foreground bg-card",
                 )}
               />
@@ -247,7 +247,7 @@ export function EventPicker({
                     disabled={needsLoan(kind)}
                     title={needsLoan(kind) ? "You have no loans to change." : undefined}
                     onClick={() => onPick(kind)}
-                    className="flex flex-col items-start gap-1 rounded-lg border bg-muted/30 p-3 text-left transition-colors hover:border-primary/60 hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex flex-col items-start gap-1 rounded-lg border bg-muted/30 p-3 text-start transition-colors hover:border-primary/60 hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
                     <span className="text-sm font-medium">{title}</span>
@@ -260,7 +260,7 @@ export function EventPicker({
           <button
             type="button"
             onClick={() => onPick("retire")}
-            className="flex w-full items-center gap-3 rounded-lg border border-primary/50 bg-primary/10 p-3 text-left transition-colors hover:bg-primary/15"
+            className="flex w-full items-center gap-3 rounded-lg border border-primary/50 bg-primary/10 p-3 text-start transition-colors hover:bg-primary/15"
           >
             <Clock className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             <span className="flex-1">

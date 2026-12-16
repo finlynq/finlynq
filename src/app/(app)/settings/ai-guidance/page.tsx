@@ -194,10 +194,10 @@ export default function AiGuidanceSettingsPage() {
       <Tabs defaultValue="notes" className="w-full">
         <TabsList>
           <TabsTrigger value="notes">
-            <NotebookPen className="mr-1.5 h-4 w-4" /> Your notes
+            <NotebookPen className="me-1.5 h-4 w-4" /> Your notes
           </TabsTrigger>
           <TabsTrigger value="guides">
-            <BookOpen className="mr-1.5 h-4 w-4" /> Finlynq guides
+            <BookOpen className="me-1.5 h-4 w-4" /> Finlynq guides
           </TabsTrigger>
         </TabsList>
 
@@ -223,7 +223,7 @@ export default function AiGuidanceSettingsPage() {
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
                   <CardTitle className="text-base">Notes ({notes.length})</CardTitle>
                   <Button size="sm" onClick={startNew}>
-                    <Plus className="mr-1 h-4 w-4" /> New note
+                    <Plus className="me-1 h-4 w-4" /> New note
                   </Button>
                 </CardHeader>
                 <CardContent className="space-y-1">
@@ -237,7 +237,7 @@ export default function AiGuidanceSettingsPage() {
                       key={n.id}
                       type="button"
                       onClick={() => openNote(n.id)}
-                      className={`w-full rounded-md px-2 py-2 text-left hover:bg-muted ${selected?.id === n.id ? "bg-muted" : ""}`}
+                      className={`w-full rounded-md px-2 py-2 text-start hover:bg-muted ${selected?.id === n.id ? "bg-muted" : ""}`}
                     >
                       <div className="flex items-center gap-2">
                         <span className={`truncate text-sm font-medium ${n.unreadable ? "italic text-muted-foreground" : ""}`}>
@@ -245,7 +245,7 @@ export default function AiGuidanceSettingsPage() {
                         </span>
                         {n.updatedBy === "assistant" && (
                           <Badge variant="secondary" className="shrink-0">
-                            <Bot className="mr-1 h-3 w-3" /> assistant
+                            <Bot className="me-1 h-3 w-3" /> assistant
                           </Badge>
                         )}
                       </div>
@@ -337,7 +337,7 @@ export default function AiGuidanceSettingsPage() {
                           Edit
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setShowHistory((v) => !v)}>
-                          <History className="mr-1 h-4 w-4" /> {showHistory ? "Hide history" : "History"}
+                          <History className="me-1 h-4 w-4" /> {showHistory ? "Hide history" : "History"}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setRetireOpen(true)}>
                           Retire

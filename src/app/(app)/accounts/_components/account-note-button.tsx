@@ -82,7 +82,7 @@ export function AccountNoteButton({
                 type="button"
                 onClick={openDialog}
                 aria-label={`Note on ${accountName}: ${note}. Edit note`}
-                className="shrink-0 mr-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-amber-600 transition-colors hover:bg-muted dark:text-amber-400"
+                className="shrink-0 me-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-amber-600 transition-colors hover:bg-muted dark:text-amber-400"
               />
             }
           >
@@ -96,7 +96,7 @@ export function AccountNoteButton({
           onClick={openDialog}
           title="Add a note"
           aria-label={`Add a note to ${accountName}`}
-          className="shrink-0 mr-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/50 opacity-0 transition-colors hover:bg-muted hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+          className="shrink-0 me-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/50 opacity-0 transition-colors hover:bg-muted hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
         >
           <StickyNote className="h-3.5 w-3.5" />
         </button>
@@ -131,7 +131,7 @@ export function AccountNoteButton({
             </div>
             <DialogFooter>
               {hasNote && (
-                <Button type="button" variant="ghost" disabled={saving} onClick={() => void save("")} className="sm:mr-auto">
+                <Button type="button" variant="ghost" disabled={saving} onClick={() => void save("")} className="sm:me-auto">
                   Clear note
                 </Button>
               )}

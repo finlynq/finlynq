@@ -174,10 +174,10 @@ export function BankPane({
               {isInvestment && <TableHead>Security</TableHead>}
               <TableHead className={PANE_WIDE_ONLY}>Status</TableHead>
               {isInvestment && (
-                <TableHead className="text-right">Qty</TableHead>
+                <TableHead className="text-end">Qty</TableHead>
               )}
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
+              <TableHead className="text-end">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -269,7 +269,7 @@ export function BankPane({
                   )}
                   <TableCell className={`text-xs ${PANE_WIDE_ONLY}`}>{status}</TableCell>
                   {isInvestment && (
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
+                    <TableCell className="text-end font-mono text-xs tabular-nums">
                       {r.quantity != null ? (
                         formatQuantity(r.quantity)
                       ) : (
@@ -277,10 +277,10 @@ export function BankPane({
                       )}
                     </TableCell>
                   )}
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-end font-mono text-xs">
                     {formatCurrency(r.amount, r.currency || "CAD")}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="flex items-center justify-end gap-1">
                       {r.status === "bank_only" ? (
                         <Button
@@ -290,7 +290,7 @@ export function BankPane({
                           onClick={() => onMaterialize(r.id)}
                           className="h-7 text-xs"
                         >
-                          <Plus className="h-3 w-3 mr-1" />
+                          <Plus className="h-3 w-3 me-1" />
                           Create
                         </Button>
                       ) : (r.status === "linked_primary" ||

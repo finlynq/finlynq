@@ -105,7 +105,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
             seriously:
           </p>
 
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>Stolen database dump.</strong> Someone gets read access to
               the Postgres database. A disk image, a pg_dump, an unauthorized
@@ -138,7 +138,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
             against. You should know these before you trust the system:
           </p>
 
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>A malicious or compromised operator at runtime.</strong>{" "}
               When you&apos;re signed in, your decryption key is sitting in the
@@ -201,7 +201,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
             password managers use. Two keys, not one:
           </p>
 
-          <ol className="list-decimal pl-6 space-y-2">
+          <ol className="list-decimal ps-6 space-y-2">
             <li>
               A <strong>Data Encryption Key</strong> (DEK). 32 random bytes, one
               per user, generated the moment you sign up. This is the key that
@@ -223,7 +223,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
           <p>
             <strong>When you sign up:</strong>
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               Finlynq generates a fresh, random 32-byte DEK straight from the OS
               random source.
@@ -257,7 +257,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
           <p>
             <strong>When you sign in:</strong>
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               You send your password over HTTPS. The server checks it against
               the stored hash, then re-runs scrypt with your stored salt to
@@ -279,7 +279,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
           <p>
             <strong>When the app reads or writes a sensitive field:</strong>
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               For every encrypted column on every row, Finlynq runs AES-256-GCM
               with a freshly-random 12-byte IV. The output is stored as{" "}
@@ -340,7 +340,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
           <p>
             <strong>What I cannot decrypt:</strong>
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>The payee on any transaction.</li>
             <li>The free-text note on any transaction or split.</li>
             <li>The tags on any transaction.</li>
@@ -362,7 +362,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
           <p>
             <strong>What I can see:</strong>
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               The numeric amount of every transaction, and the currency code.
             </li>
@@ -497,7 +497,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
             For Finlynq, the answer comes in layers:
           </p>
 
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               Your <strong>raw data</strong> lives in Finlynq&apos;s database,
               with the labels encrypted at rest, exactly as described above.
@@ -561,7 +561,7 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
             AGPL v3:
           </p>
 
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <a
                 href="https://github.com/finlynq/finlynq/blob/main/pf-app/docs/architecture/encryption.md"

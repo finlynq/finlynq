@@ -104,7 +104,7 @@ export function TagInput({
             key={`${tag}-${i}`}
             data-slot="tag-chip"
             className={cn(
-              "inline-flex max-w-full items-center gap-1 rounded-full border py-0.5 pl-2 pr-1 text-xs font-medium leading-4",
+              "inline-flex max-w-full items-center gap-1 rounded-full border py-0.5 ps-2 pe-1 text-xs font-medium leading-4",
               nearSet.has(tag)
                 ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
                 : "border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300",
@@ -208,7 +208,7 @@ export function TagInput({
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-56 min-w-40 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-md"
+          className="absolute start-0 end-0 top-full z-50 mt-1 max-h-56 min-w-40 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-sm text-popover-foreground shadow-md"
         >
           {suggestions.map((s, i) => (
             <li

@@ -117,8 +117,8 @@ function Choice<T extends string>({ label, value, options, onChange, stackOnPhon
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "flex min-h-14 flex-1 flex-col items-start gap-0.5 px-3.5 py-2.5 text-left transition-colors",
-              i > 0 && (stackOnPhone ? "border-t sm:border-t-0 sm:border-l" : "border-l"),
+              "flex min-h-14 flex-1 flex-col items-start gap-0.5 px-3.5 py-2.5 text-start transition-colors",
+              i > 0 && (stackOnPhone ? "border-t sm:border-t-0 sm:border-s" : "border-s"),
               on ? "bg-primary/10 text-primary ring-1 ring-inset ring-primary/50" : "hover:bg-muted/60",
             )}
           >
@@ -192,7 +192,7 @@ export function LoanForm(p: LoanFormProps) {
                   {s}
                 </button>
               ))}
-              <span className="text-xs text-muted-foreground sm:ml-1">Any name you like. It only labels and groups the loan.</span>
+              <span className="text-xs text-muted-foreground sm:ms-1">Any name you like. It only labels and groups the loan.</span>
             </div>
             <Field label="Linked account" hint="Its balance becomes the loan's balance.">
               <Combobox
@@ -324,7 +324,7 @@ export function LoanForm(p: LoanFormProps) {
                 <div className="flex-1 space-y-0.5">
                   <label htmlFor="loan-own-file" className="block text-sm font-medium">Upload your lender&apos;s schedule</label>
                   <p className="text-xs text-muted-foreground">A CSV with date, payment and interest (YYYY-MM-DD dates). You can also type the payments in the schedule&apos;s table after saving.</p>
-                  <input id="loan-own-file" type="file" accept=".csv,text/csv" className="mt-2 block w-full text-xs file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs" onChange={(e) => void onFile(e.target.files?.[0])} />
+                  <input id="loan-own-file" type="file" accept=".csv,text/csv" className="mt-2 block w-full text-xs file:me-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs" onChange={(e) => void onFile(e.target.files?.[0])} />
                 </div>
                 <Button type="button" variant="ghost" size="sm" onClick={downloadTemplate}>Download template</Button>
               </div>

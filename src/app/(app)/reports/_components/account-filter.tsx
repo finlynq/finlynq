@@ -113,7 +113,7 @@ export function AccountFilter({
             <button
               type="button"
               onClick={() => onChange([])}
-              className="w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted/50 transition-colors mt-1 border-t"
+              className="w-full text-start px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted/50 transition-colors mt-1 border-t"
             >
               Clear (all accounts)
             </button>

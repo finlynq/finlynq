@@ -107,7 +107,7 @@ export function AutoRuleBanner({
               key={item.id}
               type="button"
               onClick={() => onRowClick?.(item.id)}
-              className="w-full text-left rounded-md border bg-card/60 px-3 py-2 hover:bg-card transition-colors"
+              className="w-full text-start rounded-md border bg-card/60 px-3 py-2 hover:bg-card transition-colors"
             >
               <div className="flex items-baseline gap-3 flex-wrap text-xs">
                 <span className="font-mono text-muted-foreground w-20 shrink-0">
@@ -122,7 +122,7 @@ export function AutoRuleBanner({
                   </Badge>
                 )}
                 <span
-                  className={`font-mono w-20 text-right shrink-0 ${
+                  className={`font-mono w-20 text-end shrink-0 ${
                     item.amount < 0 ? "text-rose-500" : "text-emerald-500"
                   }`}
                 >

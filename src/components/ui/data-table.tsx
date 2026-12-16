@@ -303,7 +303,7 @@ export function DataTable<T>({
                   key={col.key}
                   aria-sort={ariaSort}
                   className={cn(
-                    col.align === "right" && "text-right",
+                    col.align === "right" && "text-end",
                     "text-xs uppercase tracking-wider text-muted-foreground",
                     col.className,
                   )}
@@ -393,7 +393,7 @@ export function DataTable<T>({
                 <TableCell
                   key={col.key}
                   className={cn(
-                    col.align === "right" && "text-right tabular-nums",
+                    col.align === "right" && "text-end tabular-nums",
                     col.className,
                   )}
                 >

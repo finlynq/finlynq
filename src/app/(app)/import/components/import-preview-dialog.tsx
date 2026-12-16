@@ -174,24 +174,24 @@ export function ImportPreviewDialog({
         {/* Summary badges */}
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="default" className="bg-emerald-600">
-            <CheckCircle2 className="h-3 w-3 mr-1" />
+            <CheckCircle2 className="h-3 w-3 me-1" />
             {validRows.length} new
           </Badge>
           {duplicateRows.length > 0 && (
             <Badge variant="secondary" className="bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-              <Copy className="h-3 w-3 mr-1" />
+              <Copy className="h-3 w-3 me-1" />
               {duplicateRows.length} duplicates
             </Badge>
           )}
           {probableDuplicates.length > 0 && (
             <Badge variant="secondary" className="bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-500/30">
-              <AlertTriangle className="h-3 w-3 mr-1" />
+              <AlertTriangle className="h-3 w-3 me-1" />
               {probableDuplicates.length} probable duplicates
             </Badge>
           )}
           {errorRows.length > 0 && (
             <Badge variant="destructive">
-              <AlertCircle className="h-3 w-3 mr-1" />
+              <AlertCircle className="h-3 w-3 me-1" />
               {errorRows.length} errors
             </Badge>
           )}
@@ -204,10 +204,10 @@ export function ImportPreviewDialog({
             <Button
               size="sm"
               variant="outline"
-              className="h-6 text-xs ml-auto"
+              className="h-6 text-xs ms-auto"
               onClick={() => setSaveTemplateOpen(true)}
             >
-              <BookTemplate className="h-3 w-3 mr-1" />
+              <BookTemplate className="h-3 w-3 me-1" />
               Save as Template
             </Button>
           )}
@@ -223,7 +223,7 @@ export function ImportPreviewDialog({
             <span className="text-orange-700 dark:text-orange-300 font-medium">
               {probableNotSkipped} of {probableDuplicates.length} probable duplicates will be imported
             </span>
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ms-auto flex items-center gap-1">
               <Button
                 size="sm"
                 variant="outline"
@@ -255,7 +255,7 @@ export function ImportPreviewDialog({
                 <TableHead>Date</TableHead>
                 <TableHead>Account</TableHead>
                 <TableHead>Payee</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-end">Amount</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
@@ -303,7 +303,7 @@ export function ImportPreviewDialog({
                       <TableCell className="font-mono text-xs">{row.date}</TableCell>
                       <TableCell className="text-xs">{row.account}</TableCell>
                       <TableCell className="text-xs max-w-[200px] truncate">{row.payee}</TableCell>
-                      <TableCell className={`text-right font-mono text-xs ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                      <TableCell className={`text-end font-mono text-xs ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}>
                         {row.amount.toFixed(2)}
                       </TableCell>
                       <TableCell className="text-xs">{row.category || "—"}</TableCell>
@@ -333,7 +333,7 @@ export function ImportPreviewDialog({
                             title="Click to view match details"
                           >
                             <Badge variant="secondary" className="text-[10px] bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-500/30 cursor-pointer hover:bg-orange-500/30">
-                              <AlertTriangle className="h-3 w-3 mr-0.5" />
+                              <AlertTriangle className="h-3 w-3 me-0.5" />
                               Probable dup
                             </Badge>
                           </button>
@@ -345,7 +345,7 @@ export function ImportPreviewDialog({
                       </TableCell>
                     </TableRow>
                     {isProbable && isExpanded && probable && (
-                      <TableRow key={`${row.rowIndex}-detail`} className="bg-orange-500/10 border-l-2 border-orange-500/50">
+                      <TableRow key={`${row.rowIndex}-detail`} className="bg-orange-500/10 border-s-2 border-orange-500/50">
                         <TableCell colSpan={7} className="text-xs text-foreground px-6 py-3">
                           <div className="space-y-1">
                             <div>
@@ -367,7 +367,7 @@ export function ImportPreviewDialog({
                       </TableRow>
                     )}
                     {isDuplicate && isDupExpanded && dupMatch && (
-                      <TableRow key={`${row.rowIndex}-dup-detail`} className="bg-amber-500/10 border-l-2 border-amber-500/50">
+                      <TableRow key={`${row.rowIndex}-dup-detail`} className="bg-amber-500/10 border-s-2 border-amber-500/50">
                         <TableCell colSpan={7} className="text-xs text-foreground px-6 py-3">
                           <div className="space-y-1">
                             <div>
@@ -430,7 +430,7 @@ export function ImportPreviewDialog({
                 disabled={isImporting}
                 className="text-xs"
               >
-                <ArrowLeft className="h-3.5 w-3.5 mr-1" />
+                <ArrowLeft className="h-3.5 w-3.5 me-1" />
                 Change template
               </Button>
             )}

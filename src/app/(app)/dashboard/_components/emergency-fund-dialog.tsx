@@ -99,7 +99,7 @@ export function EmergencyFundDialog({
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">You have no asset accounts yet.</p>
         ) : (
-          <ul className="max-h-[50vh] space-y-1 overflow-y-auto pr-1" aria-label="Accounts">
+          <ul className="max-h-[50vh] space-y-1 overflow-y-auto pe-1" aria-label="Accounts">
             {rows.map((a) => {
               const n = names.get(a.accountId);
               const id = `ef-${a.accountId}`;

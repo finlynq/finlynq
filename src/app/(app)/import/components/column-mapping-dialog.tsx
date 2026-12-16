@@ -343,7 +343,7 @@ export function ColumnMappingDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-auto flex-1 space-y-4 pr-1">
+        <div className="overflow-auto flex-1 space-y-4 pe-1">
           {localSuggested && (
             <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50/40 p-2.5">
               <Sparkles className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
@@ -564,19 +564,19 @@ export function ColumnMappingDialog({
                 <table className="w-full text-xs">
                   <thead className="bg-muted/50">
                     <tr>
-                      <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Date</th>
-                      <th className="text-left px-2 py-1.5 font-medium">Account</th>
-                      <th className="text-left px-2 py-1.5 font-medium">Payee</th>
-                      <th className="text-left px-2 py-1.5 font-medium">Note</th>
+                      <th className="text-start px-2 py-1.5 font-medium whitespace-nowrap">Date</th>
+                      <th className="text-start px-2 py-1.5 font-medium">Account</th>
+                      <th className="text-start px-2 py-1.5 font-medium">Payee</th>
+                      <th className="text-start px-2 py-1.5 font-medium">Note</th>
                       {isInvestment && (
                         <>
-                          <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Ticker</th>
-                          <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Security</th>
-                          <th className="text-right px-2 py-1.5 font-medium whitespace-nowrap">Qty</th>
+                          <th className="text-start px-2 py-1.5 font-medium whitespace-nowrap">Ticker</th>
+                          <th className="text-start px-2 py-1.5 font-medium whitespace-nowrap">Security</th>
+                          <th className="text-end px-2 py-1.5 font-medium whitespace-nowrap">Qty</th>
                         </>
                       )}
-                      <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Currency</th>
-                      <th className="text-right px-2 py-1.5 font-medium whitespace-nowrap">Amount</th>
+                      <th className="text-start px-2 py-1.5 font-medium whitespace-nowrap">Currency</th>
+                      <th className="text-end px-2 py-1.5 font-medium whitespace-nowrap">Amount</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -590,11 +590,11 @@ export function ColumnMappingDialog({
                           <>
                             <td className="px-2 py-1 font-mono whitespace-nowrap">{r.ticker || "—"}</td>
                             <td className="px-2 py-1 truncate max-w-[160px]" title={r.security}>{r.security || "—"}</td>
-                            <td className="px-2 py-1 text-right font-mono whitespace-nowrap">{r.quantity || "—"}</td>
+                            <td className="px-2 py-1 text-end font-mono whitespace-nowrap">{r.quantity || "—"}</td>
                           </>
                         )}
                         <td className="px-2 py-1 whitespace-nowrap text-muted-foreground">{r.currency || "—"}</td>
-                        <td className="px-2 py-1 text-right font-mono whitespace-nowrap">{r.amount || "—"}</td>
+                        <td className="px-2 py-1 text-end font-mono whitespace-nowrap">{r.amount || "—"}</td>
                       </tr>
                     ))}
                   </tbody>

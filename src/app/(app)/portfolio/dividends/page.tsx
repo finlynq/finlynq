@@ -150,7 +150,7 @@ export default function DividendsPage() {
             href={csvHref}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            <Download className="mr-2 h-4 w-4" /> CSV
+            <Download className="me-2 h-4 w-4" /> CSV
           </a>
         </div>
       </div>
@@ -300,14 +300,14 @@ export default function DividendsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>{firstHeader}</TableHead>
-                    <TableHead className="text-right">Rows</TableHead>
-                    <TableHead className="text-right">Reinvested</TableHead>
-                    <TableHead className="text-right">Withholding</TableHead>
+                    <TableHead className="text-end">Rows</TableHead>
+                    <TableHead className="text-end">Reinvested</TableHead>
+                    <TableHead className="text-end">Withholding</TableHead>
                     {reporting ? (
-                      <TableHead className="text-right">Total ({reportingCcy})</TableHead>
+                      <TableHead className="text-end">Total ({reportingCcy})</TableHead>
                     ) : (
                       currencyColumns.map((c) => (
-                        <TableHead key={c} className="text-right">
+                        <TableHead key={c} className="text-end">
                           {c}
                         </TableHead>
                       ))
@@ -318,12 +318,12 @@ export default function DividendsPage() {
                   {data.groups.map((g) => (
                     <TableRow key={g.bucket}>
                       <TableCell>{g.label}</TableCell>
-                      <TableCell className="text-right">{g.rowCount}</TableCell>
-                      <TableCell className="text-right">{g.reinvestedCount}</TableCell>
-                      <TableCell className="text-right">{g.withholdingCount}</TableCell>
+                      <TableCell className="text-end">{g.rowCount}</TableCell>
+                      <TableCell className="text-end">{g.reinvestedCount}</TableCell>
+                      <TableCell className="text-end">{g.withholdingCount}</TableCell>
                       {reporting ? (
                         <TableCell
-                          className={`text-right font-mono ${
+                          className={`text-end font-mono ${
                             g.amount >= 0 ? "text-green-600" : "text-red-600"
                           }`}
                         >
@@ -335,7 +335,7 @@ export default function DividendsPage() {
                           return (
                             <TableCell
                               key={c}
-                              className={`text-right font-mono ${
+                              className={`text-end font-mono ${
                                 cell
                                   ? cell.amount >= 0
                                     ? "text-green-600"

@@ -273,11 +273,11 @@ export default function GeneralSettingsPage() {
           </p>
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="text-xs">
-              <Shield className="h-3 w-3 mr-1" />
+              <Shield className="h-3 w-3 me-1" />
               Zero-knowledge
             </Badge>
             <Badge variant="secondary" className="text-xs">
-              <Database className="h-3 w-3 mr-1" />
+              <Database className="h-3 w-3 me-1" />
               Local-first
             </Badge>
           </div>

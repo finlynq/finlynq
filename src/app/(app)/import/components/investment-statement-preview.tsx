@@ -208,7 +208,7 @@ export function InvestmentStatementPreview({
                   </span>
                 )}
                 <span
-                  className={`font-mono w-20 text-right shrink-0 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}
+                  className={`font-mono w-20 text-end shrink-0 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}
                 >
                   {row.amount.toFixed(2)}
                 </span>

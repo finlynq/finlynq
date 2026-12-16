@@ -184,7 +184,7 @@ export function TransactionsCalendar({
                 onClick={() => onSelectDay(isSelected ? null : iso)}
                 aria-label={`${fmt(iso, { weekday: "long", month: "long", day: "numeric" })}${extra ? `, ${extra}` : ""}`}
                 aria-pressed={isSelected}
-                className={`min-h-[96px] sm:min-h-[120px] min-w-0 p-1 sm:p-2 rounded-lg text-left border flex flex-col transition-colors ${
+                className={`min-h-[96px] sm:min-h-[120px] min-w-0 p-1 sm:p-2 rounded-lg text-start border flex flex-col transition-colors ${
                   isSelected ? "border-primary bg-primary/5" : "border-border/60 hover:bg-muted/50"
                 }`}
               >
@@ -227,7 +227,7 @@ export function TransactionsCalendar({
                 aria-label={`Open ${fmt(first, { month: "long", year: "numeric" })}${
                   totalsForMonth ? `, ${totalsForMonth.count} transaction${totalsForMonth.count === 1 ? "" : "s"}` : ""
                 }`}
-                className={`min-h-[84px] p-2 rounded-lg text-left border flex flex-col transition-colors hover:bg-muted/50 ${
+                className={`min-h-[84px] p-2 rounded-lg text-start border flex flex-col transition-colors hover:bg-muted/50 ${
                   isThisMonth ? "border-primary/60" : "border-border/60"
                 }`}
               >

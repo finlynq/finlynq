@@ -471,15 +471,15 @@ export default function AccountDetailPage() {
         <div className="flex items-center gap-1.5">
           {!isInvestment && (
             <Button size="sm" onClick={openTxDialog}>
-              <Receipt className="h-3.5 w-3.5 mr-1.5" /> New transaction
+              <Receipt className="h-3.5 w-3.5 me-1.5" /> New transaction
             </Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
                 <Button variant="outline" size="sm">
-                  <TrendingUp className="h-3.5 w-3.5 mr-1.5" /> Investment transaction
-                  <ChevronDown className="h-3.5 w-3.5 ml-1.5" />
+                  <TrendingUp className="h-3.5 w-3.5 me-1.5" /> Investment transaction
+                  <ChevronDown className="h-3.5 w-3.5 ms-1.5" />
                 </Button>
               }
             />
@@ -507,12 +507,12 @@ export default function AccountDetailPage() {
               render={<Link href={loanHref(l.id)} />}
               title={`Open the loan "${l.name}" and its schedule`}
             >
-              <Landmark className="h-3.5 w-3.5 mr-1.5" />
+              <Landmark className="h-3.5 w-3.5 me-1.5" />
               {linkedLoans.length === 1 ? "View loan" : l.name}
             </Button>
           ))}
           <Button variant="outline" size="sm" onClick={() => openEdit("details")}>
-            <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit
+            <Pencil className="h-3.5 w-3.5 me-1.5" /> Edit
           </Button>
         </div>
       </div>
@@ -797,7 +797,7 @@ export default function AccountDetailPage() {
                     </p>
                   </div>
                   <Button size="sm" variant="outline" onClick={openNewSleeve}>
-                    <Plus className="h-3.5 w-3.5 mr-1.5" /> Add sleeve
+                    <Plus className="h-3.5 w-3.5 me-1.5" /> Add sleeve
                   </Button>
                 </div>
                 {sleevesLoading && sleeves.length === 0 ? (
@@ -812,8 +812,8 @@ export default function AccountDetailPage() {
                       <TableRow>
                         <TableHead className="text-xs">Currency</TableHead>
                         <TableHead className="text-xs">Name</TableHead>
-                        <TableHead className="text-xs text-right">Transactions</TableHead>
-                        <TableHead className="text-xs text-right">Actions</TableHead>
+                        <TableHead className="text-xs text-end">Transactions</TableHead>
+                        <TableHead className="text-xs text-end">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -825,10 +825,10 @@ export default function AccountDetailPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-sm">{s.name ?? `Cash ${s.currency}`}</TableCell>
-                          <TableCell className="text-right text-sm tabular-nums">
+                          <TableCell className="text-end text-sm tabular-nums">
                             {s.txCount ?? 0}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">
                             <Button
                               size="sm"
                               variant="ghost"

@@ -84,7 +84,7 @@ function ComponentBlock({
             <span className="font-semibold text-foreground">{score}</span>
             <span className="opacity-50"> / 100</span>
             {weightPct != null ? (
-              <span className="ml-2 opacity-70">weight {weightPct}%</span>
+              <span className="ms-2 opacity-70">weight {weightPct}%</span>
             ) : null}
           </div>
         )}
@@ -142,7 +142,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto pe-1 space-y-3">
           <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
             <div className="flex items-baseline justify-between">
               <h4 className="text-sm font-semibold">Overall Score</h4>

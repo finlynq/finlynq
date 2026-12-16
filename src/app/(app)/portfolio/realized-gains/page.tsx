@@ -334,7 +334,7 @@ export default function RealizedGainsPage() {
             onClick={handleExportCsv}
             disabled={loading || !data || visibleCount === 0}
           >
-            <Download className="mr-2 h-4 w-4" /> CSV
+            <Download className="me-2 h-4 w-4" /> CSV
           </Button>
         </div>
       </div>
@@ -358,7 +358,7 @@ export default function RealizedGainsPage() {
         >
           All time
         </Button>
-        <span className="ml-4 text-sm text-muted-foreground">Term:</span>
+        <span className="ms-4 text-sm text-muted-foreground">Term:</span>
         {(["all", "short", "long"] as const).map((t) => (
           <Button
             key={t}
@@ -369,7 +369,7 @@ export default function RealizedGainsPage() {
             {t === "short" ? "Short (≤365d)" : t === "long" ? "Long (>365d)" : "All"}
           </Button>
         ))}
-        <label className="ml-4 flex items-center gap-2 text-sm cursor-pointer">
+        <label className="ms-4 flex items-center gap-2 text-sm cursor-pointer">
           <input
             type="checkbox"
             checked={showUnified}
@@ -378,7 +378,7 @@ export default function RealizedGainsPage() {
           />
           <span>Show in {unifiedCurrency}</span>
         </label>
-        <label className="ml-4 flex items-center gap-2 text-sm cursor-pointer">
+        <label className="ms-4 flex items-center gap-2 text-sm cursor-pointer">
           <input
             type="checkbox"
             checked={hideZero}
@@ -471,10 +471,10 @@ export default function RealizedGainsPage() {
                 <TableRow>
                   {groupMode !== "account" && <TableHead>Holding</TableHead>}
                   {groupMode !== "holding" && <TableHead>Account</TableHead>}
-                  <TableHead className="text-right">Closures</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
+                  <TableHead className="text-end">Closures</TableHead>
+                  <TableHead className="text-end">Qty</TableHead>
                   <TableHead>Date range</TableHead>
-                  <TableHead className="text-right">Realized ({unifiedCurrency})</TableHead>
+                  <TableHead className="text-end">Realized ({unifiedCurrency})</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -486,15 +486,15 @@ export default function RealizedGainsPage() {
                     {groupMode !== "holding" && (
                       <TableCell>{g.accountLabel}</TableCell>
                     )}
-                    <TableCell className="text-right">{g.closureCount}</TableCell>
-                    <TableCell className="text-right">{g.qtyClosed}</TableCell>
+                    <TableCell className="text-end">{g.closureCount}</TableCell>
+                    <TableCell className="text-end">{g.qtyClosed}</TableCell>
                     <TableCell className="font-mono text-xs">
                       {g.earliestClose === g.latestClose
                         ? g.earliestClose
                         : `${g.earliestClose} → ${g.latestClose}`}
                     </TableCell>
                     <TableCell
-                      className={`text-right font-mono ${
+                      className={`text-end font-mono ${
                         g.realizedGain >= 0 ? "text-green-600" : "text-red-600"
                       }`}
                     >
@@ -514,10 +514,10 @@ export default function RealizedGainsPage() {
                   <TableHead>Term</TableHead>
                   <TableHead>Holding</TableHead>
                   <TableHead>Account</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Cost / sh</TableHead>
-                  <TableHead className="text-right">Proceeds / sh</TableHead>
-                  <TableHead className="text-right">Realized</TableHead>
+                  <TableHead className="text-end">Qty</TableHead>
+                  <TableHead className="text-end">Cost / sh</TableHead>
+                  <TableHead className="text-end">Proceeds / sh</TableHead>
+                  <TableHead className="text-end">Realized</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -552,15 +552,15 @@ export default function RealizedGainsPage() {
                       </div>
                     </TableCell>
                     <TableCell>{r.accountName ?? `#${r.accountId}`}</TableCell>
-                    <TableCell className="text-right">{r.qtyClosed}</TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end">{r.qtyClosed}</TableCell>
+                    <TableCell className="text-end font-mono">
                       {formatCurrency(r.costPerShare, r.currency)}
                     </TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {formatCurrency(r.proceedsPerShare, r.currency)}
                     </TableCell>
                     <TableCell
-                      className={`text-right font-mono ${
+                      className={`text-end font-mono ${
                         (showUnified && r.realizedGainInBase != null
                           ? r.realizedGainInBase
                           : r.realizedGain) >= 0

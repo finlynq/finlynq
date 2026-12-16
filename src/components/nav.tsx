@@ -224,7 +224,7 @@ export function Nav() {
         )}
       >
         {isActive && (
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-sidebar-primary shadow-[0_0_8px_2px] shadow-sidebar-primary/30" />
+          <div className="absolute start-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-sidebar-primary shadow-[0_0_8px_2px] shadow-sidebar-primary/30" />
         )}
         <item.icon className={cn(
           "h-[18px] w-[18px] shrink-0 transition-all duration-200",
@@ -232,15 +232,15 @@ export function Nav() {
         )} />
         {/* Collapsed-sidebar unread dot (What's New + Your feedback) */}
         {!showLabel && badge > 0 && (
-          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />
+          <span className="absolute end-1 top-1 h-2 w-2 rounded-full bg-primary" />
         )}
         {showLabel && <span className="truncate">{item.label}</span>}
         {showLabel && badge > 0 ? (
-          <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
+          <span className="ms-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
             {badge}
           </span>
         ) : (
-          showLabel && isActive && <div className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary animate-pulse" />
+          showLabel && isActive && <div className="ms-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary animate-pulse" />
         )}
       </Link>
     );
@@ -250,7 +250,7 @@ export function Nav() {
     <nav
       aria-label="Main navigation"
       className={cn(
-        "hidden md:flex flex-col bg-sidebar h-screen sticky top-0 border-r border-sidebar-border/50 transition-[width] duration-200 ease-in-out overflow-hidden",
+        "hidden md:flex flex-col bg-sidebar h-screen sticky top-0 border-e border-sidebar-border/50 transition-[width] duration-200 ease-in-out overflow-hidden",
         collapsed ? "w-14" : "w-60"
       )}
     >
@@ -281,7 +281,7 @@ export function Nav() {
               >
                 <ChevronDown
                   className={cn(
-                    "h-3 w-3 mr-1 transition-transform duration-200",
+                    "h-3 w-3 me-1 transition-transform duration-200",
                     !openGroups[group.label] && "-rotate-90"
                   )}
                 />
@@ -342,7 +342,7 @@ export function Nav() {
 
   // Mobile bottom bar
   const mobileBar = (
-    <nav aria-label="Mobile navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-sidebar border-t border-sidebar-border">
+    <nav aria-label="Mobile navigation" className="md:hidden fixed bottom-0 start-0 end-0 z-50 bg-sidebar border-t border-sidebar-border">
       <div className="flex items-center justify-around h-14">
         {mobileBarItems.map((item) => {
           const isActive = pathname.startsWith(item.href);
@@ -380,7 +380,7 @@ export function Nav() {
   const mobilePanel = mobileOpen && (
     <div className="md:hidden fixed inset-0 z-40">
       <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} aria-hidden="true" />
-      <div className="absolute bottom-14 left-0 right-0 bg-sidebar border-t border-sidebar-border rounded-t-xl max-h-[70vh] overflow-y-auto p-4 space-y-1 animate-in slide-in-from-bottom duration-200">
+      <div className="absolute bottom-14 start-0 end-0 bg-sidebar border-t border-sidebar-border rounded-t-xl max-h-[70vh] overflow-y-auto p-4 space-y-1 animate-in slide-in-from-bottom duration-200">
         <div className="flex items-center justify-between mb-3">
           <span className="text-sm font-semibold text-sidebar-foreground">All Pages</span>
           <ThemeToggle />

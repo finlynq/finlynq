@@ -69,7 +69,7 @@ export function SuggestionCard({
         onClick={() => onReject(suggestion)}
         className="h-7 text-xs text-muted-foreground hover:text-foreground"
       >
-        <X className="h-3 w-3 mr-1" />
+        <X className="h-3 w-3 me-1" />
         Reject
       </Button>
       <Button
@@ -79,7 +79,7 @@ export function SuggestionCard({
         onClick={() => onAccept(suggestion)}
         className="h-7 text-xs text-emerald-700 dark:text-emerald-400"
       >
-        <Check className="h-3 w-3 mr-1" />
+        <Check className="h-3 w-3 me-1" />
         Accept
       </Button>
     </div>

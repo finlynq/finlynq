@@ -235,8 +235,8 @@ export function ActiveCurrenciesSection() {
                       <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
                         <Check className="h-3.5 w-3.5" /> Supported
                       </span>
-                      <span className="ml-2 font-mono font-semibold">{lookup.code}</span>
-                      <span className="ml-1 text-muted-foreground">{currencyLabel(lookup.code)}</span>
+                      <span className="ms-2 font-mono font-semibold">{lookup.code}</span>
+                      <span className="ms-1 text-muted-foreground">{currencyLabel(lookup.code)}</span>
                       <span className="block text-muted-foreground mt-0.5">
                         {lookup.code === "USD"
                           ? "Anchor currency."
@@ -251,7 +251,7 @@ export function ActiveCurrenciesSection() {
                       <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
                         <AlertTriangle className="h-3.5 w-3.5" /> Custom currency
                       </span>
-                      <span className="ml-2 font-mono font-semibold">{lookup.code}</span>
+                      <span className="ms-2 font-mono font-semibold">{lookup.code}</span>
                       <span className="block text-muted-foreground mt-0.5">
                         No market rate found. You can add it, then set a custom exchange rate below for it to convert.
                       </span>
@@ -261,7 +261,7 @@ export function ActiveCurrenciesSection() {
                 ) : lookup.status === "error" ? (
                   <p className="text-xs text-muted-foreground">
                     Couldn&apos;t check <span className="font-mono font-semibold">{lookup.code}</span> right now — you can still add it as a custom currency.
-                    <Button size="sm" variant="ghost" className="ml-1 h-6 px-2 text-xs" onClick={() => addCode(lookup.code)} disabled={saving}>Add anyway</Button>
+                    <Button size="sm" variant="ghost" className="ms-1 h-6 px-2 text-xs" onClick={() => addCode(lookup.code)} disabled={saving}>Add anyway</Button>
                   </p>
                 ) : null}
 
@@ -293,7 +293,7 @@ export function ActiveCurrenciesSection() {
               </div>
             ) : (
               <Button size="sm" variant="outline" onClick={() => setShowPicker(true)}>
-                <Plus className="h-3.5 w-3.5 mr-1.5" />
+                <Plus className="h-3.5 w-3.5 me-1.5" />
                 Add currency
               </Button>
             )}

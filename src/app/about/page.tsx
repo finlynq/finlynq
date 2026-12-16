@@ -175,7 +175,7 @@ export default function AboutPage() {
           <h2 className="text-xl font-semibold mt-12 mb-3">
             What makes Finlynq different
           </h2>
-          <ul className="list-disc pl-6 space-y-2">
+          <ul className="list-disc ps-6 space-y-2">
             <li>
               <strong className="text-foreground">First-party MCP server.</strong>{" "}
               {MCP_TOOL_COUNTS.http} HTTP tools and {MCP_TOOL_COUNTS.stdio} stdio
@@ -243,7 +243,7 @@ export default function AboutPage() {
           <h2 className="text-xl font-semibold mt-12 mb-3">
             Compare with other personal finance apps
           </h2>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <Link href="/vs/mint" className="underline underline-offset-2 hover:text-primary">
                 Finlynq vs Mint (open-source Mint alternative)

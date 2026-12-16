@@ -113,7 +113,7 @@ export function AnswerCards({
         ) : (
           <>
             <p className={big}>Not planned</p>
-            <button type="button" onClick={onTryRetire} className="text-xs text-primary hover:underline text-left">
+            <button type="button" onClick={onTryRetire} className="text-xs text-primary hover:underline text-start">
               Try &quot;Can I retire at…?&quot;
             </button>
           </>
@@ -208,7 +208,7 @@ export function NotesStrip({
           <Button
             variant="ghost"
             size="icon"
-            className={cn("ml-auto h-7 w-7 shrink-0", warn && "hover:bg-amber-100 dark:hover:bg-amber-900/40")}
+            className={cn("ms-auto h-7 w-7 shrink-0", warn && "hover:bg-amber-100 dark:hover:bg-amber-900/40")}
             aria-label="Dismiss these notes"
             title="Dismiss: hidden until something new comes up"
             onClick={onDismiss}
@@ -218,7 +218,7 @@ export function NotesStrip({
         )}
       </div>
       {hasBlank && (
-        <ul className="space-y-1 pl-7 text-xs opacity-90">
+        <ul className="space-y-1 ps-7 text-xs opacity-90">
           {explain.thisMonthOnly.length > 0 && (
             <li>
               {listNames(explain.thisMonthOnly)} {explain.thisMonthOnly.length === 1 ? "has" : "have"} a budget for{" "}
@@ -240,7 +240,7 @@ export function NotesStrip({
         </ul>
       )}
       {open && rest.length > 0 && (
-        <ul className="space-y-1.5 pl-6 text-sm">
+        <ul className="space-y-1.5 ps-6 text-sm">
           {rest.map((n, i) => (
             <li key={i} className="list-disc">{n.text}</li>
           ))}
@@ -290,7 +290,7 @@ export function FirstRunCard({
             type="button"
             disabled={!canFill}
             onClick={onUseHistory}
-            className="flex flex-col items-start gap-1.5 rounded-lg border-2 border-primary bg-primary/10 p-4 text-left transition-colors hover:bg-primary/15 disabled:cursor-not-allowed disabled:border-border disabled:bg-transparent disabled:opacity-60"
+            className="flex flex-col items-start gap-1.5 rounded-lg border-2 border-primary bg-primary/10 p-4 text-start transition-colors hover:bg-primary/15 disabled:cursor-not-allowed disabled:border-border disabled:bg-transparent disabled:opacity-60"
           >
             <span className="flex w-full flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">Use my last 12 months</span>
@@ -305,7 +305,7 @@ export function FirstRunCard({
           </button>
           <Link
             href={`/budgets?month=${startMonth}`}
-            className="flex flex-col items-start gap-1.5 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50"
+            className="flex flex-col items-start gap-1.5 rounded-lg border p-4 text-start transition-colors hover:bg-muted/50"
           >
             <span className="font-semibold">Set budgets first</span>
             <span className="text-sm text-muted-foreground">
@@ -315,7 +315,7 @@ export function FirstRunCard({
           <button
             type="button"
             onClick={onDismiss}
-            className="flex flex-col items-start gap-1.5 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50"
+            className="flex flex-col items-start gap-1.5 rounded-lg border p-4 text-start transition-colors hover:bg-muted/50"
           >
             <span className="font-semibold">Leave blanks as they are</span>
             <span className="text-sm text-muted-foreground">Only budgeted lines count. You can fill them any time from &quot;Where amounts come from&quot;.</span>

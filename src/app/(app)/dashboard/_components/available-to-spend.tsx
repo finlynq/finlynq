@@ -40,7 +40,7 @@ export function AvailableToSpend({ last, current, currency = "USD" }: Props) {
   return (
     <motion.div variants={itemVariants}>
       <Card className="h-full card-hover relative overflow-hidden">
-        <div className="absolute -bottom-12 -right-12 w-32 h-32 rounded-full bg-cyan-500/5 blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-12 -end-12 w-32 h-32 rounded-full bg-cyan-500/5 blur-2xl pointer-events-none" />
         <CardContent className="relative pt-5 pb-5 px-5">
           {/* flex-wrap: in the 3-column row at lg the card is ~225px, so the
               switch drops to its own line when title + switch don't fit. */}

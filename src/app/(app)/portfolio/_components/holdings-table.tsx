@@ -61,9 +61,9 @@ function SortIcon({
 }) {
   if (sortField !== field) return null;
   return sortDir === "asc" ? (
-    <ChevronUp className="h-3 w-3 inline ml-0.5" />
+    <ChevronUp className="h-3 w-3 inline ms-0.5" />
   ) : (
-    <ChevronDown className="h-3 w-3 inline ml-0.5" />
+    <ChevronDown className="h-3 w-3 inline ms-0.5" />
   );
 }
 
@@ -139,7 +139,7 @@ export function HoldingsTable({
                   onClick={() => setFilter(t)}
                 >
                   {t === "all" ? "All" : ASSET_TYPE_CONFIG[t]?.label ?? t}
-                  <Badge variant="secondary" className="ml-1 text-[10px] h-4 px-1 bg-transparent">
+                  <Badge variant="secondary" className="ms-1 text-[10px] h-4 px-1 bg-transparent">
                     {t === "all" ? summary.totalHoldings : byType[t]?.count ?? 0}
                   </Badge>
                 </Button>
@@ -184,37 +184,37 @@ export function HoldingsTable({
                 <TableHead className="cursor-pointer select-none" aria-sort={sortField === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("name")}>
                   Holding <SortIcon field="name" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "totalQty" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("totalQty")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "totalQty" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("totalQty")}>
                   Total Qty <SortIcon field="totalQty" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "avgCost" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("avgCost")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "avgCost" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("avgCost")}>
                   Avg Cost <SortIcon field="avgCost" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "price" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("price")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "price" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("price")}>
                   Price <SortIcon field="price" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "marketValueDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("marketValueDisplay")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "marketValueDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("marketValueDisplay")}>
                   Mkt Value <SortIcon field="marketValueDisplay" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "totalCost" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("totalCost")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "totalCost" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("totalCost")}>
                   Total Cost <SortIcon field="totalCost" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "dayChangeDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("dayChangeDisplay")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "dayChangeDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("dayChangeDisplay")}>
                   Day G/L $ <SortIcon field="dayChangeDisplay" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "dayChangePct" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("dayChangePct")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "dayChangePct" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("dayChangePct")}>
                   Day % <SortIcon field="dayChangePct" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "unrealizedGainDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("unrealizedGainDisplay")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "unrealizedGainDisplay" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("unrealizedGainDisplay")}>
                   Unreal G/L $ <SortIcon field="unrealizedGainDisplay" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "unrealizedGainPct" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("unrealizedGainPct")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "unrealizedGainPct" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("unrealizedGainPct")}>
                   Unreal % <SortIcon field="unrealizedGainPct" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "realizedGain" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("realizedGain")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "realizedGain" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("realizedGain")}>
                   Realized G/L <SortIcon field="realizedGain" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
-                <TableHead className="text-right cursor-pointer select-none" aria-sort={sortField === "accounts" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("accounts")}>
+                <TableHead className="text-end cursor-pointer select-none" aria-sort={sortField === "accounts" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} onClick={() => handleSort("accounts")}>
                   Accounts <SortIcon field="accounts" sortField={sortField} sortDir={sortDir} />
                 </TableHead>
               </TableRow>
@@ -306,25 +306,25 @@ export function HoldingsTable({
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className={`text-right font-mono text-sm ${r.totalQty < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
+                      <TableCell className={`text-end font-mono text-sm ${r.totalQty < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
                         {r.totalQty !== 0
                           ? r.totalQty.toLocaleString(intlTag("en-CA"), { minimumFractionDigits: 0, maximumFractionDigits: magnitudeDecimals(r.totalQty) })
                           : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {avgCost != null ? formatCurrencyAdaptive(avgCost, ccy) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {price != null ? formatCurrencyAdaptive(price, ccy) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm font-medium">
+                      <TableCell className="text-end font-mono text-sm font-medium">
                         {mktVal !== 0 ? formatCurrencyAdaptive(mktVal, ccy) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {totalCost !== 0 ? formatCurrencyAdaptive(totalCost, ccy) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
                       {/* Day G/L $ — split from % (FINLYNQ-245) */}
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {dayAmt != null ? (
                           <span className={`${dayAmt >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                             {dayAmt >= 0 ? "+" : ""}{formatCurrencyAdaptive(dayAmt, ccy)}
@@ -332,7 +332,7 @@ export function HoldingsTable({
                         ) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
                       {/* Day % — separate sortable column (FINLYNQ-245) */}
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {r.dayChangePct != null ? (
                           <span className={`${r.dayChangePct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                             {r.dayChangePct >= 0 ? "+" : ""}{r.dayChangePct.toFixed(2)}%
@@ -340,27 +340,27 @@ export function HoldingsTable({
                         ) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
                       {/* Unrealized G/L $ — split from % (FINLYNQ-245) */}
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         <span className={`font-medium ${unreal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                           {unreal >= 0 ? "+" : ""}{formatCurrencyAdaptive(unreal, ccy)}
                         </span>
                       </TableCell>
                       {/* Unrealized % — separate sortable column (FINLYNQ-245) */}
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {r.unrealizedGainPct != null ? (
                           <span className={`font-medium ${r.unrealizedGainPct >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                             {r.unrealizedGainPct >= 0 ? "+" : ""}{r.unrealizedGainPct.toFixed(2)}%
                           </span>
                         ) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-sm">
+                      <TableCell className="text-end font-mono text-sm">
                         {realized !== 0 ? (
                           <span className={`${realized >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                             {realized >= 0 ? "+" : ""}{formatCurrencyAdaptive(realized, ccy)}
                           </span>
                         ) : <span className="text-muted-foreground text-xs">--</span>}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <Badge variant="outline" className="text-[10px]">
                           {r.accountCount}
                         </Badge>
@@ -400,7 +400,7 @@ export function HoldingsTable({
                               <p className={`font-medium font-mono ${totalReturn >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                 {totalReturn !== 0 ? `${totalReturn >= 0 ? "+" : ""}${formatCurrencyAdaptive(totalReturn, ccy)}` : "--"}
                                 {r.totalReturnPct != null && (
-                                  <span className="ml-1 text-[10px]">({r.totalReturnPct >= 0 ? "+" : ""}{r.totalReturnPct.toFixed(1)}%)</span>
+                                  <span className="ms-1 text-[10px]">({r.totalReturnPct >= 0 ? "+" : ""}{r.totalReturnPct.toFixed(1)}%)</span>
                                 )}
                               </p>
                             </div>
@@ -418,12 +418,12 @@ export function HoldingsTable({
                                 <TableHeader className="bg-muted/40">
                                   <TableRow className="hover:bg-transparent border-border">
                                     <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground">Account</TableHead>
-                                    <TableHead className="text-right text-[10px] uppercase tracking-wider text-muted-foreground">Qty</TableHead>
-                                    <TableHead className="text-right text-[10px] uppercase tracking-wider text-muted-foreground">Avg Cost</TableHead>
-                                    <TableHead className="text-right text-[10px] uppercase tracking-wider text-muted-foreground">Mkt Value</TableHead>
-                                    <TableHead className="text-right text-[10px] uppercase tracking-wider text-muted-foreground">Unrealized G/L</TableHead>
-                                    <TableHead className="text-right text-[10px] uppercase tracking-wider text-muted-foreground">Realized G/L</TableHead>
-                                    <TableHead className="text-right" />
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Qty</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Avg Cost</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Mkt Value</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Unrealized G/L</TableHead>
+                                    <TableHead className="text-end text-[10px] uppercase tracking-wider text-muted-foreground">Realized G/L</TableHead>
+                                    <TableHead className="text-end" />
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -454,46 +454,46 @@ export function HoldingsTable({
                                         <TableCell className="text-xs">
                                           <button
                                             type="button"
-                                            className="text-left hover:underline"
+                                            className="text-start hover:underline"
                                             onClick={(e) => { e.stopPropagation(); setEditingHolding(h); }}
                                             title="Edit this per-account holding row"
                                           >
                                             {h.accountName}
                                           </button>
                                         </TableCell>
-                                        <TableCell className={`text-right font-mono text-xs ${hasMetrics && h.quantity != null && h.quantity < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
+                                        <TableCell className={`text-end font-mono text-xs ${hasMetrics && h.quantity != null && h.quantity < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
                                           {hasMetrics && h.quantity != null
                                             ? h.quantity.toLocaleString(intlTag("en-CA"), { minimumFractionDigits: 0, maximumFractionDigits: magnitudeDecimals(h.quantity) })
                                             : <span className="text-muted-foreground">--</span>}
                                           {hasMetrics && h.quantity != null && h.quantity < 0 && (
-                                            <span className="ml-1 text-[9px] uppercase tracking-wider text-rose-500" title="Short position">short</span>
+                                            <span className="ms-1 text-[9px] uppercase tracking-wider text-rose-500" title="Short position">short</span>
                                           )}
                                         </TableCell>
-                                        <TableCell className="text-right font-mono text-xs">
+                                        <TableCell className="text-end font-mono text-xs">
                                           {hasMetrics && rowAvgCost != null
                                             ? formatCurrencyAdaptive(rowAvgCost, rowCcy)
                                             : <span className="text-muted-foreground">--</span>}
                                         </TableCell>
-                                        <TableCell className="text-right font-mono text-xs font-medium">
+                                        <TableCell className="text-end font-mono text-xs font-medium">
                                           {hasMetrics && (showNative ? h.marketValue : h.marketValueDisplay) != null
                                             ? formatCurrencyAdaptive((showNative ? h.marketValue : h.marketValueDisplay) as number, showNative ? nativeCcy : reportCcy)
                                             : <span className="text-muted-foreground">--</span>}
                                         </TableCell>
-                                        <TableCell className="text-right text-xs">
+                                        <TableCell className="text-end text-xs">
                                           {hasMetrics && rowUnreal != null ? (
                                             <span className={`font-mono ${rowUnreal >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                               {rowUnreal >= 0 ? "+" : ""}{formatCurrencyAdaptive(rowUnreal, rowCcy)}
                                             </span>
                                           ) : <span className="text-muted-foreground">--</span>}
                                         </TableCell>
-                                        <TableCell className="text-right text-xs">
+                                        <TableCell className="text-end text-xs">
                                           {rowRealized != null && rowRealized !== 0 ? (
                                             <span className={`font-mono ${rowRealized >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                                               {rowRealized >= 0 ? "+" : ""}{formatCurrencyAdaptive(rowRealized, rowCcy)}
                                             </span>
                                           ) : <span className="text-muted-foreground">--</span>}
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="text-end">
                                           <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                                             <button
                                               type="button"
@@ -561,7 +561,7 @@ export function HoldingsTable({
                         Showing only positions with quantity &gt; 0.
                         <button
                           onClick={() => setHideEmpty(false)}
-                          className="ml-1 underline hover:text-foreground"
+                          className="ms-1 underline hover:text-foreground"
                         >
                           Show all
                         </button>

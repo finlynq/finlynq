@@ -117,7 +117,7 @@ export function AccountPendingChargesCard({
           <div className="min-w-0 flex-1">
             <CardTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-base">
               <span>Pending charges ({count})</span>
-              <span className="ml-auto font-mono text-sm font-semibold tabular-nums">
+              <span className="ms-auto font-mono text-sm font-semibold tabular-nums">
                 Total {totals.map((t) => formatCurrency(t.total, t.currency)).join(" + ")}
               </span>
             </CardTitle>

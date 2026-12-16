@@ -1267,14 +1267,14 @@ export function StagedReviewSurface({
         <Card className="border-sky-300 bg-sky-50/50">
           <CardContent className="py-2 px-3 text-sm flex items-center justify-between gap-3">
             <span>
-              <LinkIcon className="h-3.5 w-3.5 inline mr-1.5" />
+              <LinkIcon className="h-3.5 w-3.5 inline me-1.5" />
               Pick a transaction on the left pane to link to staged row{" "}
               <span className="font-mono">
                 #{detail?.rows.find((r) => r.id === linkMode.stagedRowId)?.rowIndex ?? "?"}
               </span>
             </span>
             <Button size="sm" variant="ghost" onClick={cancelLink}>
-              <XIcon className="h-3.5 w-3.5 mr-1" />
+              <XIcon className="h-3.5 w-3.5 me-1" />
               Cancel
             </Button>
           </CardContent>

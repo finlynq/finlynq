@@ -385,7 +385,7 @@ export function GenericCsvConnectorTab() {
               size="sm"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="h-3.5 w-3.5 mr-1.5" />
+              <Upload className="h-3.5 w-3.5 me-1.5" />
               {file ? "Choose a different file" : "Choose CSV file"}
             </Button>
             {file && (
@@ -395,7 +395,7 @@ export function GenericCsvConnectorTab() {
                 </Badge>
                 <Button size="sm" onClick={() => runPreview()} disabled={busy}>
                   {stage === "previewing" && (
-                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
                   )}
                   {stage === "executed" ? "Re-preview" : "Preview import"}
                 </Button>
@@ -462,7 +462,7 @@ export function GenericCsvConnectorTab() {
                       <thead className="bg-muted/40">
                         <tr>
                           {headers.map((h) => (
-                            <th key={h} className="px-2 py-1 text-left font-mono font-medium">
+                            <th key={h} className="px-2 py-1 text-start font-mono font-medium">
                               {h}
                             </th>
                           ))}
@@ -547,7 +547,7 @@ export function GenericCsvConnectorTab() {
                           >
                             <div className="flex-1 min-w-[160px]">
                               <span className="font-medium">{p.sourceName}</span>
-                              <span className="text-muted-foreground text-xs ml-2 font-mono">
+                              <span className="text-muted-foreground text-xs ms-2 font-mono">
                                 {p.currency} · {p.txCount} tx
                               </span>
                             </div>
@@ -592,7 +592,7 @@ export function GenericCsvConnectorTab() {
 
                   <Button onClick={runExecute} disabled={busy}>
                     {stage === "executing" && (
-                      <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
                     )}
                     Import {summary.transactions.toLocaleString(intlTag(null))} transactions
                   </Button>

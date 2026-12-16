@@ -245,7 +245,7 @@ function AdminThreadDialog({
 
         {thread && (
           <>
-            <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
+            <div className="max-h-[50vh] space-y-3 overflow-y-auto pe-1">
               <Bubble side="left" label={who} at={thread.createdAt} body={thread.seed} />
               {thread.attachment && feedbackId != null && (
                 <FeedbackAttachmentView
@@ -339,7 +339,7 @@ function AdminThreadDialog({
                     <Paperclip className="h-4 w-4" /> Attach
                   </Button>
                 )}
-                <Button className="ml-auto" onClick={send} disabled={sending || !reply.trim()}>
+                <Button className="ms-auto" onClick={send} disabled={sending || !reply.trim()}>
                   {sending ? "Sending…" : "Send reply"}
                 </Button>
               </div>
@@ -436,7 +436,7 @@ export default function AdminFeedbackPage() {
               )}
               {r.adminUnread && (
                 <span
-                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-primary"
+                  className="ms-auto inline-flex items-center gap-1 text-xs font-medium text-primary"
                   title="New reply from the user"
                 >
                   <span className="h-2 w-2 rounded-full bg-primary" />

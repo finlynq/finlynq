@@ -253,7 +253,7 @@ export default function AdminInboxPage() {
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-4 w-4 me-1.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
@@ -270,8 +270,8 @@ export default function AdminInboxPage() {
           <Tabs value={category} onValueChange={(v) => setCategory(v as "mailbox" | "trash")}>
             <div className="border-b px-3 pt-3">
               <TabsList>
-                <TabsTrigger value="mailbox"><Inbox className="h-4 w-4 mr-1.5" />Mailbox</TabsTrigger>
-                <TabsTrigger value="trash"><Trash2 className="h-4 w-4 mr-1.5" />Trash</TabsTrigger>
+                <TabsTrigger value="mailbox"><Inbox className="h-4 w-4 me-1.5" />Mailbox</TabsTrigger>
+                <TabsTrigger value="trash"><Trash2 className="h-4 w-4 me-1.5" />Trash</TabsTrigger>
               </TabsList>
             </div>
           </Tabs>
@@ -291,7 +291,7 @@ export default function AdminInboxPage() {
                       <button
                         type="button"
                         onClick={() => openThread(r.id)}
-                        className={`w-full text-left px-3 py-2.5 transition-colors hover:bg-muted/50 ${active ? "bg-muted" : ""}`}
+                        className={`w-full text-start px-3 py-2.5 transition-colors hover:bg-muted/50 ${active ? "bg-muted" : ""}`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className={`text-xs font-mono truncate ${r.triagedAt ? "text-muted-foreground" : "font-semibold"}`}>
@@ -311,7 +311,7 @@ export default function AdminInboxPage() {
                             <span className="text-[10px] text-muted-foreground">📎 {r.attachmentCount}</span>
                           )}
                           {category === "trash" && r.expiresAt && (
-                            <span className="text-[10px] text-muted-foreground ml-auto">{hoursUntil(r.expiresAt)}h left</span>
+                            <span className="text-[10px] text-muted-foreground ms-auto">{hoursUntil(r.expiresAt)}h left</span>
                           )}
                         </div>
                       </button>
@@ -348,12 +348,12 @@ export default function AdminInboxPage() {
                   <div className="flex items-center gap-1.5 shrink-0">
                     {!thread.triagedAt && (
                       <Button variant="outline" size="sm" onClick={markTriaged} disabled={acting}>
-                        <CheckCircle2 className="h-4 w-4 mr-1.5" />Triage
+                        <CheckCircle2 className="h-4 w-4 me-1.5" />Triage
                       </Button>
                     )}
                     {thread.category === "trash" && (
                       <Button variant="outline" size="sm" onClick={promote} disabled={acting}>
-                        <ArrowUpFromLine className="h-4 w-4 mr-1.5" />Keep
+                        <ArrowUpFromLine className="h-4 w-4 me-1.5" />Keep
                       </Button>
                     )}
                     <Button
@@ -376,7 +376,7 @@ export default function AdminInboxPage() {
                   {thread.messages.map((m) => (
                     <div
                       key={m.id}
-                      className={`rounded-lg border p-3 ${m.kind === "outbound" ? "bg-indigo-50/60 border-indigo-100 ml-6" : "bg-muted/40 mr-6"}`}
+                      className={`rounded-lg border p-3 ${m.kind === "outbound" ? "bg-indigo-50/60 border-indigo-100 ms-6" : "bg-muted/40 me-6"}`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <span className="text-xs font-mono truncate">
@@ -411,7 +411,7 @@ export default function AdminInboxPage() {
                     {replyError && <p className="text-xs text-rose-700">{replyError}</p>}
                     <div className="flex justify-end">
                       <Button size="sm" onClick={sendReply} disabled={sending || !replyText.trim()}>
-                        <Send className={`h-4 w-4 mr-1.5 ${sending ? "animate-pulse" : ""}`} />
+                        <Send className={`h-4 w-4 me-1.5 ${sending ? "animate-pulse" : ""}`} />
                         {sending ? "Sending…" : "Send reply"}
                       </Button>
                     </div>

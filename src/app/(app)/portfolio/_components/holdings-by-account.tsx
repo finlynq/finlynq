@@ -112,7 +112,7 @@ export function HoldingsByAccount({
           return (
             <div key={accountName} className="border rounded-lg overflow-hidden">
               <button
-                className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors text-left"
+                className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors text-start"
                 onClick={() => toggleAccount(accountName)}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -198,17 +198,17 @@ export function HoldingsByAccount({
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="hidden md:flex items-center gap-3 text-xs">
-                    <div className="text-right">
+                    <div className="text-end">
                       <p className="text-muted-foreground text-[10px]">Mkt Value</p>
                       <p className="font-mono font-medium">{formatCurrency(acctMktValue, displayCurrency)}</p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <p className="text-muted-foreground text-[10px]">Unrealized</p>
                       <p className={`font-mono font-medium ${acctUnrealized >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                         {acctUnrealized >= 0 ? "+" : ""}{formatCurrency(acctUnrealized, displayCurrency)}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <p className="text-muted-foreground text-[10px]">Realized</p>
                       <p className={`font-mono font-medium ${acctRealized >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                         {acctRealized !== 0 ? `${acctRealized >= 0 ? "+" : ""}${formatCurrency(acctRealized, displayCurrency)}` : "--"}
@@ -232,13 +232,13 @@ export function HoldingsByAccount({
                         <TableHeader>
                           <TableRow>
                             <TableHead>Holding</TableHead>
-                            <TableHead className="text-right">Qty</TableHead>
-                            <TableHead className="text-right">Avg Cost</TableHead>
-                            <TableHead className="text-right">Price</TableHead>
-                            <TableHead className="text-right">Mkt Value</TableHead>
-                            <TableHead className="text-right">Unrealized G/L</TableHead>
-                            <TableHead className="text-right">Day Chg</TableHead>
-                            <TableHead className="text-right" />
+                            <TableHead className="text-end">Qty</TableHead>
+                            <TableHead className="text-end">Avg Cost</TableHead>
+                            <TableHead className="text-end">Price</TableHead>
+                            <TableHead className="text-end">Mkt Value</TableHead>
+                            <TableHead className="text-end">Unrealized G/L</TableHead>
+                            <TableHead className="text-end">Day Chg</TableHead>
+                            <TableHead className="text-end" />
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -268,7 +268,7 @@ export function HoldingsByAccount({
                                     )}
                                   </div>
                                 </TableCell>
-                                <TableCell className={`text-right font-mono text-sm ${hasMetrics && h.quantity != null && h.quantity < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
+                                <TableCell className={`text-end font-mono text-sm ${hasMetrics && h.quantity != null && h.quantity < 0 ? "text-rose-600 dark:text-rose-400" : ""}`}>
                                   {hasMetrics && h.quantity != null
                                     ? h.quantity.toLocaleString(intlTag("en-CA"), { minimumFractionDigits: 0, maximumFractionDigits: h.quantity % 1 === 0 ? 0 : 4 })
                                     : <span className="text-muted-foreground text-xs">--</span>}
@@ -278,22 +278,22 @@ export function HoldingsByAccount({
                                     currency too (derived from the *Display fields ÷ qty) — a
                                     USD cash sleeve reads C$1.36 avg / C$1.42 price, matching the
                                     combined row, instead of a native $1.00 next to a CAD value. */}
-                                <TableCell className="text-right font-mono text-sm">
+                                <TableCell className="text-end font-mono text-sm">
                                   {hasMetrics && h.costBasisDisplay != null && h.quantity != null && h.quantity !== 0
                                     ? formatCurrency(h.costBasisDisplay / h.quantity, displayCurrency)
                                     : <span className="text-muted-foreground text-xs">--</span>}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-sm">
+                                <TableCell className="text-end font-mono text-sm">
                                   {hasMetrics && h.marketValueDisplay != null && h.quantity != null && h.quantity !== 0
                                     ? formatCurrency(h.marketValueDisplay / h.quantity, displayCurrency)
                                     : "--"}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-sm font-medium">
+                                <TableCell className="text-end font-mono text-sm font-medium">
                                   {hasMetrics && h.marketValueDisplay != null
                                     ? formatCurrency(h.marketValueDisplay, displayCurrency)
                                     : <span className="text-muted-foreground text-xs">--</span>}
                                 </TableCell>
-                                <TableCell className="text-right">
+                                <TableCell className="text-end">
                                   {/* FINLYNQ-279: this panel shows Mkt Value in the display
                                       currency, so Unrealized must be the display-currency value
                                       too (it includes the FX-on-cost gain for foreign holdings)
@@ -317,10 +317,10 @@ export function HoldingsByAccount({
                                     })()
                                   ) : <span className="text-muted-foreground text-xs">--</span>}
                                 </TableCell>
-                                <TableCell className="text-right">
+                                <TableCell className="text-end">
                                   <DayChange pct={h.changePct} amount={h.dayChangeDisplay} currency={displayCurrency} />
                                 </TableCell>
-                                <TableCell className="text-right">
+                                <TableCell className="text-end">
                                   <Link
                                     href={buildTxDrillUrl({ portfolioHolding: h.name, accountId: h.accountId ? String(h.accountId) : undefined })}
                                     onClick={(e) => e.stopPropagation()}

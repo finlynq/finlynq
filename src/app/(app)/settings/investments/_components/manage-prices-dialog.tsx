@@ -151,7 +151,7 @@ export function ManagePricesDialog({
               marks.map((m) => (
                 <div key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                   <span className="font-mono tabular-nums text-muted-foreground">{m.date}</span>
-                  <span className="ml-auto font-medium tabular-nums">
+                  <span className="ms-auto font-medium tabular-nums">
                     {formatCurrency(m.price, m.currency)}
                   </span>
                   <Button

@@ -397,7 +397,7 @@ export default function AccountSettingsPage() {
               onClick={handleRegenerateApiKey}
               disabled={apiKeyRegenerating}
             >
-              <RefreshCw className={`h-4 w-4 mr-1.5 ${apiKeyRegenerating ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-4 w-4 me-1.5 ${apiKeyRegenerating ? "animate-spin" : ""}`} />
               {apiKeyRegenerating ? "Regenerating…" : "Regenerate Key"}
             </Button>
             {apiKeyStatus && (
@@ -468,7 +468,7 @@ export default function AccountSettingsPage() {
                 onChange={handleRestoreFileChange}
               />
             </label>
-            {restoreFile && <span className="ml-3 text-xs text-muted-foreground">{restoreFile.name}</span>}
+            {restoreFile && <span className="ms-3 text-xs text-muted-foreground">{restoreFile.name}</span>}
 
             {/* Preview */}
             {restoreStep >= 1 && restorePreview && (

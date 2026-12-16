@@ -698,7 +698,7 @@ export function UploadDrawer({
         className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
         onClick={() => onOpenChange(false)}
       />
-      <div className="fixed right-0 top-0 z-50 h-full w-full max-w-md border-l bg-background shadow-2xl flex flex-col">
+      <div className="fixed end-0 top-0 z-50 h-full w-full max-w-md border-s bg-background shadow-2xl flex flex-col">
         <div className="flex items-center justify-between border-b px-5 py-4">
           <div>
             <h2 className="text-base font-semibold">Upload to {accountLabel}</h2>
@@ -740,7 +740,7 @@ export function UploadDrawer({
                     {result.statement.balance != null && (
                       <div className="flex justify-between gap-3">
                         <dt>Statement balance</dt>
-                        <dd className="font-medium text-foreground text-right">
+                        <dd className="font-medium text-foreground text-end">
                           {formatCurrency(
                             result.statement.balance,
                             result.statement.currency ?? accountCurrency,
@@ -754,7 +754,7 @@ export function UploadDrawer({
                     {result.statement.dateRange && (
                       <div className="flex justify-between gap-3">
                         <dt>Date range</dt>
-                        <dd className="text-right">
+                        <dd className="text-end">
                           {result.statement.dateRange.start} →{" "}
                           {result.statement.dateRange.end}
                         </dd>
@@ -762,12 +762,12 @@ export function UploadDrawer({
                     )}
                     <div className="flex justify-between gap-3">
                       <dt>Rows parsed</dt>
-                      <dd className="text-right">{result.statement.rowCount}</dd>
+                      <dd className="text-end">{result.statement.rowCount}</dd>
                     </div>
                     {result.statement.anchorCount > 0 && (
                       <div className="flex justify-between gap-3">
                         <dt>Balance anchors</dt>
-                        <dd className="text-right">
+                        <dd className="text-end">
                           {result.statement.anchorCount}
                         </dd>
                       </div>
@@ -777,7 +777,7 @@ export function UploadDrawer({
               )}
               <div className={`rounded-md border px-3 py-2.5 text-xs ${cfg.tone}`}>
                 <p className="font-medium">Where they landed — {cfg.label}:</p>
-                <ul className="mt-1.5 space-y-0.5 text-muted-foreground list-disc pl-4">
+                <ul className="mt-1.5 space-y-0.5 text-muted-foreground list-disc ps-4">
                   {bullets.map((b, i) => (
                     <li key={i}>{b.body}</li>
                   ))}
@@ -828,7 +828,7 @@ export function UploadDrawer({
               )}
               <div className={`rounded-md border px-3 py-2.5 text-xs ${cfg.tone}`}>
                 <p className="font-medium">After upload — {cfg.label}:</p>
-                <ul className="mt-1.5 space-y-0.5 text-muted-foreground list-disc pl-4">
+                <ul className="mt-1.5 space-y-0.5 text-muted-foreground list-disc ps-4">
                   {bullets.map((b, i) => (
                     <li key={i}>{b.body}</li>
                   ))}

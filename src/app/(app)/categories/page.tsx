@@ -157,7 +157,7 @@ function CategoriesOverview() {
               <p className="text-sm text-muted-foreground">
                 Usual month {formatCurrency(data.averageTotal, cur)}
                 {changeLabel(totalChange) && (
-                  <span className={`ml-1.5 font-medium ${toneFor(totalChange)}`}>{changeLabel(totalChange)}</span>
+                  <span className={`ms-1.5 font-medium ${toneFor(totalChange)}`}>{changeLabel(totalChange)}</span>
                 )}
               </p>
             )}
@@ -239,7 +239,7 @@ function CategoriesOverview() {
                         <p className="text-[11px] text-muted-foreground mt-1">{Math.round(c.share * 100)}% of {monthName(month, "short")}</p>
                       </div>
                       <div className="flex items-center gap-2 justify-end">
-                        <div className="text-right">
+                        <div className="text-end">
                           <p className="font-semibold tabular-nums">{formatCurrency(c.amount, cur)}</p>
                           {ch && (
                             <p className={`text-xs font-medium tabular-nums ${none ? "text-muted-foreground" : toneFor(c.change)}`}>

@@ -107,7 +107,7 @@ export function LayerPanel({
       <div className="flex items-center justify-between">
         <div><h3 className="text-sm font-semibold">Where amounts come from</h3><p className="text-xs text-muted-foreground">Applied top to bottom: later ones change earlier ones.</p></div>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="h-7 text-xs"><Plus className="h-3.5 w-3.5 mr-1" /> Add layer</Button>} />
+          <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="h-7 text-xs"><Plus className="h-3.5 w-3.5 me-1" /> Add layer</Button>} />
           <DropdownMenuContent align="end" className="min-w-56">
             <DropdownMenuGroup>
               {(["history", "budget_realism", "scheduled", "growth", "manual", "budget"] as LayerKind[]).map((k) => (

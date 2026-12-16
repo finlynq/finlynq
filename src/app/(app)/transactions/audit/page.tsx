@@ -159,7 +159,7 @@ export default function CurrencyAuditPage() {
                     <AlertTriangle className="h-4 w-4 text-amber-500" />
                     <CardTitle className="text-sm">
                       Transaction #{row.transactionId}
-                      {row.txDate ? <span className="text-xs text-muted-foreground font-normal ml-2">{row.txDate}</span> : null}
+                      {row.txDate ? <span className="text-xs text-muted-foreground font-normal ms-2">{row.txDate}</span> : null}
                     </CardTitle>
                   </div>
                   <CardDescription className="text-xs">
@@ -198,7 +198,7 @@ export default function CurrencyAuditPage() {
                     onClick={() => resolve(row.id, "convert")}
                     disabled={busy === row.id || !p}
                   >
-                    <RefreshCw className="h-3 w-3 mr-1.5" />
+                    <RefreshCw className="h-3 w-3 me-1.5" />
                     Convert
                   </Button>
                   <Button
@@ -207,12 +207,12 @@ export default function CurrencyAuditPage() {
                     onClick={() => resolve(row.id, "keep")}
                     disabled={busy === row.id}
                   >
-                    <Check className="h-3 w-3 mr-1.5" />
+                    <Check className="h-3 w-3 me-1.5" />
                     Keep as-is
                   </Button>
                   <Link href={buildTxDrillUrl({ id: String(row.transactionId) })}>
                     <Button size="sm" variant="ghost">
-                      <X className="h-3 w-3 mr-1.5" />
+                      <X className="h-3 w-3 me-1.5" />
                       Edit transaction
                     </Button>
                   </Link>

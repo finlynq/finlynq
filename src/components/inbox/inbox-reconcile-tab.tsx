@@ -986,7 +986,7 @@ export function InboxReconcileTab({
           className="h-7 px-2 text-xs border border-input rounded-md bg-background"
         />
         <div
-          className="flex items-center gap-1 ml-2"
+          className="flex items-center gap-1 ms-2"
           role="group"
           aria-label="Quick presets"
         >

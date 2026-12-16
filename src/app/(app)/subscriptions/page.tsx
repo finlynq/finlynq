@@ -404,7 +404,7 @@ function SubscriptionsPageContent() {
           </p>
         </div>
         <Button onClick={openAdd}>
-          <Plus className="h-4 w-4 mr-1" /> Add subscription
+          <Plus className="h-4 w-4 me-1" /> Add subscription
         </Button>
       </div>
 
@@ -513,7 +513,7 @@ function SubscriptionsPageContent() {
                             disabled={busyKey !== null}
                             title="Not a subscription: stop suggesting this payee"
                           >
-                            <EyeOff className="h-3.5 w-3.5 mr-1" />
+                            <EyeOff className="h-3.5 w-3.5 me-1" />
                             {busyKey === `dismiss:${r.payee}` ? "Hiding…" : (
                               <>
                                 <span className="hidden sm:inline">Not a subscription</span>
@@ -523,7 +523,7 @@ function SubscriptionsPageContent() {
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => reviewDetected(r)}>Review</Button>
                           <Button size="sm" onClick={() => trackDetected(r)} disabled={busyKey !== null}>
-                            <Plus className="h-3.5 w-3.5 mr-1" />
+                            <Plus className="h-3.5 w-3.5 me-1" />
                             {busyKey === key ? "Adding…" : "Track"}
                           </Button>
                         </div>
@@ -559,7 +559,7 @@ function SubscriptionsPageContent() {
                     <div key={d.id} className="flex items-center justify-between gap-2 px-3 py-2">
                       <span className="truncate">{d.payee ?? "(can't be read with your current sign-in)"}</span>
                       <Button variant="ghost" size="sm" onClick={() => undoDismissal(d.id)} disabled={busyKey !== null}>
-                        <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                        <RotateCcw className="h-3.5 w-3.5 me-1" />
                         {busyKey === `undismiss:${d.id}` ? "Restoring…" : "Suggest again"}
                       </Button>
                     </div>
@@ -583,7 +583,7 @@ function SubscriptionsPageContent() {
                   here too.
                 </p>
                 <Button onClick={openAdd}>
-                  <Plus className="h-4 w-4 mr-1" /> Add subscription
+                  <Plus className="h-4 w-4 me-1" /> Add subscription
                 </Button>
               </CardContent>
             </Card>
@@ -743,7 +743,7 @@ function SubscriptionRowCard({
             </p>
           )}
         </div>
-        <div className="text-right shrink-0">
+        <div className="text-end shrink-0">
           <p className={`font-semibold tabular-nums ${isIncome ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
             {isIncome ? "+" : ""}
             {formatCurrency(sub.amount, sub.currency)}

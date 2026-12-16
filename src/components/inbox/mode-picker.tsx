@@ -78,7 +78,7 @@ export function ModePicker({
               role="radio"
               aria-checked={isSelected}
               onClick={() => setSelected(m)}
-              className={`w-full text-left rounded-lg border p-3 transition-colors ${
+              className={`w-full text-start rounded-lg border p-3 transition-colors ${
                 isSelected
                   ? "border-foreground/40 bg-muted/40"
                   : "hover:bg-muted/30"
@@ -107,13 +107,13 @@ export function ModePicker({
                     {isCurrent && (
                       <Badge
                         variant="outline"
-                        className="text-[10px] font-mono uppercase tracking-wider ml-auto"
+                        className="text-[10px] font-mono uppercase tracking-wider ms-auto"
                       >
                         current
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 ml-6">
+                  <p className="text-xs text-muted-foreground mt-1 ms-6">
                     {cfg.subLabel}
                   </p>
                 </div>

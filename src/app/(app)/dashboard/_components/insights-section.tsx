@@ -173,7 +173,7 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
                   <p className="text-[13px] font-medium">{a.category}</p>
                   <p className="text-[11px] text-muted-foreground">{a.percentAbove}% above avg</p>
                 </div>
-                <div className="text-right shrink-0 ml-2">
+                <div className="text-end shrink-0 ms-2">
                   <p className="text-[13px] font-mono font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
                     {formatCurrency(a.currentMonth, shownCurrency)}
                   </p>
@@ -202,7 +202,7 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
                   <p className="text-[13px] font-medium">{r.payee}</p>
                   <p className="text-[11px] text-muted-foreground">{r.frequency} &middot; next: {r.nextDate}</p>
                 </div>
-                <p className={`text-[13px] font-mono font-semibold tabular-nums shrink-0 ml-2 ${r.avgAmount < 0 ? "text-rose-500" : "text-emerald-500"}`}>
+                <p className={`text-[13px] font-mono font-semibold tabular-nums shrink-0 ms-2 ${r.avgAmount < 0 ? "text-rose-500" : "text-emerald-500"}`}>
                   {formatCurrency(r.avgAmount, r.currency || currency)}
                 </p>
               </div>
@@ -226,7 +226,7 @@ export function InsightsSection({ currency = "CAD" }: { currency?: string }) {
                   <p className="text-[13px] font-medium">{m.payee}</p>
                   <p className="text-[11px] text-muted-foreground">{m.count} transactions</p>
                 </div>
-                <p className="text-[13px] font-mono font-semibold text-rose-500 tabular-nums shrink-0 ml-2">
+                <p className="text-[13px] font-mono font-semibold text-rose-500 tabular-nums shrink-0 ms-2">
                   {formatCurrency(m.totalSpent, shownCurrency)}
                 </p>
               </div>

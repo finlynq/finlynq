@@ -286,12 +286,12 @@ export function LotAllocationMatrix({
   }
 
   const cur = sells[0].currency;
-  const thBase = "px-2 py-1.5 text-right font-medium align-bottom whitespace-nowrap";
-  const tdBase = "px-2 py-1 text-right align-top whitespace-nowrap";
+  const thBase = "px-2 py-1.5 text-end font-medium align-bottom whitespace-nowrap";
+  const tdBase = "px-2 py-1 text-end align-top whitespace-nowrap";
   // md:text-[10px] is REQUIRED: the base Input carries `md:text-sm`, a md:
   // responsive variant that beats a plain `text-[10px]` at ≥768px — so the
   // override must also be md:-prefixed for tailwind-merge to drop md:text-sm.
-  const inputCls = "h-6 w-[58px] px-1 text-right text-[10px] md:text-[10px] tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+  const inputCls = "h-6 w-[58px] px-1 text-end text-[10px] md:text-[10px] tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
   return (
     <div className="flex flex-1 min-h-0 flex-col gap-2.5">
@@ -386,7 +386,7 @@ export function LotAllocationMatrix({
         <table className="text-[11px] border-collapse">
           <thead>
             <tr>
-              <th className={`${thBase} text-left sticky left-0 top-0 z-20 bg-muted min-w-[150px]`}>
+              <th className={`${thBase} text-start sticky start-0 top-0 z-20 bg-muted min-w-[150px]`}>
                 <div className="text-foreground">Buy lots <span className="font-normal text-muted-foreground">↓</span></div>
                 <div className="font-normal text-muted-foreground">sells →</div>
               </th>
@@ -398,7 +398,7 @@ export function LotAllocationMatrix({
                   <div className="font-normal text-muted-foreground/80">need {qf(s.qty)}</div>
                 </th>
               ))}
-              <th className={`${thBase} sticky right-0 top-0 z-20 bg-muted border-l border-border min-w-[92px]`}>
+              <th className={`${thBase} sticky end-0 top-0 z-20 bg-muted border-s border-border min-w-[92px]`}>
                 <div className="text-foreground">Lot total</div>
                 <div className="font-normal text-muted-foreground">alloc / avail</div>
               </th>
@@ -407,7 +407,7 @@ export function LotAllocationMatrix({
           <tbody>
             {visibleLots.map((lot) => (
               <tr key={lot.id} className="border-b border-border/60">
-                <td className={`${tdBase} text-left sticky left-0 z-10 bg-background`}>
+                <td className={`${tdBase} text-start sticky start-0 z-10 bg-background`}>
                   <div className="font-medium">Lot #{lot.id}</div>
                   <div className="text-muted-foreground">{lot.openDate} · {qf(availableByLot.get(lot.id) ?? 0)} @ {formatCurrency(lot.costPerShare, lot.currency)}</div>
                 </td>
@@ -438,7 +438,7 @@ export function LotAllocationMatrix({
                   const avail = availableByLot.get(lot.id) ?? 0;
                   const over = used > avail + EPS;
                   return (
-                    <td className={`${tdBase} sticky right-0 z-10 bg-background border-l border-border tabular-nums ${over ? "text-rose-600 dark:text-rose-400 font-medium" : used > EPS ? "text-foreground" : "text-muted-foreground"}`}
+                    <td className={`${tdBase} sticky end-0 z-10 bg-background border-s border-border tabular-nums ${over ? "text-rose-600 dark:text-rose-400 font-medium" : used > EPS ? "text-foreground" : "text-muted-foreground"}`}
                       title={over ? `Over-allocated: ${qf(used)} sh assigned but the lot only has ${qf(avail)} sh.` : undefined}>
                       {qf(used)} / {qf(avail)}
                     </td>
@@ -448,7 +448,7 @@ export function LotAllocationMatrix({
             ))}
             {shortRowActive && (
               <tr className="border-b border-border/60">
-                <td className={`${tdBase} text-left sticky left-0 z-10 bg-background`}>
+                <td className={`${tdBase} text-start sticky start-0 z-10 bg-background`}>
                   <div className="font-medium text-rose-600 dark:text-rose-400">Open short</div>
                   <div className="text-muted-foreground">remainder not closed against a long lot</div>
                 </td>
@@ -461,7 +461,7 @@ export function LotAllocationMatrix({
                     </td>
                   );
                 })}
-                <td className={`${tdBase} sticky right-0 z-10 bg-background border-l border-border tabular-nums text-rose-600 dark:text-rose-400`}>
+                <td className={`${tdBase} sticky end-0 z-10 bg-background border-s border-border tabular-nums text-rose-600 dark:text-rose-400`}>
                   {qf(shortAllocated)}
                 </td>
               </tr>
@@ -469,7 +469,7 @@ export function LotAllocationMatrix({
           </tbody>
           <tfoot>
             <tr className="font-medium">
-              <td className={`${tdBase} text-left sticky left-0 bottom-0 z-20 bg-muted`}>Allocated / needed</td>
+              <td className={`${tdBase} text-start sticky start-0 bottom-0 z-20 bg-muted`}>Allocated / needed</td>
               {visibleSells.map((s) => {
                 let sum = num(`${s.closeTxId}_${SHORT_LOT_ID}`);
                 for (const lot of longLots) sum += num(`${s.closeTxId}_${lot.id}`);
@@ -485,7 +485,7 @@ export function LotAllocationMatrix({
                 for (const lot of longLots) { used += lotAllocated.get(lot.id) ?? 0; avail += availableByLot.get(lot.id) ?? 0; }
                 const over = used > avail + EPS;
                 return (
-                  <td className={`${tdBase} sticky right-0 bottom-0 z-20 bg-muted border-l border-border tabular-nums ${over ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}>
+                  <td className={`${tdBase} sticky end-0 bottom-0 z-20 bg-muted border-s border-border tabular-nums ${over ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}>
                     {qf(used)} / {qf(avail)}
                   </td>
                 );

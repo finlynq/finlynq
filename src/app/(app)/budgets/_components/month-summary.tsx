@@ -51,8 +51,8 @@ function StatRow({
         {/* Sticks out above and below the bar so it reads against either colour. */}
         {pace != null && pace > 0 && pace < 1 && (
           <div
-            className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
-            style={{ left: `${pace * 100}%` }}
+            className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rtl:translate-x-1/2 rounded-full bg-foreground"
+            style={{ insetInlineStart: `${pace * 100}%` }}
             title="Today"
           />
         )}
@@ -114,7 +114,7 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
                 {alloc.overPlanned > 0 && alloc.incomeMark > 0 && (
                   <div
                     className="absolute inset-y-0 w-0.5 bg-rose-500"
-                    style={{ left: `${alloc.incomeMark * 100}%` }}
+                    style={{ insetInlineStart: `${alloc.incomeMark * 100}%` }}
                     title={`Expected income ends here: ${fmt(s.plannedIncome)}`}
                   />
                 )}
@@ -138,7 +138,7 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
           )}
         </div>
 
-        <div className="min-w-0 space-y-2.5 md:border-l md:pl-8">
+        <div className="min-w-0 space-y-2.5 md:border-s md:ps-8">
           <StatRow label="Income received" value={s.receivedIncome} target={s.plannedIncome} currency={cur} />
           <StatRow
             label="Spent"

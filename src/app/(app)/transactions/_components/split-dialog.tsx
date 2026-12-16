@@ -266,7 +266,7 @@ export function SplitDialog({
 
           {/* Add row */}
           <Button variant="outline" size="sm" onClick={addRow} className="w-full h-7 text-xs">
-            <Plus className="h-3.5 w-3.5 mr-1.5" /> Add row
+            <Plus className="h-3.5 w-3.5 me-1.5" /> Add row
           </Button>
 
           {/* Balance indicator */}

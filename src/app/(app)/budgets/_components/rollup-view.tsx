@@ -56,9 +56,9 @@ function NodeRow({ node, depth, cur }: { node: BudgetTreeNode; depth: number; cu
             <span className="shrink-0 text-[10px] text-muted-foreground">expense</span>
           )}
         </div>
-        <span className={`text-right ${NUM}`}>{node.inLine ? <span className="text-xs text-muted-foreground">in line</span> : money(node.budgeted, cur)}</span>
-        <span className={`text-right ${NUM}`}>{formatCurrency(node.actual, cur)}</span>
-        <span className={`text-right ${NUM} ${over ? "text-rose-600 dark:text-rose-400" : ""}`}>{node.inLine ? null : money(node.left, cur)}</span>
+        <span className={`text-end ${NUM}`}>{node.inLine ? <span className="text-xs text-muted-foreground">in line</span> : money(node.budgeted, cur)}</span>
+        <span className={`text-end ${NUM}`}>{formatCurrency(node.actual, cur)}</span>
+        <span className={`text-end ${NUM} ${over ? "text-rose-600 dark:text-rose-400" : ""}`}>{node.inLine ? null : money(node.left, cur)}</span>
       </div>
       {open && node.children.map((c) => <NodeRow key={c.key} node={c} depth={depth + 1} cur={cur} />)}
     </>
@@ -67,7 +67,7 @@ function NodeRow({ node, depth, cur }: { node: BudgetTreeNode; depth: number; cu
 
 function TreeSection({ title, actualLabel, nodes, cur }: { title: string; actualLabel: string; nodes: BudgetTreeNode[]; cur: string }) {
   if (!nodes.length) return null;
-  const label = "text-right text-[11px] uppercase tracking-wide text-muted-foreground";
+  const label = "text-end text-[11px] uppercase tracking-wide text-muted-foreground";
   return (
     <section className="rounded-xl border bg-card p-2">
       <div className={`${ROW} border-b pb-1.5`}>
@@ -109,7 +109,7 @@ export function NotInBudget({ tree, data }: { tree: BudgetTree; data: BudgetMont
   return (
     <section className="rounded-xl border border-dashed bg-card p-2">
       <div className={ROW}>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-w-0 items-center gap-1.5 text-left">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-w-0 items-center gap-1.5 text-start">
           {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
           <span className="truncate text-sm font-semibold">Not in this budget</span>
           <span className="shrink-0 text-xs text-muted-foreground">
@@ -117,21 +117,21 @@ export function NotInBudget({ tree, data }: { tree: BudgetTree; data: BudgetMont
           </span>
         </button>
         <span />
-        <span className={`text-right ${NUM}`}>{formatCurrency(tree.notInBudget.actual, cur)}</span>
+        <span className={`text-end ${NUM}`}>{formatCurrency(tree.notInBudget.actual, cur)}</span>
         <span />
       </div>
       {open && (
         <>
           {rows.map((r) => (
             <div key={r.categoryId} className={ROW}>
-              <div className="flex min-w-0 items-center gap-1.5 pl-5">
+              <div className="flex min-w-0 items-center gap-1.5 ps-5">
                 <Link href={`/categories/${r.categoryId}`} className="truncate text-sm hover:underline">
                   {r.name}
                 </Link>
                 <span className="shrink-0 text-[10px] text-muted-foreground">{r.reason === "hidden" ? "hidden" : "not set"}</span>
               </div>
               <span />
-              <span className={`text-right ${NUM}`}>{formatCurrency(r.actual, cur)}</span>
+              <span className={`text-end ${NUM}`}>{formatCurrency(r.actual, cur)}</span>
               <span />
             </div>
           ))}

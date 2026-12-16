@@ -33,6 +33,7 @@ import { clearPayeeOptionsCache } from "@/lib/hooks/usePayeeOptions";
 import { clearTagOptionsCache } from "@/lib/hooks/useTagOptions";
 import { isMerchantCodeTag } from "@/lib/transactions/merchant-category-code";
 import { Merge, Pencil, Search, StickyNote, Store, Trash2, X } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type Kind = "payees" | "tags";
 
@@ -84,7 +85,7 @@ function writeHidden(s: Set<string>) {
   }
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString(intlTag(null))} ${n === 1 ? one : many}`;
 
 export default function PayeesTagsPage() {
   return (
@@ -219,7 +220,7 @@ function NamesPanel({ kind }: { kind: Kind }) {
           </CardHeader>
           <CardContent>
             <Button size="sm" onClick={() => setMoveCodes(true)}>
-              <Store className="mr-1 h-3.5 w-3.5" /> Move merchant codes out of tags
+              <Store className="me-1 h-3.5 w-3.5" /> Move merchant codes out of tags
             </Button>
           </CardContent>
         </Card>
@@ -249,7 +250,7 @@ function NamesPanel({ kind }: { kind: Kind }) {
               </div>
               <div className="flex shrink-0 gap-1">
                 <Button size="sm" onClick={() => setMerge({ keys: g.map((i) => i.key), title: `Merge ${g.length} ${cfg.many}` })}>
-                  <Merge className="mr-1 h-3.5 w-3.5" /> Merge
+                  <Merge className="me-1 h-3.5 w-3.5" /> Merge
                 </Button>
                 <Button
                   size="sm"
@@ -282,15 +283,15 @@ function NamesPanel({ kind }: { kind: Kind }) {
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-48 flex-1">
-              <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${cfg.many}`} className="pl-8" />
+              <Search className="absolute start-2 top-2 h-4 w-4 text-muted-foreground" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${cfg.many}`} className="ps-8" />
             </div>
             <Button
               size="sm"
               disabled={selected.size < 2}
               onClick={() => setMerge({ keys: [...selected], title: `Merge ${selected.size} ${cfg.many}` })}
             >
-              <Merge className="mr-1 h-3.5 w-3.5" /> Merge selected{selected.size ? ` (${selected.size})` : ""}
+              <Merge className="me-1 h-3.5 w-3.5" /> Merge selected{selected.size ? ` (${selected.size})` : ""}
             </Button>
             {kind === "payees" && (
               <Button
@@ -300,17 +301,17 @@ function NamesPanel({ kind }: { kind: Kind }) {
                 onClick={() => setToNote([...selected].map((k) => byKey.get(k)).filter((x): x is Item => !!x))}
                 title="For text that is not a payee, like transfer details"
               >
-                <StickyNote className="mr-1 h-3.5 w-3.5" /> Move to note
+                <StickyNote className="me-1 h-3.5 w-3.5" /> Move to note
               </Button>
             )}
           </div>
           <div className="overflow-x-auto rounded-md border">
             <table className="w-full text-sm">
-              <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
+              <thead className="bg-muted/40 text-start text-xs text-muted-foreground">
                 <tr>
                   <th className="w-8 px-2 py-2" />
                   <th className="px-2 py-2 font-medium">Name</th>
-                  <th className="px-2 py-2 text-right font-medium">Transactions</th>
+                  <th className="px-2 py-2 text-end font-medium">Transactions</th>
                   <th className="hidden px-2 py-2 font-medium sm:table-cell">Last used</th>
                   <th className="px-2 py-2" />
                 </tr>
@@ -335,9 +336,9 @@ function NamesPanel({ kind }: { kind: Kind }) {
                         <Badge variant="outline" className="mt-0.5 text-[10px] font-normal">suggested</Badge>
                       )}
                     </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums">{i.count.toLocaleString()}</td>
+                    <td className="px-2 py-1.5 text-end tabular-nums">{i.count.toLocaleString(intlTag(null))}</td>
                     <td className="hidden px-2 py-1.5 text-muted-foreground sm:table-cell">{i.lastDate ?? "-"}</td>
-                    <td className="whitespace-nowrap px-2 py-1.5 text-right">
+                    <td className="whitespace-nowrap px-2 py-1.5 text-end">
                       <Button size="icon-sm" variant="ghost" aria-label={`Rename ${i.name}`} onClick={() => setRename(i)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
@@ -600,7 +601,7 @@ function MergeDialog({
                         })
                       }
                     />
-                    <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" onClick={() => setTarget(i.name)} title="Use this name">
+                    <button type="button" className="min-w-0 flex-1 truncate text-start hover:underline" onClick={() => setTarget(i.name)} title="Use this name">
                       {i.name}
                     </button>
                     <span className="text-xs text-muted-foreground tabular-nums">{i.count}</span>

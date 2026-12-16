@@ -154,10 +154,10 @@ export function ComparePanel({
               <table className="w-full min-w-[480px] text-sm">
                 <thead>
                   <tr className="text-xs text-muted-foreground">
-                    <th className="py-1 text-left font-normal">What</th>
-                    <th className="py-1 text-right font-normal">This forecast</th>
-                    <th className="py-1 text-right font-normal">Compared</th>
-                    <th className="py-1 text-right font-normal">Change</th>
+                    <th className="py-1 text-start font-normal">What</th>
+                    <th className="py-1 text-end font-normal">This forecast</th>
+                    <th className="py-1 text-end font-normal">Compared</th>
+                    <th className="py-1 text-end font-normal">Change</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -165,10 +165,10 @@ export function ComparePanel({
                     const shift = milestoneShift(m.monthA, m.monthB);
                     return (
                       <tr key={`${m.kind}-${m.ref ?? ""}`} className="border-t border-border/40">
-                        <td className="py-1.5 pr-3">{m.label}</td>
-                        <td className="py-1.5 text-right whitespace-nowrap">{label(m.monthA)}</td>
-                        <td className="py-1.5 text-right whitespace-nowrap">{label(m.monthB)}</td>
-                        <td className={`py-1.5 pl-3 text-right whitespace-nowrap ${shift.tone === "same" ? "text-muted-foreground" : ""}`}>{shift.text}</td>
+                        <td className="py-1.5 pe-3">{m.label}</td>
+                        <td className="py-1.5 text-end whitespace-nowrap">{label(m.monthA)}</td>
+                        <td className="py-1.5 text-end whitespace-nowrap">{label(m.monthB)}</td>
+                        <td className={`py-1.5 ps-3 text-end whitespace-nowrap ${shift.tone === "same" ? "text-muted-foreground" : ""}`}>{shift.text}</td>
                       </tr>
                     );
                   })}
@@ -192,22 +192,22 @@ export function ComparePanel({
               <table className="w-full min-w-[480px] text-sm">
                 <thead>
                   <tr className="text-xs text-muted-foreground">
-                    <th className="py-1 text-left font-normal">Line</th>
-                    <th className="py-1 text-right font-normal">This forecast</th>
-                    <th className="py-1 text-right font-normal">Compared</th>
-                    <th className="py-1 text-right font-normal">Difference</th>
+                    <th className="py-1 text-start font-normal">Line</th>
+                    <th className="py-1 text-end font-normal">This forecast</th>
+                    <th className="py-1 text-end font-normal">Compared</th>
+                    <th className="py-1 text-end font-normal">Difference</th>
                   </tr>
                 </thead>
                 <tbody>
                   {topLines.map((l) => (
                     <tr key={l.key} className="border-t border-border/40">
-                      <td className="py-1.5 pr-3">
+                      <td className="py-1.5 pe-3">
                         {l.label}
-                        <span className="ml-1.5 text-xs text-muted-foreground">{TYPE_LABEL[l.type] ?? ""}</span>
+                        <span className="ms-1.5 text-xs text-muted-foreground">{TYPE_LABEL[l.type] ?? ""}</span>
                       </td>
-                      <td className="py-1.5 text-right tabular-nums whitespace-nowrap">{fmt(l.totalA)}</td>
-                      <td className="py-1.5 text-right tabular-nums whitespace-nowrap">{fmt(l.totalB)}</td>
-                      <td className={`py-1.5 pl-3 text-right tabular-nums whitespace-nowrap font-medium ${differenceTone(l.type, l.diff!) === "good" ? good : bad}`}>
+                      <td className="py-1.5 text-end tabular-nums whitespace-nowrap">{fmt(l.totalA)}</td>
+                      <td className="py-1.5 text-end tabular-nums whitespace-nowrap">{fmt(l.totalB)}</td>
+                      <td className={`py-1.5 ps-3 text-end tabular-nums whitespace-nowrap font-medium ${differenceTone(l.type, l.diff!) === "good" ? good : bad}`}>
                         {signed(l.diff!)}
                       </td>
                     </tr>
@@ -252,14 +252,14 @@ export function PlanVsActualCard({ data, snapshotLabel, currency }: { data: Plan
           <div>Spending: planned {fmt(t.plannedSpending)}, actual <span className="font-semibold">{fmt(t.actualSpending)}</span> ({t.actualSpending - t.plannedSpending >= 0 ? "+" : ""}{fmt(t.actualSpending - t.plannedSpending)})</div>
         </div>
         <table className="w-full text-sm">
-          <thead><tr className="text-xs text-muted-foreground"><th className="text-left font-normal">Line</th><th className="text-right font-normal">Planned</th><th className="text-right font-normal">Actual</th><th className="text-right font-normal">Difference</th></tr></thead>
+          <thead><tr className="text-xs text-muted-foreground"><th className="text-start font-normal">Line</th><th className="text-end font-normal">Planned</th><th className="text-end font-normal">Actual</th><th className="text-end font-normal">Difference</th></tr></thead>
           <tbody>
             {data.lines.slice(0, 15).map((l) => (
               <tr key={l.key} className="border-t border-border/40">
                 <td className="py-1">{l.label}</td>
-                <td className="py-1 text-right tabular-nums">{fmt(l.plannedTotal)}</td>
-                <td className="py-1 text-right tabular-nums">{fmt(l.actualTotal)}</td>
-                <td className="py-1 text-right tabular-nums">{l.diff >= 0 ? "+" : ""}{fmt(l.diff)}</td>
+                <td className="py-1 text-end tabular-nums">{fmt(l.plannedTotal)}</td>
+                <td className="py-1 text-end tabular-nums">{fmt(l.actualTotal)}</td>
+                <td className="py-1 text-end tabular-nums">{l.diff >= 0 ? "+" : ""}{fmt(l.diff)}</td>
               </tr>
             ))}
           </tbody>

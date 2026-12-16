@@ -420,8 +420,8 @@ export default function DashboardPage() {
               )}
 
               {/* Decorative gradient orbs */}
-              <div className="absolute -top-20 -right-20 w-48 h-48 rounded-full bg-indigo-500/8 blur-3xl dark:bg-indigo-400/5 pointer-events-none" />
-              <div className="absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-violet-500/6 blur-3xl dark:bg-violet-400/4 pointer-events-none" />
+              <div className="absolute -top-20 -end-20 w-48 h-48 rounded-full bg-indigo-500/8 blur-3xl dark:bg-indigo-400/5 pointer-events-none" />
+              <div className="absolute -bottom-16 -start-16 w-40 h-40 rounded-full bg-violet-500/6 blur-3xl dark:bg-violet-400/4 pointer-events-none" />
 
               <CardContent className="relative pt-6 pb-6 px-6 pointer-events-none">
                 <div className="flex items-start justify-between">

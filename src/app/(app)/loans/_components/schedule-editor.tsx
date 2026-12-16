@@ -282,7 +282,7 @@ export function LoanScheduleEditor({
             {overridden} payment{overridden === 1 ? "" : "s"} with edited interest
           </span>
         )}
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ms-auto flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={downloadTemplate} disabled={schedule.length === 0}>
             Download template
           </Button>
@@ -354,7 +354,7 @@ export function LoanScheduleEditor({
       {problems.length > 0 && (
         <div className="rounded-lg border border-destructive/40 p-3 text-sm">
           <p className="font-medium text-destructive">The file was not uploaded. Fix these and try again:</p>
-          <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+          <ul className="mt-1 list-disc ps-5 text-muted-foreground">
             {problems.map((p) => <li key={p}>{p}</li>)}
           </ul>
         </div>
@@ -387,7 +387,7 @@ export function LoanScheduleEditor({
                     <TableCell>
                       <Input type="number" step="0.01" min="0" className="h-8 w-28" aria-label={`Row ${i + 1} interest`} value={r.interest} onChange={(e) => setDraftCell(i, "interest", e.target.value)} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Button size="sm" variant="ghost" onClick={() => setDraft((cur) => (cur ? cur.filter((_, j) => j !== i) : cur))} aria-label={`Remove row ${i + 1}`}>
                         Remove
                       </Button>

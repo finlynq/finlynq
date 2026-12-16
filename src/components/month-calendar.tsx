@@ -126,7 +126,7 @@ export function MonthCalendar({
               onClick={() => onSelectDay(isSelected ? null : day)}
               aria-label={`${monthLabel} ${day}${extra ? `, ${extra}` : ""}`}
               aria-pressed={isSelected}
-              className={`min-h-[56px] sm:min-h-[88px] min-w-0 p-1 sm:p-1.5 rounded-lg text-left align-top transition-colors border flex flex-col ${
+              className={`min-h-[56px] sm:min-h-[88px] min-w-0 p-1 sm:p-1.5 rounded-lg text-start align-top transition-colors border flex flex-col ${
                 isSelected ? "border-primary bg-primary/5" : "border-border/60 hover:bg-muted/50"
               }`}
             >

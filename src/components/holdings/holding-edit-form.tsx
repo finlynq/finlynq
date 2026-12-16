@@ -620,7 +620,7 @@ export function HoldingEditForm({
               onClick={() => setDeleteConfirm(true)}
               disabled={saving}
             >
-              <Trash2 className="h-4 w-4 mr-1.5" /> Delete
+              <Trash2 className="h-4 w-4 me-1.5" /> Delete
             </Button>
           )}
           <Button variant="outline" onClick={onCancel} disabled={saving}>

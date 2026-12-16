@@ -82,7 +82,7 @@ function ByDaySkeleton() {
             <div key={j} className="flex items-center gap-3 px-4 py-3">
               <div className="h-6 w-6 rounded bg-muted animate-pulse" />
               <div className="h-4 w-40 rounded bg-muted animate-pulse" />
-              <div className="h-4 w-20 rounded bg-muted animate-pulse ml-auto" />
+              <div className="h-4 w-20 rounded bg-muted animate-pulse ms-auto" />
             </div>
           ))}
         </div>
@@ -166,7 +166,7 @@ export function TransactionsByDay({
               type="button"
               onClick={() => toggle(g.date)}
               aria-expanded={!isCollapsed}
-              className={`sticky top-0 z-10 flex w-full items-start gap-2 bg-muted/90 px-3 py-2 text-left text-sm backdrop-blur supports-[backdrop-filter]:bg-muted/75 sm:px-4 ${isCollapsed ? "rounded-xl" : "rounded-t-xl border-b border-border/50"}`}
+              className={`sticky top-0 z-10 flex w-full items-start gap-2 bg-muted/90 px-3 py-2 text-start text-sm backdrop-blur supports-[backdrop-filter]:bg-muted/75 sm:px-4 ${isCollapsed ? "rounded-xl" : "rounded-t-xl border-b border-border/50"}`}
             >
               {isCollapsed ? (
                 <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -197,7 +197,7 @@ export function TransactionsByDay({
                       <button
                         type="button"
                         onClick={() => onEdit(t)}
-                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/30 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-4"
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-muted/30 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-4"
                       >
                         <AccountAvatar
                           accountId={t.accountId}
@@ -222,7 +222,7 @@ export function TransactionsByDay({
                             <span className="truncate">{accountLabel}</span>
                           </span>
                         </span>
-                        <span className={`shrink-0 text-right font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                        <span className={`shrink-0 text-end font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                           <span className="block">{formatCurrency(enteredAmt, enteredCcy)}</span>
                           {enteredCcy !== t.currency && (
                             <span className="block text-[10px] font-normal text-muted-foreground">

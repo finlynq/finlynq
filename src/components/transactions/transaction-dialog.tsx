@@ -1312,7 +1312,7 @@ export function TransactionDialog({
                     <span className="font-mono font-medium text-foreground">
                       {formatCurrency(fxPreview.converted, fxPreview.to)}
                     </span>
-                    <span className="ml-1.5 opacity-70">
+                    <span className="ms-1.5 opacity-70">
                       ({formatFxRate(fxPreview.rate, fxPreview.from, fxPreview.to, fxRatesInverted)} · {fxPreview.source} · {fxPreview.date})
                     </span>
                   </span>
@@ -1606,7 +1606,7 @@ export function TransactionDialog({
                   className="w-full h-7 text-xs"
                   onClick={() => setSplitRows([...splitRows, emptySplitRow()])}
                 >
-                  <Plus className="h-3 w-3 mr-1" /> Add row
+                  <Plus className="h-3 w-3 me-1" /> Add row
                 </Button>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">
@@ -1778,7 +1778,7 @@ export function TransactionDialog({
                     Also create a rule for next time
                   </Label>
                 </div>
-                <p className="text-[11px] text-muted-foreground pl-6">
+                <p className="text-[11px] text-muted-foreground ps-6">
                   Payee contains{" "}
                   <span className="font-mono text-foreground">
                     &ldquo;{form.payee.trim()}&rdquo;
@@ -1814,7 +1814,7 @@ export function TransactionDialog({
                     onOpenChange(false);
                   }}
                 >
-                  <Trash2 className="h-4 w-4 mr-1.5" /> Delete
+                  <Trash2 className="h-4 w-4 me-1.5" /> Delete
                 </Button>
               )}
               <Button type="submit" className="flex-1" disabled={saving}>
@@ -2340,7 +2340,7 @@ export function TransactionDialog({
                   disabled={transferDeleting}
                   onClick={handleTransferDelete}
                 >
-                  <Trash2 className="h-4 w-4 mr-1.5" />
+                  <Trash2 className="h-4 w-4 me-1.5" />
                   {transferDeleting ? "Deleting…" : "Delete transfer (both legs)"}
                 </Button>
               )}

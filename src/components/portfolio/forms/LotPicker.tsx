@@ -170,7 +170,7 @@ export default function LotPicker({
                     updateQty(lot.lotId, Number.isFinite(v) && v > 0 ? v : 0);
                   }}
                   placeholder="0"
-                  className={`h-7 w-20 rounded border bg-background px-2 text-right text-xs ${
+                  className={`h-7 w-20 rounded border bg-background px-2 text-end text-xs ${
                     overflow
                       ? "border-amber-500/60 text-amber-600 dark:text-amber-400"
                       : "border-border/60"
@@ -189,7 +189,7 @@ export default function LotPicker({
         {" / "}
         <span className="font-mono">{totalAvailable}</span> open.
         {totalSelected > totalAvailable && (
-          <span className="ml-2 text-amber-600 dark:text-amber-400">
+          <span className="ms-2 text-amber-600 dark:text-amber-400">
             Excess {totalSelected - totalAvailable} will open a short position.
           </span>
         )}

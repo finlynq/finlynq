@@ -179,8 +179,8 @@ export default function BackfillWizardPage() {
 
           {scopeChoice === "date_range" && (
             <div className="flex gap-3 items-center">
-              <label className="text-sm">From: <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="border rounded px-2 py-1 ml-1" /></label>
-              <label className="text-sm">To: <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="border rounded px-2 py-1 ml-1" /></label>
+              <label className="text-sm">From: <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="border rounded px-2 py-1 ms-1" /></label>
+              <label className="text-sm">To: <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="border rounded px-2 py-1 ms-1" /></label>
             </div>
           )}
         </CardContent>
@@ -194,7 +194,7 @@ export default function BackfillWizardPage() {
 
       <div className="flex justify-end">
         <Button onClick={handleSubmit} disabled={!mode || submitting}>
-          {submitting ? (<><Loader2 className="size-4 animate-spin mr-2" /> Computing proposals…</>) : (<>Compute proposals <ArrowRight className="size-4 ml-2" /></>)}
+          {submitting ? (<><Loader2 className="size-4 animate-spin me-2" /> Computing proposals…</>) : (<>Compute proposals <ArrowRight className="size-4 ms-2" /></>)}
         </Button>
       </div>
     </div>
@@ -218,7 +218,7 @@ function ModeCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full text-left rounded-lg border p-3 transition-colors ${
+      className={`w-full text-start rounded-lg border p-3 transition-colors ${
         selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
       }`}
     >
@@ -297,7 +297,7 @@ function CashSleeveSymbolFix() {
       </CardHeader>
       <CardContent>
         <Button variant="outline" onClick={handleFix} disabled={busy}>
-          {busy ? <><Loader2 className="size-4 animate-spin mr-2" /> Fixing…</> : "Fix cash-sleeve symbols"}
+          {busy ? <><Loader2 className="size-4 animate-spin me-2" /> Fixing…</> : "Fix cash-sleeve symbols"}
         </Button>
         {result && (
           <div className="text-xs text-muted-foreground mt-2">

@@ -231,7 +231,7 @@ function InlineTable({ data }: { data: Record<string, unknown>[] }) {
         <thead>
           <tr className="border-b border-border bg-muted/50">
             {keys.map((key) => (
-              <th key={key} className="px-3 py-2 text-left font-medium text-muted-foreground capitalize">
+              <th key={key} className="px-3 py-2 text-start font-medium text-muted-foreground capitalize">
                 {key}
               </th>
             ))}
@@ -431,8 +431,8 @@ function ChatPageContent() {
                   <div
                     className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === "user"
-                        ? "bg-primary text-primary-foreground rounded-br-md"
-                        : "bg-muted text-foreground rounded-bl-md"
+                        ? "bg-primary text-primary-foreground rounded-ee-md"
+                        : "bg-muted text-foreground rounded-es-md"
                     }`}
                   >
                     {msg.text}
@@ -470,7 +470,7 @@ function ChatPageContent() {
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted mt-0.5">
                 <Bot className="h-4 w-4 text-muted-foreground" />
               </div>
-              <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-3">
+              <div className="rounded-2xl rounded-es-md bg-muted px-4 py-3">
                 <div className="flex gap-1.5">
                   <div className="h-2 w-2 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:0ms]" />
                   <div className="h-2 w-2 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:150ms]" />

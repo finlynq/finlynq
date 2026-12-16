@@ -240,7 +240,7 @@ export function FeedbackDialog({
                     type="button"
                     onClick={clearFile}
                     aria-label="Remove attachment"
-                    className="absolute -right-2 -top-2 rounded-full border border-border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground"
+                    className="absolute -end-2 -top-2 rounded-full border border-border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

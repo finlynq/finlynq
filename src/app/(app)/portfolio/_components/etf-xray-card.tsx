@@ -24,6 +24,7 @@ import { ColorDot, CspSafeColorBar } from "@/components/csp-safe-bar";
 import { ExposurePieTooltip } from "./portfolio-ui";
 import { exportStocksToCSV } from "./csv";
 import { SECTOR_COLORS, type EtfXrayTab, type OverviewData } from "../_types";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type ExposureRow = { name: string; pct: number; color: string };
 
@@ -76,7 +77,7 @@ export function EtfXrayCard({
                 className="text-xs h-7 px-2.5"
                 onClick={() => setEtfXrayTab(tab.key)}
               >
-                <tab.icon className="h-3 w-3 mr-1" />
+                <tab.icon className="h-3 w-3 me-1" />
                 {tab.label}
               </Button>
             ))}
@@ -99,8 +100,8 @@ export function EtfXrayCard({
                     <TableHead>Ticker</TableHead>
                     <TableHead>Sector</TableHead>
                     <TableHead>Country</TableHead>
-                    <TableHead className="text-right">Weight</TableHead>
-                    <TableHead className="text-right">Value (CAD)</TableHead>
+                    <TableHead className="text-end">Weight</TableHead>
+                    <TableHead className="text-end">Value (CAD)</TableHead>
                     <TableHead className="w-28">Exposure</TableHead>
                     <TableHead>Via ETFs</TableHead>
                   </TableRow>
@@ -133,10 +134,10 @@ export function EtfXrayCard({
                             </Badge>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">{s.country}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">
                             <span className="text-sm font-mono font-semibold">{s.effectiveWeight.toFixed(1)}%</span>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">
                             <span className="text-sm font-mono text-muted-foreground">{formatCurrency(s.effectiveValueDisplay, "CAD")}</span>
                           </TableCell>
                           <TableCell>
@@ -250,7 +251,7 @@ export function EtfXrayCard({
                         <div className="w-24 h-2 rounded-full bg-muted overflow-hidden">
                           <CspSafeColorBar percent={d.pct} color={d.color} />
                         </div>
-                        <span className="text-sm font-mono font-semibold w-12 text-right">{d.pct}%</span>
+                        <span className="text-sm font-mono font-semibold w-12 text-end">{d.pct}%</span>
                       </div>
                     </div>
                   ))}
@@ -298,7 +299,7 @@ export function EtfXrayCard({
                         <div className="w-24 h-2 rounded-full bg-muted overflow-hidden">
                           <CspSafeColorBar percent={d.pct} color={d.color} />
                         </div>
-                        <span className="text-sm font-mono font-semibold w-12 text-right">{d.pct}%</span>
+                        <span className="text-sm font-mono font-semibold w-12 text-end">{d.pct}%</span>
                       </div>
                     </div>
                   ))}
@@ -322,8 +323,8 @@ export function EtfXrayCard({
                   <TableHead>ETF</TableHead>
                   <TableHead>Fund Name</TableHead>
                   <TableHead>Account</TableHead>
-                  <TableHead className="text-right">Holdings</TableHead>
-                  <TableHead className="text-right">Portfolio Weight</TableHead>
+                  <TableHead className="text-end">Holdings</TableHead>
+                  <TableHead className="text-end">Portfolio Weight</TableHead>
                   <TableHead className="w-24"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -337,10 +338,10 @@ export function EtfXrayCard({
                       <span className="text-sm font-medium">{etf.fullName}</span>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{etf.account}</TableCell>
-                    <TableCell className="text-right text-sm font-mono text-muted-foreground">
-                      {etf.totalHoldings.toLocaleString()}
+                    <TableCell className="text-end text-sm font-mono text-muted-foreground">
+                      {etf.totalHoldings.toLocaleString(intlTag(null))}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <span className="text-sm font-mono font-semibold">{etf.weightPct}%</span>
                     </TableCell>
                     <TableCell>

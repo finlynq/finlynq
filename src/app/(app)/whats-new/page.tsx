@@ -182,7 +182,7 @@ export default function WhatsNewPage() {
                     {r.sections.map((s) => (
                       <div key={s.heading}>
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.heading}</p>
-                        <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
+                        <ul className="mt-1 list-disc space-y-1 ps-5 text-muted-foreground">
                           {s.items.map((item, i) => (
                             <li key={i}>{item}</li>
                           ))}

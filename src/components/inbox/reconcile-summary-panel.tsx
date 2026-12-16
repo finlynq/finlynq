@@ -97,7 +97,7 @@ export function ReconcileSummaryPanel({
         render: (r) => (
           <>
             <span className="font-medium">{r.accountName}</span>
-            <span className="ml-1 text-xs text-muted-foreground">
+            <span className="ms-1 text-xs text-muted-foreground">
               {r.currency}
             </span>
           </>
@@ -168,7 +168,7 @@ export function ReconcileSummaryPanel({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-2 p-4 text-left"
+        className="flex w-full items-center justify-between gap-2 p-4 text-start"
         aria-expanded={open}
       >
         <div className="flex items-center gap-2">
