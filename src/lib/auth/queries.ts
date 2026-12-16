@@ -986,6 +986,9 @@ async function deleteAllUserDataTx(tx: TxClient, userId: string) {
   await tx
     .delete(s.simplefinPendingTransactions)
     .where(eq(s.simplefinPendingTransactions.userId, userId));
+  await tx
+    .delete(s.simplefinHoldingSnapshots)
+    .where(eq(s.simplefinHoldingSnapshots.userId, userId));
   await tx.delete(s.passwordResetTokens).where(eq(s.passwordResetTokens.userId, userId));
   await tx.delete(s.oauthAccessTokens).where(eq(s.oauthAccessTokens.userId, userId));
   await tx.delete(s.oauthAuthorizationCodes).where(eq(s.oauthAuthorizationCodes.userId, userId));

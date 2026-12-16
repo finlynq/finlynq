@@ -978,6 +978,9 @@ export interface ApplyRulesPerRowResult {
    *  'transfer_dest_not_found' / 'transfer_write_failed'). Absent on clean
    *  matches. */
   skipReason?: string;
+  /** Plain-language reason to show with `skipReason`, when one is known
+   *  (GH #511: why an investment rule couldn't record the row). */
+  skipMessage?: string;
   /** Set when the row was booked but its sign is unusual for the category. */
   warning?: string;
   /** When skipReason='possible_ledger_duplicate', the id of the existing
@@ -1295,6 +1298,7 @@ export async function applyRulesToBankRows(
       // dek is non-null here — guarded by the autoMaterialize=>dek check.
       let firstTxId: number | undefined;
       let lastFailCode: string | undefined;
+      let lastFailMessage: string | undefined;
       let okCount = 0;
       for (const invOp of invOps) {
         const result = await materializeBankRowAsPortfolioOp({
@@ -1309,6 +1313,7 @@ export async function applyRulesToBankRows(
           if (firstTxId == null) firstTxId = result.linkedTransactionId;
         } else {
           lastFailCode = result.code;
+          lastFailMessage = result.message;
         }
       }
       if (okCount > 0) {
@@ -1319,6 +1324,7 @@ export async function applyRulesToBankRows(
           bankRowId: bank.id,
           matched: true,
           skipReason: `investment_op_${lastFailCode ?? "failed"}`,
+          skipMessage: lastFailMessage,
         });
       }
       continue;

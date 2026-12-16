@@ -33,7 +33,10 @@ export {
 
 export {
   simplefinToRawTransactions,
+  sumHoldingsBySymbol,
   epochToISODate,
+  type SimpleFinHolding,
+  type SimplefinHoldingRow,
   type SimpleFinAccountsResponse,
   type SimpleFinAccount,
   type SimpleFinTransaction,

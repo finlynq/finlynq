@@ -44,7 +44,8 @@ import {
   validateInvestmentOpAction,
   type RecordInvestmentOpAction,
 } from "@/lib/rules/schema";
-import { resolveTrade, resolveCashAmount } from "@/lib/rules/investment-op-binding";
+import { resolveTrade, resolveCashAmount, resolveVarRaw } from "@/lib/rules/investment-op-binding";
+import { estimateTradeShares, explainNoEstimate } from "@/lib/external-import/simplefin-holdings";
 import {
   resolveOrCreateCashSleeve,
   resolveOrCreateInvestmentPosition,
@@ -84,6 +85,8 @@ export type MaterializePortfolioOpResult =
       transactionIds: number[];
       /** The leg the bank row was linked to ('primary'). */
       linkedTransactionId: number;
+      /** GH #511: set when the share count was worked out, not on the row. */
+      sharesEstimate?: { method: "share_change" | "snapshot_price" | "market_close"; qty: number };
     }
   | { ok: false; code: MaterializePortfolioOpFailCode; message: string };
 
@@ -269,7 +272,32 @@ async function runTrade(
     return fail("position_unresolved", "No holding configured for this trade rule.");
   }
 
-  const trade = resolveTrade(action, rowVars);
+  let trade = resolveTrade(action, rowVars);
+  // GH #511: an amount-only row (SimpleFIN sends no quantity or price) gets its
+  // share count from the SimpleFIN holdings snapshots or a closing price.
+  let estimateNote: string | undefined;
+  let sharesEstimate: { method: "share_change" | "snapshot_price" | "market_close"; qty: number } | undefined;
+  if (!trade.ok && trade.code === "insufficient_inputs") {
+    const totalRaw = resolveVarRaw(action.total, rowVars);
+    if (totalRaw != null && totalRaw !== 0) {
+      const sym = await fetchHoldingSymbol(userId, dek, holdingId);
+      const est = await estimateTradeShares({
+        userId,
+        bankAccountId: bank.accountId,
+        bankRowId: bank.id,
+        rowDate: bank.date,
+        amount: totalRaw,
+        direction: action.op === "sell" ? "sell" : "buy",
+        symbolLookup: sym.lookup,
+        symbol: sym.symbol,
+        currency: holdingCurrency,
+      });
+      if (!est) return fail("price_underivable", explainNoEstimate(sym.symbol, bank.date));
+      trade = { ok: true, qty: est.qty, total: Math.abs(totalRaw) };
+      estimateNote = est.note;
+      sharesEstimate = { method: est.method, qty: est.qty };
+    }
+  }
   if (!trade.ok) return fail("price_underivable", `Could not derive the trade amounts: ${trade.code}.`);
 
   // Ensure the matching cash sleeve exists, then pass it explicitly so the
@@ -286,13 +314,14 @@ async function runTrade(
       totalCost: trade.total,
       date: bank.date,
       payee: ctx.payeePlain,
+      note: estimateNote,
       tags: ctx.tags,
       cashSleeveHoldingId: sleeve.id,
       source: "reconcile_link",
     });
     const linkedTransactionId = r.stockLegTxId;
     await stampLineage(userId, linkedTransactionId, bank.id);
-    return { ok: true, op: "buy", transactionIds: [r.stockLegTxId, r.cashLegTxId], linkedTransactionId };
+    return { ok: true, op: "buy", transactionIds: [r.stockLegTxId, r.cashLegTxId], linkedTransactionId, sharesEstimate };
   }
 
   const r = await recordSell({
@@ -304,6 +333,7 @@ async function runTrade(
     totalProceeds: trade.total,
     date: bank.date,
     payee: ctx.payeePlain,
+    note: estimateNote,
     tags: ctx.tags,
     cashSleeveHoldingId: sleeve.id,
     source: "reconcile_link",
@@ -311,7 +341,7 @@ async function runTrade(
   });
   const linkedTransactionId = r.stockLegTxId;
   await stampLineage(userId, linkedTransactionId, bank.id);
-  return { ok: true, op: "sell", transactionIds: [r.stockLegTxId, r.cashLegTxId], linkedTransactionId };
+  return { ok: true, op: "sell", transactionIds: [r.stockLegTxId, r.cashLegTxId], linkedTransactionId, sharesEstimate };
 }
 
 // ─── dividend / interest / fee ───────────────────────────────────────────────
@@ -532,6 +562,31 @@ async function fetchNonCashHolding(
   const r = row[0];
   if (!r || r.isCash) return null;
   return { id: r.id, currency: r.currency };
+}
+
+/** GH #511: the holding's symbol (plain, for a closing price) and its per-user HMAC. */
+async function fetchHoldingSymbol(
+  userId: string,
+  dek: Buffer,
+  holdingId: number,
+): Promise<{ symbol: string | null; lookup: string | null }> {
+  const row = await db
+    .select({
+      symbolCt: schema.portfolioHoldings.symbolCt,
+      symbolLookup: schema.portfolioHoldings.symbolLookup,
+    })
+    .from(schema.portfolioHoldings)
+    .where(
+      and(
+        eq(schema.portfolioHoldings.id, holdingId),
+        eq(schema.portfolioHoldings.userId, userId),
+      ),
+    )
+    .limit(1);
+  const r = row[0];
+  if (!r) return { symbol: null, lookup: null };
+  const symbol = r.symbolCt ? tryDecryptField(dek, r.symbolCt, "portfolio_holdings.symbol_ct") : null;
+  return { symbol: symbol?.trim() || null, lookup: r.symbolLookup ?? null };
 }
 
 async function stampLineage(

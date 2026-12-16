@@ -2171,6 +2171,30 @@ export const simplefinPendingTransactions = pgTable("simplefin_pending_transacti
   index("simplefin_pending_user_account_idx").on(t.userId, t.accountId),
 ]);
 
+// ─── simplefin_holding_snapshots — shares per symbol per sync (GH #511) ────────
+//
+// Written by the SimpleFIN sync from the Bridge's `holdings` list; read when a
+// rule records an amount-only row as a buy/sell, to work out the share count
+// (src/lib/external-import/simplefin-holdings.ts). The symbol is stored only as
+// its per-user HMAC (same hash as portfolio_holdings.symbol_lookup). One row per
+// account, symbol and day. Not in the backup; deleted with the user/account.
+export const simplefinHoldingSnapshots = pgTable("simplefin_holding_snapshots", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  accountId: integer("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  symbolLookup: text("symbol_lookup").notNull(),
+  shares: doublePrecision("shares").notNull(),
+  marketValue: doublePrecision("market_value"),
+  asOf: text("as_of").notNull(),
+  syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("simplefin_holding_snapshots_uniq").on(t.userId, t.accountId, t.symbolLookup, t.asOf),
+]);
+
 // ─── transaction_bank_links — many-to-many between transactions and bank_transactions
 //
 // 2026-05-23. The 2026-05-22 two-ledger refactor added a 1:1 lineage FK
