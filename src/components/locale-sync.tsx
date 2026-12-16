@@ -4,7 +4,8 @@
  * Keeps the browser side of localization in step (docs/localization.md):
  *
  * - sets the formatting locale used by formatCurrency & co. during render, so
- *   the first client render already formats in the user's language;
+ *   the first client render already formats in the user's language, and the
+ *   translated failed-save messages parseSaveError returns;
  * - on client-side navigation between a translated app page and a page that
  *   always renders English (landing, sign-in, admin), flips `<html lang dir>`
  *   and the formatting locale, since the root layout doesn't re-render then.
@@ -12,17 +13,30 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { useLocale } from "next-intl";
+import { useLocale, useMessages } from "next-intl";
 import { DEFAULT_LOCALE, getLocaleDef } from "@/lib/i18n/locales";
 import { isLocalizedPath } from "@/lib/i18n/scope";
 import { setFormatLocale } from "@/lib/i18n/format-locale";
+import { setSaveErrorMessages } from "@/lib/save-error";
 
 export function LocaleSync() {
   const locale = useLocale();
   const pathname = usePathname();
   const effective = !pathname || isLocalizedPath(pathname) ? locale : DEFAULT_LOCALE;
+  const messages = useMessages();
   // During render, not in an effect: children format money in this same pass.
   setFormatLocale(effective);
+  // Failed-save messages (parseSaveError) in this language. English keeps the
+  // server's own error text, so it registers nothing.
+  setSaveErrorMessages(
+    effective === DEFAULT_LOCALE
+      ? null
+      : {
+          dekLocked: messages.errors.dekLocked,
+          generic: messages.errors.generic,
+          codes: messages.errors.codes,
+        },
+  );
 
   useEffect(() => {
     const def = getLocaleDef(effective);

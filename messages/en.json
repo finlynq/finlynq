@@ -29,7 +29,19 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
-    "dekLocked": "Unlock your data to make changes"
+    "dekLocked": "Unlock your data to make changes",
+    "codes": {
+      "transfer_leg_edit_refused": "This is one side of a transfer, so its amount, date or account can't be changed on its own. Edit it as a transfer so both accounts stay in step.",
+      "split_sum_mismatch": "The split rows must add up to the transaction's amount.",
+      "currency-unsupported": "This currency has no live exchange rate. Add a custom rate in Settings first.",
+      "investment_account_unsupported": "This can't be done on an investment account.",
+      "portfolio_edit_blocked": "This is part of an investment entry. Edit it from the portfolio.",
+      "fk_violation": "Pick a valid account, category, and portfolio holding. One of them no longer exists.",
+      "duplicate_cash_sleeve": "This account already has a cash holding in that currency.",
+      "cash_sleeve_in_use": "Transactions still use this cash holding. Delete or move them first.",
+      "rebuild_in_progress": "A rebuild is already running for your account. Please wait.",
+      "portfolio_bulk_edit_refused": "Investment entries can't be edited in bulk."
+    }
   },
   "settings": {
     "language": {
