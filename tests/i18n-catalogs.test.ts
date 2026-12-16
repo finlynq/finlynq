@@ -131,9 +131,16 @@ describe("locale registry", () => {
     expect(negotiateLocale("pt-PT,pt;q=0.9")).toBe("pt-BR");
     expect(negotiateLocale("zh-CN,zh;q=0.9")).toBe("zh-Hans");
     expect(negotiateLocale("zh-Hans-SG")).toBe("zh-Hans");
-    expect(negotiateLocale("zh-TW,en;q=0.5")).toBe("en");
+    expect(negotiateLocale("zh-TW,en;q=0.5")).toBe("zh-Hant");
+    expect(negotiateLocale("zh-HK")).toBe("zh-Hant");
+    expect(negotiateLocale("zh-Hant")).toBe("zh-Hant");
+    expect(negotiateLocale("zh")).toBe("zh-Hans");
     expect(negotiateLocale("de-AT")).toBe("de");
-    expect(negotiateLocale("ja")).toBeNull();
+    expect(negotiateLocale("ja-JP")).toBe("ja");
+    expect(negotiateLocale("tl-PH")).toBe("fil");
+    expect(negotiateLocale("in")).toBe("id");
+    expect(negotiateLocale("ur-IN")).toBe("ur");
+    expect(negotiateLocale("sw")).toBeNull();
     expect(negotiateLocale("")).toBeNull();
     expect(negotiateLocale(null)).toBeNull();
   });
@@ -145,6 +152,14 @@ describe("locale registry", () => {
     expect(localeFontFamily(zh)).toMatch(/^var\(--font-sans\), "PingFang SC"/);
     expect(localeFontFamily(getLocaleDef("ar"))).toBe("var(--font-ibm-plex-sans-arabic)");
     expect(localeFontFamily(getLocaleDef("fr"))).toBeNull();
+    expect(localeFontFamily(getLocaleDef("zh-Hant"))).toMatch(/"PingFang TC"/);
+    expect(localeFontFamily(getLocaleDef("ur"))).toBe("var(--font-ibm-plex-sans-arabic)");
+    expect(getLocaleDef("ur").dir).toBe("rtl");
+    // Western digits wherever the language's default numbering system is not latn.
+    for (const code of ["bn", "ur", "hi"]) {
+      const tag = getLocaleDef(code).intlTag;
+      expect(new Intl.NumberFormat(tag).format(1234), code).toMatch(/^1[,.\u00a0\u202f]?234$/);
+    }
   });
 
   it("messages are loaded by code with no per-language import list", () => {

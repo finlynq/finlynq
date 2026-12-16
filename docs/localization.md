@@ -1,9 +1,10 @@
 # Localization
 
 Finlynq's signed-in web app can render in more than one language. English is
-the source language. Translations: Arabic (right to left), French, Spanish,
-Brazilian Portuguese, German, Russian and Simplified Chinese, all marked
-"Beta" in the picker until a native speaker has reviewed them. The library is [next-intl](https://next-intl.dev) in its
+the source language. Translations: Arabic and Urdu (right to left), French,
+Spanish, Brazilian Portuguese, German, Russian, Polish, Turkish, Simplified and
+Traditional Chinese, Japanese, Korean, Indonesian, Malay, Filipino, Hindi and
+Bengali, all marked "Beta" in the picker until a native speaker has reviewed them. The library is [next-intl](https://next-intl.dev) in its
 no-routing mode: URLs never carry a locale.
 
 ## The pieces
@@ -47,9 +48,10 @@ catalogs live at the repo root so the mobile app can read them later.
 3. **Counts are ICU plurals, never `n === 1 ? a : b`.** English:
    `"{count, plural, one {# row} other {# rows}}"`. A translation must carry
    every plural form its language has (CLDR, as `Intl.PluralRules` reports
-   them; checked): Arabic `zero one two few many other`, Russian
-   `one few many other`, French/Spanish/Portuguese `one many other`, German
-   `one other`, Chinese `other`.
+   them; checked): Arabic `zero one two few many other`, Russian and
+   Polish `one few many other`, French/Spanish/Portuguese `one many other`,
+   German/Turkish/Hindi/Bengali/Urdu/Filipino `one other`,
+   Chinese/Japanese/Korean/Indonesian/Malay `other`.
 4. Variables are ICU arguments (`"Switch to {currency}?"`); every language
    must use the same arguments (checked).
 5. Rich text: `t.rich("key", { b: (chunks) => <b>{chunks}</b> })` with
@@ -84,23 +86,26 @@ direction. Text fields do this by themselves (`unicode-bidi: plaintext` in
    Anything left out shows in English.
 2. Add one entry to `LOCALES` in `src/lib/i18n/locales.ts`: `code`,
    `nativeName`, `englishName`, `dir` (`"ltr"` or `"rtl"`), `intlTag` (the
-   tag `Intl` formats with, for example `"fr-FR"`, or `"ar-u-nu-latn"` for
-   Arabic with Western digits), `font`, `fontFallback` and `beta: true`.
+   tag `Intl` formats with, for example `"fr-FR"`; add `-u-nu-latn` where the
+   language's default digits are not Western, as Arabic, Urdu and Bengali do,
+   so amounts read like the bank's), `font`, `fontFallback` and `beta: true`.
 3. `font` is `null` when the picker fonts (Geist, Inter, IBM Plex Sans cover
    Latin, Cyrillic, Greek, Vietnamese) cover the script. For another script,
    either add a self-hosted font under `src/fonts/` the way
    `src/fonts/README.md` describes and name its CSS variable in `font`
-   (Arabic), or, for a script whose fonts are too large to ship (Chinese,
+   (Arabic; Urdu reuses it), or, for a script whose fonts are too large to ship (Chinese,
    Japanese, Korean), leave `font` null and list system fonts in
    `fontFallback`: Latin text keeps the picker font and the script falls
-   through to them (Simplified Chinese).
+   through to them (Chinese, Japanese, Korean, Hindi, Bengali: every device
+   that reads those scripts ships a font for them).
    Atkinson Hyperlegible has no Cyrillic: in Russian that picker choice shows
    Cyrillic in its fallback (Arial).
 4. `npm run i18n:check`.
 
 Nothing else lists languages: the picker, `<html lang dir>`, Accept-Language
 negotiation (exact tag first, then the same language: `pt-PT` → `pt-BR`,
-`zh-CN` → `zh-Hans`, never Traditional Chinese) and the formatters all read
+`zh-CN` → `zh-Hans`, `zh-TW`/`zh-HK` → `zh-Hant`, and the old tags `tl` →
+`fil`, `in` → `id`) and the formatters all read
 the registry. Set `beta: false` once a native speaker has reviewed the
 translation.
 
