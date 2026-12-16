@@ -17,7 +17,8 @@ import {
   rememberChallenge,
   takeChallenge,
 } from "@/lib/auth/passkeys";
-import { takePrf } from "@/lib/auth/passkey-client";
+import { prfOutputFrom, takePrf } from "@/lib/auth/passkey-client";
+import vm from "node:vm";
 import { unwrapDEKForSecret, wrapDEKForSecret } from "@/lib/api-auth";
 import { isDemoAccount } from "@/lib/auth/demo-accounts";
 
@@ -162,5 +163,49 @@ describe("public demo accounts", () => {
   it("the nightly demo reset clears passkeys and device unlocks", () => {
     const src = read("scripts/seed-demo.ts");
     expect(src).toMatch(/"passkey_devices",\s*\n\s*"user_passkeys",/);
+  });
+});
+
+describe("PRF results from password-manager extensions (GH #526)", () => {
+  const bytes = new Uint8Array(32).map((_, i) => i + 1);
+  const expected = Buffer.from(bytes).toString("base64url");
+
+  it("reads an ArrayBuffer made in another JavaScript realm (1Password's extension)", () => {
+    const foreign = vm.runInNewContext("new Uint8Array(32).map((_, i) => i + 1).buffer") as ArrayBuffer;
+    expect(foreign instanceof ArrayBuffer).toBe(false); // the old check's blind spot
+    expect(prfOutputFrom(foreign)).toBe(expected);
+    expect(takePrf({ prf: { results: { first: foreign } } })).toEqual({ output: expected, enabled: true });
+  });
+
+  it("only produces outputs the server accepts", () => {
+    for (const n of [32, 64]) {
+      expect(isPrfOutput(prfOutputFrom(new Uint8Array(n).fill(7)))).toBe(true);
+    }
+    expect(prfOutputFrom(new Uint8Array(31))).toBeNull();
+    expect(prfOutputFrom(new Uint8Array(65))).toBeNull();
+  });
+
+  it("reads typed-array views (same or other realm) and respects their offset", () => {
+    expect(prfOutputFrom(bytes)).toBe(expected);
+    const foreignView = vm.runInNewContext("new Uint8Array(40).map((_, i) => i - 3).subarray(4, 36)") as Uint8Array;
+    expect(prfOutputFrom(foreignView)).toBe(expected);
+    expect(prfOutputFrom(new DataView(bytes.buffer))).toBe(expected);
+  });
+
+  it("reads base64url or base64 text and plain byte arrays", () => {
+    expect(prfOutputFrom(expected)).toBe(expected);
+    expect(prfOutputFrom(Buffer.from(bytes).toString("base64"))).toBe(expected);
+    expect(prfOutputFrom(Array.from(bytes))).toBe(expected);
+  });
+
+  it("treats anything unusable as no PRF output, without throwing", () => {
+    for (const v of [{}, { buffer: undefined }, "not base64!", [1, 2, 300], new Uint8Array(4), null, 42]) {
+      expect(() => prfOutputFrom(v)).not.toThrow();
+      expect(prfOutputFrom(v)).toBeNull();
+    }
+    // A result came back, so the authenticator does PRF: registration then
+    // tries a PRF sign-in, and falls back to this browser if that fails too.
+    expect(takePrf({ prf: { results: { first: {} } } })).toEqual({ output: null, enabled: true });
+    expect(() => takePrf({ prf: "weird" })).not.toThrow();
   });
 });

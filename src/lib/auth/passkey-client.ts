@@ -20,10 +20,47 @@ export function passkeysSupported(): boolean {
   return typeof window !== "undefined" && browserSupportsWebAuthn();
 }
 
-type PrfResults = { enabled?: boolean; results?: { first?: ArrayBuffer | ArrayBufferView } };
+type PrfResults = { enabled?: boolean; results?: { first?: unknown } };
 
 function prfExtension(saltB64url: string) {
   return { prf: { eval: { first: new Uint8Array(base64URLStringToBuffer(saltB64url)) } } };
+}
+
+/** PRF gives 32 bytes; keep inside what the server's `isPrfOutput` accepts. */
+const MIN_PRF_BYTES = 32;
+const MAX_PRF_BYTES = 64;
+
+/**
+ * The PRF result as base64url, whatever shape it arrives in, or null.
+ *
+ * GH #526: a passkey made by a password-manager extension (1Password) comes
+ * back from the extension's own JavaScript realm, so its ArrayBuffer fails
+ * `instanceof ArrayBuffer` here, and the old fallback (`first.buffer.slice`)
+ * threw "Cannot read properties of undefined (reading 'slice')" before the
+ * passkey was saved. Realm-independent checks only, and never throws: an
+ * unusable value just means "no PRF", so sign-in falls back to this browser.
+ */
+export function prfOutputFrom(first: unknown): string | null {
+  try {
+    if (first == null) return null;
+    let bytes: Uint8Array | null = null;
+    if (typeof first === "string") {
+      // Some wrappers hand back base64 / base64url text.
+      const b64url = first.trim().replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      if (!/^[A-Za-z0-9_-]+$/.test(b64url)) return null;
+      bytes = new Uint8Array(base64URLStringToBuffer(b64url));
+    } else if (Object.prototype.toString.call(first) === "[object ArrayBuffer]") {
+      bytes = new Uint8Array(first as ArrayBuffer);
+    } else if (ArrayBuffer.isView(first)) {
+      bytes = new Uint8Array(first.buffer, first.byteOffset, first.byteLength);
+    } else if (Array.isArray(first) && first.every((b) => Number.isInteger(b) && b >= 0 && b <= 255)) {
+      bytes = Uint8Array.from(first as number[]);
+    }
+    if (!bytes || bytes.byteLength < MIN_PRF_BYTES || bytes.byteLength > MAX_PRF_BYTES) return null;
+    return bufferToBase64URLString(bytes.slice().buffer);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -33,15 +70,14 @@ function prfExtension(saltB64url: string) {
 export function takePrf(clientExtensionResults: unknown): { output: string | null; enabled: boolean } {
   const ext = (clientExtensionResults ?? {}) as { prf?: PrfResults };
   const prf = ext.prf;
-  if (!prf) return { output: null, enabled: false };
+  if (!prf || typeof prf !== "object") return { output: null, enabled: false };
   delete ext.prf;
   const first = prf.results?.first;
-  if (!first) return { output: null, enabled: prf.enabled === true };
-  const buf =
-    first instanceof ArrayBuffer
-      ? first
-      : (first.buffer.slice(first.byteOffset, first.byteOffset + first.byteLength) as ArrayBuffer);
-  return { output: bufferToBase64URLString(buf), enabled: true };
+  if (first == null) return { output: null, enabled: prf.enabled === true };
+  const output = prfOutputFrom(first);
+  // A result came back, so the authenticator does PRF even if its shape was
+  // unusable: report enabled so registration tries a PRF sign-in next.
+  return { output, enabled: true };
 }
 
 async function readJson(res: Response): Promise<Record<string, unknown>> {
