@@ -8,10 +8,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import {
   BACKDATED_DAYS,
+  MCP_REVIEW_SOURCES,
+  MCP_REVIEW_START,
   REVIEW_INBOX_START,
   REVIEW_SOURCES,
   isBackdated,
   nextReviewedThrough,
+  parseIncludeMcp,
   parseReviewedThrough,
 } from "@/lib/transactions/review-inbox";
 import { SOURCES } from "@/lib/tx-source";
@@ -60,14 +63,38 @@ describe("which rows count as new", () => {
     expect([...REVIEW_SOURCES].sort()).toEqual(["auto_rule", "connector", "import"]);
     for (const s of REVIEW_SOURCES) expect(SOURCES).toContain(s);
   });
+  it("GH #519: rows an AI assistant recorded over MCP count too, by default", () => {
+    expect([...MCP_REVIEW_SOURCES].sort()).toEqual(["mcp_http", "mcp_stdio"]);
+    for (const s of MCP_REVIEW_SOURCES) expect(SOURCES).toContain(s);
+    expect(parseIncludeMcp(undefined)).toBe(true);
+    expect(parseIncludeMcp(null)).toBe(true);
+    expect(parseIncludeMcp("true")).toBe(true);
+    expect(parseIncludeMcp("false")).toBe(false);
+  });
+  it("GH #519: only MCP rows from the day it shipped count, so older history never floods the list", () => {
+    expect(Date.parse(MCP_REVIEW_START)).toBeGreaterThan(Date.parse(REVIEW_INBOX_START));
+    const store = read("src/lib/transactions/review-store.ts");
+    expect(store).toMatch(/inArray\(t\.source, \[\.\.\.MCP_REVIEW_SOURCES\]\), gt\(t\.createdAt, new Date\(MCP_REVIEW_START\)\)/);
+    // Turned off = the synced sources only.
+    expect(store).toMatch(/state\.includeMcp\s*\?[\s\S]*?:\s*synced;/);
+  });
 });
 
 describe("wiring", () => {
   it("the list query narrows on review=new through the shared conditions", () => {
     const route = read("src/app/api/transactions/route.ts");
-    expect(route).toMatch(/reviewNewSince:\s*params\.get\("review"\) === "new"/);
+    expect(route).toMatch(/reviewNew:\s*params\.get\("review"\) === "new" \? await getReviewState\(userId\)/);
     const queries = read("src/lib/queries.ts");
-    expect(queries).toMatch(/filters\?\.reviewNewSince\) conditions\.push\(\.\.\.newRowConditions/);
+    expect(queries).toMatch(/filters\?\.reviewNew\) conditions\.push\(\.\.\.newRowConditions\(filters\.reviewNew\)/);
+  });
+  it("GH #519: the count and the list read the same setting, and the page can change it", () => {
+    const review = read("src/app/api/transactions/review/route.ts");
+    expect(review).toMatch(/countNewTransactions\(userId, state\)/);
+    expect(review).toMatch(/z\.object\(\{ includeMcp: z\.boolean\(\) \}\)/);
+    expect(review).toMatch(/setReviewIncludeMcp\(userId, b\.includeMcp\)/);
+    expect(read("src/app/(app)/transactions/_components/transactions-workspace.tsx")).toMatch(
+      /reviewInbox\.setIncludeMcp\(e\.target\.checked\)/,
+    );
   });
   it("editing a row (single and bulk) marks it reviewed", () => {
     expect(read("src/app/api/transactions/route.ts")).toMatch(/markTransactionsReviewed\(auth\.userId, \[id\]\)/);

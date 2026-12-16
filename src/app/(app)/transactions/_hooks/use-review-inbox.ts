@@ -13,7 +13,7 @@ import { jsonFetcher, swrListOptions } from "@/lib/swr";
 
 const KEY = "/api/transactions/review";
 
-type ReviewResponse = { success?: boolean; data?: { count: number; reviewedThrough: string } };
+type ReviewResponse = { success?: boolean; data?: { count: number; reviewedThrough: string; includeMcp?: boolean } };
 
 /** Re-read the New count from anywhere (after an edit, an import...). */
 export function refreshReviewCount() {
@@ -43,5 +43,15 @@ export function useReviewInbox(enabled: boolean) {
     [post],
   );
 
-  return { count: data?.data?.count ?? 0, markReviewed, markAllReviewed };
+  /** GH #519: show or hide rows an AI assistant recorded over MCP. */
+  const setIncludeMcp = useCallback((includeMcp: boolean) => post({ includeMcp }), [post]);
+
+  return {
+    count: data?.data?.count ?? 0,
+    // Default on, same as the server.
+    includeMcp: data?.data?.includeMcp ?? true,
+    markReviewed,
+    markAllReviewed,
+    setIncludeMcp,
+  };
 }

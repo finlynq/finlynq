@@ -12,14 +12,34 @@
  *
  * "Mark all reviewed" moves the reviewed-through time; the per-row button and
  * editing a row set `reviewed_at`.
+ *
+ * GH #519: rows an AI assistant recorded through MCP ({@link MCP_REVIEW_SOURCES})
+ * count too, unless the user turns that off (settings key
+ * {@link REVIEW_INCLUDE_MCP_KEY}, default on). Only MCP rows created after
+ * {@link MCP_REVIEW_START} count, so turning this on never floods the list
+ * with an assistant's older history.
  */
 
 export const REVIEW_SOURCES = ["import", "connector", "auto_rule"] as const;
 
+/** GH #519: rows written by an AI assistant over MCP (HTTP or stdio). */
+export const MCP_REVIEW_SOURCES = ["mcp_http", "mcp_stdio"] as const;
+
 export const REVIEWED_THROUGH_KEY = "transactions_reviewed_through";
+
+/** GH #519: "false" keeps MCP rows out of the New list; anything else includes them. */
+export const REVIEW_INCLUDE_MCP_KEY = "transactions_review_include_mcp";
 
 /** When the list was introduced: rows created before it are never "new". */
 export const REVIEW_INBOX_START = "2026-12-01T00:00:00.000Z";
+
+/** GH #519: when MCP rows joined the list: MCP rows created before it are never "new". */
+export const MCP_REVIEW_START = "2026-12-16T00:00:00.000Z";
+
+/** GH #519: MCP rows are in the list unless the stored setting is exactly "false". */
+export function parseIncludeMcp(value: string | null | undefined): boolean {
+  return value !== "false";
+}
 
 /** A row dated more than this many days before it arrived is "Backdated". */
 export const BACKDATED_DAYS = 7;

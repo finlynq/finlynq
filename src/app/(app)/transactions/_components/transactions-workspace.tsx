@@ -323,6 +323,9 @@ export function TransactionsWorkspace({
     { dayTotals: view === "day", review: view === "new" },
   );
   const reviewInbox = useReviewInbox(!locked);
+  // GH #519: the "Include rows added by AI assistants" toggle on the New list.
+  const [savingReviewMcp, setSavingReviewMcp] = useState(false);
+  const [reviewMcpError, setReviewMcpError] = useState("");
 
   // Post-mutation refresh: reload the list AND notify the embedding page so it
   // can refresh sibling data (e.g. the account balance header). Used after
@@ -1208,29 +1211,64 @@ export function TransactionsWorkspace({
       ) : (
       /* Table — extracted to <TransactionTable> (FINLYNQ-111 Phase 2). */
       <>
-      {view === "new" && txns.length > 0 && (
+      {view === "new" && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-4 py-2.5 text-sm">
-          <span className="text-muted-foreground">
-            {/* `total` can arrive as a string from the route. */}
-            {Number(total) === 1 ? "1 row" : `${Number(total).toLocaleString()} rows`} arrived by bank feed, import or an
-            Auto-pilot rule since you last reviewed, newest first. Editing a row also marks it reviewed.
-          </span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              // The newest arrival on screen: rows that arrive after the click stay new.
-              const upTo = txns.reduce<string | null>(
-                (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
-                null,
-              );
-              await reviewInbox.markAllReviewed(upTo);
-              setPage(0);
-              loadTxns();
-            }}
-          >
-            <CheckCheck className="h-4 w-4" /> Mark all reviewed
-          </Button>
+          {txns.length > 0 ? (
+            <span className="text-muted-foreground">
+              {/* `total` can arrive as a string from the route. */}
+              {Number(total) === 1 ? "1 row" : `${Number(total).toLocaleString()} rows`} arrived by bank feed, import, an
+              Auto-pilot rule{reviewInbox.includeMcp ? " or an AI assistant" : ""} since you last reviewed, newest first.
+              Editing a row also marks it reviewed.
+            </span>
+          ) : (
+            <span />
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* GH #519: rows an assistant recorded over MCP; on by default. */}
+            <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-primary"
+                checked={reviewInbox.includeMcp}
+                disabled={savingReviewMcp}
+                onChange={async (e) => {
+                  if (savingReviewMcp) return;
+                  setSavingReviewMcp(true);
+                  setReviewMcpError("");
+                  try {
+                    const ok = await reviewInbox.setIncludeMcp(e.target.checked);
+                    if (!ok) setReviewMcpError("Couldn't save that setting. Please try again.");
+                    setPage(0);
+                    loadTxns();
+                  } catch {
+                    setReviewMcpError("Couldn't save that setting. Please try again.");
+                  } finally {
+                    setSavingReviewMcp(false);
+                  }
+                }}
+              />
+              Include rows added by AI assistants
+            </label>
+            {reviewMcpError && <span className="text-destructive">{reviewMcpError}</span>}
+            {txns.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  // The newest arrival on screen: rows that arrive after the click stay new.
+                  const upTo = txns.reduce<string | null>(
+                    (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
+                    null,
+                  );
+                  await reviewInbox.markAllReviewed(upTo);
+                  setPage(0);
+                  loadTxns();
+                }}
+              >
+                <CheckCheck className="h-4 w-4" /> Mark all reviewed
+              </Button>
+            )}
+          </div>
         </div>
       )}
       <Card>
