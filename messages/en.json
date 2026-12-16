@@ -440,8 +440,10 @@
       "searchCurrencies": "Search currencies…",
       "noMatchingCurrency": "No matching currency",
       "uiFont": "UI Font",
-      "uiFontHelp": "Applies to this browser only. Numeric figures always use Geist Mono.",
+      "uiFontHelp": "Saved in this browser, separately for each writing system. Numeric figures always use Geist Mono.",
       "fontSystem": "System UI",
+      "fontSample": "Groceries and rent 1234.56",
+      "uiFontDeviceScript": "Chinese, Japanese and Korean characters use your device's fonts. This font applies to Latin letters and numbers.",
       "darkStyle": "Dark style",
       "darkStyleHelp": "The colours used when the theme is dark: near-black, a softer gray, or deep blue. Applies to this browser only.",
       "darkStyles": {

@@ -440,8 +440,10 @@
       "searchCurrencies": "通貨を検索…",
       "noMatchingCurrency": "一致する通貨がありません",
       "uiFont": "UIフォント",
-      "uiFontHelp": "このブラウザにのみ適用されます。数値には常にGeist Monoを使用します。",
+      "uiFontHelp": "このブラウザに、文字体系ごとに保存されます。数値には常にGeist Monoを使用します。",
       "fontSystem": "システムUI",
+      "fontSample": "食料品と家賃 1234.56",
+      "uiFontDeviceScript": "中国語・日本語・韓国語の文字には端末のフォントを使用します。このフォントはラテン文字と数字に適用されます。",
       "darkStyle": "ダークスタイル",
       "darkStyleHelp": "ダークテーマで使う色です：黒に近い色、やわらかいグレー、深い青。このブラウザにのみ適用されます。",
       "darkStyles": {

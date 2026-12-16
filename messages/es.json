@@ -440,8 +440,10 @@
       "searchCurrencies": "Buscar monedas…",
       "noMatchingCurrency": "Ninguna moneda coincide",
       "uiFont": "Fuente de la interfaz",
-      "uiFontHelp": "Se aplica solo a este navegador. Las cifras siempre usan Geist Mono.",
+      "uiFontHelp": "Se guarda en este navegador, por separado para cada sistema de escritura. Las cifras siempre usan Geist Mono.",
       "fontSystem": "Fuente del sistema",
+      "fontSample": "Supermercado y alquiler 1234.56",
+      "uiFontDeviceScript": "Los caracteres chinos, japoneses y coreanos usan las fuentes de tu dispositivo. Esta fuente se aplica a las letras latinas y a los números.",
       "darkStyle": "Estilo oscuro",
       "darkStyleHelp": "Los colores que se usan cuando el tema es oscuro: casi negro, un gris más suave o azul profundo. Se aplica solo a este navegador.",
       "darkStyles": {

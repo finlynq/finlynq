@@ -1,5 +1,5 @@
 /**
- * THE locale registry (client-safe, no imports). Adding a language is:
+ * THE locale registry (client-safe; one type-only import). Adding a language is:
  *
  *   1. copy `messages/en.json` to `messages/<code>.json` and translate it
  *      (keys you haven't reached yet can be left out: they show in English);
@@ -7,13 +7,16 @@
  *
  * Nothing else reads a hardcoded language list: the Settings picker, the
  * `<html lang dir>` attributes, the number/date formatters, the
- * Accept-Language negotiation and the right-to-left switch all come from here.
+ * Accept-Language negotiation, the right-to-left switch and the font picker's
+ * per-language list all come from here.
  * See docs/localization.md.
  */
 
+import type { FontKey, FontLocale, FontScript } from "@/lib/fonts/registry";
+
 export type TextDirection = "ltr" | "rtl";
 
-export interface LocaleDef {
+export interface LocaleDef extends FontLocale {
   /** BCP 47 language code; also the catalog file name (`messages/<code>.json`). */
   code: string;
   /** The language's name in itself, shown in the picker. */
@@ -29,15 +32,20 @@ export interface LocaleDef {
    */
   intlTag: string;
   /**
-   * CSS variable of a self-hosted font (src/fonts) that carries this script,
-   * or null when the picker fonts already cover it. When set, it replaces the
-   * UI font for this language (the picker fonts have no glyphs for it).
+   * Scripts a UI font must cover to be offered in this language's font picker
+   * (src/lib/fonts/registry.ts). For Chinese, Japanese and Korean only
+   * `latin`: their characters come from `fontFallback`, never a picker font.
    */
-  font: string | null;
+  scripts: readonly FontScript[];
+  /** Languages in one group share the stored font choice (`pf-font`). */
+  fontGroup: string;
+  /** The UI font until the person picks one; must cover `scripts`. */
+  defaultFont: FontKey;
   /**
    * System fonts (a CSS font-family list) appended AFTER the UI font, for a
-   * script nobody self-hosts (Chinese: the fonts are tens of megabytes). Latin
-   * text keeps the picker font; the script's characters fall through to these.
+   * script nobody self-hosts (Chinese: the fonts are several megabytes each).
+   * Latin text and digits keep the picker font; the script's characters fall
+   * through to these.
    */
   fontFallback: string | null;
   /** Shown as "Beta" in the language picker until the translation is reviewed. */
@@ -46,8 +54,8 @@ export interface LocaleDef {
 
 /*
  * System fonts per script (macOS/iOS, Windows, Linux/Android), for scripts
- * nobody self-hosts here: CJK fonts are tens of megabytes, and every phone and
- * desktop that reads Devanagari or Bengali ships a font for it.
+ * nobody self-hosts here: CJK fonts are several megabytes each. Hindi and
+ * Bengali fonts are self-hosted (src/fonts) instead.
  */
 const CJK_SC_FONTS =
   '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif';
@@ -56,9 +64,6 @@ const CJK_TC_FONTS =
 const JA_FONTS =
   '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif';
 const KO_FONTS = '"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif';
-const DEVANAGARI_FONTS =
-  '"Kohinoor Devanagari", "Devanagari Sangam MN", "Nirmala UI", "Noto Sans Devanagari", "Mangal", sans-serif';
-const BENGALI_FONTS = '"Kohinoor Bangla", "Bangla Sangam MN", "Nirmala UI", "Noto Sans Bengali", "Vrinda", sans-serif';
 
 export const LOCALES = [
   {
@@ -67,7 +72,9 @@ export const LOCALES = [
     englishName: "English",
     dir: "ltr",
     intlTag: "en-CA",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: false,
   },
@@ -77,7 +84,9 @@ export const LOCALES = [
     englishName: "Arabic",
     dir: "rtl",
     intlTag: "ar-u-nu-latn",
-    font: "--font-ibm-plex-sans-arabic",
+    scripts: ["latin", "arabic"],
+    fontGroup: "arabic",
+    defaultFont: "ibm-plex-sans-arabic",
     fontFallback: null,
     beta: true,
   },
@@ -87,7 +96,9 @@ export const LOCALES = [
     englishName: "French",
     dir: "ltr",
     intlTag: "fr-FR",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -97,7 +108,9 @@ export const LOCALES = [
     englishName: "Spanish",
     dir: "ltr",
     intlTag: "es",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -107,7 +120,9 @@ export const LOCALES = [
     englishName: "Portuguese (Brazil)",
     dir: "ltr",
     intlTag: "pt-BR",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -117,7 +132,9 @@ export const LOCALES = [
     englishName: "German",
     dir: "ltr",
     intlTag: "de-DE",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -127,7 +144,9 @@ export const LOCALES = [
     englishName: "Russian",
     dir: "ltr",
     intlTag: "ru-RU",
-    font: null,
+    scripts: ["latin", "cyrillic"],
+    fontGroup: "cyrillic",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -137,7 +156,9 @@ export const LOCALES = [
     englishName: "Chinese (Simplified)",
     dir: "ltr",
     intlTag: "zh-Hans-CN",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "cjk",
+    defaultFont: "geist",
     fontFallback: CJK_SC_FONTS,
     beta: true,
   },
@@ -147,7 +168,9 @@ export const LOCALES = [
     englishName: "Chinese (Traditional)",
     dir: "ltr",
     intlTag: "zh-Hant-TW",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "cjk",
+    defaultFont: "geist",
     fontFallback: CJK_TC_FONTS,
     beta: true,
   },
@@ -157,7 +180,9 @@ export const LOCALES = [
     englishName: "Japanese",
     dir: "ltr",
     intlTag: "ja-JP",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "cjk",
+    defaultFont: "geist",
     fontFallback: JA_FONTS,
     beta: true,
   },
@@ -167,7 +192,9 @@ export const LOCALES = [
     englishName: "Korean",
     dir: "ltr",
     intlTag: "ko-KR",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "cjk",
+    defaultFont: "geist",
     fontFallback: KO_FONTS,
     beta: true,
   },
@@ -177,7 +204,9 @@ export const LOCALES = [
     englishName: "Indonesian",
     dir: "ltr",
     intlTag: "id-ID",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -187,7 +216,9 @@ export const LOCALES = [
     englishName: "Malay",
     dir: "ltr",
     intlTag: "ms-MY",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -197,7 +228,9 @@ export const LOCALES = [
     englishName: "Filipino",
     dir: "ltr",
     intlTag: "fil-PH",
-    font: null,
+    scripts: ["latin"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -207,8 +240,10 @@ export const LOCALES = [
     englishName: "Hindi",
     dir: "ltr",
     intlTag: "hi-IN-u-nu-latn",
-    font: null,
-    fontFallback: DEVANAGARI_FONTS,
+    scripts: ["latin", "devanagari"],
+    fontGroup: "devanagari",
+    defaultFont: "noto-sans-devanagari",
+    fontFallback: null,
     beta: true,
   },
   {
@@ -218,8 +253,10 @@ export const LOCALES = [
     dir: "ltr",
     // Western digits, like Arabic: amounts must read the same as the bank's.
     intlTag: "bn-BD-u-nu-latn",
-    font: null,
-    fontFallback: BENGALI_FONTS,
+    scripts: ["latin", "bengali"],
+    fontGroup: "bengali",
+    defaultFont: "noto-sans-bengali",
+    fontFallback: null,
     beta: true,
   },
   {
@@ -228,8 +265,9 @@ export const LOCALES = [
     englishName: "Urdu",
     dir: "rtl",
     intlTag: "ur-PK-u-nu-latn",
-    // Arabic script: the self-hosted Arabic font covers Urdu's letters too.
-    font: "--font-ibm-plex-sans-arabic",
+    scripts: ["latin", "arabic"],
+    fontGroup: "urdu",
+    defaultFont: "ibm-plex-sans-arabic",
     fontFallback: null,
     beta: true,
   },
@@ -239,7 +277,9 @@ export const LOCALES = [
     englishName: "Turkish",
     dir: "ltr",
     intlTag: "tr-TR",
-    font: null,
+    scripts: ["latin", "latin-ext"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -249,7 +289,9 @@ export const LOCALES = [
     englishName: "Polish",
     dir: "ltr",
     intlTag: "pl-PL",
-    font: null,
+    scripts: ["latin", "latin-ext"],
+    fontGroup: "latin",
+    defaultFont: "geist",
     fontFallback: null,
     beta: true,
   },
@@ -276,12 +318,11 @@ export function getLocaleDef(code: string | null | undefined): LocaleDef {
 }
 
 /**
- * The value for `--font-locale` on <html> (null = the picker font as is):
- * a language's own self-hosted font, or the picker font followed by system
- * fonts for its script. Used by the layout and by LocaleSync.
+ * The value for `--font-locale` on <html> (null = the picker font as is): the
+ * picker font followed by system fonts for a script nobody self-hosts (CJK).
+ * Used by the layout and by LocaleSync.
  */
 export function localeFontFamily(def: LocaleDef): string | null {
-  if (def.font) return `var(${def.font})`;
   if (def.fontFallback) return `var(--font-sans), ${def.fontFallback}`;
   return null;
 }

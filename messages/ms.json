@@ -440,8 +440,10 @@
       "searchCurrencies": "Cari mata wang…",
       "noMatchingCurrency": "Tiada mata wang yang sepadan",
       "uiFont": "Fon UI",
-      "uiFontHelp": "Digunakan pada pelayar ini sahaja. Angka sentiasa menggunakan Geist Mono.",
+      "uiFontHelp": "Disimpan dalam pelayar ini, berasingan bagi setiap sistem tulisan. Angka sentiasa menggunakan Geist Mono.",
       "fontSystem": "UI Sistem",
+      "fontSample": "Barang dapur dan sewa 1234.56",
+      "uiFontDeviceScript": "Aksara Cina, Jepun dan Korea menggunakan fon peranti anda. Fon ini digunakan untuk huruf Latin dan angka.",
       "darkStyle": "Gaya gelap",
       "darkStyleHelp": "Warna yang digunakan apabila tema gelap: hampir hitam, kelabu yang lebih lembut atau biru pekat. Digunakan pada pelayar ini sahaja.",
       "darkStyles": {

@@ -440,8 +440,10 @@
       "searchCurrencies": "Cari mata uang…",
       "noMatchingCurrency": "Tidak ada mata uang yang cocok",
       "uiFont": "Font Antarmuka",
-      "uiFontHelp": "Hanya berlaku untuk browser ini. Angka selalu menggunakan Geist Mono.",
+      "uiFontHelp": "Disimpan di browser ini, terpisah untuk setiap sistem tulisan. Angka selalu menggunakan Geist Mono.",
       "fontSystem": "UI Sistem",
+      "fontSample": "Belanja dapur dan sewa 1234.56",
+      "uiFontDeviceScript": "Karakter Tionghoa, Jepang, dan Korea menggunakan font perangkat Anda. Font ini berlaku untuk huruf Latin dan angka.",
       "darkStyle": "Gaya gelap",
       "darkStyleHelp": "Warna yang dipakai saat tema gelap: nyaris hitam, abu-abu lembut, atau biru tua. Hanya berlaku untuk browser ini.",
       "darkStyles": {

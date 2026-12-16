@@ -440,8 +440,10 @@
       "searchCurrencies": "Rechercher une devise…",
       "noMatchingCurrency": "Aucune devise correspondante",
       "uiFont": "Police de l’interface",
-      "uiFontHelp": "S’applique à ce navigateur uniquement. Les chiffres utilisent toujours Geist Mono.",
+      "uiFontHelp": "Enregistrée dans ce navigateur, séparément pour chaque écriture. Les chiffres utilisent toujours Geist Mono.",
       "fontSystem": "Police du système",
+      "fontSample": "Courses et loyer 1234.56",
+      "uiFontDeviceScript": "Les caractères chinois, japonais et coréens utilisent les polices de votre appareil. Cette police s’applique aux lettres latines et aux chiffres.",
       "darkStyle": "Style sombre",
       "darkStyleHelp": "Les couleurs utilisées avec le thème sombre : presque noir, gris plus doux ou bleu profond. S’applique à ce navigateur uniquement.",
       "darkStyles": {

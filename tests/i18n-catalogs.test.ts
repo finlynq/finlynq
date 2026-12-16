@@ -13,6 +13,7 @@ import { checkCatalog, parseIcu, pluralForms, type Catalog } from "@/lib/i18n/ca
 import { LOCALES, LOCALE_CODES, negotiateLocale, getLocaleDef, localeFontFamily } from "@/lib/i18n/locales";
 import { LOCALIZED_ROUTE_PREFIXES, isLocalizedPath } from "@/lib/i18n/scope";
 import { mergeOverFallback } from "@/i18n/messages";
+import { getFontDef } from "@/lib/fonts/registry";
 
 const ROOT = path.resolve(__dirname, "..");
 const MESSAGES = path.join(ROOT, "messages");
@@ -116,10 +117,12 @@ describe("locale registry", () => {
     expect(new Intl.NumberFormat(ar.intlTag).format(1234.5)).toMatch(/1,234\.5/);
   });
 
-  it("every registry font is a self-hosted font variable defined in src/fonts/fonts.css", () => {
+  it("every language's default font is a self-hosted font variable defined in src/fonts/fonts.css", () => {
     const css = readFileSync(path.join(ROOT, "src", "fonts", "fonts.css"), "utf8");
     for (const l of LOCALES) {
-      if (l.font) expect(css, l.code).toContain(`${l.font}:`);
+      const v = getFontDef(l.defaultFont).family.match(/^var\((--font-[\w-]+)\)$/)?.[1];
+      expect(v, l.code).toBeTruthy();
+      expect(css, l.code).toContain(`${v}:`);
     }
   });
 
@@ -148,12 +151,15 @@ describe("locale registry", () => {
   it("every language but English is marked Beta, and Chinese brings a system CJK font stack", () => {
     for (const l of LOCALES) expect(l.beta, l.code).toBe(l.code !== "en");
     const zh = getLocaleDef("zh-Hans");
-    expect(zh.font).toBeNull();
+    expect(zh.defaultFont).toBe("geist");
     expect(localeFontFamily(zh)).toMatch(/^var\(--font-sans\), "PingFang SC"/);
-    expect(localeFontFamily(getLocaleDef("ar"))).toBe("var(--font-ibm-plex-sans-arabic)");
+    // Arabic, Urdu, Hindi and Bengali fonts are self-hosted picker fonts (data-font), not a --font-locale override.
+    expect(localeFontFamily(getLocaleDef("ar"))).toBeNull();
+    expect(getLocaleDef("ar").defaultFont).toBe("ibm-plex-sans-arabic");
+    expect(localeFontFamily(getLocaleDef("hi"))).toBeNull();
     expect(localeFontFamily(getLocaleDef("fr"))).toBeNull();
     expect(localeFontFamily(getLocaleDef("zh-Hant"))).toMatch(/"PingFang TC"/);
-    expect(localeFontFamily(getLocaleDef("ur"))).toBe("var(--font-ibm-plex-sans-arabic)");
+    expect(localeFontFamily(getLocaleDef("ur"))).toBeNull();
     expect(getLocaleDef("ur").dir).toBe("rtl");
     // Western digits wherever the language's default numbering system is not latn.
     for (const code of ["bn", "ur", "hi"]) {

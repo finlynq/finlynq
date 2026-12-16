@@ -440,8 +440,10 @@
       "searchCurrencies": "Szukaj walut…",
       "noMatchingCurrency": "Brak pasującej waluty",
       "uiFont": "Czcionka interfejsu",
-      "uiFontHelp": "Dotyczy tylko tej przeglądarki. Liczby zawsze używają Geist Mono.",
+      "uiFontHelp": "Zapisywana w tej przeglądarce, osobno dla każdego pisma. Liczby zawsze używają Geist Mono.",
       "fontSystem": "Systemowa",
+      "fontSample": "Zakupy spożywcze i czynsz 1234.56",
+      "uiFontDeviceScript": "Znaki chińskie, japońskie i koreańskie korzystają z czcionek urządzenia. Ta czcionka dotyczy liter łacińskich i cyfr.",
       "darkStyle": "Styl ciemny",
       "darkStyleHelp": "Kolory używane w ciemnym motywie: prawie czarny, łagodniejszy szary lub ciemnoniebieski. Dotyczy tylko tej przeglądarki.",
       "darkStyles": {

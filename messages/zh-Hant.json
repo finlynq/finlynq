@@ -440,8 +440,10 @@
       "searchCurrencies": "搜尋幣別…",
       "noMatchingCurrency": "找不到符合的幣別",
       "uiFont": "介面字型",
-      "uiFontHelp": "僅套用於此瀏覽器。數字一律使用Geist Mono。",
+      "uiFontHelp": "儲存在此瀏覽器中，每種文字分別儲存。數字一律使用Geist Mono。",
       "fontSystem": "系統字型",
+      "fontSample": "日用品和房租 1234.56",
+      "uiFontDeviceScript": "中文、日文和韓文字元使用裝置內建的字型。此字型用於拉丁字母和數字。",
       "darkStyle": "深色樣式",
       "darkStyleHelp": "深色主題使用的顏色：近黑色、較柔和的灰色或深藍色。僅套用於此瀏覽器。",
       "darkStyles": {

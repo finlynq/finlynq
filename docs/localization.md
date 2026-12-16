@@ -11,7 +11,8 @@ no-routing mode: URLs never carry a locale.
 
 | What | Where |
 |---|---|
-| Locale registry (code, native name, direction, Intl tag, font, Beta flag) | `src/lib/i18n/locales.ts` |
+| Locale registry (code, native name, direction, Intl tag, font scripts / group / default, Beta flag) | `src/lib/i18n/locales.ts` |
+| UI font registry (which scripts each font covers) | `src/lib/fonts/registry.ts` (files in `src/fonts/`) |
 | Message catalogs, one per language | `messages/<code>.json` (`en.json` is the source) |
 | Which pages are translated | `src/lib/i18n/scope.ts` (the `(app)` folders minus `/admin`) |
 | Locale resolution for a request | `src/i18n/request.ts` |
@@ -88,18 +89,13 @@ direction. Text fields do this by themselves (`unicode-bidi: plaintext` in
    `nativeName`, `englishName`, `dir` (`"ltr"` or `"rtl"`), `intlTag` (the
    tag `Intl` formats with, for example `"fr-FR"`; add `-u-nu-latn` where the
    language's default digits are not Western, as Arabic, Urdu and Bengali do,
-   so amounts read like the bank's), `font`, `fontFallback` and `beta: true`.
-3. `font` is `null` when the picker fonts (Geist, Inter, IBM Plex Sans cover
-   Latin, Cyrillic, Greek, Vietnamese) cover the script. For another script,
-   either add a self-hosted font under `src/fonts/` the way
-   `src/fonts/README.md` describes and name its CSS variable in `font`
-   (Arabic; Urdu reuses it), or, for a script whose fonts are too large to ship (Chinese,
-   Japanese, Korean), leave `font` null and list system fonts in
-   `fontFallback`: Latin text keeps the picker font and the script falls
-   through to them (Chinese, Japanese, Korean, Hindi, Bengali: every device
-   that reads those scripts ships a font for them).
-   Atkinson Hyperlegible has no Cyrillic: in Russian that picker choice shows
-   Cyrillic in its fallback (Arial).
+   so amounts read like the bank's), `scripts`, `fontGroup`, `defaultFont`,
+   `fontFallback` and `beta: true` (see Fonts below).
+3. Fonts: if no font in `src/lib/fonts/registry.ts` covers the new
+   language's script, add one under `src/fonts/` the way `src/fonts/README.md`
+   describes and register it with the scripts it covers. For a script whose
+   fonts are too large to ship (Chinese, Japanese, Korean), set `scripts:
+   ["latin"]` and list system fonts in `fontFallback` instead.
 4. `npm run i18n:check`.
 
 Nothing else lists languages: the picker, `<html lang dir>`, Accept-Language
@@ -155,8 +151,57 @@ translation.
   rotated. Add `rtl-mirror` to mirror another icon.
 - Charts keep time running left to right (`.recharts-wrapper` is `ltr`);
   tooltips and legends follow the page.
-- Arabic uses IBM Plex Sans Arabic (`src/fonts/ibm-plex-sans-arabic`); the
-  layout sets `--font-locale` and `data-locale-font` on `<html>`.
+
+## Fonts
+
+The UI font picker (Settings > Display Preferences) only offers fonts that
+really cover the language on screen. The data:
+
+- **`src/lib/fonts/registry.ts`** lists every UI font with the scripts its
+  self-hosted files cover (`latin`, `latin-ext`, `cyrillic`, `arabic`,
+  `devanagari`, `bengali`), plus "System UI" (the device's own font,
+  offered everywhere). `onlyFor` limits a font to some languages (Noto
+  Nastaliq Urdu is Urdu-only).
+- **Each language** in `locales.ts` names the `scripts` a font must cover,
+  its `fontGroup` and its `defaultFont`. The picker list is
+  `fontsForLocale(locale)`, computed, never a per-language list.
+- **The choice is stored per group** in `localStorage` `pf-font` as JSON
+  (`{"latin":"inter","arabic":"cairo"}`), so switching English → Arabic →
+  English keeps both. A stored font that doesn't cover the language falls back
+  to the language's default (`resolveFont`), never to a browser fallback. The
+  old single-key value is read as the `latin` group's choice.
+- **Applying it:** the root layout sets `data-font` on `<html>` to the
+  language's default and renders `fontBootScript(locale)`, which swaps in the
+  stored choice before first paint; `LocaleSync` re-applies it when client
+  navigation changes the language; `globals.css` has one `[data-font]` rule
+  per font. `.font-sans` follows the picked font too.
+- **Chinese, Japanese, Korean** are not self-hosted (several MB each):
+  `scripts: ["latin"]`, the picker chooses the font for Latin letters and
+  digits, and `fontFallback` (the device's CJK fonts) follows it. The picker
+  says so in a line under it.
+- **Page weight:** no picker font is preloaded. A font file downloads only
+  when its font is the active one (or drawn in the open picker list, where each
+  option shows its name and a sample in its own font) and the page has a
+  character in that file's `unicode-range`.
+- **Digits:** amount cells (`.tabular-nums`, `[data-value]`) always use Geist
+  Mono, whatever the picked font. Every picker font also has equal-width digits
+  or a `tnum` feature.
+
+| Languages | Group | Picker (default first) |
+|---|---|---|
+| English, French, Spanish, Portuguese, German, Indonesian, Malay, Filipino | `latin` | Geist, Inter, IBM Plex Sans, Noto Sans, Source Sans 3, Roboto, Atkinson Hyperlegible, System UI |
+| Polish, Turkish | `latin` | the same without Atkinson Hyperlegible (it has no Turkish İ) |
+| Russian | `cyrillic` | Geist, Inter, IBM Plex Sans, Noto Sans, Source Sans 3, Roboto, System UI (Atkinson has no Cyrillic) |
+| Arabic | `arabic` | IBM Plex Sans Arabic, Noto Sans Arabic, Cairo, Noto Naskh Arabic, System UI |
+| Urdu | `urdu` | IBM Plex Sans Arabic, Noto Sans Arabic, Cairo, Noto Naskh Arabic, Noto Nastaliq Urdu, System UI |
+| Hindi | `devanagari` | Noto Sans Devanagari, Mukta, System UI |
+| Bengali | `bengali` | Noto Sans Bengali, Anek Bangla, System UI |
+| Chinese, Japanese, Korean | `cjk` | the English list (Latin letters and digits); characters from the device |
+
+`tests/font-coverage.test.ts` reads each font's woff2 character map and every
+catalog's letters: a font that lacks a letter a language uses can't be offered
+in it, every language has a self-hosted font for its script (or a
+`fontFallback` for letters none covers), and every font has its CSS rule.
 
 ## Failed-save messages
 

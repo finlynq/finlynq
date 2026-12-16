@@ -440,8 +440,10 @@
       "searchCurrencies": "Währungen suchen…",
       "noMatchingCurrency": "Keine passende Währung",
       "uiFont": "Schriftart",
-      "uiFontHelp": "Gilt nur für diesen Browser. Zahlen verwenden immer Geist Mono.",
+      "uiFontHelp": "Wird in diesem Browser gespeichert, getrennt für jede Schrift. Zahlen verwenden immer Geist Mono.",
       "fontSystem": "System-Schrift",
+      "fontSample": "Lebensmittel und Miete 1234.56",
+      "uiFontDeviceScript": "Chinesische, japanische und koreanische Zeichen verwenden die Schriftarten deines Geräts. Diese Schriftart gilt für lateinische Buchstaben und Zahlen.",
       "darkStyle": "Dunkler Stil",
       "darkStyleHelp": "Die Farben im dunklen Design: fast Schwarz, ein weicheres Grau oder tiefes Blau. Gilt nur für diesen Browser.",
       "darkStyles": {

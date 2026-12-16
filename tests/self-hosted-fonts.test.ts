@@ -103,6 +103,15 @@ describe("self-hosted fonts", () => {
     for (const v of read) expect(joined.has(v), v).toBe(true);
   });
 
+  it("every font in the picker registry is a joined variable here (or the device font)", async () => {
+    const { FONTS } = await import("@/lib/fonts/registry");
+    for (const f of FONTS) {
+      if (f.covers === "device") continue;
+      const v = f.family.match(/^var\((--font-[\w-]+)\)$/)?.[1];
+      expect(v && joined.has(v), f.key).toBe(true);
+    }
+  });
+
   it("every font folder carries its OFL licence", () => {
     const folders = readdirSync(FONTS_DIR).filter((n) =>
       statSync(path.join(FONTS_DIR, n)).isDirectory(),
@@ -124,10 +133,12 @@ describe("self-hosted fonts", () => {
     );
   });
 
-  it("the Arabic UI font is self-hosted and named by the locale registry", async () => {
+  it("the Arabic default font is self-hosted and named by the locale and font registries", async () => {
     const { LOCALES } = await import("@/lib/i18n/locales");
-    const ar = LOCALES.find((l) => l.code === "ar");
-    expect(ar?.font).toBe("--font-ibm-plex-sans-arabic");
+    const { getFontDef } = await import("@/lib/fonts/registry");
+    const ar = LOCALES.find((l) => l.code === "ar")!;
+    expect(ar.defaultFont).toBe("ibm-plex-sans-arabic");
+    expect(getFontDef(ar.defaultFont).family).toBe("var(--font-ibm-plex-sans-arabic)");
     expect(joined.get("--font-ibm-plex-sans-arabic")).toContain("--font-ibm-plex-sans-arabic-arabic");
     for (const w of ["400", "500", "600", "700"]) {
       expect(existsSync(path.join(FONTS_DIR, "ibm-plex-sans-arabic", `ibm-plex-sans-arabic-arabic-${w}.woff2`))).toBe(true);

@@ -7,14 +7,12 @@ import { fontVariables } from "@/fonts/fonts";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { getLocaleDef, localeFontFamily } from "@/lib/i18n/locales";
+import { fontBootScript } from "@/lib/fonts/registry";
 import { LocaleSync } from "@/components/locale-sync";
 import "./globals.css";
 
-/** Inline script run before first paint to apply the stored font preference.
- *  Mirrors next-themes FOUC pattern — nonce carried by the <script> tag.
- *  storageKey must match FONT_STORAGE_KEY in font-provider.tsx. */
-const FONT_FOUC_SCRIPT = `(function(){try{var k=localStorage.getItem("pf-font");var v=["geist","inter","ibm-plex-sans","atkinson","system"];if(k&&v.indexOf(k)!==-1&&k!=="geist"){document.documentElement.setAttribute("data-font",k)}}catch(e){}})();`;
-// GH #478: the dark style (src/components/dark-style.ts), set before first paint like the font.
+// GH #478: the dark style (src/components/dark-style.ts), set before first paint like the font
+// (the font's script is per language: fontBootScript in src/lib/fonts/registry.ts).
 const THEME_FOUC_SCRIPT = `(function(){try{var k=localStorage.getItem("pf-dark-style");if(k==="dim"||k==="midnight"){document.documentElement.setAttribute("data-dark-style",k)}}catch(e){}})();`;
 
 export const metadata: Metadata = {
@@ -69,7 +67,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // next-themes treats `undefined` as "no nonce".
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   // Localization (docs/localization.md): the resolved locale sets lang + dir,
-  // and a script without glyphs in the picker fonts swaps in its own font.
+  // and the UI font is the language's default (data-font) until the inline
+  // script swaps in the person's stored choice for that language's script.
   const locale = await getLocale();
   const messages = await getMessages();
   const localeDef = getLocaleDef(locale);
@@ -91,16 +90,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
       className={fontVariables}
       style={localeFontStyle}
+      data-font={localeDef.defaultFont}
       data-locale-font={localeFont ? "" : undefined}
     >
       {/* FOUC-prevention for font preference (FINLYNQ-225).
-          Runs before paint, sets data-font on <html> from localStorage.
+          Runs before paint, sets data-font on <html> from localStorage (the
+          stored choice for this language's script, if it covers it).
           nonce required by strict-dynamic CSP (mirrors next-themes pattern). */}
       <head>
         <script
           suppressHydrationWarning
           nonce={typeof window === "undefined" ? nonce : ""}
-          dangerouslySetInnerHTML={{ __html: FONT_FOUC_SCRIPT + THEME_FOUC_SCRIPT }}
+          dangerouslySetInnerHTML={{ __html: fontBootScript(localeDef) + THEME_FOUC_SCRIPT }}
         />
       </head>
       <body className="antialiased noise-bg">

@@ -147,3 +147,215 @@
     var(--font-ibm-plex-sans-arabic-arabic),
     "IBM Plex Sans Arabic Fallback";
 }
+
+@font-face {
+  font-family: "Noto Sans Fallback";
+  src: local("Arial");
+  ascent-override: 100.00%;
+  descent-override: 27.41%;
+  line-gap-override: 0.00%;
+  size-adjust: 106.90%;
+}
+
+/* Noto Sans: latin, latin-ext, cyrillic, cyrillic-ext, then the fallback. */
+
+:root {
+  --font-noto-sans:
+    var(--font-noto-sans-latin),
+    var(--font-noto-sans-latin-ext),
+    var(--font-noto-sans-cyrillic),
+    var(--font-noto-sans-cyrillic-ext),
+    "Noto Sans Fallback";
+}
+
+@font-face {
+  font-family: "Source Sans 3 Fallback";
+  src: local("Arial");
+  ascent-override: 113.97%;
+  descent-override: 44.52%;
+  line-gap-override: 0.00%;
+  size-adjust: 89.85%;
+}
+
+/* Source Sans 3: latin, latin-ext, cyrillic, cyrillic-ext, then the fallback. */
+
+:root {
+  --font-source-sans-3:
+    var(--font-source-sans-3-latin),
+    var(--font-source-sans-3-latin-ext),
+    var(--font-source-sans-3-cyrillic),
+    var(--font-source-sans-3-cyrillic-ext),
+    "Source Sans 3 Fallback";
+}
+
+@font-face {
+  font-family: "Roboto Fallback";
+  src: local("Arial");
+  ascent-override: 92.49%;
+  descent-override: 24.34%;
+  line-gap-override: 0.00%;
+  size-adjust: 100.30%;
+}
+
+/* Roboto: latin, latin-ext, cyrillic, cyrillic-ext, then the fallback. */
+
+:root {
+  --font-roboto:
+    var(--font-roboto-latin),
+    var(--font-roboto-latin-ext),
+    var(--font-roboto-cyrillic),
+    var(--font-roboto-cyrillic-ext),
+    "Roboto Fallback";
+}
+
+@font-face {
+  font-family: "Noto Sans Arabic Fallback";
+  src: local("Arial");
+  ascent-override: 128.53%;
+  descent-override: 69.04%;
+  line-gap-override: 0.00%;
+  size-adjust: 106.90%;
+}
+
+/* Noto Sans Arabic: latin, latin-ext, arabic, then the fallback. */
+
+:root {
+  --font-noto-sans-arabic:
+    var(--font-noto-sans-arabic-latin),
+    var(--font-noto-sans-arabic-latin-ext),
+    var(--font-noto-sans-arabic-arabic),
+    "Noto Sans Arabic Fallback";
+}
+
+@font-face {
+  font-family: "Cairo Fallback";
+  src: local("Arial");
+  ascent-override: 136.95%;
+  descent-override: 60.01%;
+  line-gap-override: 0.00%;
+  size-adjust: 95.15%;
+}
+
+/* Cairo: latin, latin-ext, arabic, then the fallback. */
+
+:root {
+  --font-cairo:
+    var(--font-cairo-latin),
+    var(--font-cairo-latin-ext),
+    var(--font-cairo-arabic),
+    "Cairo Fallback";
+}
+
+@font-face {
+  font-family: "Noto Naskh Arabic Fallback";
+  src: local("Arial");
+  ascent-override: 100.01%;
+  descent-override: 59.31%;
+  line-gap-override: 0.00%;
+  size-adjust: 106.89%;
+}
+
+/* Noto Naskh Arabic: latin, latin-ext, arabic, then the fallback. */
+
+:root {
+  --font-noto-naskh-arabic:
+    var(--font-noto-naskh-arabic-latin),
+    var(--font-noto-naskh-arabic-latin-ext),
+    var(--font-noto-naskh-arabic-arabic),
+    "Noto Naskh Arabic Fallback";
+}
+
+@font-face {
+  font-family: "Noto Nastaliq Urdu Fallback";
+  src: local("Arial");
+  ascent-override: 184.48%;
+  descent-override: 57.75%;
+  line-gap-override: 0.00%;
+  size-adjust: 103.21%;
+}
+
+/* Noto Nastaliq Urdu: latin, latin-ext, arabic, then the fallback. */
+
+:root {
+  --font-noto-nastaliq-urdu:
+    var(--font-noto-nastaliq-urdu-latin),
+    var(--font-noto-nastaliq-urdu-latin-ext),
+    var(--font-noto-nastaliq-urdu-arabic),
+    "Noto Nastaliq Urdu Fallback";
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari Fallback";
+  src: local("Arial");
+  ascent-override: 83.82%;
+  descent-override: 38.17%;
+  line-gap-override: 0.00%;
+  size-adjust: 106.90%;
+}
+
+/* Noto Sans Devanagari: latin, latin-ext, devanagari, then the fallback. */
+
+:root {
+  --font-noto-sans-devanagari:
+    var(--font-noto-sans-devanagari-latin),
+    var(--font-noto-sans-devanagari-latin-ext),
+    var(--font-noto-sans-devanagari-devanagari),
+    "Noto Sans Devanagari Fallback";
+}
+
+@font-face {
+  font-family: "Mukta Fallback";
+  src: local("Arial");
+  ascent-override: 118.87%;
+  descent-override: 55.96%;
+  line-gap-override: 0.00%;
+  size-adjust: 95.07%;
+}
+
+/* Mukta: latin, latin-ext, devanagari, then the fallback. */
+
+:root {
+  --font-mukta:
+    var(--font-mukta-latin),
+    var(--font-mukta-latin-ext),
+    var(--font-mukta-devanagari),
+    "Mukta Fallback";
+}
+
+@font-face {
+  font-family: "Noto Sans Bengali Fallback";
+  src: local("Arial");
+  ascent-override: 85.78%;
+  descent-override: 38.17%;
+  line-gap-override: 0.00%;
+  size-adjust: 106.90%;
+}
+
+/* Noto Sans Bengali: latin, latin-ext, bengali, then the fallback. */
+
+:root {
+  --font-noto-sans-bengali:
+    var(--font-noto-sans-bengali-latin),
+    var(--font-noto-sans-bengali-latin-ext),
+    var(--font-noto-sans-bengali-bengali),
+    "Noto Sans Bengali Fallback";
+}
+
+@font-face {
+  font-family: "Anek Bangla Fallback";
+  src: local("Arial");
+  ascent-override: 132.07%;
+  descent-override: 65.08%;
+  line-gap-override: 0.00%;
+  size-adjust: 94.65%;
+}
+
+/* Anek Bangla: latin, latin-ext, bengali, then the fallback. */
+
+:root {
+  --font-anek-bangla:
+    var(--font-anek-bangla-latin),
+    var(--font-anek-bangla-latin-ext),
+    var(--font-anek-bangla-bengali),
+    "Anek Bangla Fallback";
+}

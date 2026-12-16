@@ -14,7 +14,22 @@ one error per `@font-face`, always IBM Plex Sans) and failed prod deploys.
 | `inter/` | Inter (variable, 100–900) | `--font-inter` | Font picker option |
 | `ibm-plex-sans/` | IBM Plex Sans (variable, 400–700) | `--font-ibm-plex-sans` | Font picker option |
 | `atkinson-hyperlegible/` | Atkinson Hyperlegible 400 + 700 | `--font-atkinson` | Font picker option |
-| `ibm-plex-sans-arabic/` | IBM Plex Sans Arabic 400/500/600/700 | `--font-ibm-plex-sans-arabic` | UI font in Arabic (locale registry `font`) |
+| `ibm-plex-sans-arabic/` | IBM Plex Sans Arabic 400/500/600/700 | `--font-ibm-plex-sans-arabic` | Default UI font in Arabic and Urdu |
+| `noto-sans/` | Noto Sans (variable, 400–700) | `--font-noto-sans` | Font picker option (Latin, Cyrillic) |
+| `source-sans-3/` | Source Sans 3 (variable, 400–700) | `--font-source-sans-3` | Font picker option (Latin, Cyrillic) |
+| `roboto/` | Roboto (variable, 400–700) | `--font-roboto` | Font picker option (Latin, Cyrillic) |
+| `noto-sans-arabic/` | Noto Sans Arabic (variable, 400–700) | `--font-noto-sans-arabic` | Font picker option (Arabic, Urdu) |
+| `cairo/` | Cairo (variable, 400–700) | `--font-cairo` | Font picker option (Arabic, Urdu) |
+| `noto-naskh-arabic/` | Noto Naskh Arabic (variable, 400–700) | `--font-noto-naskh-arabic` | Font picker option (Arabic, Urdu) |
+| `noto-nastaliq-urdu/` | Noto Nastaliq Urdu (variable, 400–700) | `--font-noto-nastaliq-urdu` | Font picker option (Urdu only) |
+| `noto-sans-devanagari/` | Noto Sans Devanagari (variable, 400–700) | `--font-noto-sans-devanagari` | Default UI font in Hindi |
+| `mukta/` | Mukta 400/500/600/700 | `--font-mukta` | Font picker option (Hindi) |
+| `noto-sans-bengali/` | Noto Sans Bengali (variable, 400–700) | `--font-noto-sans-bengali` | Default UI font in Bengali |
+| `anek-bangla/` | Anek Bangla (variable, 400–700) | `--font-anek-bangla` | Font picker option (Bengali) |
+
+Which font the picker offers in which language comes from `src/lib/fonts/registry.ts`
+(the scripts each font covers) and each language's `scripts` in
+`src/lib/i18n/locales.ts`; see docs/localization.md "Fonts".
 
 ## Where the files came from
 
@@ -23,9 +38,15 @@ user agent `next/font/google` sends (Chrome 104 on macOS), byte-identical
 to what the previous build put in `.next/static/media`. Versions: Geist v5,
 Geist Mono v6, Instrument Serif v5, Inter v20, IBM Plex Sans v23, Atkinson
 Hyperlegible v12. IBM Plex Sans Arabic v15 was added on 2026-12-16 the same
-way (Chrome 104 UA, weights 400;500;600;700). All seven are under the SIL Open Font License 1.1; each folder
+way (Chrome 104 UA, weights 400;500;600;700). On 2026-12-16 the picker fonts
+Noto Sans, Source Sans 3, Roboto, Noto Sans Arabic, Cairo, Noto Naskh Arabic,
+Noto Nastaliq Urdu, Noto Sans Devanagari, Mukta, Noto Sans Bengali and Anek
+Bangla were added the same way (variable fonts requested as `wght@400..700`,
+Mukta as 400;500;600;700; only the subsets a supported language needs). Their
+fallback metrics in `fonts.css` follow `next/font`'s formula (Roboto's match
+what `next/font/google` computes). All eighteen are under the SIL Open Font License 1.1; each folder
 carries the font's `OFL.txt` (from `github.com/google/fonts`, `ofl/<family>/`),
-which must stay next to the files. IBM Plex Sans and IBM Plex Sans Arabic reserve the font name "Plex",
+which must stay next to the files. IBM Plex Sans and IBM Plex Sans Arabic reserve the font name "Plex" (Source Sans 3 reserves "Source"),
 so don't modify those files.
 
 ## How it fits together
@@ -43,7 +64,8 @@ so don't modify those files.
 - The browser only downloads a subset file when a page contains a character in
   its range, so a Cyrillic payee fetches the Cyrillic file and nothing else.
 - Preloaded: the latin files of Geist, Geist Mono and Instrument Serif. The
-  picker's alternates are not preloaded; they load when picked.
+  picker's alternates and the script fonts are not preloaded; they load when
+  picked (or shown in the open picker list).
 - `globals.css` (`[data-font]` overrides) and `landing.css` read the joined
   variables and did not change.
 
@@ -60,3 +82,7 @@ so don't modify those files.
    the last face wins, so latin goes FIRST here).
 3. Add the font's `OFL.txt`. `tests/self-hosted-fonts.test.ts` checks that
    every file, variable and licence is wired up.
+4. For a UI font, add it to `src/lib/fonts/registry.ts` with the scripts it
+   covers and a `[data-font]` rule in `globals.css`;
+   `tests/font-coverage.test.ts` checks the claim against the file's
+   character map and every catalog's letters.

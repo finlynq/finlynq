@@ -440,8 +440,10 @@
       "searchCurrencies": "Maghanap ng currency…",
       "noMatchingCurrency": "Walang tugmang currency",
       "uiFont": "UI Font",
-      "uiFontHelp": "Para sa browser na ito lang. Laging Geist Mono ang ginagamit sa mga numero.",
+      "uiFontHelp": "Naka-save sa browser na ito, hiwalay para sa bawat sistema ng pagsulat. Laging Geist Mono ang ginagamit sa mga numero.",
       "fontSystem": "System UI",
+      "fontSample": "Grocery at upa 1234.56",
+      "uiFontDeviceScript": "Ang mga karakter na Chinese, Japanese at Korean ay gumagamit ng mga font ng iyong device. Para sa mga letrang Latin at numero ang font na ito.",
       "darkStyle": "Dark style",
       "darkStyleHelp": "Ang mga kulay na ginagamit kapag dark ang theme: halos itim, mas malambot na gray, o malalim na asul. Para sa browser na ito lang.",
       "darkStyles": {

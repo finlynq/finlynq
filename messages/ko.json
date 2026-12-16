@@ -440,8 +440,10 @@
       "searchCurrencies": "통화 검색…",
       "noMatchingCurrency": "일치하는 통화가 없어요",
       "uiFont": "UI 글꼴",
-      "uiFontHelp": "이 브라우저에만 적용돼요. 숫자는 항상 Geist Mono를 사용해요.",
+      "uiFontHelp": "이 브라우저에 문자 체계별로 따로 저장돼요. 숫자는 항상 Geist Mono를 사용해요.",
       "fontSystem": "시스템 UI",
+      "fontSample": "장보기와 월세 1234.56",
+      "uiFontDeviceScript": "중국어, 일본어, 한국어 문자는 기기의 글꼴을 사용해요. 이 글꼴은 라틴 문자와 숫자에 적용돼요.",
       "darkStyle": "다크 스타일",
       "darkStyleHelp": "다크 테마의 색상이에요: 검정에 가까운 색, 부드러운 회색, 짙은 파랑. 이 브라우저에만 적용돼요.",
       "darkStyles": {

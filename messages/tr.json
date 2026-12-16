@@ -440,8 +440,10 @@
       "searchCurrencies": "Para birimi ara…",
       "noMatchingCurrency": "Eşleşen para birimi yok",
       "uiFont": "Arayüz Yazı Tipi",
-      "uiFontHelp": "Yalnızca bu tarayıcı için geçerlidir. Sayılar her zaman Geist Mono kullanır.",
+      "uiFontHelp": "Bu tarayıcıda, her yazı sistemi için ayrı kaydedilir. Sayılar her zaman Geist Mono kullanır.",
       "fontSystem": "Sistem arayüzü",
+      "fontSample": "Market ve kira 1234.56",
+      "uiFontDeviceScript": "Çince, Japonca ve Korece karakterler cihazınızın yazı tiplerini kullanır. Bu yazı tipi Latin harflere ve rakamlara uygulanır.",
       "darkStyle": "Koyu stil",
       "darkStyleHelp": "Koyu temada kullanılan renkler: siyaha yakın, daha yumuşak bir gri veya koyu mavi. Yalnızca bu tarayıcı için geçerlidir.",
       "darkStyles": {

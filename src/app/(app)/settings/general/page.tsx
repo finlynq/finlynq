@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Settings2, Shield, Database, Loader2 } from "lucide-react";
 import { useDisplayCurrency } from "@/components/currency-provider";
-import { useFont, FONT_OPTIONS, type FontKey } from "@/components/font-provider";
+import { useFont, type FontKey } from "@/components/font-provider";
 import { useDarkStyle, DARK_STYLE_OPTIONS, type DarkStyle } from "@/components/dark-style";
 import { Combobox } from "@/components/ui/combobox";
 import { useDisplayCurrencyOptions } from "@/lib/hooks/useDisplayCurrencyOptions";
@@ -39,12 +39,13 @@ type RecomputeState = { active: boolean; target: string; done: number; total: nu
 export default function GeneralSettingsPage() {
   const { displayCurrency, setDisplayCurrency, fxRatesInverted, setFxRatesInverted } = useDisplayCurrency();
   const currencyOptions = useDisplayCurrencyOptions(displayCurrency);
-  const { font, setFont } = useFont();
+  const { font, fonts, locale, setFont } = useFont();
   const { darkStyle, setDarkStyle } = useDarkStyle();
   const t = useTranslations("settings.general");
   const tc = useTranslations("common");
   // Font names stay as they are; only the "System UI" entry is a phrase.
   const fontLabel = (o: { key: FontKey; label: string }) => (o.key === "system" ? t("fontSystem") : o.label);
+  const fontItems = Object.fromEntries(fonts.map((o) => [o.key, fontLabel(o)]));
   const darkStyleLabel = (key: DarkStyle) => t(`darkStyles.${key}`);
   const [currencyError, setCurrencyError] = useState("");
   // Pending currency awaiting confirmation (Phase 3: switching re-derives every
@@ -152,13 +153,22 @@ export default function GeneralSettingsPage() {
               <p className="text-xs text-muted-foreground">
                 {t("uiFontHelp")}
               </p>
+              {locale.fontFallback && (
+                <p className="text-xs text-muted-foreground">{t("uiFontDeviceScript")}</p>
+              )}
             </div>
-            <Select value={font} onValueChange={(v) => setFont(v as FontKey)}>
+            {/* Only the fonts that cover this language's script (src/lib/fonts/registry.ts).
+                Each option is drawn in its own font, so a font's files load when the
+                list is open, never before. */}
+            <Select items={fontItems} value={font} onValueChange={(v) => v && setFont(v as FontKey)}>
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {FONT_OPTIONS.map((o) => (
+                {fonts.map((o) => (
                   <SelectItem key={o.key} value={o.key}>
-                    {fontLabel(o)}
+                    <span className="flex flex-col py-0.5" style={{ fontFamily: locale.fontFallback ? `${o.family}, ${locale.fontFallback}` : o.family }}>
+                      <span>{fontLabel(o)}</span>
+                      <span className="text-xs text-muted-foreground">{t("fontSample")}</span>
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>

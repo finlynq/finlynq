@@ -8,7 +8,9 @@
  *   translated failed-save messages parseSaveError returns;
  * - on client-side navigation between a translated app page and a page that
  *   always renders English (landing, sign-in, admin), flips `<html lang dir>`
- *   and the formatting locale, since the root layout doesn't re-render then.
+ *   the formatting locale and the UI font (the stored choice for that
+ *   language's script, src/lib/fonts/registry.ts), since the root layout
+ *   doesn't re-render then.
  */
 
 import { useEffect } from "react";
@@ -18,6 +20,7 @@ import { DEFAULT_LOCALE, getLocaleDef, localeFontFamily } from "@/lib/i18n/local
 import { isLocalizedPath } from "@/lib/i18n/scope";
 import { setFormatLocale } from "@/lib/i18n/format-locale";
 import { setSaveErrorMessages } from "@/lib/save-error";
+import { applyStoredFont } from "@/lib/fonts/registry";
 
 export function LocaleSync() {
   const locale = useLocale();
@@ -43,6 +46,7 @@ export function LocaleSync() {
     const html = document.documentElement;
     if (html.lang !== def.code) html.lang = def.code;
     if (html.dir !== def.dir) html.dir = def.dir;
+    applyStoredFont(def);
     const font = localeFontFamily(def);
     if (font) {
       html.style.setProperty("--font-locale", font);
