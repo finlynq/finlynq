@@ -6,6 +6,8 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **MCP: spending trends and the income statement convert each currency** (GH #518). `get_spending_trends` and `get_income_statement` added up amounts in different currencies as if they were one (10 USD + 1,000 JPY came out as 1,010 USD). Each currency is now converted before it is added, the same way the web Reports do: a transaction's stored amount at its own date's rate when it is already in the reporting currency, otherwise today's rate. Pinned by `tests/mcp-flow-currency.test.ts`.
+
 - **Node 24 is now the supported runtime** (Node 20 reached end of life on 2026-04-30). CI, the deploy checks and the Docker image (`node:24-alpine`) run on Node 24; `.nvmrc` holds the version and `package.json` declares `engines.node` `>=24`. Self-hosters building from source should move to Node 24. Pinned by `tests/node-version-pins.test.ts`.
 - **Forgot password? on the sign-in page** (GH discussion #520). The sign-in form now has a **Forgot password?** link: enter the email on your account and a reset link is emailed. The link opens a new page to choose a new password; the emailed link used to lead nowhere. Because your data is encrypted with your password and there is no recovery key, a reset erases everything in the account and you start again with the same username and email; the page says so plainly and asks you to type WIPE first. Accounts made with a username only (no email) can't be reset. The reset email now warns about the erase too. Pinned by `tests/components/password-reset-ui.test.tsx`.
 

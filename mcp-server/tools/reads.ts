@@ -39,7 +39,12 @@ import {
 } from "../../src/lib/crypto/encrypted-columns";
 import {
   getRate,
+  getRateMap,
 } from "../../src/lib/fx-service";
+import {
+  mergeFlowSlices,
+  type FlowSlice,
+} from "../../src/lib/reports/flow-slices";
 import {
   todayISO,
 } from "../../src/lib/utils/date";
@@ -82,6 +87,13 @@ import {
 } from "../../src/lib/recurring-detection";
 import {
 } from "../../src/lib/loan-calculator";
+
+/**
+ * GH #518: a slice's stored reporting total, or NULL when any row in it has
+ * no `reporting_amount` yet (then `convertReportingSlice` converts the whole
+ * slice's `amount` instead of trusting a partial sum).
+ */
+const FLOW_REPORTING_TOTAL = sql`CASE WHEN COUNT(t.reporting_amount) = COUNT(*) THEN SUM(t.reporting_amount) END`;
 
 export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
   const { db, userId, dek } = ctx;
@@ -489,23 +501,37 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
       // Stream D Phase 4: c.name dropped — read c.name_ct only and decrypt
       // post-query. GROUP BY c.id + c.name_ct keeps encrypted-only rows
       // distinct without depending on the dropped column.
-      const rawRows = await q(db, sql`
+      // GH #518: one slice per (period, category, currency, reporting
+      // currency), converted by `mergeFlowSlices` (the web Reports rule).
+      // Never SUM(amount) across currencies under one label.
+      const rateMap = await getRateMap(reporting, userId);
+      const sliceRows = await q(db, sql`
         SELECT ${truncExpr} AS period, c.id AS category_id,
                c.name_ct AS category_ct,
-               c."group" AS category_group, SUM(t.amount) AS total
+               c."group" AS category_group,
+               t.currency, t.reporting_currency,
+               SUM(t.amount) AS total_amount,
+               ${FLOW_REPORTING_TOTAL} AS total_reporting
         FROM transaction_category_flows t
         LEFT JOIN categories c ON t.category_id = c.id
         WHERE t.user_id = ${userId} AND t.date >= ${startDate} AND c.type = 'E'
-        GROUP BY ${truncExpr}, c.id, c.name_ct, c."group"
-        ORDER BY period, total
-      `);
-      const rows = rawRows.map((r) => {
-        const { category_ct, ...rest } = r;
-        return {
-          ...rest,
-          category: category_ct && dek ? decryptField(dek, category_ct) : null,
-        };
-      });
+        GROUP BY ${truncExpr}, c.id, c.name_ct, c."group", t.currency, t.reporting_currency
+      `) as Array<FlowSlice & { period: string; category_id: number | null; category_ct: string | null; category_group: string | null }>;
+      const rows = mergeFlowSlices(
+        sliceRows,
+        (r) => `${r.period}|${r.category_id ?? ""}`,
+        reporting,
+        rateMap,
+      )
+        .map(({ row, total }) => ({
+          period: row.period,
+          category_id: row.category_id,
+          category_group: row.category_group,
+          total: roundMoney(total, reporting),
+          rawTotal: total,
+          category: row.category_ct && dek ? decryptField(dek, row.category_ct) : null,
+        }))
+        .sort((a, b) => (a.period < b.period ? -1 : a.period > b.period ? 1 : a.rawTotal - b.rawTotal));
 
       // FINLYNQ-269 rollups-first: lead with bounded aggregates so a context-
       // window consumer gets per-bucket totals without summing ~90 cells.
@@ -516,8 +542,8 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
         number,
         { categoryId: number | null; category: string | null; group: string | null; total: number }
       >();
-      for (const r of rows as Array<Record<string, unknown>>) {
-        const amt = Number(r.total) || 0;
+      for (const r of rows) {
+        const amt = r.rawTotal;
         const period = String(r.period);
         periodMap.set(period, (periodMap.get(period) ?? 0) + amt);
         const categoryId = r.category_id == null ? null : Number(r.category_id);
@@ -528,8 +554,8 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
         } else {
           catMap.set(key, {
             categoryId,
-            category: (r.category as string | null) ?? null,
-            group: (r.category_group as string | null) ?? null,
+            category: r.category ?? null,
+            group: r.category_group ?? null,
             total: amt,
           });
         }
@@ -550,7 +576,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
         totalsByPeriod,
         totalsByCategory,
         // Verbose per-(period,category) cells gated behind `detail` (FINLYNQ-269).
-        ...(detail ? { rows } : {}),
+        ...(detail ? { rows: rows.map(({ rawTotal: _raw, ...cell }) => cell) } : {}),
         reportingCurrency: reporting,
         priorMonths: lookback,
         currentMonth: currentMonthStr,
@@ -575,30 +601,37 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
     async ({ start_date, end_date, reportingCurrency, attribute_id }) => {
       const reporting = await resolveReportingCurrency(db, userId, reportingCurrency);
       // Stream D Phase 4: c.name dropped — read c.name_ct only.
-      const rawRows = await q(db, sql`
+      // GH #518: one slice per (category, currency, reporting currency),
+      // converted and merged by `mergeFlowSlices` (the web Reports rule).
+      const rateMap = await getRateMap(reporting, userId);
+      const sliceRows = await q(db, sql`
         SELECT c.id AS category_id, c.type AS category_type, c."group" AS category_group,
                c.name_ct AS category_ct,
-               SUM(t.amount) AS total, COUNT(*) AS count
+               t.currency, t.reporting_currency,
+               SUM(t.amount) AS total_amount,
+               ${FLOW_REPORTING_TOTAL} AS total_reporting,
+               COUNT(*) AS count
         FROM transaction_category_flows t
         LEFT JOIN categories c ON t.category_id = c.id
         WHERE t.user_id = ${userId}
           AND t.date >= ${start_date}
           AND t.date <= ${end_date}
           AND c.type IN ('I','E')
-        GROUP BY c.id, c.type, c."group", c.name_ct
+        GROUP BY c.id, c.type, c."group", c.name_ct, t.currency, t.reporting_currency
         ORDER BY c.type, c."group"
-      `);
-      const rows = rawRows.map((r) => {
-        const { category_ct, ...rest } = r;
-        // Issue #208 — round per-row `total` (raw SUM(t.amount) leaks
-        // IEEE-754 noise) and cast `count` (PG BIGINT-as-string) to Number.
-        return {
-          ...rest,
-          total: roundMoney(Number(r.total), reporting),
-          count: Number(r.count),
-          category: category_ct && dek ? decryptField(dek, category_ct) : null,
-        };
-      });
+      `) as Array<FlowSlice & { category_id: number | null; category_type: string; category_group: string | null; category_ct: string | null }>;
+      // Issue #208 — round per-row `total` at the response boundary and cast
+      // `count` (PG BIGINT-as-string) to Number.
+      const rows = mergeFlowSlices(sliceRows, (r) => String(r.category_id ?? ""), reporting, rateMap).map(
+        ({ row, total, count }) => ({
+          category_id: row.category_id,
+          category_type: row.category_type,
+          category_group: row.category_group,
+          total: roundMoney(total, reporting),
+          count,
+          category: row.category_ct && dek ? decryptField(dek, row.category_ct) : null,
+        }),
+      );
       // Unrealized P&L: valuation G/L (asset price moves) + FX G/L (account
       // currency moves vs reporting currency) over the same period.
       const unrealized = await computeAllAccountsUnrealizedPnL(userId, {
