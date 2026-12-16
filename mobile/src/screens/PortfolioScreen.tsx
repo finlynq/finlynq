@@ -1,6 +1,9 @@
 // Portfolio overview (tab root) — hero + investment-returns grid + allocation
 // donuts + top movers + tappable holdings list. Reads GET /api/portfolio/overview
 // (bare JSON → request() wraps). Names routed through safeName() for cold DEK.
+// Closed positions (quantity 0 or rounding dust, the web rule) and accounts
+// left with nothing in them are hidden here, display only: the totals still
+// come straight from the server.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -22,7 +25,12 @@ import { Icon } from "../components/icon";
 import { MetricGrid, type MetricItem } from "../components/portfolio/MetricGrid";
 import { AllocationDonut, type AllocationSlice } from "../components/portfolio/AllocationDonut";
 import { GainerLoserRow } from "../components/portfolio/GainerLoserRow";
-import { findHoldingInOverview, holdingDescription } from "../lib/portfolio/holdings";
+import {
+  findHoldingInOverview,
+  holdingDescription,
+  openAccountAllocations,
+  openHoldingSummaries,
+} from "../lib/portfolio/holdings";
 import { formatQty, signedMoney } from "../lib/portfolio/format";
 import { costBasisNoteLabel } from "../lib/portfolio/cost-basis";
 import type {
@@ -106,7 +114,10 @@ export default function PortfolioScreen({ navigation }: Props) {
   // Server always sends displayCurrency; USD is the app-wide default (FINLYNQ-183).
   const currency = overview?.displayCurrency ?? "USD";
   const summary = overview?.summary;
-  const holdings = overview?.byHolding ?? [];
+  const { rows: holdings, hidden: hiddenHoldings } = useMemo(
+    () => openHoldingSummaries(overview?.byHolding ?? []),
+    [overview],
+  );
 
   const allocData: AllocationSlice[] = useMemo(() => {
     if (!overview) return [];
@@ -115,7 +126,7 @@ export default function PortfolioScreen({ navigation }: Props) {
         .map((k) => ({ label: TYPE_LABELS[k] ?? k, value: overview.byType?.[k]?.value ?? 0 }))
         .filter((s) => s.value > 0);
     }
-    return Object.entries(overview.byAccount ?? {})
+    return openAccountAllocations(overview)
       .map(([name, b]) => ({ label: safeName(name), value: b.value }))
       .filter((s) => s.value > 0);
   }, [overview, allocMode]);
@@ -279,7 +290,9 @@ export default function PortfolioScreen({ navigation }: Props) {
             <Text style={[styles.section, { color: colors.mutedForeground }]}>Holdings · {holdings.length}</Text>
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 2 }]}>
               {holdings.length === 0 ? (
-                <Text style={[styles.emptyInline, { color: colors.mutedForeground }]}>No holdings yet</Text>
+                <Text style={[styles.emptyInline, { color: colors.mutedForeground }]}>
+                  {hiddenHoldings > 0 ? "Nothing is held right now" : "No holdings yet"}
+                </Text>
               ) : (
                 holdings.map((h, i) => {
                   const g = h.unrealizedGainPct;
@@ -326,6 +339,11 @@ export default function PortfolioScreen({ navigation }: Props) {
                 })
               )}
             </View>
+            {hiddenHoldings > 0 ? (
+              <Text style={[styles.hiddenNote, { color: colors.mutedForeground }]}>
+                {hiddenHoldings === 1 ? "1 closed position hidden" : `${hiddenHoldings} closed positions hidden`}
+              </Text>
+            ) : null}
           </>
         )}
       </ScrollView>
@@ -414,4 +432,5 @@ const styles = StyleSheet.create({
   empty: { fontSize: 14, textAlign: "center", paddingVertical: 32 },
   refreshError: { fontSize: 12, marginBottom: 8 },
   emptyInline: { fontSize: 14, textAlign: "center", paddingVertical: 20 },
+  hiddenNote: { fontSize: 12, textAlign: "center", marginTop: -4, marginBottom: 12 },
 });

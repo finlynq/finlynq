@@ -8,7 +8,9 @@ import type {
   EnrichedHolding,
   PortfolioOverview,
   PortfolioHoldingSummary,
+  AllocationBucket,
 } from "../../../../shared/types";
+import { DUST_MAX_VALUE, isDustQuantity } from "./dust";
 
 const METALS = new Set(["XAU", "XAG", "XPT", "XPD"]);
 
@@ -136,4 +138,59 @@ export function sleeveCurrencies(
     if (c) seen.add(c);
   }
   return Array.from(seen).sort();
+}
+
+// ─── Closed positions (display only) ────────────────────────────────────────
+//
+// A sold-out or emptied position (quantity 0, or rounding dust by the web
+// rule in ./dust) is hidden from the Portfolio overview, like the web's
+// "Hiding empty" holdings. Display only: net worth and the overview totals
+// still count every position, and nothing hidden here is worth more than
+// DUST_MAX_VALUE, so the totals on screen still add up.
+
+const worthNothing = (value: number | null | undefined) => Math.abs(value ?? 0) < DUST_MAX_VALUE;
+
+/** One per-account position with nothing left in it (units AND value ~0). */
+export function isClosedHolding(
+  h: Pick<EnrichedHolding, "quantity" | "price" | "assetType" | "marketValueDisplay">
+): boolean {
+  return (
+    isDustQuantity(h.quantity ?? 0, { price: h.price, isCash: h.assetType === "cash" }) &&
+    worthNothing(h.marketValueDisplay)
+  );
+}
+
+/**
+ * A consolidated (byHolding) row with nothing left in it. The summary carries
+ * no unit price, so the value test uses its implied display-currency price.
+ */
+export function isClosedHoldingSummary(
+  s: Pick<PortfolioHoldingSummary, "totalQty" | "assetType" | "marketValueDisplay">
+): boolean {
+  const qty = s.totalQty ?? 0;
+  const price = qty !== 0 ? (s.marketValueDisplay ?? 0) / qty : null;
+  return isDustQuantity(qty, { price, isCash: s.assetType === "cash" }) && worthNothing(s.marketValueDisplay);
+}
+
+/** The byHolding rows to list, minus closed positions, plus how many were hidden. */
+export function openHoldingSummaries(
+  rows: PortfolioHoldingSummary[]
+): { rows: PortfolioHoldingSummary[]; hidden: number } {
+  const open = rows.filter((r) => !isClosedHoldingSummary(r));
+  return { rows: open, hidden: rows.length - open.length };
+}
+
+/**
+ * The byAccount entries to show: an account drops out once every position in
+ * it is closed (or it holds none) and its own value is ~0. An account with a
+ * real cash balance, or any open position, stays.
+ */
+export function openAccountAllocations(
+  overview: Pick<PortfolioOverview, "byAccount" | "holdings">
+): [string, AllocationBucket][] {
+  const holdings = overview.holdings ?? [];
+  return Object.entries(overview.byAccount ?? {}).filter(([name, bucket]) => {
+    if (!worthNothing(bucket.value)) return true;
+    return holdings.some((h) => h.accountName === name && !isClosedHolding(h));
+  });
 }

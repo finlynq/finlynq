@@ -7,6 +7,7 @@ import type { Theme } from "../theme";
 import { lightColors } from "../theme/colors";
 import PortfolioScreen from "../screens/PortfolioScreen";
 import { endpoints } from "../api/client";
+import { formatCurrency } from "../lib/format";
 import type { PortfolioOverview, PortfolioHoldingSummary } from "../../../shared/types";
 
 jest.mock("../api/client", () => ({
@@ -139,6 +140,46 @@ describe("PortfolioScreen", () => {
     // drops to the subtitle (combined with the units).
     expect(getByText("NVIDIA Corporation")).toBeTruthy();
     expect(getByText("NVDA · 40 units")).toBeTruthy();
+  });
+
+  it("hides closed positions and emptied accounts, keeps the totals", async () => {
+    const closed = (key: string, totalQty: number, marketValueDisplay: number, assetType = "etf"): PortfolioHoldingSummary => ({
+      ...nvda,
+      key,
+      symbol: key.split(":")[1],
+      name: key.split(":")[1],
+      description: null,
+      assetType,
+      totalQty,
+      marketValueDisplay,
+      costBasisDisplay: 0,
+      unrealizedGainDisplay: 0,
+      unrealizedGainPct: null,
+    });
+    (endpoints.getPortfolioOverview as jest.Mock).mockResolvedValue({
+      success: true,
+      data: {
+        ...overview,
+        byHolding: [nvda, closed("eq:SOLD", 0, 0), closed("eq:LEIG", -0.000049, -0.03)],
+        byAccount: { RRSP: { count: 1, value: 248310 }, "Old TFSA": { count: 1, value: 0.0004 } },
+        holdings: [
+          { id: 1, accountId: 2, accountName: "Old TFSA", name: "LEIG", symbol: "LEIG", currency: "CAD", assetType: "etf", price: 612.24, quantity: 0, marketValueDisplay: 0.0004 },
+        ],
+      },
+    });
+    const { findByText, getByText, getAllByText, queryByText } = renderWithTheme(<PortfolioScreen {...props} />);
+    expect(await findByText("NVIDIA Corporation")).toBeTruthy();
+    expect(queryByText("SOLD")).toBeNull();
+    expect(queryByText("LEIG")).toBeNull();
+    expect(getByText("Holdings · 1")).toBeTruthy();
+    expect(getByText("2 closed positions hidden")).toBeTruthy();
+    // The hero total is the server's, untouched.
+    expect(getAllByText(formatCurrency(248310, "CAD", { decimals: 0 })).length).toBeGreaterThan(0);
+    fireEvent.press(getByText("By account"));
+    expect(await findByText("RRSP")).toBeTruthy();
+    // Not listed, and not folded into a dust-sized "Other" slice either.
+    expect(queryByText("Old TFSA")).toBeNull();
+    expect(queryByText("Other")).toBeNull();
   });
 
   it("shows an error state when the fetch fails", async () => {
