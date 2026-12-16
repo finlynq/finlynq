@@ -7,10 +7,12 @@
  */
 import { decryptField } from "@/lib/crypto/envelope";
 import { filterDecryptedBySearch } from "@/lib/crypto/encrypted-columns";
+import { parseSearchAmount, rowAmountMatches } from "./amount-match";
 
 /** The encrypted-text filters of one request. Unset = not filtering on it. */
 export interface TextFilterCriteria {
-  /** `search`: payee, note or tags contain it (case-insensitive). */
+  /** `search`: payee, note or tags contain it (case-insensitive), or, when
+   *  it spells an amount ("42.50", "$42.50"), the amount matches (GH #524). */
   search?: string;
   /** `tag`: one of the comma-separated tags equals it exactly. */
   tag?: string;
@@ -32,6 +34,9 @@ export interface TextFilterRow {
   accountName: string | null;
   accountAlias: string | null;
   portfolioHolding: string | null;
+  /** For the search box's amount match; absent = never matches by amount. */
+  amount?: number | null;
+  enteredAmount?: number | null;
 }
 
 /** The row's own payee / note / tags have to be decrypted. */
@@ -57,7 +62,11 @@ function containsText(value: string | null, needle: string): boolean {
 /** The rows that pass every set criterion (AND across criteria), in order. */
 export function filterTextRows(rows: TextFilterRow[], c: TextFilterCriteria): TextFilterRow[] {
   let out = rows;
-  if (c.search) out = filterDecryptedBySearch(out, c.search);
+  if (c.search) {
+    const textHits = new Set(filterDecryptedBySearch(out, c.search));
+    const target = parseSearchAmount(c.search);
+    out = out.filter((r) => textHits.has(r) || (target !== null && rowAmountMatches(r, target)));
+  }
   if (c.tag) {
     // Exact match on the comma-split list: a substring would let `source:X`
     // match a `source:XY` tag.

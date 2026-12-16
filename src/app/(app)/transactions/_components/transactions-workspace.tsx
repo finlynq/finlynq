@@ -858,7 +858,7 @@ export function TransactionsWorkspace({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
               className="pl-9 pr-8"
-              placeholder="Search payee, note, or tags…"
+              placeholder="Search payee, note, tags or amount…"
               value={searchInput}
               onChange={(e) => handleSearchChange(e.target.value)}
             />

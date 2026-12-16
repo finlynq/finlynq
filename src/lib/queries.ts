@@ -1,6 +1,7 @@
 import { db, schema, getDialect } from "@/db";
 import { eq, and, gte, lte, desc, sql, asc, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import type { SQL, AnyColumn } from "drizzle-orm";
+import { AMOUNT_MATCH_TOLERANCE } from "@/lib/transactions/amount-match";
 import { requireHoldingForInvestmentAccount } from "@/lib/investment-account";
 import type { TransactionSource } from "@/lib/tx-source";
 import type { SortableColumnId } from "@/lib/transactions/columns";
@@ -280,7 +281,14 @@ function buildTxFilterConditions(userId: string, filters?: TxSortFilter) {
     }
   }
   if (filters?.amountEq != null) {
-    conditions.push(eq(transactions.amount, filters.amountEq));
+    // GH #524: "= 42.50" finds +42.50 and -42.50 (a negative value keeps its
+    // sign), within half a cent (double precision), on the account amount or
+    // the entered amount the column shows. Same rule as amountMatches().
+    const x = filters.amountEq;
+    const tol = AMOUNT_MATCH_TOLERANCE;
+    const near = (col: AnyColumn) =>
+      x < 0 ? sql`abs(${col} - ${x}) < ${tol}` : sql`abs(abs(${col}) - ${x}) < ${tol}`;
+    conditions.push(or(near(transactions.amount), near(transactions.enteredAmount))!);
   } else {
     if (filters?.amountMin != null) conditions.push(gte(transactions.amount, filters.amountMin));
     if (filters?.amountMax != null) conditions.push(lte(transactions.amount, filters.amountMax));
@@ -427,6 +435,8 @@ export async function getTransactionSearchRows(userId: string, filters?: TxSortF
       payee: transactions.payee,
       note: transactions.note,
       tags: transactions.tags,
+      amount: transactions.amount,
+      enteredAmount: transactions.enteredAmount,
     })
     .from(transactions)
     .leftJoin(accounts, eq(transactions.accountId, accounts.id))
