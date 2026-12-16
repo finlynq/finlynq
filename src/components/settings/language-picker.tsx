@@ -63,7 +63,9 @@ export function LanguagePicker() {
           <SelectTrigger className="w-48" aria-label={t("label")}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          {/* Grows past the trigger so the longest row ("Português (Brasil)",
+              "Chinese (Simplified)") keeps its Beta badge in view. */}
+          <SelectContent className="w-max min-w-(--anchor-width) max-w-(--available-width)">
             {LOCALES.map((l) => (
               <SelectItem key={l.code} value={l.code}>
                 <span lang={l.code} dir={l.dir}>{l.nativeName}</span>
