@@ -25,10 +25,11 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          # Node 24: its ICU data is what currencyFormat.test.ts and the i18n tests
-          # compare the phone's tables against (Node 20's older ICU disagrees on
-          # COP/HUF/IDR/PKR/RSD decimals).
-          node-version: '24'
+          # Pinned: currencyFormat.test.ts and the i18n tests compare the phone's
+          # tables with this Node's ICU data. 24.13.0 = ICU 77.1 / CLDR 47, which the
+          # tables were made from; newer ICU writes COP/HUF/IDR/PKR with 0 decimals
+          # and RSD with 2. Move it on purpose, together with the tables.
+          node-version: '24.13.0'
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - name: Install
