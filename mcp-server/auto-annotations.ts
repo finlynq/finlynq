@@ -105,11 +105,22 @@ export const TOOL_ANNOTATION_OVERRIDES: Record<string, ToolAnnotations> = {
   // NAMES escape the `delete_`/`reject_` inference, so the destructive ones need
   // an explicit tool-level hint: `manage_statement_import` carries `op:reject`
   // (data-discarding) and `manage_bank_ledger` carries `op:delete_row`.
-  // `reconcile` writes but never hard-deletes (accept is idempotent per-pair but
-  // the tool isn't uniformly so) — pinned explicitly to match the plan.
-  reconcile: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  // `reconcile` carries `op:unlink` (removes a tx↔bank link) and `apply_rules`
+  // (rules can rewrite payee / tags), so it is destructive in the MCP sense
+  // ("may perform destructive updates", not only hard deletes).
+  reconcile: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
   manage_statement_import: { readOnlyHint: false, destructiveHint: true },
   manage_bank_ledger: { readOnlyHint: false, destructiveHint: true },
+  // GH #496: op:'delete_attribute' / 'delete_value' remove a tree or a value.
+  manage_category_attributes: { destructiveHint: true },
+  // Tools that OVERWRITE existing data without deleting a row. destructiveHint
+  // means "may perform destructive updates" (vs additive only), and directory
+  // reviewers judge overwrites as destructive (PINNED in OVERWRITING_TOOLS,
+  // tests/mcp/annotation-registry.test.ts).
+  execute_bulk_update: { destructiveHint: true },
+  execute_bulk_categorize: { destructiveHint: true },
+  // Rules can rename a payee and replace tags on the rows they categorize.
+  apply_rules_to_uncategorized: { destructiveHint: true },
 };
 
 export function inferAnnotations(name: string): ToolAnnotations {

@@ -98,6 +98,49 @@ describe("MCP annotation registry (FINLYNQ-264 tc-2, clause 1)", () => {
     expect(misflagged, `destructive tools missing destructiveHint: ${misflagged.join(", ")}`).toEqual([]);
   });
 
+  it("tools that delete through an op or overwrite existing data are flagged destructive", () => {
+    // Their NAMES escape the delete_/reject_ inference, so each needs an entry
+    // in TOOL_ANNOTATION_OVERRIDES. Overwriting counts: destructiveHint means
+    // "may perform destructive updates", and directory reviewers read it so.
+    const OVERWRITING_TOOLS = [
+      "manage_category_attributes", // op: delete_attribute / delete_value
+      "execute_bulk_update", // rewrites fields on existing transactions
+      "execute_bulk_categorize", // replaces existing categories
+      "apply_rules_to_uncategorized", // rules can rename payee / replace tags
+      "reconcile", // op: unlink removes a link; apply_rules rewrites
+    ];
+    for (const name of OVERWRITING_TOOLS) {
+      const a = tools[name]?.annotations;
+      expect(a, `${name} registered`).toBeTruthy();
+      expect(a?.readOnlyHint, `${name} not readOnly`).toBe(false);
+      expect(a?.destructiveHint, `${name} destructive`).toBe(true);
+    }
+  });
+
+  it("the write tools left non-destructive are the additive ones", () => {
+    // A new write tool lands here until someone decides which side it is on.
+    const additive = Object.entries(tools)
+      .filter(([, t]) => t.annotations?.readOnlyHint === false && t.annotations?.destructiveHint === false)
+      .map(([name]) => name)
+      .sort();
+    expect(additive).toEqual(["portfolio_record_entry"]);
+  });
+
+  it("the public /.well-known/mcp.json card names only registered tools, on the right side", () => {
+    // The card is hand-written and public; it once drifted to 75 tools and ten
+    // retired names. Reviewers of directory submissions read it.
+    const card = JSON.parse(
+      readFileSync(join(__dirname, "..", "..", "public", ".well-known", "mcp.json"), "utf8"),
+    ) as { tools_count: number; tools: { read: { name: string }[]; write: { name: string }[] } };
+    expect(card.tools_count).toBe(Object.keys(tools).length);
+    for (const { name } of card.tools.read) {
+      expect(tools[name]?.annotations?.readOnlyHint, `card read tool ${name}`).toBe(true);
+    }
+    for (const { name } of card.tools.write) {
+      expect(tools[name]?.annotations?.readOnlyHint, `card write tool ${name}`).toBe(false);
+    }
+  });
+
   it("read-only preview tools stay readOnly, never destructive", () => {
     // preview_bulk_delete embeds a delete token in its NAME but is a pure read —
     // must be readOnly, not destructive. (preview_delete_category was a v4.0

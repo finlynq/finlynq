@@ -1,12 +1,12 @@
 {
   "name": "finlynq",
-  "version": "2.3.0",
-  "description": "Finlynq MCP Server — connect your AI assistant to your personal finance data. Ask questions in plain English: spending, budgets, net worth, goals, investments, cash flow, and more.",
+  "version": "4.1.0",
+  "description": "Finlynq MCP server: connect your AI assistant to your personal finance records. Ask in plain English about spending, budgets, net worth, goals, investments, loans and cash flow, and keep your books up to date. Bookkeeping only: it never moves real money or places trades.",
   "transport": {
     "type": "streamable-http",
     "url": "/api/mcp"
   },
-  "tools_count": 75,
+  "tools_count": 60,
   "tools": {
     "read": [
       {
@@ -38,20 +38,12 @@
         "description": "Lists all transaction categories with their icons and parent/child relationships."
       },
       {
-        "name": "get_goals",
-        "description": "Returns all savings and debt payoff goals with current progress, target amounts, and projected completion dates."
-      },
-      {
-        "name": "get_loans",
-        "description": "Returns loan and debt details including outstanding balance, interest rate, minimum payment, and payoff projections."
-      },
-      {
         "name": "get_recurring_transactions",
         "description": "Identifies recurring transactions (subscriptions, bills, regular income) and their detected frequency."
       },
       {
         "name": "get_cash_flow_forecast",
-        "description": "Projects upcoming income and bills over the next 30–90 days based on recurring transaction patterns."
+        "description": "Projects upcoming income and bills over the next 30 to 90 days based on recurring transaction patterns."
       },
       {
         "name": "get_portfolio_analysis",
@@ -63,15 +55,11 @@
       },
       {
         "name": "get_financial_health_score",
-        "description": "Composite score (0–100) across 6 components: savings rate, debt-to-income, emergency fund, budget adherence, net worth growth, and investment diversification."
+        "description": "Composite score (0-100) across 6 components: savings rate, debt-to-income, emergency fund, net worth trend, budget adherence and age of money."
       },
       {
         "name": "get_spending_anomalies",
         "description": "Detects unusual transactions: one-time large charges, merchants you haven't used before, or categories significantly over their average."
-      },
-      {
-        "name": "get_subscription_summary",
-        "description": "Lists detected recurring subscriptions with estimated monthly cost and last charge date."
       },
       {
         "name": "get_spotlight_items",
@@ -82,46 +70,57 @@
         "description": "Summary of this week's spending vs. last week, top categories, and notable transactions."
       },
       {
-        "name": "list_rules",
-        "description": "Lists saved auto-categorization rules (keyword → category mappings)."
+        "name": "get_portfolio_returns",
+        "description": "Portfolio return over a period (1m, 3m, 6m, ytd, 1y, all): time-weighted and money-weighted, with new money stripped out."
       },
       {
-        "name": "apply_rules_to_uncategorized",
-        "description": "Runs categorization rules against all uncategorized transactions and returns how many were matched."
+        "name": "get_loan_amortization",
+        "description": "Full payment schedule for a loan, with principal, interest and balance per period."
+      },
+      {
+        "name": "get_debt_payoff_plan",
+        "description": "Compares avalanche and snowball payoff plans across all loans, with an optional extra monthly payment."
       }
     ],
     "write": [
       {
-        "name": "record_transaction",
-        "description": "Record a transaction with smart defaults: fuzzy account/category matching, auto-categorize from payee."
+        "name": "manage_transactions",
+        "description": "Record, update or delete transactions in the user's own books (op: record | update | delete). A ledger entry only; no money moves."
       },
       {
-        "name": "update_transaction",
-        "description": "Update any field of an existing transaction by ID — including category."
+        "name": "manage_transfers",
+        "description": "Record, update or delete a transfer between two of the user's own accounts as a pair of ledger entries."
       },
       {
-        "name": "set_budget",
-        "description": "Creates or updates a monthly budget amount for a category."
+        "name": "manage_budgets",
+        "description": "Set, fill or delete monthly budget amounts and budget rules."
       },
       {
-        "name": "add_goal",
-        "description": "Creates a new savings or debt payoff goal with target amount and optional deadline."
+        "name": "manage_goals",
+        "description": "Add, update, delete or list savings and debt payoff goals."
       },
       {
-        "name": "add_account",
-        "description": "Adds a new financial account (bank, credit card, investment, loan)."
+        "name": "manage_accounts",
+        "description": "Add, update or delete accounts and set how each account takes in bank data."
       },
       {
-        "name": "add_snapshot",
-        "description": "Records a net worth snapshot for historical tracking. Useful for accounts without automatic balance updates."
+        "name": "manage_rules",
+        "description": "Create, update, delete, list or reorder auto-categorization rules."
+      },
+      {
+        "name": "apply_rules_to_uncategorized",
+        "description": "Runs categorization rules against uncategorized transactions and saves the matches (dry_run previews)."
+      },
+      {
+        "name": "portfolio_record_entry",
+        "description": "Record an investment entry that already happened at a broker: buy, sell, swap, dividend, deposit or withdrawal."
       }
     ],
-    "note": "This card highlights the most-used read and write tools. The HTTP endpoint exposes 109 tools total including reconciliation, rule application, loans, FX, subscriptions CRUD, rules CRUD, splits, portfolio holdings CRUD, bulk edit (preview/execute), and file import."
+    "note": "This card highlights the most-used read and write tools. The HTTP endpoint exposes 60 tools in total, including reconciliation, statement import, loans, FX, subscriptions, splits, lots, bulk edit (preview then execute) and category attributes. The full list is at /mcp-guide."
   },
   "security": {
     "model": "authenticated",
-    "description": "Requires the user to be logged in. Cloud mode uses session-based auth. Self-hosted mode requires the database to be unlocked. No bank credentials are stored — data comes from manual imports (CSV, OFX).",
-    "data_stays_local": true
+    "description": "Every request needs the user's authorization: OAuth 2.1 with dynamic client registration, or a personal API key sent as a Bearer token. Sensitive text (names, payees, notes, tags) is encrypted with a per-user key. On finlynq.com data is stored on Finlynq's servers; a self-hosted server keeps it on your own machine."
   },
   "setup_guide": "/mcp-guide",
   "homepage": "https://finlynq.com",

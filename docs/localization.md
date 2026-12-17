@@ -258,3 +258,24 @@ npx tsx scripts/rtl-codemod.ts --dry-run   # physical classes left in src/
 ## Corrections from users
 
 Every language marked `beta` shows a note under Settings > General > Language (`settings.language.betaNote`) that links to the **Translation fix** issue form (`.github/ISSUE_TEMPLATE/translation.yml`, label `translation`). Send feedback in the app works too. Apply a correction by editing `messages/<code>.json` and running `npm run i18n:check`.
+
+## Phone app
+
+The phone (`mobile/` on the `mobile-dev` branch) speaks the same 19 languages with the same Beta marking,
+and reads and writes the same `settings.locale`, so web and phone stay in one language. Its full guide is
+`mobile/docs/localization.md` on `mobile-dev`. What to keep in step from the web side:
+
+- **The language registry is mirrored**, not shared: `mobile/src/i18n/locales.ts` copies `LOCALES` without
+  the font data (Metro would have to bundle a file from outside the app). A language added here also needs
+  its phone line, catalog and plural rules; the phone's tests compare against a snapshot of this side
+  (`mobile/scripts/i18n/snapshot-web.ts`, run from a checkout on `dev`).
+- **The phone has its own catalogs** (`mobile/src/i18n/messages/`), and takes this side's translation word for
+  word wherever the English is the same. A corrected translation here can be carried over by rerunning the reuse
+  step described in the phone guide.
+- **Formatting matches this side** in every language (money, percentages, digits), pinned against the same
+  snapshot; English stays byte-identical to the phone's own older output.
+- **The bank-feed sync status codes** (`serverMessages.simplefinSync.*`) are shown with the same keys on the
+  phone; a new code needs a phone key too.
+- **Dark styles** (Black / Dim / Midnight) use this side's surface tokens converted to hex; a change to the
+  `.dark[data-dark-style]` tokens needs the phone's `DARK_STYLE_SURFACES` updated (its test fails otherwise
+  once the snapshot is rerun).
