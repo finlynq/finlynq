@@ -21,7 +21,8 @@ import { accountStrategy } from "@/lib/auth/require-auth";
 import { validateOauthToken, bearerChallenge } from "@/lib/oauth";
 import { DEFAULT_SCOPE, parseScope, isToolAllowedForScope, enabledToolsetsForRequest } from "@/lib/oauth-scopes";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { rewriteDecryptFailure } from "@/lib/mcp/decrypt-failure";
 import { registerPgTools } from "../../../../mcp-server/register-tools-pg";
 import { withAutoAnnotations } from "../../../../mcp-server/auto-annotations";
 import { buildFilteredToolsList } from "../../../../mcp-server/tools/_consolidate";
@@ -233,6 +234,17 @@ export async function POST(request: NextRequest) {
             tools: buildFilteredToolsList(rendered.tools as any, toolFilter),
           };
         },
+      );
+    }
+    // A tool that throws on data this connection's key cannot decrypt answers
+    // with a readable message instead of Node's raw AES-GCM error text.
+    const originalCallHandler = inner._requestHandlers.get(
+      CallToolRequestSchema.shape.method.value,
+    ) as ((req: unknown, extra: unknown) => Promise<unknown>) | undefined;
+    if (originalCallHandler) {
+      inner._requestHandlers.set(
+        CallToolRequestSchema.shape.method.value,
+        async (req: unknown, extra: unknown) => rewriteDecryptFailure(await originalCallHandler(req, extra)),
       );
     }
   }

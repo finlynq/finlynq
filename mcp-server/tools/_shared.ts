@@ -13,7 +13,7 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { normalizeDbRows } from "../../src/lib/db-utils";
-import { decryptField } from "../../src/lib/crypto/envelope";
+import { decryptField, tryDecryptField } from "../../src/lib/crypto/envelope";
 import { encryptName, nameLookup } from "../../src/lib/crypto/encrypted-columns";
 import { isKnownCurrencyCode } from "../../src/lib/fx/supported-currencies";
 import { resolveOrCreateInvestmentIncomeCategory } from "../../src/lib/investment-income-category";
@@ -678,6 +678,12 @@ export function collectWarnings(
   return warnings;
 }
 
+/**
+ * Decrypt the name / alias / symbol columns of rows for an MCP response.
+ * A value that will not decrypt with this connection's key becomes null (as
+ * the web's `decryptName` does) instead of throwing: one unreadable name used
+ * to fail the whole call, e.g. get_categories and every name lookup on a write.
+ */
 export function decryptNameish(rows: Row[], dek: Buffer | null): Row[] {
   if (!rows.length) return rows;
   return rows.map((r) => {
@@ -686,13 +692,13 @@ export function decryptNameish(rows: Row[], dek: Buffer | null): Row[] {
     const aliasCt = (r.alias_ct ?? r.aliasCt) as string | null | undefined;
     const symbolCt = (r.symbol_ct ?? r.symbolCt) as string | null | undefined;
     if (nameCt && nameCt !== "") {
-      out.name = dek ? decryptField(dek, nameCt) : nameCt;
+      out.name = dek ? tryDecryptField(dek, nameCt, "mcp name") : nameCt;
     }
     if (aliasCt !== undefined && aliasCt !== null && aliasCt !== "") {
-      out.alias = dek ? decryptField(dek, aliasCt) : aliasCt;
+      out.alias = dek ? tryDecryptField(dek, aliasCt, "mcp name") : aliasCt;
     }
     if (symbolCt !== undefined && symbolCt !== null && symbolCt !== "") {
-      out.symbol = dek ? decryptField(dek, symbolCt) : symbolCt;
+      out.symbol = dek ? tryDecryptField(dek, symbolCt, "mcp name") : symbolCt;
     }
     return out;
   });
@@ -748,7 +754,7 @@ export async function autoCategory(
       const id = Number(r.id);
       const type = String(r.type ?? "");
       catTypeById.set(id, type);
-      const nm: string = r.name_ct && dek ? (decryptField(dek, String(r.name_ct)) ?? "") : "";
+      const nm: string = r.name_ct && dek ? (tryDecryptField(dek, String(r.name_ct), "mcp category hint") ?? "") : "";
       if (nm) investmentHints.push({ id, name: nm, type });
     }
   }
@@ -883,7 +889,7 @@ export async function autoCategory(
     const target = payee.toLowerCase();
     const counts = new Map<number, number>();
     for (const r of rows) {
-      const p = decryptField(dek, String(r.payee ?? ""));
+      const p = tryDecryptField(dek, String(r.payee ?? ""), "mcp payee category");
       if (!p) continue;
       if (p.toLowerCase() === target) {
         const cid = Number(r.category_id);
@@ -1013,7 +1019,13 @@ export function decryptTxRowFields(
   for (const k of ["payee", "note", "tags"] as const) {
     const v = row[k];
     if (typeof v === "string") {
-      row[k] = decryptField(dek, v) ?? v;
+      // An unreadable value becomes null (never the ciphertext, never a throw
+      // that fails the whole call).
+      try {
+        row[k] = decryptField(dek, v) ?? v;
+      } catch {
+        row[k] = null;
+      }
     }
   }
   return row;
