@@ -19,6 +19,11 @@ import { useTheme } from "../../theme";
 import { Icon } from "../icon";
 import { formatShortDate } from "../../lib/format";
 import type { LotRow } from "../../../../shared/types";
+import { useT } from "../../i18n";
+import { ltrIsolate } from "../../i18n/active";
+
+/** Stands in for the bold figure while a sentence is split around it. */
+const SLOT = "\uE000";
 
 export interface LotPick {
   lotId: number;
@@ -41,6 +46,8 @@ export function LotPickerSheet({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("lotPickerSheet");
+  const tc = useT("common");
   const insets = useSafeAreaInsets();
   const [local, setLocal] = useState<LotPick[]>(selection);
 
@@ -62,6 +69,9 @@ export function LotPickerSheet({
     setLocal(local.map((l) => (l.lotId === lotId ? { ...l, qty: Number.isFinite(v) ? v : 0 } : l)));
   };
 
+  // "Selected: <qty> units" as one sentence; the quantity inside it is bold.
+  const [selBefore, selAfter = ""] = t("selected", { qty: SLOT }).split(SLOT);
+
   const commit = () => {
     onChange(local.filter((l) => l.qty > 0));
     onClose();
@@ -78,7 +88,7 @@ export function LotPickerSheet({
           onPress={() => {}}
         >
           <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Select lots to sell</Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={8}>
               <Icon name="close" size={20} color={colors.mutedForeground} />
             </TouchableOpacity>
@@ -112,7 +122,11 @@ export function LotPickerSheet({
                       {formatShortDate(item.openDate)}
                     </Text>
                     <Text style={[styles.lotMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-                      {item.qtyRemaining} units · @ {item.costPerShare} {item.currency || currency}
+                      {t("lotMeta", {
+                        qty: String(item.qtyRemaining),
+                        cost: String(item.costPerShare),
+                        currency: ltrIsolate(item.currency || currency),
+                      })}
                       {item.status === "open" ? "" : ` · ${item.status}`}
                     </Text>
                   </View>
@@ -123,7 +137,7 @@ export function LotPickerSheet({
                         { color: colors.foreground, borderColor: colors.input },
                       ]}
                       value={String(p!.qty)}
-                      onChangeText={(t) => setQty(item.lotId, t)}
+                      onChangeText={(v) => setQty(item.lotId, v)}
                       keyboardType="decimal-pad"
                     />
                   )}
@@ -132,20 +146,22 @@ export function LotPickerSheet({
             }}
             ListEmptyComponent={
               <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-                No open lots — FIFO will be used.
+                {t("empty")}
               </Text>
             }
           />
 
           <View style={[styles.footer, { borderTopColor: colors.border }]}>
             <Text style={[styles.selected, { color: colors.mutedForeground }]}>
-              Selected: <Text style={{ color: colors.foreground, fontWeight: "700" }}>{selectedQty}</Text> units
+              {selBefore}
+              <Text style={{ color: colors.foreground, fontWeight: "700" }}>{selectedQty}</Text>
+              {selAfter}
             </Text>
             <TouchableOpacity
               style={[styles.doneBtn, { backgroundColor: colors.primary }]}
               onPress={commit}
             >
-              <Text style={[styles.doneText, { color: colors.primaryForeground }]}>Done</Text>
+              <Text style={[styles.doneText, { color: colors.primaryForeground }]}>{tc("done")}</Text>
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -157,8 +173,8 @@ export function LotPickerSheet({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-start" },
   sheet: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomStartRadius: 16,
+    borderBottomEndRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingBottom: 16,
@@ -178,7 +194,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  cboxTap: { paddingRight: 10 },
+  cboxTap: { paddingEnd: 10 },
   cbox: {
     width: 22,
     height: 22,
@@ -187,7 +203,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  info: { flex: 1, marginRight: 10 },
+  info: { flex: 1, marginEnd: 10 },
   lotDate: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
   lotMeta: { fontSize: 12, marginTop: 2 },
   qtyInput: {

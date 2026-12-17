@@ -25,6 +25,7 @@ import { Icon } from "../components/icon";
 import { PickerSheet, type PickerOption } from "../components/picker-sheet";
 import { investmentAccounts } from "../lib/portfolio/holdings";
 import { COMMON_CURRENCIES } from "../lib/portfolio/operations";
+import { useT } from "../i18n";
 import type { AccountBalance } from "../../../shared/types";
 import type { PortfolioStackParamList } from "../navigation/PortfolioStack";
 
@@ -32,6 +33,8 @@ type Props = NativeStackScreenProps<PortfolioStackParamList, "AddHolding">;
 
 export default function AddHoldingScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("addHolding");
+  const tc = useT("common");
   const [accounts, setAccounts] = useState<AccountBalance[]>([]);
   const [accountId, setAccountId] = useState<number | null>(route.params?.accountId ?? null);
   const [symbol, setSymbol] = useState("");
@@ -76,11 +79,11 @@ export default function AddHoldingScreen({ navigation, route }: Props) {
 
   const handleSave = async () => {
     if (accountId == null) {
-      Alert.alert("Error", "Pick an account");
+      Alert.alert(tc("error"), t("pickAccount"));
       return;
     }
     if (!name.trim() && !symbol.trim()) {
-      Alert.alert("Error", "Enter a symbol or name");
+      Alert.alert(tc("error"), t("enterSymbolOrName"));
       return;
     }
     setSaving(true);
@@ -106,11 +109,11 @@ export default function AddHoldingScreen({ navigation, route }: Props) {
           navigation.goBack();
         }
       } else {
-        Alert.alert("Error", "error" in res ? res.error : "Failed to create holding");
+        Alert.alert(tc("error"), "error" in res ? res.error : t("createFailed"));
       }
     } catch (e) {
       logger.error("add-holding", "create threw", { detail: String(e) });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -126,58 +129,59 @@ export default function AddHoldingScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
+      {/* i18n-ignore: platform keyboard behaviour value, not text */}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.cancel, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.cancel, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: colors.foreground }]}>New holding</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
           <TouchableOpacity onPress={handleSave} disabled={saving}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={[styles.save, { color: colors.primary }]}>Save</Text>
+              <Text style={[styles.save, { color: colors.primary }]}>{tc("save")}</Text>
             )}
           </TouchableOpacity>
         </View>
 
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Field label="ACCOUNT">
+            <Field label={t("accountLabel")}>
               <TouchableOpacity
                 onPress={() => setPickerOpen(true)}
                 style={[styles.select, { backgroundColor: colors.secondary, borderColor: colors.border }]}
               >
                 <Text style={[styles.selectText, { color: accountLabel ? colors.foreground : colors.mutedForeground }]} numberOfLines={1}>
-                  {accountLabel ? safeName(accountLabel) : "Select account"}
+                  {accountLabel ? safeName(accountLabel) : t("selectAccount")}
                 </Text>
                 <Icon name="chevronDown" size={16} color={colors.mutedForeground} />
               </TouchableOpacity>
             </Field>
 
-            <Field label="SYMBOL">
+            <Field label={t("symbolLabel")}>
               <TextInput
                 style={inputStyle(colors)}
                 value={symbol}
                 onChangeText={setSymbol}
-                placeholder="NVDA"
+                placeholder="NVDA" // i18n-ignore: example ticker symbol
                 placeholderTextColor={colors.mutedForeground}
                 autoCapitalize="characters"
                 autoCorrect={false}
               />
             </Field>
 
-            <Field label="NAME">
+            <Field label={t("nameLabel")}>
               <TextInput
                 style={inputStyle(colors)}
                 value={name}
                 onChangeText={setName}
-                placeholder="Nvidia Corp"
+                placeholder="Nvidia Corp" // i18n-ignore: example company name
                 placeholderTextColor={colors.mutedForeground}
               />
             </Field>
 
-            <Field label="CURRENCY">
+            <Field label={t("currencyLabel")}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
                 {COMMON_CURRENCIES.map((c) => {
                   const active = currency === c;
@@ -200,7 +204,7 @@ export default function AddHoldingScreen({ navigation, route }: Props) {
             </Field>
 
             <View style={styles.toggleRow}>
-              <Text style={[styles.toggleLabel, { color: colors.foreground }]}>Crypto asset?</Text>
+              <Text style={[styles.toggleLabel, { color: colors.foreground }]}>{t("cryptoAsset")}</Text>
               <Switch
                 value={isCrypto}
                 onValueChange={setIsCrypto}
@@ -208,7 +212,7 @@ export default function AddHoldingScreen({ navigation, route }: Props) {
               />
             </View>
 
-            <Field label="NOTE (OPTIONAL)">
+            <Field label={t("noteLabel")}>
               <TextInput
                 style={[inputStyle(colors), { minHeight: 56, textAlignVertical: "top" }]}
                 value={note}
@@ -220,13 +224,13 @@ export default function AddHoldingScreen({ navigation, route }: Props) {
             </Field>
           </View>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Creates the holding, then returns to the operation with it pre-selected.
+            {t("hint")}
           </Text>
         </ScrollView>
 
         <PickerSheet
           visible={pickerOpen}
-          title="Select account"
+          title={t("selectAccount")}
           options={accountOptions}
           selectedId={accountId}
           onSelect={(id) => {
@@ -292,7 +296,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  selectText: { fontSize: 15, flex: 1, marginRight: 8 },
+  selectText: { fontSize: 15, flex: 1, marginEnd: 8 },
   chipRow: { gap: 8, paddingVertical: 2 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   toggleRow: {

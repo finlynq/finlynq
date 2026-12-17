@@ -11,11 +11,13 @@ import { endpoints } from "../../api/client";
 import { logger } from "../../lib/logger";
 import { formatCurrency, formatShortDate, safeName } from "../../lib/format";
 import type { AutoRuleRecent } from "../../../../shared/types";
+import { useT } from "../../i18n";
 
 const PREVIEW_LIMIT = 5;
 
 export function AutoRuleBanner({ accountId }: { accountId: number }) {
   const { colors } = useTheme();
+  const t = useT("autoRuleBanner");
   const [data, setData] = useState<AutoRuleRecent | null>(null);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -57,8 +59,7 @@ export function AutoRuleBanner({ accountId }: { accountId: number }) {
       <View style={styles.headerRow}>
         <Icon name="sampleData" size={15} color={colors.pos} />
         <Text style={[styles.headerText, { color: colors.foreground }]}>
-          {data.count} row{data.count === 1 ? "" : "s"} auto-applied by rules in the last{" "}
-          {data.windowDays} day{data.windowDays === 1 ? "" : "s"}
+          {t("header", { count: data.count, days: data.windowDays })}
         </Text>
       </View>
 
@@ -71,7 +72,7 @@ export function AutoRuleBanner({ accountId }: { accountId: number }) {
                 {formatShortDate(item.date)}
               </Text>
               <Text style={[styles.itemPayee, { color: colors.foreground }]} numberOfLines={1}>
-                {safeName(item.payee, "(no payee)")}
+                {safeName(item.payee, t("noPayee"))}
                 {item.categoryName ? ` · ${item.categoryName}` : ""}
               </Text>
               <Text style={[styles.itemAmount, { color: amountColor }]}>
@@ -85,7 +86,7 @@ export function AutoRuleBanner({ accountId }: { accountId: number }) {
       {hasMore && (
         <TouchableOpacity onPress={() => setExpanded((e) => !e)} style={styles.moreBtn}>
           <Text style={[styles.moreText, { color: colors.primary }]}>
-            {expanded ? "Show fewer" : `Show ${data.items.length - PREVIEW_LIMIT} more`}
+            {expanded ? t("showFewer") : t("showMore", { count: data.items.length - PREVIEW_LIMIT })}
           </Text>
         </TouchableOpacity>
       )}

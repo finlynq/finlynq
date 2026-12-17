@@ -5,6 +5,7 @@ struct NetWorthWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: WidgetKinds.netWorth, provider: SnapshotProvider()) { entry in
       NetWorthEntryView(entry: entry)
+        .environment(\.layoutDirection, WidgetText.layoutDirection)
     }
     .configurationDisplayName(WidgetText.netWorth)
     .description("Your net worth, with assets and debts.")

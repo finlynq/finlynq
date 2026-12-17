@@ -18,13 +18,15 @@ import { safeName } from "../lib/format";
 import { Icon } from "../components/icon";
 import type { Category } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
 
 type Nav = NativeStackNavigationProp<MoreStackParamList, "Categories">;
 
-const TYPE_LABEL: Record<string, string> = {
-  E: "Expense",
-  I: "Income",
-  R: "Reconciliation",
+/** Category type → catalog key under `categories.type`. */
+const TYPE_LABEL_KEY: Record<string, string> = {
+  E: "expense",
+  I: "income",
+  R: "reconciliation",
 };
 
 interface Section {
@@ -32,10 +34,10 @@ interface Section {
   data: Category[];
 }
 
-function groupCategories(categories: Category[]): Section[] {
+function groupCategories(categories: Category[], otherLabel: string): Section[] {
   const groups = new Map<string, Category[]>();
   for (const c of categories) {
-    const key = c.group || "Other";
+    const key = c.group || otherLabel;
     const arr = groups.get(key) ?? [];
     arr.push(c);
     groups.set(key, arr);
@@ -50,6 +52,7 @@ function groupCategories(categories: Category[]): Section[] {
 
 export default function CategoriesScreen() {
   const { colors } = useTheme();
+  const t = useT("categories");
   const navigation = useNavigation<Nav>();
   const isFocused = useIsFocused();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -72,12 +75,12 @@ export default function CategoriesScreen() {
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("categories", "fetch threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   // Refetch on focus so a category created via the AddCategory modal appears
   // immediately on return.
@@ -85,7 +88,7 @@ export default function CategoriesScreen() {
     if (isFocused) fetchCategories();
   }, [isFocused, fetchCategories]);
 
-  const sections = groupCategories(categories);
+  const sections = groupCategories(categories, t("otherGroup"));
 
   if (loading) {
     return (
@@ -98,12 +101,12 @@ export default function CategoriesScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Categories</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
         <TouchableOpacity
           style={[styles.addSmallBtn, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate("AddCategory")}
         >
-          <Text style={[styles.addSmallBtnText, { color: colors.primaryForeground }]}>+ Add</Text>
+          <Text style={[styles.addSmallBtnText, { color: colors.primaryForeground }]}>{t("add")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -139,7 +142,7 @@ export default function CategoriesScreen() {
                   {safeName(item.name)}
                 </Text>
                 <Text style={[styles.catMeta, { color: colors.mutedForeground }]}>
-                  {TYPE_LABEL[item.type] ?? item.type}
+                  {TYPE_LABEL_KEY[item.type] ? t(`type.${TYPE_LABEL_KEY[item.type]}`) : item.type}
                 </Text>
               </View>
               <Icon name="chevronRight" size={16} color={colors.mutedForeground} />
@@ -147,7 +150,7 @@ export default function CategoriesScreen() {
           )}
           ListEmptyComponent={
             <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              No categories yet — tap “+ Add” to create one.
+              {t("empty")}
             </Text>
           }
         />
@@ -193,7 +196,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginEnd: 12,
   },
   rowText: { flex: 1 },
   catName: { fontSize: 15, fontWeight: "600" },

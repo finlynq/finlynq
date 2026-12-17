@@ -33,6 +33,9 @@ import {
 } from "../lib/portfolio/holdings";
 import { formatQty, signedMoney } from "../lib/portfolio/format";
 import { costBasisNoteLabel } from "../lib/portfolio/cost-basis";
+import { useT } from "../i18n";
+import { formatPercent } from "../i18n/format";
+import { ltrIsolate } from "../i18n/active";
 import type {
   PortfolioOverview,
   PortfolioHoldingSummary,
@@ -44,21 +47,23 @@ type Props = NativeStackScreenProps<PortfolioStackParamList, "PortfolioOverview"
 /** Allocation-by-type slices, in donut order (keys of overview.byType). */
 const ALLOCATION_TYPE_KEYS = ["etf", "stock", "crypto", "metal", "cash"] as const;
 
-const TYPE_LABELS: Record<string, string> = {
-  etf: "ETF",
-  stock: "Stock",
-  crypto: "Crypto",
-  metal: "Metals",
-  cash: "Cash",
+/** Catalog keys (portfolio.*) for the allocation-by-type slices. */
+const TYPE_LABEL_KEYS: Record<string, string> = {
+  etf: "typeEtf",
+  stock: "typeStock",
+  crypto: "typeCrypto",
+  metal: "typeMetal",
+  cash: "typeCash",
 };
 
 function pctLabel(pct: number | null): string {
   if (pct == null) return "";
-  return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
+  return formatPercent(pct, { decimals: 2, signed: true });
 }
 
 export default function PortfolioScreen({ navigation }: Props) {
   const { colors } = useTheme();
+  const t = useT("portfolio");
   const isFocused = useIsFocused();
   const [overview, setOverview] = useState<PortfolioOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,12 +93,12 @@ export default function PortfolioScreen({ navigation }: Props) {
       }
     } catch (e) {
       logger.error("portfolio", "fetch threw", { detail: String(e) });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   const fetchMethod = useCallback(async () => {
     try {
@@ -123,31 +128,31 @@ export default function PortfolioScreen({ navigation }: Props) {
     if (!overview) return [];
     if (allocMode === "type") {
       return ALLOCATION_TYPE_KEYS
-        .map((k) => ({ label: TYPE_LABELS[k] ?? k, value: overview.byType?.[k]?.value ?? 0 }))
+        .map((k) => ({ label: TYPE_LABEL_KEYS[k] ? t(TYPE_LABEL_KEYS[k]) : k, value: overview.byType?.[k]?.value ?? 0 }))
         .filter((s) => s.value > 0);
     }
     return openAccountAllocations(overview)
       .map(([name, b]) => ({ label: safeName(name), value: b.value }))
       .filter((s) => s.value > 0);
-  }, [overview, allocMode]);
+  }, [overview, allocMode, t]);
 
   const metrics: MetricItem[] = summary
     ? [
-        { label: "Market value", value: formatCurrency(summary.totalValueDisplay, currency, { decimals: 0 }) },
-        { label: "Cost basis", value: formatCurrency(summary.totalCostBasisDisplay, currency, { decimals: 0 }) },
+        { label: t("marketValue"), value: formatCurrency(summary.totalValueDisplay, currency, { decimals: 0 }) },
+        { label: t("costBasis"), value: formatCurrency(summary.totalCostBasisDisplay, currency, { decimals: 0 }) },
         {
-          label: "Unrealized G/L",
+          label: t("unrealizedGL"),
           value: signedMoney(summary.totalUnrealizedGainDisplay, currency),
           tone: tone(summary.totalUnrealizedGainDisplay),
         },
         {
-          label: "Realized G/L",
+          label: t("realizedGL"),
           value: signedMoney(summary.totalRealizedGainDisplay, currency),
           tone: tone(summary.totalRealizedGainDisplay),
         },
-        { label: "Dividends", value: formatCurrency(summary.totalDividendsDisplay, currency, { decimals: 0 }) },
+        { label: t("dividends"), value: formatCurrency(summary.totalDividendsDisplay, currency, { decimals: 0 }) },
         {
-          label: "Total return",
+          label: t("totalReturn"),
           value: signedMoney(summary.totalReturnDisplay, currency),
           tone: tone(summary.totalReturnDisplay),
         },
@@ -179,13 +184,13 @@ export default function PortfolioScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Portfolio</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
         <TouchableOpacity
           style={[styles.newOpBtn, { borderColor: colors.border }]}
           onPress={() => navigation.navigate("PortfolioOps")}
         >
           <Icon name="add" size={15} color={colors.primary} />
-          <Text style={[styles.newOpText, { color: colors.primary }]}>New op</Text>
+          <Text style={[styles.newOpText, { color: colors.primary }]}>{t("newOp")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -200,24 +205,24 @@ export default function PortfolioScreen({ navigation }: Props) {
             {/* A failed background refresh keeps the last overview on screen. */}
             {error ? (
               <Text style={[styles.refreshError, { color: colors.destructive }]}>
-                Could not refresh: {error}
+                {t("refreshError", { error })}
               </Text>
             ) : null}
             {/* Hero */}
             <View style={[styles.hero, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>Total Value</Text>
+              <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>{t("totalValue")}</Text>
               <Text style={[styles.heroValue, { color: colors.foreground }]}>
                 {formatCurrency(summary?.totalValueDisplay ?? 0, currency, { decimals: 0 })}
               </Text>
               <View style={styles.heroStatsRow}>
                 <View style={styles.heroStat}>
-                  <Text style={[styles.heroStatLabel, { color: colors.mutedForeground }]}>Unrealized</Text>
+                  <Text style={[styles.heroStatLabel, { color: colors.mutedForeground }]}>{t("unrealized")}</Text>
                   <Text style={[styles.heroStatValue, { color: tone(gain) === "pos" ? colors.pos : tone(gain) === "neg" ? colors.neg : colors.foreground }]}>
                     {signedMoney(gain, currency)} · {pctLabel(summary?.totalUnrealizedGainPct ?? null)}
                   </Text>
                 </View>
                 <View style={styles.heroStat}>
-                  <Text style={[styles.heroStatLabel, { color: colors.mutedForeground }]}>Day change</Text>
+                  <Text style={[styles.heroStatLabel, { color: colors.mutedForeground }]}>{t("dayChange")}</Text>
                   <Text style={[styles.heroStatValue, { color: day >= 0 ? colors.pos : colors.neg }]}>
                     {signedMoney(day, currency)} · {pctLabel(summary?.dayChangePct ?? null)}
                   </Text>
@@ -226,31 +231,31 @@ export default function PortfolioScreen({ navigation }: Props) {
             </View>
 
             {/* Investment returns */}
-            <Text style={[styles.section, { color: colors.mutedForeground }]}>Investment returns</Text>
+            <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("investmentReturns")}</Text>
             <MetricGrid items={metrics} />
             {lotAllocation != null ? (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Cost basis method"
+                accessibilityLabel={t("costBasisMethod")}
                 onPress={() => navigation.navigate("CostBasis")}
                 style={styles.methodNote}
               >
                 <Text style={[styles.methodNoteText, { color: colors.mutedForeground }]}>
-                  Cost basis: {costBasisNoteLabel(lotAllocation)} ·{" "}
-                  <Text style={{ color: colors.primary }}>How it works</Text>
+                  {t("costBasisNote", { method: costBasisNoteLabel(lotAllocation) })}{" "}
+                  <Text style={{ color: colors.primary }}>{t("howItWorks")}</Text>
                 </Text>
               </TouchableOpacity>
             ) : null}
 
             {/* Reporting chips */}
             <View style={styles.chipRow}>
-              <NavChip icon="performance" label="Performance" onPress={() => navigation.navigate("Performance")} />
-              <NavChip icon="coins" label="Realized" onPress={() => navigation.navigate("RealizedGains", { displayCurrency: currency })} />
-              <NavChip icon="dollar" label="Dividends" onPress={() => navigation.navigate("Dividends", { displayCurrency: currency })} />
+              <NavChip icon="performance" label={t("navPerformance")} onPress={() => navigation.navigate("Performance")} />
+              <NavChip icon="coins" label={t("navRealized")} onPress={() => navigation.navigate("RealizedGains", { displayCurrency: currency })} />
+              <NavChip icon="dollar" label={t("dividends")} onPress={() => navigation.navigate("Dividends", { displayCurrency: currency })} />
             </View>
 
             {/* Allocation */}
-            <Text style={[styles.section, { color: colors.mutedForeground }]}>Allocation</Text>
+            <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("allocation")}</Text>
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.allocToggle}>
                 {(["type", "account"] as const).map((m) => {
@@ -265,7 +270,7 @@ export default function PortfolioScreen({ navigation }: Props) {
                       ]}
                     >
                       <Text style={{ color: active ? colors.primaryForeground : colors.foreground, fontSize: 12, fontWeight: "600" }}>
-                        By {m}
+                        {m === "type" ? t("byType") : t("byAccount")}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -277,7 +282,7 @@ export default function PortfolioScreen({ navigation }: Props) {
             {/* Top movers */}
             {movers.length > 0 && (
               <>
-                <Text style={[styles.section, { color: colors.mutedForeground }]}>Top movers</Text>
+                <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("topMovers")}</Text>
                 <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, paddingVertical: 2 }]}>
                   {movers.map((m, i) => (
                     <GainerLoserRow key={`${m.key}-${i}`} mover={m} currency={currency} />
@@ -287,11 +292,11 @@ export default function PortfolioScreen({ navigation }: Props) {
             )}
 
             {/* Holdings */}
-            <Text style={[styles.section, { color: colors.mutedForeground }]}>Holdings · {holdings.length}</Text>
+            <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("holdingsCount", { count: holdings.length })}</Text>
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 2 }]}>
               {holdings.length === 0 ? (
                 <Text style={[styles.emptyInline, { color: colors.mutedForeground }]}>
-                  {hiddenHoldings > 0 ? "Nothing is held right now" : "No holdings yet"}
+                  {hiddenHoldings > 0 ? t("nothingHeld") : t("noHoldings")}
                 </Text>
               ) : (
                 holdings.map((h, i) => {
@@ -320,8 +325,8 @@ export default function PortfolioScreen({ navigation }: Props) {
                         </Text>
                         <Text style={[styles.holdingName, { color: colors.mutedForeground }]} numberOfLines={1}>
                           {showSubtitle
-                            ? `${ticker} · ${formatQty(h.totalQty)} units`
-                            : `${formatQty(h.totalQty)} units`}
+                            ? t("holdingSubtitle", { ticker: ltrIsolate(ticker), qty: formatQty(h.totalQty) })
+                            : t("holdingUnits", { qty: formatQty(h.totalQty) })}
                         </Text>
                       </View>
                       <View style={styles.holdingRight}>
@@ -341,7 +346,7 @@ export default function PortfolioScreen({ navigation }: Props) {
             </View>
             {hiddenHoldings > 0 ? (
               <Text style={[styles.hiddenNote, { color: colors.mutedForeground }]}>
-                {hiddenHoldings === 1 ? "1 closed position hidden" : `${hiddenHoldings} closed positions hidden`}
+                {t("closedHidden", { count: hiddenHoldings })}
               </Text>
             ) : null}
           </>
@@ -422,10 +427,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  holdingMain: { flex: 1, marginRight: 10 },
+  holdingMain: { flex: 1, marginEnd: 10 },
   holdingSym: { fontSize: 15, fontWeight: "700" },
   holdingName: { fontSize: 12, marginTop: 2 },
-  holdingRight: { alignItems: "flex-end", marginRight: 6 },
+  holdingRight: { alignItems: "flex-end", marginEnd: 6 },
   holdingAmt: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   holdingGain: { fontSize: 12, fontWeight: "600", marginTop: 2, fontVariant: ["tabular-nums"] },
   holdingPct: { fontSize: 12, fontWeight: "600", marginTop: 1, fontVariant: ["tabular-nums"] },

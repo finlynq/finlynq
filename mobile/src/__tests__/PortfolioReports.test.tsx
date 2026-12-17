@@ -11,7 +11,9 @@ import PerformanceScreen from "../screens/PerformanceScreen";
 import DividendsScreen from "../screens/DividendsScreen";
 import RealizedGainsScreen from "../screens/RealizedGainsScreen";
 import HoldingDetailScreen from "../screens/HoldingDetailScreen";
-import { PERFORMANCE_EMPTY_TEXT } from "../components/portfolio/PerformanceChart";
+import { performanceEmptyText } from "../components/portfolio/PerformanceChart";
+
+const PERFORMANCE_EMPTY_TEXT = performanceEmptyText();
 import { endpoints } from "../api/client";
 import type {
   DividendIncomeResult,

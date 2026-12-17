@@ -13,6 +13,9 @@ import { View, Text, StyleSheet, ScrollView, Dimensions } from "react-native";
 import Svg, { Rect, Line } from "react-native-svg";
 import { useTheme } from "../../theme";
 import type { TrendsPoint } from "../../../../shared/types";
+import { useT } from "../../i18n";
+import { isEnglish } from "../../i18n/active";
+import { formatDateLocale, formatMonthYear } from "../../i18n/format";
 
 const HEIGHT = 132;
 const PAD_TOP = 8;
@@ -39,13 +42,30 @@ export function trendLabelStep(pointCount: number, viewportW: number, groupW = G
   return Math.max(1, byVisible, byWidth);
 }
 
+/**
+ * A period's axis label. The server writes English ("Jan 2026", "Mar 5");
+ * other languages rebuild it from the period key (weekly "2026-W40",
+ * quarterly and yearly keys stay as they are).
+ */
+export function periodTickLabel(p: Pick<TrendsPoint, "period" | "label">): string {
+  if (isEnglish()) return p.label;
+  if (/^\d{4}-\d{2}$/.test(p.period)) {
+    return formatMonthYear(Number(p.period.slice(0, 4)), Number(p.period.slice(5, 7)) - 1, "short");
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(p.period)) {
+    return formatDateLocale(p.period, { month: "short", day: "numeric" }, () => p.label);
+  }
+  return p.label;
+}
+
 export function TrendBars({ points }: { points: TrendsPoint[] }) {
   const { colors } = useTheme();
+  const t = useT("trendBars");
   const screenW = Math.max(240, Dimensions.get("window").width - 64);
 
   if (points.length === 0) {
     return (
-      <Text style={[styles.empty, { color: colors.mutedForeground }]}>No periods in this range.</Text>
+      <Text style={[styles.empty, { color: colors.mutedForeground }]}>{t("empty")}</Text>
     );
   }
 
@@ -60,7 +80,8 @@ export function TrendBars({ points }: { points: TrendsPoint[] }) {
 
   return (
     <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      {/* Time runs left to right in every language. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ direction: "ltr" }}>
         <View style={{ width: contentW }}>
           <Svg width={contentW} height={HEIGHT}>
             <Line x1={0} y1={baseY} x2={contentW} y2={baseY} stroke={colors.border} strokeWidth={1} />
@@ -93,11 +114,11 @@ export function TrendBars({ points }: { points: TrendsPoint[] }) {
                   key={p.period}
                   style={[
                     styles.label,
-                    { color: colors.mutedForeground, left, width: Math.min(labelW, contentW - left) },
+                    { color: colors.mutedForeground, start: left, width: Math.min(labelW, contentW - left) },
                   ]}
                   numberOfLines={1}
                 >
-                  {p.label}
+                  {periodTickLabel(p)}
                 </Text>
               );
             })}
@@ -105,8 +126,8 @@ export function TrendBars({ points }: { points: TrendsPoint[] }) {
         </View>
       </ScrollView>
       <View style={styles.legend}>
-        <Legend color={colors.pos} label="Income" />
-        <Legend color={colors.neg} label="Expenses" />
+        <Legend color={colors.pos} label={t("income")} />
+        <Legend color={colors.neg} label={t("expenses")} />
       </View>
     </View>
   );

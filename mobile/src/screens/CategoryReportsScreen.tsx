@@ -32,6 +32,7 @@ import {
 } from "../lib/reports/categories";
 import type { CategoryOverviewResponse } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
 
 type Nav = NativeStackNavigationProp<MoreStackParamList, "CategoryReports">;
 
@@ -57,6 +58,7 @@ function MiniTrend({ values, color }: { values: number[]; color: string }) {
 
 export default function CategoryReportsScreen() {
   const { colors } = useTheme();
+  const t = useT("categoryReports");
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<MoreStackParamList, "CategoryReports">>();
   const thisMonth = currentMonthKey();
@@ -75,20 +77,20 @@ export default function CategoryReportsScreen() {
         setData(res.data);
         setError(null);
       } else {
-        const err = res.success ? "Empty response" : res.error;
+        const err = res.success ? t("emptyResponse") : res.error;
         logger.warn("category-reports", "fetch failed", { error: err });
         setError(
           /not found|HTTP 404/i.test(err)
-            ? "Category reports need a newer Finlynq server. Update your server, or use the web app."
+            ? t("needsNewerServer")
             : err,
         );
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("category-reports", "fetch threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     }
-  }, [month, type]);
+  }, [month, type, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,7 +109,7 @@ export default function CategoryReportsScreen() {
   };
 
   const isIncome = type === "I";
-  const noun = isIncome ? "income" : "spending";
+  const kind = isIncome ? "income" : "spending";
   const cur = data?.displayCurrency ?? "USD";
   const active = (data?.categories ?? []).filter((c) => c.amount > 0);
   const segments = active.slice(0, TOP_SEGMENTS);
@@ -125,10 +127,10 @@ export default function CategoryReportsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.backBtn} accessibilityLabel="Back">
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.backBtn} accessibilityLabel={t("back")}>
           <Icon name="back" size={20} color={colors.primary} />
         </TouchableOpacity>
-        <Text style={[styles.header, { color: colors.foreground }]}>Categories</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
       </View>
 
       <ScrollView
@@ -137,21 +139,21 @@ export default function CategoryReportsScreen() {
       >
         {/* Controls */}
         <View style={[styles.segment, { backgroundColor: colors.secondary }]}>
-          {(["E", "I"] as const).map((t) => (
+          {(["E", "I"] as const).map((k) => (
             <TouchableOpacity
-              key={t}
-              onPress={() => setType(t)}
-              style={[styles.segmentBtn, type === t && { backgroundColor: colors.card }]}
-              accessibilityState={{ selected: type === t }}
+              key={k}
+              onPress={() => setType(k)}
+              style={[styles.segmentBtn, type === k && { backgroundColor: colors.card }]}
+              accessibilityState={{ selected: type === k }}
             >
-              <Text style={[styles.segmentText, { color: type === t ? colors.foreground : colors.mutedForeground }]}>
-                {t === "E" ? "Spending" : "Income"}
+              <Text style={[styles.segmentText, { color: type === k ? colors.foreground : colors.mutedForeground }]}>
+                {k === "E" ? t("spending") : t("income")}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
         <View style={styles.monthRow}>
-          <TouchableOpacity onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={10} accessibilityLabel="Previous month">
+          <TouchableOpacity onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={10} accessibilityLabel={t("previousMonth")}>
             <Icon name="back" size={20} color={colors.foreground} />
           </TouchableOpacity>
           <Text style={[styles.monthText, { color: colors.foreground }]}>{monthLabel(month)}</Text>
@@ -159,7 +161,7 @@ export default function CategoryReportsScreen() {
             onPress={() => setMonth(shiftMonth(month, 1))}
             disabled={month >= thisMonth}
             hitSlop={10}
-            accessibilityLabel="Next month"
+            accessibilityLabel={t("nextMonth")}
             style={{ opacity: month >= thisMonth ? 0.3 : 1 }}
           >
             <Icon name="chevronRight" size={20} color={colors.foreground} />
@@ -175,13 +177,14 @@ export default function CategoryReportsScreen() {
             {/* Summary */}
             <View style={[styles.card, styles.pad, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.muted, { color: colors.mutedForeground }]}>
-                {isIncome ? "Income" : "Spending"} in {monthLabel(data.month)}
-                {data.partial ? " so far" : ""}
+                {data.partial
+                  ? t("summarySoFar", { kind, month: monthLabel(data.month) })
+                  : t("summary", { kind, month: monthLabel(data.month) })}
               </Text>
               <Text style={[styles.total, { color: colors.foreground }]}>{formatCurrency(data.total, cur)}</Text>
               {data.averageTotal != null && (
                 <Text style={[styles.muted, { color: colors.mutedForeground }]}>
-                  Usual month {formatCurrency(data.averageTotal, cur, { decimals: 0 })}
+                  {t("usualMonth", { amount: formatCurrency(data.averageTotal, cur, { decimals: 0 }) })}
                   {changeLabel(totalChange) ? (
                     <Text style={{ color: toneColor(totalChange), fontWeight: "700" }}>  {changeLabel(totalChange)}</Text>
                   ) : null}
@@ -200,7 +203,7 @@ export default function CategoryReportsScreen() {
                       <View key={c.id} style={styles.legendItem}>
                         <View style={[styles.legendDot, { backgroundColor: CATEGORY_PALETTE[i] }]} />
                         <Text style={[styles.legendText, { color: colors.mutedForeground }]} numberOfLines={1}>
-                          {safeName(c.name, "Category")} {sharePct(c.share)}
+                          {safeName(c.name, t("categoryFallback"))} {sharePct(c.share)}
                         </Text>
                       </View>
                     ))}
@@ -208,7 +211,7 @@ export default function CategoryReportsScreen() {
                       <View style={styles.legendItem}>
                         <View style={[styles.legendDot, { backgroundColor: OTHER_COLOR }]} />
                         <Text style={[styles.legendText, { color: colors.mutedForeground }]}>
-                          Other {sharePct(otherAmount / data.total)}
+                          {t("otherShare", { pct: sharePct(otherAmount / data.total) })}
                         </Text>
                       </View>
                     )}
@@ -216,16 +219,16 @@ export default function CategoryReportsScreen() {
                 </>
               ) : (
                 <Text style={[styles.muted, styles.emptyNote, { color: colors.mutedForeground }]}>
-                  No {noun} recorded in {monthLabel(data.month)} yet.
+                  {t("emptyMonth", { kind, month: monthLabel(data.month) })}
                 </Text>
               )}
             </View>
 
             {/* Category list */}
-            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>BY CATEGORY</Text>
+            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("byCategory")}</Text>
             {data.categories.length === 0 ? (
               <Text style={[styles.muted, styles.emptyNote, { color: colors.mutedForeground }]}>
-                No categories with {noun} in the last 12 months.
+                {t("emptyCategories", { kind })}
               </Text>
             ) : (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -233,7 +236,7 @@ export default function CategoryReportsScreen() {
                   const color = colorFor(c.id);
                   // Nothing yet this month reads as "none", not a green "-100%".
                   const none = c.amount === 0;
-                  const ch = none ? (data.partial ? "none yet" : "none") : changeLabel(c.change);
+                  const ch = none ? (data.partial ? t("noneYet") : t("none")) : changeLabel(c.change);
                   return (
                     <TouchableOpacity
                       key={c.id}
@@ -247,11 +250,19 @@ export default function CategoryReportsScreen() {
                       <View style={[styles.dot, { backgroundColor: color }]} />
                       <View style={styles.rowMain}>
                         <Text style={[styles.rowName, { color: colors.foreground }]} numberOfLines={1}>
-                          {safeName(c.name, "Category")}
+                          {safeName(c.name, t("categoryFallback"))}
                         </Text>
                         <Text style={[styles.rowSub, { color: colors.mutedForeground }]} numberOfLines={1}>
-                          {c.average != null ? `usually ${formatCurrency(c.average, cur, { decimals: 0 })}` : "new this period"}
-                          {c.budget != null ? ` · budget ${formatCurrency(c.budget, cur, { decimals: 0 })}` : ""}
+                          {c.average != null
+                            ? c.budget != null
+                              ? t("usuallyWithBudget", {
+                                  amount: formatCurrency(c.average, cur, { decimals: 0 }),
+                                  budget: formatCurrency(c.budget, cur, { decimals: 0 }),
+                                })
+                              : t("usually", { amount: formatCurrency(c.average, cur, { decimals: 0 }) })
+                            : c.budget != null
+                              ? t("newWithBudget", { budget: formatCurrency(c.budget, cur, { decimals: 0 }) })
+                              : t("newThisPeriod")}
                         </Text>
                         <View style={[styles.shareTrack, { backgroundColor: colors.secondary }]}>
                           <View style={{ width: `${Math.min(100, c.share * 100)}%`, height: "100%", backgroundColor: color, borderRadius: 2 }} />
@@ -268,7 +279,7 @@ export default function CategoryReportsScreen() {
               </View>
             )}
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Compared with each category's average over the previous complete months. Amounts in {cur}.
+              {t("hint", { currency: cur })}
             </Text>
           </>
         ) : null}
@@ -280,7 +291,7 @@ export default function CategoryReportsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   headerRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  backBtn: { marginRight: 8 },
+  backBtn: { marginEnd: 8 },
   header: { fontSize: 26, fontWeight: "800" },
   scroll: { paddingHorizontal: 16, paddingBottom: 40 },
   segment: { flexDirection: "row", borderRadius: 10, padding: 3, marginBottom: 10 },
@@ -294,18 +305,18 @@ const styles = StyleSheet.create({
   total: { fontSize: 30, fontWeight: "800", marginVertical: 2, fontVariant: ["tabular-nums"] },
   stack: { flexDirection: "row", height: 12, borderRadius: 6, overflow: "hidden", marginTop: 12 },
   legend: { flexDirection: "row", flexWrap: "wrap", marginTop: 10 },
-  legendItem: { flexDirection: "row", alignItems: "center", marginRight: 12, marginBottom: 6, maxWidth: "48%" },
-  legendDot: { width: 9, height: 9, borderRadius: 2, marginRight: 5 },
+  legendItem: { flexDirection: "row", alignItems: "center", marginEnd: 12, marginBottom: 6, maxWidth: "48%" },
+  legendDot: { width: 9, height: 9, borderRadius: 2, marginEnd: 5 },
   legendText: { fontSize: 12 },
   emptyNote: { marginTop: 8 },
   sectionTitle: { fontSize: 12, fontWeight: "700", letterSpacing: 0.5, marginTop: 8, marginBottom: 8 },
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 12 },
-  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
-  rowMain: { flex: 1, marginRight: 8 },
+  dot: { width: 10, height: 10, borderRadius: 5, marginEnd: 10 },
+  rowMain: { flex: 1, marginEnd: 8 },
   rowName: { fontSize: 15, fontWeight: "600" },
   rowSub: { fontSize: 12, marginTop: 1 },
   shareTrack: { height: 4, borderRadius: 2, marginTop: 6, overflow: "hidden" },
-  rowRight: { alignItems: "flex-end", marginLeft: 8, minWidth: 68 },
+  rowRight: { alignItems: "flex-end", marginStart: 8, minWidth: 68 },
   amount: { fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
   change: { fontSize: 12, fontWeight: "700", marginTop: 2 },
   hint: { fontSize: 12, textAlign: "center", marginTop: 6, lineHeight: 17, paddingHorizontal: 8 },

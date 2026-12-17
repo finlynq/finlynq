@@ -36,10 +36,9 @@ import { DateRangePicker, type RangeValue } from "../components/reports/DateRang
 import { getPresetRange, formatRangeLabel } from "../lib/reports/date-range";
 import type { MoreStackParamList } from "../navigation/MoreStack";
 import type { ApiResponse, IncomeStatement, BalanceSheet } from "../../../shared/types";
+import { tr, useT } from "../i18n";
 
 type Nav = NativeStackNavigationProp<MoreStackParamList, "Reports">;
-
-const NETWORK_ERROR = "Cannot connect to server";
 
 function initialRange(): RangeValue {
   const r = getPresetRange("ytd");
@@ -51,12 +50,13 @@ function initialRange(): RangeValue {
 function settle<T>(p: Promise<ApiResponse<T>>, tag: string): Promise<ApiResponse<T>> {
   return p.catch((e): ApiResponse<T> => {
     logger.error("reports", `${tag} fetch threw`, { detail: String(e) });
-    return { success: false, error: NETWORK_ERROR };
+    return { success: false, error: tr("reports.cannotConnect") };
   });
 }
 
 export default function ReportsScreen() {
   const { colors } = useTheme();
+  const t = useT("reports");
   const navigation = useNavigation<Nav>();
 
   const [range, setRange] = useState<RangeValue>(initialRange);
@@ -94,7 +94,7 @@ export default function ReportsScreen() {
       } else {
         logger.warn("reports", "income-statement fetch failed", { error: isRes.error });
         setIncome(null); // never leave the previous range's summary on screen
-        setIncomeError(isRes.error || "Couldn't load the summary");
+        setIncomeError(isRes.error || tr("reports.summaryFailed"));
       }
       if (bsRes.success) {
         setBalance(bsRes.data);
@@ -102,7 +102,7 @@ export default function ReportsScreen() {
       } else {
         logger.warn("reports", "balance-sheet fetch failed", { error: bsRes.error });
         setBalance(null);
-        setBalanceError(bsRes.error || "Couldn't load net worth");
+        setBalanceError(bsRes.error || tr("reports.netWorthFailed"));
       }
       setLoading(false);
       setRefreshing(false);
@@ -125,14 +125,14 @@ export default function ReportsScreen() {
   const rate = income ? formatSavingsRate(income.totalIncome, income.savingsRate) : null;
   const metrics: MetricItem[] = income
     ? [
-        { label: "Income", value: formatCurrency(income.totalIncome, displayCurrency, { decimals: 0 }), tone: "pos" },
-        { label: "Expenses", value: formatCurrency(income.totalExpenses, displayCurrency, { decimals: 0 }), tone: "neg" },
+        { label: t("income"), value: formatCurrency(income.totalIncome, displayCurrency, { decimals: 0 }), tone: "pos" },
+        { label: t("expenses"), value: formatCurrency(income.totalExpenses, displayCurrency, { decimals: 0 }), tone: "neg" },
         {
-          label: "Net savings",
+          label: t("netSavings"),
           value: formatCurrency(income.netSavings, displayCurrency, { decimals: 0 }),
           tone: income.netSavings >= 0 ? "pos" : "neg",
         },
-        { label: "Savings rate", value: rate!.text, tone: rate!.tone },
+        { label: t("savingsRate"), value: rate!.text, tone: rate!.tone },
       ]
     : [];
 
@@ -147,38 +147,38 @@ export default function ReportsScreen() {
   const links: { icon: IconName; label: string; sub: string; onPress: () => void }[] = [
     {
       icon: "categories",
-      label: "Categories",
-      sub: "Where your money goes, month by month",
+      label: t("linkCategories"),
+      sub: t("linkCategoriesSub"),
       onPress: () => navigation.navigate("CategoryReports"),
     },
     {
       icon: "reports",
-      label: "Income statement",
-      sub: "Income & expenses by category",
+      label: t("linkIncomeStatement"),
+      sub: t("linkIncomeStatementSub"),
       onPress: () => navigation.navigate("IncomeStatement", rangeParams),
     },
     {
       icon: "bank",
-      label: "Balance sheet",
-      sub: "Assets, liabilities & net worth today",
+      label: t("linkBalanceSheet"),
+      sub: t("linkBalanceSheetSub"),
       onPress: () => navigation.navigate("BalanceSheet", { endDate: localDateISO(), displayCurrency }),
     },
     {
       icon: "performance",
-      label: "Trends",
-      sub: "Income vs expenses over time",
+      label: t("linkTrends"),
+      sub: t("linkTrendsSub"),
       onPress: () => navigation.navigate("Trends", rangeParams),
     },
     {
       icon: "fx",
-      label: "Cash flow",
-      sub: "Sankey: where money flows",
+      label: t("linkCashFlow"),
+      sub: t("linkCashFlowSub"),
       onPress: () => navigation.navigate("CashFlowSankey", rangeParams),
     },
     {
       icon: "transfer",
-      label: "Year over year",
-      sub: "Compare two calendar years",
+      label: t("linkYearOverYear"),
+      sub: t("linkYearOverYearSub"),
       onPress: () => navigation.navigate("YearOverYear", { displayCurrency }),
     },
   ];
@@ -186,7 +186,7 @@ export default function ReportsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Reports</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
       </View>
 
       <ScrollView
@@ -197,7 +197,7 @@ export default function ReportsScreen() {
         <View style={[styles.filterCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <DateRangePicker value={range} onChange={setRange} />
           <View style={[styles.toggleRow, { borderTopColor: colors.border }]}>
-            <Text style={[styles.toggleLabel, { color: colors.foreground }]}>Business only</Text>
+            <Text style={[styles.toggleLabel, { color: colors.foreground }]}>{t("businessOnly")}</Text>
             <Switch
               value={isBusiness}
               onValueChange={setIsBusiness}
@@ -211,9 +211,9 @@ export default function ReportsScreen() {
         ) : (
           <>
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>SUMMARY</Text>
+              <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("summaryHead")}</Text>
               {incomeError ? (
-                <CardError message={`Couldn't load the summary: ${incomeError}`} />
+                <CardError message={t("summaryError", { error: incomeError })} />
               ) : (
                 metrics.length > 0 && <MetricGrid items={metrics} />
               )}
@@ -221,12 +221,12 @@ export default function ReportsScreen() {
 
             {balanceError ? (
               <View style={{ marginBottom: 8 }}>
-                <CardError message={`Couldn't load net worth: ${balanceError}`} />
+                <CardError message={t("netWorthError", { error: balanceError })} />
               </View>
             ) : (
               balance && (
                 <View style={[styles.netWorthCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Text style={[styles.nwLabel, { color: colors.mutedForeground }]}>Net worth · today</Text>
+                  <Text style={[styles.nwLabel, { color: colors.mutedForeground }]}>{t("netWorthToday")}</Text>
                   <Text
                     style={[
                       styles.nwValue,
@@ -237,13 +237,13 @@ export default function ReportsScreen() {
                   </Text>
                   <View style={styles.nwSplit}>
                     <View style={styles.nwSplitItem}>
-                      <Text style={[styles.nwSplitLabel, { color: colors.mutedForeground }]}>Assets</Text>
+                      <Text style={[styles.nwSplitLabel, { color: colors.mutedForeground }]}>{t("assets")}</Text>
                       <Text style={[styles.nwSplitVal, { color: colors.pos }]}>
                         {formatCurrency(balance.totalAssets, displayCurrency, { decimals: 0 })}
                       </Text>
                     </View>
                     <View style={styles.nwSplitItem}>
-                      <Text style={[styles.nwSplitLabel, { color: colors.mutedForeground }]}>Liabilities</Text>
+                      <Text style={[styles.nwSplitLabel, { color: colors.mutedForeground }]}>{t("liabilities")}</Text>
                       <Text style={[styles.nwSplitVal, { color: colors.neg }]}>
                         {formatCurrency(balance.totalLiabilities, displayCurrency, { decimals: 0 })}
                       </Text>
@@ -253,7 +253,7 @@ export default function ReportsScreen() {
               )
             )}
 
-            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>DETAILED REPORTS</Text>
+            <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("detailedHead")}</Text>
             <View style={[styles.linksCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {links.map((l, i) => (
                 <TouchableOpacity
@@ -290,10 +290,11 @@ export default function ReportsScreen() {
 
 function CardError({ message }: { message: string }) {
   const { colors } = useTheme();
+  const t = useT("reports");
   return (
     <View style={[styles.cardError, { borderColor: colors.border, backgroundColor: colors.card }]}>
       <Text style={[styles.cardErrorText, { color: colors.destructive }]}>{message}</Text>
-      <Text style={[styles.cardErrorHint, { color: colors.mutedForeground }]}>Pull down to retry.</Text>
+      <Text style={[styles.cardErrorHint, { color: colors.mutedForeground }]}>{t("pullToRetry")}</Text>
     </View>
   );
 }
@@ -341,7 +342,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginEnd: 12,
   },
   linkText: { flex: 1 },
   linkLabel: { fontSize: 15, fontWeight: "600" },

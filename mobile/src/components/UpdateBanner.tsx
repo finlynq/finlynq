@@ -2,29 +2,31 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useAppUpdate } from "../hooks/useAppUpdate";
 import { useTheme } from "../theme";
+import { useT } from "../i18n";
 
 /** Shown on Home when the store has a newer release. "Not now" lasts until the next one. */
 export function UpdateBanner() {
   const { colors } = useTheme();
+  const t = useT("updateBanner");
   const { update, dismiss, openStore } = useAppUpdate();
   if (!update) return null;
 
   return (
     <View style={[styles.banner, { backgroundColor: colors.card, borderColor: colors.primary }]}>
-      <Text style={[styles.title, { color: colors.foreground }]}>Update available</Text>
+      <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
       <Text style={[styles.body, { color: colors.mutedForeground }]}>
-        A new version of Finlynq is ready in {update.storeName}.
+        {t("body", { store: update.store })}
       </Text>
       <View style={styles.actions}>
         <TouchableOpacity style={styles.button} onPress={dismiss} accessibilityRole="button">
-          <Text style={[styles.buttonText, { color: colors.mutedForeground }]}>Not now</Text>
+          <Text style={[styles.buttonText, { color: colors.mutedForeground }]}>{t("notNow")}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.button, { backgroundColor: colors.primary }]}
           onPress={openStore}
           accessibilityRole="button"
         >
-          <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Update</Text>
+          <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>{t("update")}</Text>
         </TouchableOpacity>
       </View>
     </View>

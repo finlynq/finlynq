@@ -8,6 +8,8 @@
  * wrong codes.
  */
 
+import { tr } from "../i18n";
+
 /** The pending token from a login response, or null when no code is needed. */
 export function mfaPendingToken(data: Record<string, unknown> | null | undefined): string | null {
   if (!data || data.mfaRequired !== true) return null;
@@ -39,16 +41,16 @@ export function mfaVerifyOutcome(status: number, error: unknown): MfaVerifyOutco
   const text = typeof error === "string" ? error : "";
   const dead = /log in again|sign in again/i.test(text);
   if (dead && status === 429) {
-    return { kind: "restart", message: "Too many incorrect codes. Enter your password again." };
+    return { kind: "restart", message: tr("mfaLib.tooManyIncorrect") };
   }
   if (dead) {
-    return { kind: "restart", message: "That sign-in expired. Enter your password again." };
+    return { kind: "restart", message: tr("mfaLib.expired") };
   }
   if (status === 429) {
-    return { kind: "retry", message: "Too many attempts. Wait a minute, then try again." };
+    return { kind: "retry", message: tr("mfaLib.rateLimited") };
   }
   if (status === 401) {
-    return { kind: "retry", message: "That code isn't right. Check it and try again." };
+    return { kind: "retry", message: tr("mfaLib.wrongCode") };
   }
-  return { kind: "retry", message: text || "Couldn't verify the code. Try again." };
+  return { kind: "retry", message: text || tr("mfaLib.verifyFailed") };
 }

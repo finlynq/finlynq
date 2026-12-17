@@ -20,6 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme } from "../theme";
+import { useT } from "../i18n";
 import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { formatCurrency, formatShortDate, initial, safeName } from "../lib/format";
@@ -54,12 +55,10 @@ type View_ = "list" | "calendar";
 const DUE_SOON_DAYS = 30;
 const SUGGESTIONS_PREVIEW = 3;
 
-function relativeDue(date: string, today: string): string | null {
+/** Days from today to `date` when it is 0 to 14 days ahead (shown as "today" / "tomorrow" / "in N days"), else null. */
+function relativeDueDays(date: string, today: string): number | null {
   const d = daysBetween(today, date);
-  if (d === 0) return "today";
-  if (d === 1) return "tomorrow";
-  if (d > 1 && d <= 14) return `in ${d} days`;
-  return null;
+  return d >= 0 && d <= 14 ? d : null;
 }
 
 /** Track payload for a detected series. Empty optionals are OMITTED (not
@@ -84,6 +83,8 @@ export default function SubscriptionsScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation<Nav>();
   const isFocused = useIsFocused();
+  const t = useT("subscriptions");
+  const tc = useT("common");
 
   const [subs, setSubs] = useState<Subscription[]>([]);
   const [recurring, setRecurring] = useState<RecurringItem[]>([]);
@@ -112,7 +113,7 @@ export default function SubscriptionsScreen() {
         // Servers older than the 2026-10 merge dev-mode-gate this route (404).
         setError(
           subsRes.error === "Not found"
-            ? "Subscriptions need a newer Finlynq server. Update your server, or use the web app."
+            ? t("needsNewerServer")
             : subsRes.error,
         );
       }
@@ -124,12 +125,12 @@ export default function SubscriptionsScreen() {
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("subscriptions", "fetch threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (isFocused) load();
@@ -157,41 +158,41 @@ export default function SubscriptionsScreen() {
       const res = await fn();
       if (!res.success) {
         logger.warn("subscriptions", "action rejected", { key, error: res.error });
-        Alert.alert(failTitle, res.error || "Please try again.");
+        Alert.alert(failTitle, res.error || tc("tryAgain"));
         return;
       }
       await load();
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("subscriptions", "action threw", { key, detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setBusyKey(null);
     }
   };
 
   const track = (r: RecurringItem) =>
-    runAction(`track:${r.payee}|${r.currency}`, () => endpoints.createSubscription(trackPayload(r, today)), `Couldn't add ${r.payee}`);
+    runAction(`track:${r.payee}|${r.currency}`, () => endpoints.createSubscription(trackPayload(r, today)), t("addFailed", { name: r.payee }));
 
   const review = (r: RecurringItem) => navigation.navigate("AddSubscription", { prefill: trackPayload(r, today) });
 
   const setStatus = (s: Subscription, status: Subscription["status"]) =>
-    runAction(`status:${s.id}`, () => endpoints.updateSubscription({ id: s.id, status }), "Couldn't update subscription");
+    runAction(`status:${s.id}`, () => endpoints.updateSubscription({ id: s.id, status }), t("updateFailed"));
 
   const openActions = (s: Subscription) => {
-    const name = safeName(s.name, "Subscription");
+    const name = safeName(s.name, t("fallbackName"));
     const isIncome = subscriptionType(s) === "income";
     // Android Alerts show at most 3 buttons — delete lives on the edit screen.
     if (s.status === "active") {
       Alert.alert(name, undefined, [
-        { text: "Pause", onPress: () => setStatus(s, "paused") },
-        { text: isIncome ? "Mark ended" : "Mark cancelled", style: "destructive", onPress: () => setStatus(s, "cancelled") },
-        { text: "Close", style: "cancel" },
+        { text: t("pause"), onPress: () => setStatus(s, "paused") },
+        { text: isIncome ? t("markEnded") : t("markCancelled"), style: "destructive", onPress: () => setStatus(s, "cancelled") },
+        { text: tc("close"), style: "cancel" },
       ]);
     } else {
       Alert.alert(name, undefined, [
-        { text: s.status === "paused" ? "Resume" : "Reactivate", onPress: () => setStatus(s, "active") },
-        { text: "Close", style: "cancel" },
+        { text: s.status === "paused" ? t("resume") : t("reactivate"), onPress: () => setStatus(s, "active") },
+        { text: tc("close"), style: "cancel" },
       ]);
     }
   };
@@ -242,13 +243,19 @@ export default function SubscriptionsScreen() {
   const renderSubRow = (s: Subscription, last: boolean) => {
     const freq = frequencyOrMonthly(s.frequency);
     const next = effectiveNextDate(s, today);
-    const rel = next && s.status === "active" ? relativeDue(next, today) : null;
+    const relDays = next && s.status === "active" ? relativeDueDays(next, today) : null;
     const monthly = monthlyEquivalent(Math.abs(subDisplayAmount(s)), freq);
     const showMonthly = freq !== "monthly" || s.currency !== displayCurrency;
     const isIncome = subscriptionType(s) === "income";
     const meta = [
       FREQUENCY_LABELS[freq],
-      s.status === "active" ? (next ? `next ${formatShortDate(next)}${rel ? ` (${rel})` : ""}` : "no date set") : null,
+      s.status === "active"
+        ? next
+          ? relDays != null
+            ? t("nextDateRelative", { date: formatShortDate(next), days: relDays })
+            : t("nextDate", { date: formatShortDate(next) })
+          : t("noDateSet")
+        : null,
       s.categoryName ?? null,
     ]
       .filter(Boolean)
@@ -259,7 +266,7 @@ export default function SubscriptionsScreen() {
         activeOpacity={0.7}
         onPress={() => navigation.navigate("AddSubscription", { subscription: s })}
         onLongPress={() => openActions(s)}
-        accessibilityHint="Long-press for pause and cancel"
+        accessibilityHint={t("rowHint")}
         style={[
           styles.row,
           !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
@@ -272,20 +279,20 @@ export default function SubscriptionsScreen() {
         <View style={styles.rowText}>
           <View style={styles.nameLine}>
             <Text style={[styles.rowName, styles.nameText, { color: colors.foreground }]} numberOfLines={1}>
-              {safeName(s.name, "Subscription")}
+              {safeName(s.name, t("fallbackName"))}
             </Text>
             {isIncome && (
               <View style={[styles.badge, { borderColor: colors.pos }]}>
-                <Text style={[styles.badgeText, { color: colors.pos }]}>Income</Text>
+                <Text style={[styles.badgeText, { color: colors.pos }]}>{t("income")}</Text>
               </View>
             )}
           </View>
-          <Text style={[styles.rowMeta, { color: rel === "today" || rel === "tomorrow" ? colors.primary : colors.mutedForeground }]} numberOfLines={1}>
+          <Text style={[styles.rowMeta, { color: relDays != null && relDays <= 1 ? colors.primary : colors.mutedForeground }]} numberOfLines={1}>
             {meta}
           </Text>
           {s.cancelReminderDate ? (
             <Text style={[styles.rowMeta, { color: colors.primary }]} numberOfLines={1}>
-              Cancel reminder {formatShortDate(s.cancelReminderDate)}
+              {t("cancelReminder", { date: formatShortDate(s.cancelReminderDate) })}
             </Text>
           ) : null}
         </View>
@@ -297,7 +304,7 @@ export default function SubscriptionsScreen() {
           </Text>
           {showMonthly && (
             <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>
-              ≈ {formatCurrency(monthly, displayCurrency)}/mo
+              {t("approxMonthly", { amount: formatCurrency(monthly, displayCurrency) })}
             </Text>
           )}
         </View>
@@ -306,9 +313,9 @@ export default function SubscriptionsScreen() {
   };
 
   const groups: { key: string; title: string; rows: Subscription[] }[] = [
-    { key: "active", title: "Active", rows: sorted.filter((s) => s.status === "active") },
-    { key: "paused", title: "Paused", rows: sorted.filter((s) => s.status === "paused") },
-    { key: "cancelled", title: "Cancelled", rows: sorted.filter((s) => s.status === "cancelled") },
+    { key: "active", title: t("groupActive"), rows: sorted.filter((s) => s.status === "active") },
+    { key: "paused", title: t("groupPaused"), rows: sorted.filter((s) => s.status === "paused") },
+    { key: "cancelled", title: t("groupCancelled"), rows: sorted.filter((s) => s.status === "cancelled") },
   ];
 
   const visibleSuggestions = showAllSuggestions ? suggestions : suggestions.slice(0, SUGGESTIONS_PREVIEW);
@@ -323,11 +330,9 @@ export default function SubscriptionsScreen() {
               <Icon name="sampleData" size={16} color={colors.primary} />
             </View>
             <View style={styles.rowText}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Found in your transactions</Text>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>{t("foundTitle")}</Text>
               <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>
-                {suggestions.length === 1
-                  ? "1 payment repeats but isn't tracked yet."
-                  : `${suggestions.length} payments repeat but aren't tracked yet.`}
+                {t("foundCount", { count: suggestions.length })}
               </Text>
             </View>
           </View>
@@ -339,11 +344,11 @@ export default function SubscriptionsScreen() {
                 <View style={styles.rowText}>
                   <Text style={[styles.rowName, { color: colors.foreground }]} numberOfLines={1}>{r.payee}</Text>
                   <Text style={[styles.rowMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-                    {formatCurrency(Math.abs(r.avgAmount), r.currency)} /{FREQUENCY_SUFFIX[freq]} · seen {r.count}×
+                    {t("suggestionMeta", { amount: formatCurrency(Math.abs(r.avgAmount), r.currency), suffix: FREQUENCY_SUFFIX[freq], count: r.count })}
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => review(r)} style={styles.ghostBtn} hitSlop={6}>
-                  <Text style={[styles.ghostBtnText, { color: colors.mutedForeground }]}>Review</Text>
+                  <Text style={[styles.ghostBtnText, { color: colors.mutedForeground }]}>{t("review")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => track(r)}
@@ -353,7 +358,7 @@ export default function SubscriptionsScreen() {
                   {busyKey === key ? (
                     <ActivityIndicator size="small" color={colors.primaryForeground} />
                   ) : (
-                    <Text style={[styles.smallBtnText, { color: colors.primaryForeground }]}>Track</Text>
+                    <Text style={[styles.smallBtnText, { color: colors.primaryForeground }]}>{t("track")}</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -362,7 +367,7 @@ export default function SubscriptionsScreen() {
           {suggestions.length > SUGGESTIONS_PREVIEW && (
             <TouchableOpacity onPress={() => setShowAllSuggestions((v) => !v)} style={styles.showAll}>
               <Text style={[styles.ghostBtnText, { color: colors.primary }]}>
-                {showAllSuggestions ? "Show fewer" : `Show all ${suggestions.length}`}
+                {showAllSuggestions ? t("showFewer") : t("showAll", { count: suggestions.length })}
               </Text>
             </TouchableOpacity>
           )}
@@ -372,13 +377,13 @@ export default function SubscriptionsScreen() {
       {subs.length === 0 ? (
         <View style={styles.emptyWrap}>
           <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-            No subscriptions tracked yet. Add streaming, insurance, memberships and other repeating bills, weekly to annual. Recurring income, like a salary, can go here too.
+            {t("empty")}
           </Text>
           <TouchableOpacity
             style={[styles.ctaBtn, { backgroundColor: colors.primary }]}
             onPress={() => navigation.navigate("AddSubscription")}
           >
-            <Text style={[styles.ctaBtnText, { color: colors.primaryForeground }]}>+ Add a subscription</Text>
+            <Text style={[styles.ctaBtnText, { color: colors.primaryForeground }]}>{t("addFirst")}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -386,7 +391,7 @@ export default function SubscriptionsScreen() {
           g.rows.length === 0 ? null : (
             <View key={g.key}>
               <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
-                {g.title.toUpperCase()} ({g.rows.length})
+                {t("groupHeading", { title: g.title.toUpperCase(), count: g.rows.length })}
               </Text>
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 {g.rows.map((s, i) => renderSubRow(s, i === g.rows.length - 1))}
@@ -396,7 +401,7 @@ export default function SubscriptionsScreen() {
         )
       )}
       {subs.length > 0 && (
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Tap to edit · long-press to pause or cancel</Text>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{t("listHint")}</Text>
       )}
     </>
   );
@@ -414,7 +419,7 @@ export default function SubscriptionsScreen() {
           onToday={goToToday}
           dayLabel={(day) => {
             const n = eventsByDay.get(day)?.length ?? 0;
-            return n ? `${n} payments` : "";
+            return n ? t("dayPayments", { count: n }) : "";
           }}
           renderDay={(day) => (
             <View style={styles.dots}>
@@ -426,9 +431,9 @@ export default function SubscriptionsScreen() {
         />
         <View style={styles.legend}>
           {[
-            { label: "Subscription", color: colors.primary },
-            { label: "Detected bill", color: colors.neg },
-            { label: "Income", color: colors.pos },
+            { label: t("legendSubscription"), color: colors.primary },
+            { label: t("legendDetected"), color: colors.neg },
+            { label: t("income"), color: colors.pos },
           ].map((l) => (
             <View key={l.label} style={styles.legendItem}>
               <View style={[styles.dot, { backgroundColor: l.color }]} />
@@ -444,7 +449,7 @@ export default function SubscriptionsScreen() {
             {dayTitle(year, month, selectedDay)}
           </Text>
           {selectedEvents.length === 0 ? (
-            <Text style={[styles.rowMeta, styles.dayEmpty, { color: colors.mutedForeground }]}>Nothing expected on this day.</Text>
+            <Text style={[styles.rowMeta, styles.dayEmpty, { color: colors.mutedForeground }]}>{t("dayEmpty")}</Text>
           ) : (
             selectedEvents.map((ev, idx) => (
               <View key={`${ev.name}-${idx}`} style={[styles.eventRow, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
@@ -453,8 +458,8 @@ export default function SubscriptionsScreen() {
                   <Text style={[styles.rowName, { color: colors.foreground }]} numberOfLines={1}>{ev.name}</Text>
                   <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>
                     {ev.source === "subscription"
-                      ? ev.type === "income" ? "Tracked income" : "Subscription"
-                      : ev.type === "income" ? "Expected income" : "Detected"}{" "}
+                      ? ev.type === "income" ? t("eventTrackedIncome") : t("eventSubscription")
+                      : ev.type === "income" ? t("eventExpectedIncome") : t("eventDetected")}{" "}
                     · {FREQUENCY_LABELS[ev.frequency]}
                   </Text>
                 </View>
@@ -470,12 +475,12 @@ export default function SubscriptionsScreen() {
                       if (s) navigation.navigate("AddSubscription", { subscription: s });
                     }}
                   >
-                    <Text style={[styles.ghostBtnText, { color: colors.primary }]}>Edit</Text>
+                    <Text style={[styles.ghostBtnText, { color: colors.primary }]}>{tc("edit")}</Text>
                   </TouchableOpacity>
                 ) : ev.source === "detected" && ev.detected ? (
                   // Feedback #36: detected income can be tracked too (as an income row).
                   <TouchableOpacity style={styles.ghostBtn} onPress={() => track(ev.detected as RecurringItem)} disabled={busyKey !== null}>
-                    <Text style={[styles.ghostBtnText, { color: colors.primary }]}>Track</Text>
+                    <Text style={[styles.ghostBtnText, { color: colors.primary }]}>{t("track")}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -485,11 +490,11 @@ export default function SubscriptionsScreen() {
       )}
 
       <View style={styles.tiles}>
-        <Tile label="Bills this month" value={formatCurrency(monthBills, displayCurrency, { decimals: 0 })} color={colors.neg} />
-        <Tile label="Income this month" value={formatCurrency(monthIncome, displayCurrency, { decimals: 0 })} color={colors.pos} />
+        <Tile label={t("billsThisMonth")} value={formatCurrency(monthBills, displayCurrency, { decimals: 0 })} color={colors.neg} />
+        <Tile label={t("incomeThisMonth")} value={formatCurrency(monthIncome, displayCurrency, { decimals: 0 })} color={colors.pos} />
       </View>
       <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-        Untracked bills and income are projected from repeating transactions. Totals in {displayCurrency} at today's rates.
+        {t("calendarNote", { currency: displayCurrency })}
       </Text>
     </>
   );
@@ -497,15 +502,15 @@ export default function SubscriptionsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.backBtn} accessibilityLabel="Back">
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.backBtn} accessibilityLabel={t("back")}>
           <Icon name="back" size={20} color={colors.primary} />
         </TouchableOpacity>
-        <Text style={[styles.header, { color: colors.foreground }]}>Subscriptions</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
         <TouchableOpacity
           style={[styles.addSmallBtn, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate("AddSubscription")}
         >
-          <Text style={[styles.addSmallBtnText, { color: colors.primaryForeground }]}>+ Add</Text>
+          <Text style={[styles.addSmallBtnText, { color: colors.primaryForeground }]}>{t("add")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -519,17 +524,17 @@ export default function SubscriptionsScreen() {
           <>
             <View style={styles.tiles}>
               <Tile
-                label="Per month"
+                label={t("perMonth")}
                 value={formatCurrency(totals.monthly, displayCurrency)}
-                sub={totals.incomeMonthly > 0 ? `+${formatCurrency(totals.incomeMonthly, displayCurrency)} income` : undefined}
+                sub={totals.incomeMonthly > 0 ? t("plusIncome", { amount: formatCurrency(totals.incomeMonthly, displayCurrency) }) : undefined}
               />
-              <Tile label="Per year" value={formatCurrency(totals.annual, displayCurrency, { decimals: 0 })} />
+              <Tile label={t("perYear")} value={formatCurrency(totals.annual, displayCurrency, { decimals: 0 })} />
               <Tile
-                label={`Next ${DUE_SOON_DAYS} days`}
+                label={t("nextDays", { count: DUE_SOON_DAYS })}
                 value={formatCurrency(totals.dueSoonAmount, displayCurrency)}
-                sub={`${totals.dueSoonCount} payment${totals.dueSoonCount === 1 ? "" : "s"}`}
+                sub={t("paymentCount", { count: totals.dueSoonCount })}
               />
-              <Tile label="Active" value={String(totals.activeCount)} sub={`of ${subs.length} tracked`} />
+              <Tile label={t("active")} value={String(totals.activeCount)} sub={t("ofTracked", { count: subs.length })} />
             </View>
 
             <View style={[styles.segment, { backgroundColor: colors.secondary }]}>
@@ -541,7 +546,7 @@ export default function SubscriptionsScreen() {
                   accessibilityState={{ selected: view === v }}
                 >
                   <Text style={[styles.segmentText, { color: view === v ? colors.foreground : colors.mutedForeground }]}>
-                    {v === "list" ? "List" : "Calendar"}
+                    {v === "list" ? t("viewList") : t("viewCalendar")}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -565,7 +570,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 8,
   },
-  backBtn: { marginRight: 8 },
+  backBtn: { marginEnd: 8 },
   header: { flex: 1, fontSize: 26, fontWeight: "800" },
   addSmallBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
   addSmallBtnText: { fontSize: 14, fontWeight: "700" },
@@ -578,13 +583,13 @@ const styles = StyleSheet.create({
   card: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, marginBottom: 8, overflow: "hidden" },
   cardTitle: { fontSize: 15, fontWeight: "700", textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 12 },
-  avatar: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", marginRight: 10 },
+  avatar: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", marginEnd: 10 },
   avatarText: { fontSize: 15, fontWeight: "700" },
-  rowText: { flex: 1, marginRight: 8 },
+  rowText: { flex: 1, marginEnd: 8 },
   rowName: { fontSize: 15, fontWeight: "600" },
   nameLine: { flexDirection: "row", alignItems: "center" },
   nameText: { flexShrink: 1 },
-  badge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 },
+  badge: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, marginStart: 6 },
   badgeText: { fontSize: 11, fontWeight: "700" },
   rowMeta: { fontSize: 12, marginTop: 2 },
   rowAmount: { alignItems: "flex-end" },
@@ -592,11 +597,11 @@ const styles = StyleSheet.create({
   amountSuffix: { fontSize: 12, fontWeight: "500" },
   suggestCard: { padding: 12 },
   suggestHead: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
-  iconWrap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 10 },
+  iconWrap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginEnd: 10 },
   suggestRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
   smallBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8, minWidth: 64, alignItems: "center" },
   smallBtnText: { fontSize: 13, fontWeight: "700" },
-  ghostBtn: { paddingHorizontal: 8, paddingVertical: 6, marginLeft: 2 },
+  ghostBtn: { paddingHorizontal: 8, paddingVertical: 6, marginStart: 2 },
   ghostBtnText: { fontSize: 13, fontWeight: "700" },
   showAll: { paddingTop: 8, alignItems: "center" },
   emptyWrap: { alignItems: "center", paddingVertical: 24 },
@@ -609,9 +614,9 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3, marginHorizontal: 1 },
   legend: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap", marginTop: 8 },
   legendItem: { flexDirection: "row", alignItems: "center", marginHorizontal: 6 },
-  legendText: { fontSize: 11, marginLeft: 4 },
+  legendText: { fontSize: 11, marginStart: 4 },
   dayTitle: { fontSize: 15, fontWeight: "700", paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4 },
   dayEmpty: { paddingHorizontal: 12, paddingBottom: 12 },
   eventRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 10 },
-  eventDot: { marginRight: 10, width: 8, height: 8, borderRadius: 4 },
+  eventDot: { marginEnd: 10, width: 8, height: 8, borderRadius: 4 },
 });

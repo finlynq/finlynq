@@ -17,6 +17,7 @@ import { countUnreadThreads } from "../lib/feedback";
 import { Icon, type IconName } from "../components/icon";
 import type { MoreStackParamList } from "../navigation/MoreStack";
 import { widgetsAvailable } from "../../modules/finlynq-widgets";
+import { useT } from "../i18n";
 
 type Nav = NativeStackNavigationProp<MoreStackParamList, "MoreHome">;
 
@@ -30,12 +31,16 @@ interface Row {
 }
 
 interface Section {
+  /** Stable id (React key); the heading is `title`. */
+  key: string;
   title: string;
   rows: Row[];
 }
 
 export default function MoreScreen() {
   const { colors } = useTheme();
+  const t = useT("more");
+  const tc = useT("common");
   const navigation = useNavigation<Nav>();
   const { signOut } = useAuth();
   const [feedbackUnread, setFeedbackUnread] = useState(0);
@@ -54,61 +59,64 @@ export default function MoreScreen() {
   }, [isFocused]);
 
   const confirmSignOut = () => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign Out", style: "destructive", onPress: signOut },
+    Alert.alert(t("signOutTitle"), t("signOutConfirm"), [
+      { text: tc("cancel"), style: "cancel" },
+      { text: t("signOutTitle"), style: "destructive", onPress: signOut },
     ]);
   };
 
   const sections: Section[] = [
     {
-      title: "Add",
+      key: "add",
+      title: t("sections.add"),
       rows: [
         {
           icon: "add",
-          label: "Add transaction",
+          label: t("addTransaction"),
           onPress: () => navigation.navigate("AddTransaction", { mode: "expense" }),
         },
         {
           icon: "transfer",
-          label: "Transfer",
+          label: t("transfer"),
           onPress: () => navigation.navigate("AddTransaction", { mode: "transfer" }),
         },
       ],
     },
     {
-      title: "Tracking",
+      key: "tracking",
+      title: t("sections.tracking"),
       rows: [
-        { icon: "budgets", label: "Budgets", onPress: () => navigation.navigate("Budgets") },
-        { icon: "goals", label: "Goals", onPress: () => navigation.navigate("Goals") },
-        { icon: "loans", label: "Loans", onPress: () => navigation.navigate("Loans") },
-        { icon: "subscriptions", label: "Subscriptions", onPress: () => navigation.navigate("Subscriptions") },
-        { icon: "reports", label: "Reports", onPress: () => navigation.navigate("Reports") },
-        { icon: "inbox", label: "Reconcile", onPress: () => navigation.navigate("Inbox") },
-        { icon: "mail", label: "Email imports", onPress: () => navigation.navigate("EmailImports") },
-        { icon: "bank", label: "Bank feed", onPress: () => navigation.navigate("BankFeed") },
-        { icon: "categories", label: "Categories", onPress: () => navigation.navigate("Categories") },
-        { icon: "tags", label: "Payees & tags", onPress: () => navigation.navigate("PayeesTags") },
-        { icon: "import", label: "Import", onPress: () => navigation.navigate("Import") },
-        { icon: "guidance", label: "AI guidance", onPress: () => navigation.navigate("Guidance") },
+        { icon: "budgets", label: t("budgets"), onPress: () => navigation.navigate("Budgets") },
+        { icon: "goals", label: t("goals"), onPress: () => navigation.navigate("Goals") },
+        { icon: "loans", label: t("loans"), onPress: () => navigation.navigate("Loans") },
+        { icon: "subscriptions", label: t("subscriptions"), onPress: () => navigation.navigate("Subscriptions") },
+        { icon: "reports", label: t("reports"), onPress: () => navigation.navigate("Reports") },
+        { icon: "inbox", label: t("reconcile"), onPress: () => navigation.navigate("Inbox") },
+        { icon: "mail", label: t("emailImports"), onPress: () => navigation.navigate("EmailImports") },
+        { icon: "bank", label: t("bankFeed"), onPress: () => navigation.navigate("BankFeed") },
+        { icon: "categories", label: t("categories"), onPress: () => navigation.navigate("Categories") },
+        { icon: "tags", label: t("payeesTags"), onPress: () => navigation.navigate("PayeesTags") },
+        { icon: "import", label: t("import"), onPress: () => navigation.navigate("Import") },
+        { icon: "guidance", label: t("aiGuidance"), onPress: () => navigation.navigate("Guidance") },
       ],
     },
     {
-      title: "Tools",
+      key: "tools",
+      title: t("sections.tools"),
       rows: [
-        { icon: "whatsNew", label: "What's new", onPress: () => navigation.navigate("WhatsNew") },
+        { icon: "whatsNew", label: t("whatsNew"), onPress: () => navigation.navigate("WhatsNew") },
         ...(widgetsAvailable
-          ? [{ icon: "widgets" as IconName, label: "Widgets", onPress: () => navigation.navigate("Widgets") }]
+          ? [{ icon: "widgets" as IconName, label: t("widgets"), onPress: () => navigation.navigate("Widgets") }]
           : []),
-        { icon: "settings", label: "Settings", onPress: () => navigation.navigate("Settings") },
+        { icon: "settings", label: t("settings"), onPress: () => navigation.navigate("Settings") },
         {
           icon: "feedback",
-          label: "Your feedback",
+          label: t("yourFeedback"),
           badge: feedbackUnread,
           onPress: () => navigation.navigate("FeedbackThreads"),
         },
-        { icon: "feedback", label: "Send feedback", onPress: () => navigation.navigate("Feedback") },
-        { icon: "logout", label: "Sign out", onPress: confirmSignOut, danger: true },
+        { icon: "feedback", label: t("sendFeedback"), onPress: () => navigation.navigate("Feedback") },
+        { icon: "logout", label: t("signOut"), onPress: confirmSignOut, danger: true },
       ],
     },
   ];
@@ -116,12 +124,12 @@ export default function MoreScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>More</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
         {sections.map((section) => (
-          <View key={section.title}>
+          <View key={section.key}>
             <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
               {section.title.toUpperCase()}
             </Text>
@@ -201,7 +209,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginEnd: 12,
   },
   rowLabel: { flex: 1, fontSize: 15, fontWeight: "500" },
   badge: {
@@ -210,7 +218,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1,
     alignItems: "center",
-    marginRight: 6,
+    marginEnd: 6,
   },
   badgeText: { fontSize: 12, fontWeight: "700" },
 });

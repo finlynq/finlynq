@@ -5,6 +5,13 @@
 // The note rules are a MIRROR of the web's src/lib/guides/notes-rules.ts and
 // the wording follows the web's Settings → AI guidance page: keep them in sync.
 // The server checks everything again; this only lets the form say so first.
+//
+// Text: the exported constants are the English originals (the web's wording,
+// read by tests); the screens show them through the `guidanceLib.*` catalog
+// keys, and the functions below build their text with `tr` at call time, so
+// English output is unchanged and other languages follow the active locale.
+import { tr } from "../i18n";
+import { formatDateLocale, monthNames } from "../i18n/format";
 
 export interface GuideModule {
   id: string;
@@ -104,10 +111,10 @@ export function normalizeNotePath(raw: string): string {
 }
 
 export function notePathError(path: string): string | null {
-  if (!path) return "Give the note a file name, for example banks/rbc-chequing.md.";
-  if (path.length > NOTE_PATH_MAX) return `The file name is too long (at most ${NOTE_PATH_MAX} characters).`;
+  if (!path) return tr("guidanceLib.pathMissing");
+  if (path.length > NOTE_PATH_MAX) return tr("guidanceLib.pathTooLong", { max: NOTE_PATH_MAX });
   if (!PATH_RE.test(path)) {
-    return "Use lowercase letters, digits, - and _, with / between folders, ending in .md (for example banks/rbc-chequing.md).";
+    return tr("guidanceLib.pathInvalid");
   }
   return null;
 }
@@ -118,20 +125,20 @@ export function checkNote(draft: NoteDraft): { ok: true; note: CleanNote } | { o
   if (pathError) return { ok: false, error: pathError };
 
   const title = (draft.title ?? "").trim();
-  if (!title) return { ok: false, error: "Give the note a title." };
-  if (title.length > NOTE_TITLE_MAX) return { ok: false, error: `The title is too long (at most ${NOTE_TITLE_MAX} characters).` };
+  if (!title) return { ok: false, error: tr("guidanceLib.titleMissing") };
+  if (title.length > NOTE_TITLE_MAX) return { ok: false, error: tr("guidanceLib.titleTooLong", { max: NOTE_TITLE_MAX }) };
 
   const summaryRaw = (draft.summary ?? "").trim();
   if (summaryRaw.length > NOTE_SUMMARY_MAX) {
-    return { ok: false, error: `The summary is too long (at most ${NOTE_SUMMARY_MAX} characters).` };
+    return { ok: false, error: tr("guidanceLib.summaryTooLong", { max: NOTE_SUMMARY_MAX }) };
   }
 
   const body = (draft.body ?? "").replace(/\r\n/g, "\n").trim();
-  if (!body) return { ok: false, error: "The note is empty." };
+  if (!body) return { ok: false, error: tr("guidanceLib.bodyEmpty") };
   if (utf8Bytes(body) > NOTE_MAX_BYTES || estimateTokens(body) > NOTE_MAX_TOKENS) {
     return {
       ok: false,
-      error: `The note is too long (about ${estimateTokens(body)} of ${NOTE_MAX_TOKENS} tokens). Split it into two notes.`,
+      error: tr("guidanceLib.bodyTooLong", { tokens: estimateTokens(body), max: NOTE_MAX_TOKENS }),
     };
   }
   return { ok: true, note: { path, title, summary: summaryRaw || null, body } };
@@ -139,30 +146,43 @@ export function checkNote(draft: NoteDraft): { ok: true; note: CleanNote } | { o
 
 /** "you" or "your assistant", as the web page says it. */
 export function authorLabel(by: NoteAuthor): string {
-  return by === "assistant" ? "your assistant" : "you";
+  return by === "assistant" ? tr("guidanceLib.authorAssistant") : tr("guidanceLib.authorYou");
 }
 
-/** "Changed by your assistant, Nov 16, 2026" — the date built by hand, not Intl. */
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Changed by your assistant, Nov 16, 2026" — in English the date is built by hand, not Intl. */
 export function shortDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  return formatDateLocale(
+    d,
+    { year: "numeric", month: "short", day: "numeric" },
+    (x) => `${monthNames("short")[x.getMonth()]} ${x.getDate()}, ${x.getFullYear()}`,
+  );
 }
 
 export function changedLine(n: Pick<NoteSummary, "updatedBy" | "updatedAt" | "version">): string {
-  return `Version ${n.version} · changed by ${authorLabel(n.updatedBy)}, ${shortDate(n.updatedAt)}`;
+  return tr("guidanceLib.changedLine", {
+    version: n.version,
+    author: n.updatedBy === "assistant" ? "assistant" : "user",
+    date: shortDate(n.updatedAt),
+  });
 }
 
 export function revisionLine(r: NoteRevision): string {
-  return `Version ${r.version} · ${r.action === "retire" ? "retired" : "saved"} by ${authorLabel(r.updatedBy)}, ${shortDate(r.createdAt)}`;
+  return tr("guidanceLib.revisionLine", {
+    version: r.version,
+    action: r.action === "retire" ? "retire" : "save",
+    author: r.updatedBy === "assistant" ? "assistant" : "user",
+    date: shortDate(r.createdAt),
+  });
 }
 
 /** The save error to show: a 423 means the session is locked, otherwise the server's own words. */
-export function saveErrorText(error: string | undefined, fallback = NOTE_SAVE_ERROR): string {
-  if (!error) return fallback;
-  if (error === "session_locked" || /HTTP 423/.test(error)) return NOTES_LOCKED;
-  if (/^HTTP \d+$/.test(error)) return fallback;
-  if (/^Network error/.test(error)) return NETWORK_ERROR;
+export function saveErrorText(error: string | undefined, fallback?: string): string {
+  const fb = fallback ?? tr("guidanceLib.noteSaveError");
+  if (!error) return fb;
+  if (error === "session_locked" || /HTTP 423/.test(error)) return tr("guidanceLib.notesLocked");
+  if (/^HTTP \d+$/.test(error)) return fb;
+  if (/^Network error/.test(error)) return tr("guidanceLib.networkError");
   return error;
 }

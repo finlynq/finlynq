@@ -8,6 +8,7 @@ import {
   Platform,
 } from "react-native";
 import { useTheme } from "../theme";
+import { useT } from "../i18n";
 
 interface Props {
   /** Attempt a biometric unlock (resolves true on success). */
@@ -25,6 +26,7 @@ interface Props {
 export default function LockScreen({ onBiometricUnlock, onSignOut }: Props) {
   const theme = useTheme();
   const colors = theme.colors;
+  const t = useT("lock");
 
   // Auto-prompt on mount so the user lands straight on the biometric sheet.
   useEffect(() => {
@@ -35,7 +37,7 @@ export default function LockScreen({ onBiometricUnlock, onSignOut }: Props) {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : "height"} // i18n-ignore: prop value, not text
     >
       <View style={styles.content}>
         {/* Logo */}
@@ -46,10 +48,10 @@ export default function LockScreen({ onBiometricUnlock, onSignOut }: Props) {
         </View>
 
         <Text style={[styles.title, { color: colors.foreground }]}>
-          Welcome back
+          {t("title")}
         </Text>
         <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          Unlock Finlynq to continue
+          {t("subtitle")}
         </Text>
 
         <TouchableOpacity
@@ -60,13 +62,13 @@ export default function LockScreen({ onBiometricUnlock, onSignOut }: Props) {
             ⊕
           </Text>
           <Text style={[styles.biometricText, { color: colors.primaryForeground }]}>
-            Unlock with Biometrics
+            {t("unlock")}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.signOutBtn} onPress={onSignOut}>
           <Text style={[styles.signOutText, { color: colors.mutedForeground }]}>
-            Sign out
+            {t("signOut")}
           </Text>
         </TouchableOpacity>
       </View>

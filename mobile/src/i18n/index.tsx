@@ -28,7 +28,7 @@ import {
   type ReactNode,
 } from "react";
 import { CATALOGS } from "./catalogs";
-import { activeLocale, isEnglish, latinDigits, setActiveLocale } from "./active";
+import { activeLocale, isEnglish, latinDigits, ltrIsolate, setActiveLocale } from "./active";
 import { renderMessage, type MessageValues } from "./icu";
 import {
   DEFAULT_LOCALE,
@@ -89,6 +89,23 @@ export function tr(key: string, values?: MessageValues): string {
   const code = activeLocale().code;
   const text = messages(code).get(key) ?? messages(DEFAULT_LOCALE).get(key) ?? key;
   return renderMessage(text, values, code, formatMessageNumber);
+}
+
+/**
+ * Text the server wrote, in the active language: the web's `localizedServerText`.
+ * The server sends English plus a message key (and values); English shows the
+ * server's text as it is, other languages the catalog's message (string values
+ * LTR-isolated), and an unknown key falls back to the English text.
+ */
+export function localizedServerText(
+  fallback: string,
+  key: string | null | undefined,
+  values?: Record<string, string | number>,
+): string {
+  if (isEnglish() || !key || !hasMessage(key)) return fallback;
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(values ?? {})) out[k] = typeof v === "string" ? ltrIsolate(v) : v;
+  return tr(key, out);
 }
 
 export type Translator = (key: string, values?: MessageValues) => string;

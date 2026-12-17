@@ -14,6 +14,7 @@ import type {
 } from "../../../shared/types";
 import type { IconName } from "../components/icon";
 import { safeAccountName } from "../lib/format";
+import { tr } from "../i18n";
 
 /** Per-bank-row suggestion the RowCard renders. Either a match against an
  *  existing tx, a rule-engine "create as <category>" proposal, or a
@@ -200,8 +201,6 @@ export function resolveSuggestedCategoryId(
 // ─── Mode metadata (RN-friendly; web's MODES uses tailwind classes) ──────────
 
 export interface ModeMeta {
-  label: string;
-  subLabel: string;
   /** Icon name in the mobile Icon set. */
   icon: IconName;
   gates: number;
@@ -211,27 +210,31 @@ export interface ModeMeta {
 
 export const MODE_META: Record<AccountMode, ModeMeta> = {
   auto: {
-    label: "Auto-pilot",
-    subLabel: "File → ledger. Rules auto-categorize.",
     icon: "zap",
     gates: 0,
     tone: "pos",
   },
   approve: {
-    label: "Approve-each",
-    subLabel: "File → bank. You approve each ledger entry.",
     icon: "shield",
     gates: 1,
     tone: "primary",
   },
   manual: {
-    label: "Manual review",
-    subLabel: "Two-pane staging + reconcile — on the web app.",
     icon: "eye",
     gates: 2,
     tone: "mutedForeground",
   },
 };
+
+/** A mode's name ("Auto-pilot"), in the active language (`inboxLib.mode.*`). */
+export function modeLabel(mode: AccountMode): string {
+  return tr(`inboxLib.mode.${mode}.label`);
+}
+
+/** A mode's one-line description, in the active language. */
+export function modeSubLabel(mode: AccountMode): string {
+  return tr(`inboxLib.mode.${mode}.subLabel`);
+}
 
 export const MODE_ORDER: AccountMode[] = ["auto", "approve", "manual"];
 

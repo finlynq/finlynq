@@ -27,10 +27,7 @@ import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { Icon } from "../components/icon";
 import {
-  BANK_FEED_NOT_CONNECTED_TEXT,
-  BANK_FEED_TIMING_TEXT,
   SIMPLEFIN_BRIDGE_URL,
-  SYNC_PROBLEMS_HELP_TEXT,
   lastSyncLine,
   lastSyncProblemNote,
   problemsHeading,
@@ -40,11 +37,12 @@ import {
 } from "../lib/bank-feed";
 import type { SimplefinStatus } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
-
-const NETWORK_ERROR = "Cannot connect to server";
+import { useT } from "../i18n";
 
 export default function BankFeedScreen() {
   const { colors } = useTheme();
+  const t = useT("bankFeed");
+  const tl = useT("bankFeedLib");
   const navigation = useNavigation<NativeStackNavigationProp<MoreStackParamList, "BankFeed">>();
   const [status, setStatus] = useState<SimplefinStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -76,11 +74,11 @@ export default function BankFeedScreen() {
       }
     } catch (e) {
       logger.error("bank-feed", "status threw", { detail: String(e) });
-      if (alive.current) setLoadError(NETWORK_ERROR);
+      if (alive.current) setLoadError(t("networkError"));
     } finally {
       if (alive.current) setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -106,12 +104,12 @@ export default function BankFeedScreen() {
       await load();
     } catch (e) {
       logger.error("bank-feed", "sync threw", { detail: String(e) });
-      if (alive.current) setSyncError("Could not reach the server. Try again in a moment.");
+      if (alive.current) setSyncError(t("syncUnreachable"));
     } finally {
       syncingRef.current = false;
       if (alive.current) setSyncing(false);
     }
-  }, [load]);
+  }, [load, t]);
 
   const open = (t: SyncTarget) => {
     if (t.screen === "StagedImport") navigation.navigate("StagedImport", { id: t.id, title: t.title });
@@ -127,13 +125,13 @@ export default function BankFeedScreen() {
           style={styles.back}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("back")}
         >
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-          Bank feed
+          {t("title")}
         </Text>
         <View style={{ width: 70 }} />
       </View>
@@ -146,7 +144,7 @@ export default function BankFeedScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.body, { color: colors.destructive }]}>{loadError}</Text>
             <TouchableOpacity onPress={() => load()} accessibilityRole="button" style={styles.retry}>
-              <Text style={[styles.retryText, { color: colors.primary }]}>Try again</Text>
+              <Text style={[styles.retryText, { color: colors.primary }]}>{t("tryAgain")}</Text>
             </TouchableOpacity>
           </View>
         ) : !status ? (
@@ -154,7 +152,7 @@ export default function BankFeedScreen() {
         ) : !status.connected ? (
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.cardTitle, { color: colors.foreground }]}>SimpleFIN</Text>
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>{BANK_FEED_NOT_CONNECTED_TEXT}</Text>
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>{tl("notConnected")}</Text>
             {syncError ? <Text style={[styles.body, { color: colors.destructive }]}>{syncError}</Text> : null}
           </View>
         ) : (
@@ -162,12 +160,12 @@ export default function BankFeedScreen() {
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.cardTop}>
                 <Text style={[styles.cardTitle, { color: colors.foreground }]}>SimpleFIN</Text>
-                <Text style={[styles.connected, { color: colors.pos }]}>Connected</Text>
+                <Text style={[styles.connected, { color: colors.pos }]}>{t("connected")}</Text>
               </View>
               <Text style={[styles.body, { color: colors.mutedForeground }]}>{lastSyncLine(status)}</Text>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Sync now"
+                accessibilityLabel={t("syncNow")}
                 accessibilityState={{ disabled: syncing, busy: syncing }}
                 disabled={syncing}
                 activeOpacity={0.7}
@@ -180,12 +178,12 @@ export default function BankFeedScreen() {
                   <Icon name="refresh" size={16} color={colors.primaryForeground} />
                 )}
                 <Text style={[styles.syncText, { color: colors.primaryForeground }]}>
-                  {syncing ? "Syncing…" : "Sync now"}
+                  {syncing ? t("syncing") : t("syncNow")}
                 </Text>
               </TouchableOpacity>
               {syncing ? (
                 <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                  This can take up to a minute while SimpleFIN answers.
+                  {t("syncWait")}
                 </Text>
               ) : null}
             </View>
@@ -202,7 +200,7 @@ export default function BankFeedScreen() {
           </>
         )}
 
-        <Text style={[styles.footer, { color: colors.mutedForeground }]}>{BANK_FEED_TIMING_TEXT}</Text>
+        <Text style={[styles.footer, { color: colors.mutedForeground }]}>{tl("timing")}</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -210,6 +208,8 @@ export default function BankFeedScreen() {
 
 function SyncResult({ summary, onOpen }: { summary: SyncSummary; onOpen: (t: SyncTarget) => void }) {
   const { colors } = useTheme();
+  const t = useT("bankFeed");
+  const tl = useT("bankFeedLib");
   return (
     <>
       {summary.problems.length > 0 ? (
@@ -222,13 +222,13 @@ function SyncResult({ summary, onOpen }: { summary: SyncSummary; onOpen: (t: Syn
               • {p}
             </Text>
           ))}
-          <Text style={[styles.body, { color: colors.accentForeground }]}>{SYNC_PROBLEMS_HELP_TEXT}</Text>
+          <Text style={[styles.body, { color: colors.accentForeground }]}>{tl("problemsHelp")}</Text>
           <TouchableOpacity
             accessibilityRole="link"
             onPress={() => Linking.openURL(SIMPLEFIN_BRIDGE_URL)}
             style={styles.retry}
           >
-            <Text style={[styles.retryText, { color: colors.primary }]}>Open simplefin.org</Text>
+            <Text style={[styles.retryText, { color: colors.primary }]}>{t("openSimplefin")}</Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -246,7 +246,7 @@ function SyncResult({ summary, onOpen }: { summary: SyncSummary; onOpen: (t: Syn
             {a.target ? (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`${a.target.label} ${a.accountName}`}
+                accessibilityLabel={t("targetA11y", { label: a.target.label, account: a.accountName })}
                 onPress={() => a.target && onOpen(a.target)}
                 hitSlop={8}
                 style={styles.accountAction}
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  accountText: { flex: 1, marginRight: 8 },
+  accountText: { flex: 1, marginEnd: 8 },
   accountName: { fontSize: 14, fontWeight: "600" },
   accountDetail: { fontSize: 12, marginTop: 2, lineHeight: 17 },
   accountAction: { flexDirection: "row", alignItems: "center", gap: 2 },

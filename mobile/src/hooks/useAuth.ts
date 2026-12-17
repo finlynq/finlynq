@@ -23,6 +23,7 @@ import {
 } from "../api/client";
 import { mfaPendingToken, mfaVerifyOutcome } from "../lib/mfa";
 import { logger } from "../lib/logger";
+import { tr } from "../i18n";
 import { clearSnapshot as clearWidgetSnapshot } from "../../modules/finlynq-widgets";
 import { BUDGET_COLLAPSED_KEY } from "../lib/budgets";
 import { clearLogoVersions } from "../lib/account-logos";
@@ -52,19 +53,22 @@ interface StoredCredentials {
 // explicit LocalAuthentication call in silent re-login (keeping both would
 // double-prompt). The write and every read MUST pass the same options or the
 // read fails.
-const CREDENTIAL_STORE_OPTS: SecureStore.SecureStoreOptions = {
-  requireAuthentication: true,
-  authenticationPrompt: "Sign in to Finlynq",
-};
+// A function, not a constant: the OS prompt's text is in the active language.
+function credentialStoreOpts(): SecureStore.SecureStoreOptions {
+  return {
+    requireAuthentication: true,
+    authenticationPrompt: tr("useAuth.credentialPrompt"),
+  };
+}
 
 /** Persist identifier+password to hardware-backed SecureStore behind an OS auth
- *  gate (see `CREDENTIAL_STORE_OPTS`). JSON-encoded; SecureStore is the ONLY
+ *  gate (see `credentialStoreOpts`). JSON-encoded; SecureStore is the ONLY
  *  sink — never write these to AsyncStorage. */
 async function persistCredentials(creds: StoredCredentials): Promise<void> {
   await SecureStore.setItemAsync(
     STORED_CREDENTIALS_KEY,
     JSON.stringify(creds),
-    CREDENTIAL_STORE_OPTS
+    credentialStoreOpts()
   );
 }
 
@@ -75,7 +79,7 @@ async function persistCredentials(creds: StoredCredentials): Promise<void> {
 async function readStoredCredentials(): Promise<StoredCredentials | null> {
   let raw: string | null;
   try {
-    raw = await SecureStore.getItemAsync(STORED_CREDENTIALS_KEY, CREDENTIAL_STORE_OPTS);
+    raw = await SecureStore.getItemAsync(STORED_CREDENTIALS_KEY, credentialStoreOpts());
   } catch {
     return null;
   }
@@ -499,7 +503,7 @@ function useAuthEngine() {
         await finishLogin(res.token, { identifier: trimmedId, password }, opts?.enableBiometric);
         return true;
       }
-      const errorMsg = (res.data?.error as string) || "Sign in failed";
+      const errorMsg = (res.data?.error as string) || tr("useAuth.signInFailed");
       logger.warn("auth", "sign-in rejected", { status: res.status, error: errorMsg });
       setState((s) => ({ ...s, isLoading: false, error: errorMsg }));
       return false;
@@ -513,7 +517,7 @@ function useAuthEngine() {
       setState((s) => ({
         ...s,
         isLoading: false,
-        error: "Can't reach the server. Check your connection and server URL.",
+        error: tr("useAuth.unreachableUrl"),
       }));
       return false;
     }
@@ -556,7 +560,7 @@ function useAuthEngine() {
         setState((s) => ({
           ...s,
           isLoading: false,
-          error: "Can't reach the server. Check your connection and try again.",
+          error: tr("useAuth.unreachable"),
         }));
         return false;
       }
@@ -603,7 +607,7 @@ function useAuthEngine() {
         refreshSessionMeta();
         return true;
       }
-      const errorMsg = (res.data?.error as string) || "Registration failed";
+      const errorMsg = (res.data?.error as string) || tr("useAuth.registrationFailed");
       logger.warn("auth", "register rejected", { status: res.status, error: errorMsg });
       setState((s) => ({ ...s, isLoading: false, error: errorMsg }));
       return false;
@@ -617,7 +621,7 @@ function useAuthEngine() {
       setState((s) => ({
         ...s,
         isLoading: false,
-        error: "Can't reach the server. Check your connection and server URL.",
+        error: tr("useAuth.unreachableUrl"),
       }));
       return false;
     }
@@ -812,8 +816,8 @@ function useAuthEngine() {
     if (recovery === "logged_out") return false;
     try {
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: "Unlock Finlynq",
-        fallbackLabel: "Use Password",
+        promptMessage: tr("useAuth.unlockPrompt"),
+        fallbackLabel: tr("useAuth.usePassword"),
         disableDeviceFallback: false,
       });
       if (!result.success) return false;
@@ -858,7 +862,7 @@ function useAuthEngine() {
 
       const enrolled = await LocalAuthentication.isEnrolledAsync();
       if (!enrolled) {
-        const error = "No biometrics enrolled on this device";
+        const error = tr("useAuth.noBiometrics");
         setState((s) => ({ ...s, error }));
         return { ok: false, error };
       }
@@ -884,17 +888,17 @@ function useAuthEngine() {
         if (!identifier) {
           return {
             ok: false,
-            error: "Couldn't confirm your account. Sign in again, then enable biometrics.",
+            error: tr("useAuth.cannotConfirmAccount"),
           };
         }
         let res: Awaited<ReturnType<typeof endpoints.login>>;
         try {
           res = await endpoints.login(identifier, password);
         } catch {
-          return { ok: false, error: "Can't reach the server. Check your connection and try again." };
+          return { ok: false, error: tr("useAuth.unreachable") };
         }
         if (!res.ok) {
-          return { ok: false, error: (res.data?.error as string) || "Password incorrect" };
+          return { ok: false, error: (res.data?.error as string) || tr("useAuth.passwordIncorrect") };
         }
         if (res.token) {
           setAuthToken(res.token);

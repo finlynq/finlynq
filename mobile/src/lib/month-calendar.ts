@@ -5,6 +5,7 @@
 // src/components/month-calendar.tsx.
 
 import { addDays } from "./subscriptions";
+import { formatDateLocale, formatMonthYear } from "../i18n/format";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -41,21 +42,19 @@ export function datePartsOf(iso: string): { year: number; month: number; day: nu
 
 /** Grid title, e.g. "July 2026". */
 export function monthTitle(year: number, month: number): string {
-  return new Date(Date.UTC(year, month, 1)).toLocaleDateString("en-CA", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return formatMonthYear(year, month, "long");
 }
 
 /** Selected-day heading, e.g. "Saturday, July 4". */
 export function dayTitle(year: number, month: number, day: number): string {
-  return new Date(Date.UTC(year, month, day)).toLocaleDateString("en-CA", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return formatDateLocale(isoDay(year, month, day), { weekday: "long", month: "long", day: "numeric" }, () =>
+    new Date(Date.UTC(year, month, day)).toLocaleDateString("en-CA", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      timeZone: "UTC",
+    }),
+  );
 }
 
 // ─── Week / month / year periods (week + year views) ────────────────────────
@@ -124,12 +123,14 @@ export function rollupByMonth(days: Array<PeriodTotals & { date: string }>): Map
 
 const shortDate = (iso: string, withYear: boolean) => {
   const p = datePartsOf(iso);
-  return new Date(Date.UTC(p.year, p.month, p.day)).toLocaleDateString("en-CA", {
-    month: "short",
-    day: "numeric",
-    ...(withYear ? { year: "numeric" } : {}),
-    timeZone: "UTC",
-  });
+  return formatDateLocale(iso, { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) }, () =>
+    new Date(Date.UTC(p.year, p.month, p.day)).toLocaleDateString("en-CA", {
+      month: "short",
+      day: "numeric",
+      ...(withYear ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    }),
+  );
 };
 
 /** Heading for the visible period: "Jun 28 – Jul 4, 2026" / "July 2026" / "2026". */

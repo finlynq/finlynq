@@ -32,6 +32,13 @@ import { PayeeInput } from "../components/PayeeInput";
 import { clearNameOptionsCache } from "../hooks/useNameOptions";
 import type { Account, Category } from "../../../shared/types";
 import type { TransferEditSeed } from "../lib/transfer-pair";
+import { tr, useT } from "../i18n";
+import { flowArrow, ltrIsolate } from "../i18n/active";
+import { formatNumberLocale } from "../i18n/format";
+
+/** An exchange rate to six decimals ("0.920000"), in the active language. */
+const rate6 = (n: number) =>
+  formatNumberLocale(n, { minimumFractionDigits: 6, maximumFractionDigits: 6 }, (x) => x.toFixed(6));
 
 type Mode = "expense" | "income" | "transfer";
 
@@ -61,6 +68,8 @@ type AddRoute = RouteProp<
 
 export default function AddTransactionScreen() {
   const { colors } = useTheme();
+  const t = useT("addTransaction");
+  const tc = useT("common");
   const navigation = useNavigation<{ goBack: () => void; pop?: (count?: number) => void }>();
   const route = useRoute<AddRoute>();
   // Editing an existing transfer pair: same form, pre-filled from both legs,
@@ -242,7 +251,7 @@ export default function AddTransactionScreen() {
         const res = await endpoints.getFxPreview({ from: fromCurrency, to: toCurrency, date, amount: amountNum });
         if (cancelled) return;
         if (!res.success) {
-          setFxPreview({ state: "error", message: res.error || "Rate lookup failed" });
+          setFxPreview({ state: "error", message: res.error || tr("addTransaction.rateLookupFailed") });
           return;
         }
         if (res.data?.needsOverride === true) {
@@ -263,7 +272,7 @@ export default function AddTransactionScreen() {
         if (cancelled) return;
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.warn("add-tx", "fx preview threw", { detail });
-        setFxPreview({ state: "error", message: "Cannot connect to server" });
+        setFxPreview({ state: "error", message: tr("addTransaction.cannotConnect") });
       }
     }, FX_PREVIEW_DEBOUNCE_MS);
     return () => {
@@ -320,15 +329,15 @@ export default function AddTransactionScreen() {
   const handleSaveEntry = async () => {
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount === 0) {
-      Alert.alert("Error", "Please enter a valid amount");
+      Alert.alert(tc("error"), t("invalidAmount"));
       return;
     }
     if (!selectedAccountId) {
-      Alert.alert("Error", "Please select an account");
+      Alert.alert(tc("error"), t("selectAccountError"));
       return;
     }
     if (!selectedCategoryId) {
-      Alert.alert("Error", "Please select a category");
+      Alert.alert(tc("error"), t("selectCategoryError"));
       return;
     }
     const finalAmount = isExpense ? -Math.abs(parsedAmount) : Math.abs(parsedAmount);
@@ -352,12 +361,12 @@ export default function AddTransactionScreen() {
         navigation.goBack();
       } else {
         logger.warn("add-tx", "create rejected", { error: res.error });
-        Alert.alert("Error", "error" in res ? res.error : "Failed to create transaction");
+        Alert.alert(tc("error"), "error" in res ? res.error : t("createFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("add-tx", "create threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -366,15 +375,15 @@ export default function AddTransactionScreen() {
   const handleSaveTransfer = async () => {
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      Alert.alert("Error", "Please enter a valid amount");
+      Alert.alert(tc("error"), t("invalidAmount"));
       return;
     }
     if (!fromAccountId || !toAccountId) {
-      Alert.alert("Error", "Pick both a From and a To account");
+      Alert.alert(tc("error"), t("pickBothAccounts"));
       return;
     }
     if (fromAccountId === toAccountId) {
-      Alert.alert("Error", "From and To must be different accounts");
+      Alert.alert(tc("error"), t("sameAccounts"));
       return;
     }
     // Cross-currency: send what the To account actually received. Blank →
@@ -383,7 +392,7 @@ export default function AddTransactionScreen() {
     if (isCrossCurrency && receivedAmount.trim()) {
       const parsed = parseFloat(receivedAmount);
       if (!Number.isFinite(parsed) || parsed < 0) {
-        Alert.alert("Error", `Please enter a valid amount received in ${toCurrency}`);
+        Alert.alert(tc("error"), t("invalidReceived", { currency: ltrIsolate(toCurrency) }));
         return;
       }
       received = parsed;
@@ -422,20 +431,24 @@ export default function AddTransactionScreen() {
         logger.warn("add-tx", "transfer needs an amount received", { error: res.error });
         setFxPreview({ state: "needs-override" });
         Alert.alert(
-          "Enter the amount received",
-          `There's no market exchange rate for ${fromCurrency} to ${toCurrency} on ${date}. Type the amount that arrived in ${toCurrency}.`
+          t("needsOverrideTitle"),
+          t("needsOverrideBody", {
+            from: ltrIsolate(fromCurrency),
+            to: ltrIsolate(toCurrency),
+            date: ltrIsolate(date),
+          }),
         );
       } else {
         logger.warn("add-tx", "transfer rejected", { error: res.error });
         Alert.alert(
-          "Error",
-          "error" in res ? res.error : editSeed ? "Failed to save transfer" : "Failed to create transfer",
+          tc("error"),
+          "error" in res ? res.error : editSeed ? t("saveTransferFailed") : t("createTransferFailed"),
         );
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("add-tx", "transfer threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -457,28 +470,28 @@ export default function AddTransactionScreen() {
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: colors.foreground }]}>Add Transaction</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{t("titleAdd")}</Text>
           <View style={{ width: 48 }} />
         </View>
         <View style={styles.emptyState}>
-          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Set up first</Text>
+          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t("setUpFirst")}</Text>
           {accounts.length === 0 && (
             <Text style={[styles.emptyLine, { color: colors.mutedForeground }]}>
-              • Add an account: Accounts tab → + Add
+              {t("setUpAccount", { arrow: flowArrow() })}
             </Text>
           )}
           {categories.length === 0 && (
             <Text style={[styles.emptyLine, { color: colors.mutedForeground }]}>
-              • Add a category: More → Categories → + Add
+              {t("setUpCategory", { arrow: flowArrow() })}
             </Text>
           )}
           <TouchableOpacity
             style={[styles.goBackBtn, { backgroundColor: colors.primary }]}
             onPress={() => navigation.goBack()}
           >
-            <Text style={[styles.goBackBtnText, { color: colors.primaryForeground }]}>Go back</Text>
+            <Text style={[styles.goBackBtnText, { color: colors.primaryForeground }]}>{t("goBack")}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -486,9 +499,9 @@ export default function AddTransactionScreen() {
   }
 
   const segments: { key: Mode; label: string; activeBg: string; activeFg: string }[] = [
-    { key: "expense", label: "Expense", activeBg: colors.neg, activeFg: "#ffffff" },
-    { key: "income", label: "Income", activeBg: colors.pos, activeFg: "#ffffff" },
-    { key: "transfer", label: "Transfer", activeBg: colors.primary, activeFg: colors.primaryForeground },
+    { key: "expense", label: t("modeExpense"), activeBg: colors.neg, activeFg: "#ffffff" },
+    { key: "income", label: t("modeIncome"), activeBg: colors.pos, activeFg: "#ffffff" },
+    { key: "transfer", label: t("modeTransfer"), activeBg: colors.primary, activeFg: colors.primaryForeground },
   ];
 
   // Tappable summary field that opens a searchable picker sheet — replaces the
@@ -540,20 +553,20 @@ export default function AddTransactionScreen() {
       toAccountId === editSeed.toAccountId &&
       Math.abs(sentNum - editSeed.enteredAmount) < 0.005 &&
       Math.abs(recvNum - editSeed.receivedAmount) < 0.005;
-    const rateSource = isAsBooked ? "as booked" : matchesPreview && preview ? preview.source : "entered";
+    const rateSource = isAsBooked ? t("rateAsBooked") : matchesPreview && preview ? preview.source : t("rateEntered");
     const caption =
       impliedRate != null
-        ? `rate ${impliedRate.toFixed(6)} · ${rateSource}`
+        ? t("rateCaption", { rate: rate6(impliedRate), source: rateSource })
         : fxPreview.state === "loading"
-          ? "Calculating…"
+          ? t("calculating")
           : preview
-            ? `rate ${preview.rate.toFixed(6)} · ${preview.source}`
+            ? t("rateCaption", { rate: rate6(preview.rate), source: preview.source })
             : null;
     return (
       <View style={[styles.fxBox, { borderColor: colors.border, backgroundColor: colors.secondary }]}>
         <View style={styles.fxHead}>
           <Text style={[fieldStyles.label, styles.fxLabel, { color: colors.mutedForeground }]}>
-            AMOUNT RECEIVED ({toCurrency})
+            {t("amountReceivedLabel", { currency: ltrIsolate(toCurrency) })}
           </Text>
           {caption ? (
             <Text style={[styles.fxCaption, { color: colors.mutedForeground }]}>{caption}</Text>
@@ -572,24 +585,28 @@ export default function AddTransactionScreen() {
           keyboardType="decimal-pad"
           placeholder={preview ? preview.converted.toFixed(2) : "0.00"}
           placeholderTextColor={colors.mutedForeground}
-          accessibilityLabel={`Amount received in ${toCurrency}`}
+          accessibilityLabel={t("amountReceivedA11y", { currency: ltrIsolate(toCurrency) })}
         />
         <Text style={[styles.fxNote, { color: colors.mutedForeground }]}>
-          The amount above leaves {safeName(fromAccount?.name, "the From account")} in {fromCurrency}.{" "}
-          {isAsBooked
-            ? "Saved from the original transfer. Override with the actual amount your bank credited."
-            : "Pre-filled from market FX. Override with the actual amount your bank credited."}
+          {t(isAsBooked ? "fxNoteBooked" : "fxNoteMarket", {
+            account: safeName(fromAccount?.name, t("theFromAccount")),
+            currency: ltrIsolate(fromCurrency),
+          })}
         </Text>
         {preview && impliedRate != null && !matchesPreview ? (
           <Text style={[styles.fxNote, { color: colors.mutedForeground }]}>
-            Market rate on {formatShortDate(preview.date)}: {preview.rate.toFixed(6)} ({preview.source}) →{" "}
-            {formatCurrency(preview.converted, preview.to)}
+            {t("marketRate", {
+              date: formatShortDate(preview.date),
+              rate: rate6(preview.rate),
+              source: preview.source,
+              arrow: flowArrow(),
+              amount: formatCurrency(preview.converted, preview.to),
+            })}
           </Text>
         ) : null}
         {fxPreview.state === "needs-override" ? (
           <Text style={[styles.fxNote, { color: colors.neg }]}>
-            No market rate is available for {fromCurrency} to {toCurrency} on this date. Type the amount
-            received.
+            {t("noMarketRate", { from: ltrIsolate(fromCurrency), to: ltrIsolate(toCurrency) })}
           </Text>
         ) : null}
         {fxPreview.state === "error" ? (
@@ -603,14 +620,14 @@ export default function AddTransactionScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined} // i18n-ignore: platform behaviour, not text
       >
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]}>
-            {editSeed ? "Edit Transfer" : isTransfer ? "Transfer" : "Add Transaction"}
+            {editSeed ? t("titleEditTransfer") : isTransfer ? t("titleTransfer") : t("titleAdd")}
           </Text>
           <TouchableOpacity
             onPress={isTransfer ? handleSaveTransfer : handleSaveEntry}
@@ -619,7 +636,7 @@ export default function AddTransactionScreen() {
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={[styles.saveBtn, { color: colors.primary }]}>Save</Text>
+              <Text style={[styles.saveBtn, { color: colors.primary }]}>{tc("save")}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -658,7 +675,7 @@ export default function AddTransactionScreen() {
               style={[styles.amountInput, { color: colors.foreground }]}
               value={amount}
               onChangeText={setAmount}
-              accessibilityLabel="Amount"
+              accessibilityLabel={t("amountA11y")}
               keyboardType="decimal-pad"
               placeholder="0.00"
               placeholderTextColor={colors.mutedForeground}
@@ -669,9 +686,9 @@ export default function AddTransactionScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {/* Date — shared */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>DATE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("dateLabel")}</Text>
               <DateField
-                title="Date"
+                title={t("dateTitle")}
                 value={date}
                 onChange={setDate}
                 style={[fieldStyles.input, { backgroundColor: colors.secondary, borderColor: colors.border }]}
@@ -682,15 +699,15 @@ export default function AddTransactionScreen() {
               <>
                 {/* From account */}
                 <View style={fieldStyles.container}>
-                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>FROM</Text>
-                  {renderSelectField(accountLabel(fromAccountId), "Select account", () =>
+                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("fromLabel")}</Text>
+                  {renderSelectField(accountLabel(fromAccountId), t("selectAccount"), () =>
                     setOpenPicker("from")
                   )}
                 </View>
                 {/* To account */}
                 <View style={fieldStyles.container}>
-                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TO</Text>
-                  {renderSelectField(accountLabel(toAccountId), "Select account", () =>
+                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("toLabel")}</Text>
+                  {renderSelectField(accountLabel(toAccountId), t("selectAccount"), () =>
                     setOpenPicker("to")
                   )}
                 </View>
@@ -700,7 +717,7 @@ export default function AddTransactionScreen() {
               <>
                 {/* Payee */}
                 <View style={fieldStyles.container}>
-                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>PAYEE</Text>
+                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("payeeLabel")}</Text>
                   <PayeeInput
                     style={[fieldStyles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                     value={payee}
@@ -718,23 +735,23 @@ export default function AddTransactionScreen() {
 
                 {/* Account */}
                 <View style={fieldStyles.container}>
-                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>ACCOUNT</Text>
-                  {renderSelectField(accountLabel(selectedAccountId), "Select account", () =>
+                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("accountLabel")}</Text>
+                  {renderSelectField(accountLabel(selectedAccountId), t("selectAccount"), () =>
                     setOpenPicker("account")
                   )}
                 </View>
 
                 {/* Category */}
                 <View style={fieldStyles.container}>
-                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>CATEGORY</Text>
-                  {renderSelectField(categoryLabel(selectedCategoryId), "Select category", () =>
+                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("categoryLabel")}</Text>
+                  {renderSelectField(categoryLabel(selectedCategoryId), t("selectCategory"), () =>
                     setOpenPicker("category")
                   )}
                 </View>
 
                 {/* Tags */}
                 <View style={fieldStyles.container}>
-                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TAGS</Text>
+                  <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("tagsLabel")}</Text>
                   <TagInput value={tags} onValueChange={setTags} />
                 </View>
               </>
@@ -742,7 +759,7 @@ export default function AddTransactionScreen() {
 
             {/* Note — shared */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NOTE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("noteLabel")}</Text>
               <TextInput
                 style={[
                   fieldStyles.input,
@@ -753,8 +770,8 @@ export default function AddTransactionScreen() {
                   noteTouched.current = true;
                   setNote(v);
                 }}
-                accessibilityLabel="Note"
-                placeholder={editSeed && editSeed.note === null ? "Unchanged (type to replace)" : "Optional note"}
+                accessibilityLabel={t("noteA11y")}
+                placeholder={editSeed && editSeed.note === null ? t("noteUnchanged") : t("notePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 multiline
               />
@@ -763,39 +780,38 @@ export default function AddTransactionScreen() {
 
           {hasInvestment && !isTransfer && (
             <Text style={[styles.warning, { color: colors.mutedForeground }]}>
-              Investment accounts aren’t listed here — record buys, sells and dividends in the
-              Portfolio tab.
+              {t("investmentWarning")}
             </Text>
           )}
         </ScrollView>
 
         <PickerSheet
-          visible={openPicker === "account"}
-          title="Select account"
+          visible={openPicker === "account"} // i18n-ignore: picker id
+          title={t("selectAccount")}
           options={accountOptions}
           selectedId={selectedAccountId}
           onSelect={setSelectedAccountId}
           onClose={() => setOpenPicker(null)}
         />
         <PickerSheet
-          visible={openPicker === "category"}
-          title="Select category"
+          visible={openPicker === "category"} // i18n-ignore: picker id
+          title={t("selectCategory")}
           options={categoryOptions}
           selectedId={selectedCategoryId}
           onSelect={setSelectedCategoryId}
           onClose={() => setOpenPicker(null)}
         />
         <PickerSheet
-          visible={openPicker === "from"}
-          title="From account"
+          visible={openPicker === "from"} // i18n-ignore: picker id
+          title={t("fromAccount")}
           options={accountOptions}
           selectedId={fromAccountId}
           onSelect={setFromAccountId}
           onClose={() => setOpenPicker(null)}
         />
         <PickerSheet
-          visible={openPicker === "to"}
-          title="To account"
+          visible={openPicker === "to"} // i18n-ignore: picker id
+          title={t("toAccount")}
           options={accountOptions}
           selectedId={toAccountId}
           onSelect={setToAccountId}
@@ -839,7 +855,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  amountPrefix: { fontSize: 32, fontWeight: "700", marginRight: 4 },
+  amountPrefix: { fontSize: 32, fontWeight: "700", marginEnd: 4 },
   amountInput: {
     fontSize: 36,
     fontWeight: "800",
@@ -861,7 +877,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   fxHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" },
-  fxLabel: { marginRight: 8 },
+  fxLabel: { marginEnd: 8 },
   fxCaption: { fontSize: 11, marginBottom: 6, fontVariant: ["tabular-nums"] },
   fxNote: { fontSize: 12, lineHeight: 17, marginTop: 6 },
   emptyState: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32 },
@@ -886,7 +902,7 @@ const fieldStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    marginRight: 8,
+    marginEnd: 8,
   },
   chipText: { fontSize: 13, fontWeight: "500" },
   selectField: {
@@ -898,5 +914,5 @@ const fieldStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  selectText: { fontSize: 15, flex: 1, marginRight: 8 },
+  selectText: { fontSize: 15, flex: 1, marginEnd: 8 },
 });

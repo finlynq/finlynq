@@ -20,10 +20,8 @@ import { useTheme } from "../theme";
 import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { Icon } from "../components/icon";
+import { useT } from "../i18n";
 import {
-  FEEDBACK_EMPTY_TEXT,
-  FEEDBACK_LIST_ERROR,
-  FEEDBACK_LIST_HINT,
   feedbackStatusLabel,
   feedbackTypeLabel,
   replyCountLabel,
@@ -48,6 +46,8 @@ function typeBadgeColors(type: FeedbackType, colors: Theme["colors"]) {
 
 export default function FeedbackThreadsScreen() {
   const { colors } = useTheme();
+  const t = useT("feedbackThreads");
+  const tf = useT("feedbackLib");
   const navigation = useNavigation<NativeStackNavigationProp<MoreStackParamList, "FeedbackThreads">>();
   const isFocused = useIsFocused();
   const [items, setItems] = useState<FeedbackThreadSummary[] | null>(null);
@@ -71,15 +71,15 @@ export default function FeedbackThreadsScreen() {
       if (res.success) setItems(Array.isArray(res.data) ? res.data : []);
       else {
         logger.warn("feedback", "threads failed", { error: res.error });
-        setLoadError(FEEDBACK_LIST_ERROR);
+        setLoadError(tf("listError"));
       }
     } catch (e) {
       logger.error("feedback", "threads threw", { detail: String(e) });
-      if (alive.current) setLoadError(FEEDBACK_LIST_ERROR);
+      if (alive.current) setLoadError(tf("listError"));
     } finally {
       if (alive.current) setRefreshing(false);
     }
-  }, []);
+  }, [tf]);
 
   useEffect(() => {
     if (isFocused) load();
@@ -88,12 +88,12 @@ export default function FeedbackThreadsScreen() {
   const sendFeedback = (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel="Send feedback"
+      accessibilityLabel={t("sendFeedback")}
       activeOpacity={0.7}
       onPress={() => navigation.navigate("Feedback")}
       style={[styles.sendBtn, { backgroundColor: colors.primary }]}
     >
-      <Text style={[styles.sendText, { color: colors.primaryForeground }]}>Send feedback</Text>
+      <Text style={[styles.sendText, { color: colors.primaryForeground }]}>{t("sendFeedback")}</Text>
     </TouchableOpacity>
   );
 
@@ -104,13 +104,13 @@ export default function FeedbackThreadsScreen() {
           style={styles.back}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("back")}
         >
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-          Your feedback
+          {t("title")}
         </Text>
         <View style={{ width: 70 }} />
       </View>
@@ -119,13 +119,13 @@ export default function FeedbackThreadsScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
       >
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{FEEDBACK_LIST_HINT}</Text>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tf("listHint")}</Text>
 
         {loadError ? (
           <View accessibilityRole="alert" style={styles.errorBlock}>
             <Text style={[styles.body, { color: colors.destructive }]}>{loadError}</Text>
             <TouchableOpacity onPress={() => load()} accessibilityRole="button" style={styles.retry}>
-              <Text style={[styles.retryText, { color: colors.primary }]}>Try again</Text>
+              <Text style={[styles.retryText, { color: colors.primary }]}>{t("tryAgain")}</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -137,7 +137,7 @@ export default function FeedbackThreadsScreen() {
         {items && items.length === 0 ? (
           <View style={[styles.card, styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.body, styles.emptyText, { color: colors.mutedForeground }]}>
-              {FEEDBACK_EMPTY_TEXT}
+              {tf("emptyText")}
             </Text>
             {sendFeedback}
           </View>
@@ -159,13 +159,14 @@ export default function FeedbackThreadsScreen() {
 
 function ThreadRow({ thread, onOpen }: { thread: FeedbackThreadSummary; onOpen: () => void }) {
   const { colors } = useTheme();
+  const t = useT("feedbackThreads");
   const typeColors = typeBadgeColors(thread.type, colors);
   const replies = replyCountLabel(thread.messageCount);
   const typeLabel = feedbackTypeLabel(thread.type);
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={`Open ${typeLabel} feedback${thread.unread ? ", new reply" : ""}`}
+      accessibilityLabel={t(thread.unread ? "openThreadUnread" : "openThread", { type: thread.type })}
       activeOpacity={0.7}
       onPress={onOpen}
       style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -181,7 +182,7 @@ function ThreadRow({ thread, onOpen }: { thread: FeedbackThreadSummary; onOpen: 
         </View>
         {thread.unread ? (
           <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>New reply</Text>
+            <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>{t("newReply")}</Text>
           </View>
         ) : null}
       </View>

@@ -36,6 +36,9 @@ import type { MoreStackParamList } from "../navigation/MoreStack";
 import type { TransactionsStackParamList } from "../navigation/TransactionsStack";
 import { HomeCalendarCard } from "../components/HomeCalendarCard";
 import { UpdateBanner } from "../components/UpdateBanner";
+import { localizedServerText, tr, useT } from "../i18n";
+import { rowChevron } from "../i18n/active";
+import { formatPercent } from "../i18n/format";
 
 /** Summary tiles use whole units; transaction rows keep cents. */
 function formatWhole(amount: number, currency: string): string {
@@ -71,8 +74,15 @@ function settle<T>(p: Promise<ApiResponse<T>>): Promise<ApiResponse<T>> {
   return p.catch((e: unknown) => {
     const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
     logger.error("dashboard", "request threw", { detail });
-    return { success: false as const, error: "Cannot connect to server" };
+    return { success: false as const, error: tr("dashboard.cannotConnect") };
   });
+}
+
+/** The server's English grade, in the active language (the web's `dashboard.healthGrade` keys). */
+const HEALTH_GRADE_KEYS: Record<string, string> = { Excellent: "excellent", Good: "good", Fair: "fair", "Needs Work": "needsWork" };
+function healthGradeLabel(grade: string): string {
+  const key = HEALTH_GRADE_KEYS[grade];
+  return localizedServerText(grade, key && `dashboard.healthGrade.${key}`);
 }
 
 function HealthScoreRing({ score, grade, color }: { score: number; grade: string; color: string }) {
@@ -107,9 +117,9 @@ function HealthScoreRing({ score, grade, color }: { score: number; grade: string
               borderWidth: strokeWidth,
               borderColor: color,
               borderTopColor: pct > 75 ? color : "transparent",
-              borderRightColor: pct > 50 ? color : "transparent",
+              borderEndColor: pct > 50 ? color : "transparent",
               borderBottomColor: pct > 25 ? color : "transparent",
-              borderLeftColor: color,
+              borderStartColor: color,
               position: "absolute",
             },
           ]}
@@ -173,6 +183,7 @@ function BudgetProgressBar({
 
 export default function DashboardScreen() {
   const { colors } = useTheme();
+  const t = useT("dashboard");
   const isFocused = useIsFocused();
   const navigation = useNavigation() as unknown as DashboardNav;
   // Same convention as TrendBars / CategoryDetailScreen (the jest RN mock
@@ -212,7 +223,7 @@ export default function DashboardScreen() {
       } else {
         // Keep the last good data (if any) — the error renders as a banner.
         logger.warn("dashboard", "dashboard fetch failed", { error: dashRes.error });
-        setError(dashRes.error || "Couldn't load your dashboard");
+        setError(dashRes.error || tr("dashboard.loadFailed"));
       }
       if (healthRes.success) setHealth(healthRes.data);
       else logger.warn("dashboard", "health-score fetch failed", { error: healthRes.error });
@@ -242,7 +253,7 @@ export default function DashboardScreen() {
 
   const currency = data?.displayCurrency || DEFAULT_DISPLAY_CURRENCY;
   const healthColor = health ? getHealthColor(health.score, colors) : colors.primary;
-  const monthTitle = data?.referenceMonth ? formatMonthLabel(data.referenceMonth) : "This Month";
+  const monthTitle = data?.referenceMonth ? formatMonthLabel(data.referenceMonth) : t("thisMonth");
   const savings = resolveSavingsRate(health, data);
   const budgetLines = budgetMonth ? budgetProgressLines(budgetMonth) : [];
   const budgetCurrency = budgetMonth?.currency || currency;
@@ -269,14 +280,14 @@ export default function DashboardScreen() {
       style={[styles.banner, { backgroundColor: colors.card, borderColor: colors.destructive }]}
     >
       <Text style={[styles.bannerText, { color: colors.destructive }]}>
-        {data ? `${error} — showing your last loaded data.` : error}
+        {data ? t("staleData", { error }) : error}
       </Text>
       <TouchableOpacity
         style={[styles.retryBtn, { borderColor: colors.border }]}
         onPress={() => fetchAll(true)}
         accessibilityRole="button"
       >
-        <Text style={[styles.retryText, { color: colors.primary }]}>Retry</Text>
+        <Text style={[styles.retryText, { color: colors.primary }]}>{t("retry")}</Text>
       </TouchableOpacity>
     </View>
   ) : null;
@@ -289,7 +300,7 @@ export default function DashboardScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => fetchAll(true)} />
         }
       >
-        <Text style={[styles.header, { color: colors.foreground }]}>Dashboard</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
 
         <UpdateBanner />
         {errorBanner}
@@ -306,7 +317,7 @@ export default function DashboardScreen() {
                   { backgroundColor: colors.card, borderColor: colors.border },
                 ]}
               >
-                <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>Net Worth</Text>
+                <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>{t("netWorth")}</Text>
                 <Text
                   style={[styles.cardValue, { color: colors.foreground }]}
                   numberOfLines={1}
@@ -317,7 +328,7 @@ export default function DashboardScreen() {
                 </Text>
                 <View style={styles.row}>
                   <View style={styles.halfCol}>
-                    <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>Assets</Text>
+                    <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>{t("assets")}</Text>
                     <Text
                       style={[styles.smallValue, { color: colors.pos }]}
                       numberOfLines={1}
@@ -329,7 +340,7 @@ export default function DashboardScreen() {
                   </View>
                   <View style={styles.halfCol}>
                     <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>
-                      Liabilities
+                      {t("liabilities")}
                     </Text>
                     <Text
                       style={[styles.smallValue, { color: colors.destructive }]}
@@ -353,9 +364,9 @@ export default function DashboardScreen() {
                   ]}
                 >
                   <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>
-                    Health Score
+                    {t("healthScore")}
                   </Text>
-                  <HealthScoreRing score={health.score} grade={health.grade} color={healthColor} />
+                  <HealthScoreRing score={health.score} grade={healthGradeLabel(health.grade)} color={healthColor} />
                 </View>
               )}
             </View>
@@ -369,9 +380,9 @@ export default function DashboardScreen() {
                   activeOpacity={0.7}
                   onPress={() => goTo.categoryReports("I")}
                   accessibilityRole="button"
-                  accessibilityLabel="Income by category"
+                  accessibilityLabel={t("incomeByCategory")}
                 >
-                  <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>Income ›</Text>
+                  <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>{t("incomeLink", { chevron: rowChevron() })}</Text>
                   <Text
                     style={[styles.smallValue, { color: colors.pos }]}
                     numberOfLines={1}
@@ -386,9 +397,9 @@ export default function DashboardScreen() {
                   activeOpacity={0.7}
                   onPress={() => goTo.categoryReports("E")}
                   accessibilityRole="button"
-                  accessibilityLabel="Expenses by category"
+                  accessibilityLabel={t("expensesByCategory")}
                 >
-                  <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>Expenses ›</Text>
+                  <Text style={[styles.smallLabel, { color: colors.mutedForeground }]}>{t("expensesLink", { chevron: rowChevron() })}</Text>
                   <Text
                     style={[styles.smallValue, { color: colors.destructive }]}
                     numberOfLines={1}
@@ -416,7 +427,7 @@ export default function DashboardScreen() {
                       { color: savings.pct < 0 ? colors.destructive : colors.mutedForeground },
                     ]}
                   >
-                    {savings.pct}% savings rate · {savings.period}
+                    {t("savingsRate", { pct: formatPercent(savings.pct), period: savings.period })}
                   </Text>
                 </View>
               )}
@@ -432,9 +443,9 @@ export default function DashboardScreen() {
               >
                 <View style={styles.cardHeaderRow}>
                   <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>
-                    Budget Progress
+                    {t("budgetProgress")}
                   </Text>
-                  <Text style={[styles.linkText, { color: colors.primary }]}>See all ›</Text>
+                  <Text style={[styles.linkText, { color: colors.primary }]}>{t("seeAll", { chevron: rowChevron() })}</Text>
                 </View>
                 {budgetLines.slice(0, BUDGET_PREVIEW_COUNT).map((line) => (
                   <BudgetProgressBar
@@ -442,6 +453,7 @@ export default function DashboardScreen() {
                     label={safeName(line.name)}
                     spent={line.spent}
                     budget={line.available}
+                    // i18n-ignore: status code, not UI text
                     isOver={line.status === "over"}
                     currency={budgetCurrency}
                     colors={colors}
@@ -449,7 +461,7 @@ export default function DashboardScreen() {
                 ))}
                 {budgetLines.length > BUDGET_PREVIEW_COUNT && (
                   <Text style={[styles.moreText, { color: colors.mutedForeground }]}>
-                    +{budgetLines.length - BUDGET_PREVIEW_COUNT} more budgets
+                    {t("moreBudgets", { count: budgetLines.length - BUDGET_PREVIEW_COUNT })}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -466,7 +478,7 @@ export default function DashboardScreen() {
             {/* Recent Transactions */}
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>
-                Recent Transactions
+                {t("recentTransactions")}
               </Text>
               {data.recentTransactions?.slice(0, 5).map((tx) => (
                 <TouchableOpacity
@@ -477,7 +489,7 @@ export default function DashboardScreen() {
                 >
                   <View style={styles.txLeft}>
                     <Text style={[styles.txPayee, { color: colors.foreground }]} numberOfLines={1}>
-                      {safeName(tx.payee || tx.note, "Transaction")}
+                      {safeName(tx.payee || tx.note, t("transactionFallback"))}
                     </Text>
                     <Text style={[styles.txDate, { color: colors.mutedForeground }]}>{tx.date}</Text>
                   </View>
@@ -494,7 +506,7 @@ export default function DashboardScreen() {
               ))}
               {(!data.recentTransactions || data.recentTransactions.length === 0) && (
                 <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-                  No recent transactions
+                  {t("noRecent")}
                 </Text>
               )}
             </View>
@@ -541,7 +553,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     justifyContent: "center",
   },
-  savingsFill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 12 },
+  savingsFill: { position: "absolute", start: 0, top: 0, bottom: 0, borderRadius: 12 },
   savingsText: { fontSize: 11, fontWeight: "600", textAlign: "center" },
   banner: {
     borderRadius: 12,
@@ -567,7 +579,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  txLeft: { flex: 1, marginRight: 12 },
+  txLeft: { flex: 1, marginEnd: 12 },
   txPayee: { fontSize: 14, fontWeight: "500" },
   txDate: { fontSize: 12, marginTop: 2 },
   txAmount: { fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
@@ -591,7 +603,7 @@ const budgetStyles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 4,
   },
-  name: { fontSize: 13, fontWeight: "500", flex: 1, marginRight: 8 },
+  name: { fontSize: 13, fontWeight: "500", flex: 1, marginEnd: 8 },
   amounts: { fontSize: 11 },
   bar: { height: 6, borderRadius: 3, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },

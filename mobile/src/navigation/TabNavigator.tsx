@@ -10,6 +10,7 @@ import AccountsStack from "./AccountsStack";
 import PortfolioStack from "./PortfolioStack";
 import TransactionsStack from "./TransactionsStack";
 import MoreStack, { type MoreStackParamList } from "./MoreStack";
+import { useT } from "../i18n";
 
 // Option B — "Wealth-led" IA: Home · Accounts · Portfolio · Transactions · More.
 export type TabParamList = {
@@ -29,10 +30,20 @@ const ICON_BY_ROUTE: Record<keyof TabParamList, IconName> = {
   More: "more",
 };
 
+// Tab labels: tabNavigator.<key>. The route names stay English (navigation ids).
+const LABEL_KEY_BY_ROUTE: Record<keyof TabParamList, string> = {
+  Home: "home",
+  Accounts: "accounts",
+  Portfolio: "portfolio",
+  Transactions: "transactions",
+  More: "more",
+};
+
 const Tab = createBottomTabNavigator<TabParamList>();
 
 export default function TabNavigator() {
   const { colors } = useTheme();
+  const t = useT("tabNavigator");
   // Add the bottom safe-area inset to the bar so the labels sit ABOVE the OS
   // gesture/home indicator instead of overlapping it. With edge-to-edge enabled
   // and an explicit height, RN would otherwise ignore the inset and the bar
@@ -43,6 +54,7 @@ export default function TabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
+        title: t(LABEL_KEY_BY_ROUTE[route.name]),
         // The tab bar is always dark in both light and dark mode (mirrors the
         // web sidebar) — uses the sidebar* token set.
         tabBarStyle: {

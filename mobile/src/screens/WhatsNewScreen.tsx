@@ -15,15 +15,19 @@ import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { Icon } from "../components/icon";
 import type { Announcement } from "../../../shared/types";
+import { useT } from "../i18n";
+import { formatDateLocale } from "../i18n/format";
 
 function fmtDate(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString();
+  if (Number.isNaN(d.getTime())) return "";
+  return formatDateLocale(d, { year: "numeric", month: "numeric", day: "numeric" }, (x) => x.toLocaleDateString());
 }
 
 export default function WhatsNewScreen() {
   const { colors } = useTheme();
+  const t = useT("whatsNew");
   const navigation = useNavigation<{ goBack: () => void }>();
   const [items, setItems] = useState<Announcement[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,14 +46,14 @@ export default function WhatsNewScreen() {
           if (!a.read) endpoints.markAnnouncementRead(a.id).catch(() => {});
         }
       } else {
-        setError("error" in res ? res.error : "Failed to load");
+        setError("error" in res ? res.error : t("loadFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("whats-new", "load threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -67,7 +71,7 @@ export default function WhatsNewScreen() {
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
           <Icon name="back" size={22} color={colors.foreground} />
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>What&apos;s New</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 22 }} />
       </View>
 
@@ -83,7 +87,7 @@ export default function WhatsNewScreen() {
         {error && <Text style={[styles.muted, { color: colors.destructive }]}>{error}</Text>}
         {items && items.length === 0 && !error && (
           <Text style={[styles.muted, { color: colors.mutedForeground }]}>
-            No announcements yet. Check back soon.
+            {t("empty")}
           </Text>
         )}
 

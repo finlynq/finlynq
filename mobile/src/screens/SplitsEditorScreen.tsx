@@ -32,6 +32,7 @@ import {
 } from "../lib/splits";
 import type { Account, Category } from "../../../shared/types";
 import type { TransactionsStackParamList } from "../navigation/TransactionsStack";
+import { useT } from "../i18n";
 
 type Props = NativeStackScreenProps<TransactionsStackParamList, "SplitsEditor">;
 
@@ -42,6 +43,8 @@ const NONE_ID = -1;
 
 export default function SplitsEditorScreen({ route, navigation }: Props) {
   const { colors } = useTheme();
+  const t = useT("splitsEditor");
+  const tc = useT("common");
   const { transactionId, totalAmount, currency } = route.params;
 
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -89,28 +92,28 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
 
   const categoryOptions: PickerOption[] = useMemo(
     () => [
-      { id: NONE_ID, label: "None" },
+      { id: NONE_ID, label: tc("none") },
       ...categories.map((c) => ({ id: c.id, label: safeName(c.name), sublabel: c.group || undefined })),
     ],
-    [categories]
+    [categories, tc]
   );
   const accountOptions: PickerOption[] = useMemo(
     () => [
-      { id: NONE_ID, label: "None" },
+      { id: NONE_ID, label: tc("none") },
       ...accounts.map((a) => ({ id: a.id, label: safeName(a.name), sublabel: a.currency })),
     ],
-    [accounts]
+    [accounts, tc]
   );
 
   const categoryLabel = (id: number | null) => {
     if (id == null) return null;
     const c = categories.find((x) => x.id === id);
-    return c ? safeName(c.name) : `Category #${id}`;
+    return c ? safeName(c.name) : t("categoryFallback", { id: String(id) });
   };
   const accountLabel = (id: number | null) => {
     if (id == null) return null;
     const a = accounts.find((x) => x.id === id);
-    return a ? safeName(a.name) : `Account #${id}`;
+    return a ? safeName(a.name) : t("accountFallback", { id: String(id) });
   };
 
   const setRow = (index: number, patch: Partial<SplitDraft>) =>
@@ -120,7 +123,7 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
 
   const handleSave = async () => {
     if (!canSave) {
-      Alert.alert("Not balanced", "Add at least two rows that sum to the transaction total.");
+      Alert.alert(t("notBalancedTitle"), t("notBalancedBody"));
       return;
     }
     setSaving(true);
@@ -131,22 +134,22 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
         navigation.goBack();
       } else {
         logger.warn("splits", "save rejected", { transactionId, error: res.error });
-        Alert.alert("Error", "error" in res ? res.error : "Failed to save splits");
+        Alert.alert(tc("error"), "error" in res ? res.error : t("saveFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("splits", "save threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
   };
 
   const handleClear = () => {
-    Alert.alert("Clear splits", "Remove all split rows from this transaction?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("clearTitle"), t("clearConfirm"), [
+      { text: tc("cancel"), style: "cancel" },
       {
-        text: "Clear",
+        text: t("clear"),
         style: "destructive",
         onPress: async () => {
           setSaving(true);
@@ -157,12 +160,12 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
               navigation.goBack();
             } else {
               logger.warn("splits", "clear rejected", { transactionId, error: res.error });
-              Alert.alert("Error", "error" in res ? res.error : "Failed to clear splits");
+              Alert.alert(tc("error"), "error" in res ? res.error : t("clearFailed"));
             }
           } catch (e) {
             const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
             logger.error("splits", "clear threw", { detail });
-            Alert.alert("Error", "Cannot connect to server");
+            Alert.alert(tc("error"), t("cannotConnect"));
           } finally {
             setSaving(false);
           }
@@ -173,10 +176,10 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
 
   // Balance badge — emerald balanced / amber under / coral over.
   const badge = balanced
-    ? { color: colors.pos, text: "Balanced" }
+    ? { color: colors.pos, text: t("balanced") }
     : remaining > 0
-      ? { color: colors.primary, text: `${formatCurrency(remaining, currency)} left` }
-      : { color: colors.neg, text: `${formatCurrency(Math.abs(remaining), currency)} over` };
+      ? { color: colors.primary, text: t("left", { amount: formatCurrency(remaining, currency) }) }
+      : { color: colors.neg, text: t("over", { amount: formatCurrency(Math.abs(remaining), currency) }) };
 
   if (loading) {
     return (
@@ -208,14 +211,14 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined} // i18n-ignore: platform behaviour, not text
       >
         {/* Header */}
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: colors.foreground }]}>Split transaction</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
           <TouchableOpacity onPress={handleSave} disabled={saving || !canSave}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
@@ -223,7 +226,7 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
               <Text
                 style={[styles.saveBtn, { color: canSave ? colors.primary : colors.mutedForeground }]}
               >
-                Save
+                {tc("save")}
               </Text>
             )}
           </TouchableOpacity>
@@ -233,12 +236,12 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
           {/* Total + balance badge */}
           <View style={[styles.summaryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View>
-              <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>TRANSACTION TOTAL</Text>
+              <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{t("totalLabel")}</Text>
               <Text style={[styles.summaryTotal, { color: colors.foreground }]}>
                 {formatCurrency(totalAmount, currency)}
               </Text>
               <Text style={[styles.summarySub, { color: colors.mutedForeground }]}>
-                Allocated {formatCurrency(totalAmount < 0 ? -allocated : allocated, currency)}
+                {t("allocated", { amount: formatCurrency(totalAmount < 0 ? -allocated : allocated, currency) })}
               </Text>
             </View>
             <View style={[styles.badge, { backgroundColor: badge.color }]}>
@@ -253,7 +256,7 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
               style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
               <View style={styles.rowHeader}>
-                <Text style={[styles.rowTitle, { color: colors.foreground }]}>Split {i + 1}</Text>
+                <Text style={[styles.rowTitle, { color: colors.foreground }]}>{t("splitN", { n: i + 1 })}</Text>
                 <TouchableOpacity
                   onPress={() => removeRow(i)}
                   disabled={rows.length <= 2}
@@ -268,21 +271,21 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
               </View>
 
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>CATEGORY</Text>
-                {renderSelectField(categoryLabel(row.categoryId), "None", () =>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("categoryLabel")}</Text>
+                {renderSelectField(categoryLabel(row.categoryId), tc("none"), () =>
                   setOpenPicker({ index: i, kind: "category" })
                 )}
               </View>
 
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>ACCOUNT</Text>
-                {renderSelectField(accountLabel(row.accountId), "None", () =>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("accountLabel")}</Text>
+                {renderSelectField(accountLabel(row.accountId), tc("none"), () =>
                   setOpenPicker({ index: i, kind: "account" })
                 )}
               </View>
 
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>AMOUNT</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("amountLabel")}</Text>
                 <TextInput
                   style={[
                     fieldStyles.input,
@@ -297,7 +300,7 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
               </View>
 
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NOTE</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("noteLabel")}</Text>
                 <TextInput
                   style={[
                     fieldStyles.input,
@@ -305,17 +308,17 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
                   ]}
                   value={row.note}
                   onChangeText={(v) => setRow(i, { note: v })}
-                  placeholder="Optional note"
+                  placeholder={t("notePlaceholder")}
                   placeholderTextColor={colors.mutedForeground}
                 />
               </View>
 
               <View style={[fieldStyles.container, { marginBottom: 0 }]}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TAGS</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("tagsLabel")}</Text>
                 <TagInput
                   value={row.tags}
                   onValueChange={(v) => setRow(i, { tags: v })}
-                  accessibilityLabel={`Tags for split ${i + 1}`}
+                  accessibilityLabel={t("tagsA11y", { n: i + 1 })}
                 />
               </View>
             </View>
@@ -327,7 +330,7 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
             onPress={addRow}
           >
             <Icon name="add" size={16} color={colors.primary} />
-            <Text style={[styles.addRowText, { color: colors.primary }]}>Add row</Text>
+            <Text style={[styles.addRowText, { color: colors.primary }]}>{t("addRow")}</Text>
           </TouchableOpacity>
 
           {/* Clear splits — only when the transaction already has saved splits */}
@@ -337,20 +340,19 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
               onPress={handleClear}
               disabled={saving}
             >
-              <Text style={[styles.clearText, { color: colors.destructive }]}>Clear splits</Text>
+              <Text style={[styles.clearText, { color: colors.destructive }]}>{t("clearTitle")}</Text>
             </TouchableOpacity>
           )}
 
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Splits divide this transaction for reporting. They don’t change the parent’s amount,
-            account, or category.
+            {t("hint")}
           </Text>
         </ScrollView>
 
         {/* Single shared picker sheet (category OR account for the open row). */}
         <PickerSheet
           visible={openPicker !== null}
-          title={openPicker?.kind === "account" ? "Select account" : "Select category"}
+          title={openPicker?.kind === "account" ? t("selectAccount") : t("selectCategory")}
           options={openPicker?.kind === "account" ? accountOptions : categoryOptions}
           selectedId={
             pickerRow
@@ -456,5 +458,5 @@ const fieldStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  selectText: { fontSize: 15, flex: 1, marginRight: 8 },
+  selectText: { fontSize: 15, flex: 1, marginEnd: 8 },
 });

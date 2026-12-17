@@ -24,15 +24,19 @@ import { PickerSheet, type PickerOption } from "../components/picker-sheet";
 import type { AccountBalance, AccountDetailRow, PortfolioOpKey, Transaction } from "../../../shared/types";
 import type { AccountsStackParamList } from "../navigation/AccountsStack";
 import type { PortfolioStackParamList } from "../navigation/PortfolioStack";
+import { useT } from "../i18n";
 
 type Props = NativeStackScreenProps<AccountsStackParamList, "AccountDetail">;
 
 // Ops offered by "+ Investment transaction", in the Portfolio chooser's order.
-const OP_OPTIONS: PickerOption[] = OP_ORDER.map((op, i) => ({
-  id: i,
-  label: OP_CONFIGS[op].title,
-  sublabel: OP_CONFIGS[op].subtitle,
-}));
+// Built at render (not module load) so the labels follow the app's language.
+function opOptions(): PickerOption[] {
+  return OP_ORDER.map((op, i) => ({
+    id: i,
+    label: OP_CONFIGS[op].title,
+    sublabel: OP_CONFIGS[op].subtitle,
+  }));
+}
 
 /**
  * The OperationForm preselect writes the id into `accountId` AND
@@ -46,6 +50,8 @@ function preselectFor(op: PortfolioOpKey, accountId: number): number | undefined
 
 export default function AccountDetailScreen({ route, navigation }: Props) {
   const { colors } = useTheme();
+  const t = useT("accountDetail");
+  const tc = useT("common");
   const accountId = route.params.account.accountId;
   const logoVersions = useAccountLogoVersions();
   const isFocused = useIsFocused();
@@ -82,11 +88,11 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
     } catch (e) {
       const d = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("account-detail", "fetch threw", { detail: d });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setLoading(false);
     }
-  }, [accountId]);
+  }, [accountId, t]);
 
   // The full account row (archived INCLUDED — getAccountsDetailed asks for
   // them, so an archived account opened via "Show archived" still loads) plus a
@@ -102,10 +108,10 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
       if (detailRes.success) {
         const row = detailRes.data.find((a) => a.id === accountId) ?? null;
         setDetail(row);
-        if (!row) setDetailError("Account not found. It may have been deleted.");
+        if (!row) setDetailError(t("notFound"));
       } else {
         logger.warn("account-detail", "detail fetch failed", { error: detailRes.error });
-        setDetailError(detailRes.error || "Couldn't load account details");
+        setDetailError(detailRes.error || t("loadDetailsFailed"));
       }
       if (balRes.success) {
         const fresh = balRes.data.find((b) => b.accountId === accountId);
@@ -117,9 +123,9 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
     } catch (e) {
       const d = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("account-detail", "detail fetch threw", { detail: d });
-      setDetailError("Cannot connect to server");
+      setDetailError(t("cannotConnect"));
     }
-  }, [accountId]);
+  }, [accountId, t]);
 
   // Load (and re-load on focus, so an edit/mode change is reflected on return).
   useEffect(() => {
@@ -142,7 +148,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
         setLinkedLoans(
           (Array.isArray(res.data) ? res.data : [])
             .filter((l) => l.accountId === accountId)
-            .map((l) => ({ id: l.id, name: (l.name ?? "").trim() || "Loan" })),
+            .map((l) => ({ id: l.id, name: (l.name ?? "").trim() })),
         );
       } catch {
         // the link is optional
@@ -189,12 +195,12 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
   const handleArchive = () => {
     if (!detail) return;
     Alert.alert(
-      "Archive account?",
-      "It will be hidden from your accounts list and from account pickers, but its balance still counts toward your net worth. Use \"Show archived\" on the Accounts screen to find it again; unarchive it on the web app.",
+      t("archiveTitle"),
+      t("archiveBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Archive",
+          text: t("archive"),
           onPress: async () => {
             setWorking(true);
             try {
@@ -203,12 +209,12 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
                 logger.info("account-detail", "account archived", { id: detail.id });
                 navigation.goBack();
               } else {
-                Alert.alert("Couldn't archive", res.error || "Please try again.");
+                Alert.alert(t("archiveFailed"), res.error || tc("tryAgain"));
               }
             } catch (e) {
               const d = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
               logger.error("account-detail", "archive threw", { detail: d });
-              Alert.alert("Error", "Cannot connect to server");
+              Alert.alert(tc("error"), t("cannotConnect"));
             } finally {
               setWorking(false);
             }
@@ -221,12 +227,12 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
   const handleDelete = () => {
     if (!detail) return;
     Alert.alert(
-      "Delete account?",
-      "This permanently removes the account. Accounts with linked transactions can't be deleted — archive them instead.",
+      t("deleteTitle"),
+      t("deleteBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: tc("delete"),
           style: "destructive",
           onPress: async () => {
             setWorking(true);
@@ -237,12 +243,12 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
                 navigation.goBack();
               } else {
                 // 409 carries the "archive it instead" message verbatim.
-                Alert.alert("Couldn't delete", res.error || "Please try again.");
+                Alert.alert(t("deleteFailed"), res.error || tc("tryAgain"));
               }
             } catch (e) {
               const d = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
               logger.error("account-detail", "delete threw", { detail: d });
-              Alert.alert("Error", "Cannot connect to server");
+              Alert.alert(tc("error"), t("cannotConnect"));
             } finally {
               setWorking(false);
             }
@@ -296,7 +302,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Accounts</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         {/* Quick-add. Archived accounts are excluded from every create-mode
             picker, so offering a quick-add here would land on a form that
@@ -308,7 +314,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
               onPress={() => setOpPickerOpen(true)}
             >
               <Text style={[styles.addBtnText, { color: colors.primaryForeground }]}>
-                + Investment transaction
+                {t("addInvestmentTx")}
               </Text>
             </TouchableOpacity>
           ) : (
@@ -322,7 +328,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
               }
             >
               <Text style={[styles.addBtnText, { color: colors.primaryForeground }]}>
-                + Add transaction
+                {t("addTx")}
               </Text>
             </TouchableOpacity>
           ))}
@@ -369,7 +375,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
             )}
             {isInvestment && (
               <Text style={[styles.holdingsHint, { color: colors.mutedForeground }]}>
-                Market value of holdings, cash included
+                {t("holdingsHint")}
               </Text>
             )}
             {/* Reconcile inbox — non-investment, non-archived accounts only (the
@@ -382,7 +388,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
               >
                 <Icon name="inbox" size={15} color={colors.primary} />
                 <Text style={[styles.reconcileText, { color: colors.primary }]}>
-                  Reconcile this account
+                  {t("reconcile")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -396,12 +402,12 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
               >
                 <Icon name="loans" size={15} color={colors.primary} />
                 <Text style={[styles.reconcileText, { color: colors.primary }]} numberOfLines={1}>
-                  {linkedLoans.length === 1 ? "View loan" : `View loan: ${l.name}`}
+                  {linkedLoans.length === 1 ? t("viewLoan") : t("viewLoanNamed", { name: l.name || t("loanFallback") })}
                 </Text>
               </TouchableOpacity>
             ))}
             <Text style={[styles.activityLabel, { color: colors.mutedForeground }]}>
-              Recent activity
+              {t("recentActivity")}
             </Text>
           </View>
         }
@@ -411,15 +417,15 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
             onPress={() => navigation.navigate("TransactionDetail", { transaction: item })}
             onLongPress={() => {
               Alert.alert(
-                safeName(item.payee || item.note, "Transaction"),
+                safeName(item.payee || item.note, t("transactionFallback")),
                 formatCurrency(item.amount, item.currency),
                 [
                   {
-                    text: "Edit",
+                    text: tc("edit"),
                     onPress: () =>
                       navigation.navigate("TransactionDetail", { transaction: item }),
                   },
-                  { text: "Cancel", style: "cancel" },
+                  { text: tc("cancel"), style: "cancel" },
                 ]
               );
             }}
@@ -427,7 +433,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
             <View style={[styles.txRow, { borderBottomColor: colors.border }]}>
               <View style={styles.txLeft}>
                 <Text style={[styles.txPayee, { color: colors.foreground }]} numberOfLines={1}>
-                  {safeName(item.payee || item.note, "Transaction")}
+                  {safeName(item.payee || item.note, t("transactionFallback"))}
                 </Text>
                 <Text style={[styles.txDate, { color: colors.mutedForeground }]}>
                   {formatShortDate(item.date)}
@@ -462,13 +468,13 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
             <Text style={[styles.empty, { color: colors.destructive }]}>{error}</Text>
           ) : (
             <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              No transactions for this account
+              {t("emptyTx")}
             </Text>
           )
         }
         ListFooterComponent={
           <View style={[styles.manageCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.manageTitle, { color: colors.foreground }]}>Manage account</Text>
+            <Text style={[styles.manageTitle, { color: colors.foreground }]}>{t("manageTitle")}</Text>
             {!detail ? (
               detailError ? (
                 <View>
@@ -479,7 +485,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
                     style={[styles.manageBtn, { borderColor: colors.border }]}
                     onPress={loadDetail}
                   >
-                    <Text style={[styles.manageBtnText, { color: colors.primary }]}>Retry</Text>
+                    <Text style={[styles.manageBtnText, { color: colors.primary }]}>{tc("retry")}</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -492,7 +498,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
                 {!isInvestment && (
                   <View style={styles.modeBlock}>
                     <Text style={[styles.manageLabel, { color: colors.mutedForeground }]}>
-                      Reconciliation mode
+                      {t("reconciliationMode")}
                     </Text>
                     <ModePicker accountId={detail.id} initialMode={detail.mode} />
                   </View>
@@ -504,13 +510,12 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
                   disabled={working}
                 >
                   <Icon name="edit" size={16} color={colors.foreground} />
-                  <Text style={[styles.manageBtnText, { color: colors.foreground }]}>Edit account</Text>
+                  <Text style={[styles.manageBtnText, { color: colors.foreground }]}>{t("editAccount")}</Text>
                 </TouchableOpacity>
 
                 {detail.archived ? (
                   <Text style={[styles.archivedNote, { color: colors.mutedForeground }]}>
-                    This account is archived: it is hidden from your accounts list and pickers but
-                    still counts toward your net worth. Unarchive it on the web app.
+                    {t("archivedNote")}
                   </Text>
                 ) : (
                   <TouchableOpacity
@@ -519,7 +524,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
                     disabled={working}
                   >
                     <Text style={[styles.manageBtnText, { color: colors.foreground }]}>
-                      Archive account
+                      {t("archiveAccount")}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -531,7 +536,7 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
                 >
                   <Icon name="trash" size={16} color={colors.destructive} />
                   <Text style={[styles.manageBtnText, { color: colors.destructive }]}>
-                    Delete account
+                    {t("deleteAccount")}
                   </Text>
                 </TouchableOpacity>
               </>
@@ -542,8 +547,8 @@ export default function AccountDetailScreen({ route, navigation }: Props) {
 
       <PickerSheet
         visible={opPickerOpen}
-        title="New investment transaction"
-        options={OP_OPTIONS}
+        title={t("newInvestmentTx")}
+        options={opOptions()}
         selectedId={null}
         onSelect={openInvestmentOp}
         onClose={() => setOpPickerOpen(false)}
@@ -600,7 +605,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  txLeft: { flex: 1, marginRight: 12 },
+  txLeft: { flex: 1, marginEnd: 12 },
   txPayee: { fontSize: 15, fontWeight: "500" },
   txDate: { fontSize: 12, marginTop: 2 },
   txAmount: { fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },

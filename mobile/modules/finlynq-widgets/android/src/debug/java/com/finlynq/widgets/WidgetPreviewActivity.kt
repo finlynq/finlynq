@@ -111,7 +111,9 @@ class WidgetPreviewActivity : Activity() {
         return
       }
     }
-    val sample = JSONObject(assets.open("widget-snapshot.sample.json").bufferedReader().use { it.readText() })
+    // "ar", "ur", "hi": the sample as the app writes it in that language (right to left in ar and ur).
+    val file = if (scenario in LANGUAGE_SCENARIOS) "widget-snapshot.$scenario.sample.json" else "widget-snapshot.sample.json"
+    val sample = JSONObject(assets.open(file).bufferedReader().use { it.readText() })
     val now = System.currentTimeMillis()
     val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     val left = sample.getJSONObject("leftToSpend")
@@ -145,6 +147,7 @@ class WidgetPreviewActivity : Activity() {
 
   private companion object {
     const val TAG = "FinlynqWidgetPreview"
+    val LANGUAGE_SCENARIOS = setOf("ar", "ur", "hi")
     const val HOST_ID = 9217
     const val WALLPAPER_COLOR = 0xFF4A5A6A.toInt()
     const val RENDER_WAIT_MS = 5000L

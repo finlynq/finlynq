@@ -35,6 +35,8 @@ import { ReconciledTab } from "../components/inbox/ReconciledTab";
 import { ModePicker } from "../components/inbox/ModePicker";
 import {
   MODE_META,
+  modeLabel,
+  modeSubLabel,
   buildSuggestionByBank,
   buildDuplicateByBank,
   isMode,
@@ -47,6 +49,7 @@ import type {
   InboxAccount,
   ReconcileSuggestions,
 } from "../../../shared/types";
+import { useT } from "../i18n";
 
 type InboxRoute = RouteProp<{ Inbox?: { accountId?: number } }, "Inbox">;
 
@@ -58,6 +61,8 @@ function defaultTabFor(lens: AccountMode): "cards" | "reconciled" {
 
 export default function InboxScreen() {
   const { colors } = useTheme();
+  const t = useT("inbox");
+  const tc = useT("common");
   const route = useRoute<InboxRoute>();
   const deepLinkAccountId = route.params?.accountId;
 
@@ -127,7 +132,7 @@ export default function InboxScreen() {
         if (cancelled) return;
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.error("inbox", "load threw", { detail });
-        setAccountsError("Cannot connect to server");
+        setAccountsError(t("networkError"));
       } finally {
         if (!cancelled) setAccountsLoading(false);
       }
@@ -169,13 +174,13 @@ export default function InboxScreen() {
       } catch (e) {
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.error("inbox", "suggestions threw", { detail });
-        setSnapError("Cannot connect to server");
+        setSnapError(t("networkError"));
         setSnapshot(null);
       } finally {
         setSnapLoading(false);
       }
     },
-    [accountId],
+    [accountId, t],
   );
 
   useEffect(() => {
@@ -187,9 +192,9 @@ export default function InboxScreen() {
   const categoryNameById = useCallback(
     (id: number) => {
       const c = categories.find((x) => x.id === id);
-      return safeName(c?.name, `Category #${id}`);
+      return safeName(c?.name, t("categoryFallback", { id }));
     },
-    [categories],
+    [categories, t],
   );
   const categoryIdByName = useCallback(
     (name: string) => {
@@ -202,12 +207,12 @@ export default function InboxScreen() {
     () =>
       categories.map((c) => ({
         id: c.id,
-        label: safeName(c.name, `Category #${c.id}`),
+        label: safeName(c.name, t("categoryFallback", { id: c.id })),
         sublabel:
           (c.group ? `${c.group} · ` : "") +
-          (c.type === "I" ? "Income" : c.type === "E" ? "Expense" : "Reconciliation"),
+          (c.type === "I" ? t("typeIncome") : c.type === "E" ? t("typeExpense") : t("typeReconciliation")),
       })),
-    [categories],
+    [categories, t],
   );
 
   // ─── Derived card data ──────────────────────────────────────────────────
@@ -268,11 +273,11 @@ export default function InboxScreen() {
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("inbox", "save default threw", { detail });
-      setActionError("Cannot connect to server");
+      setActionError(t("networkError"));
     } finally {
       setSavingPolicy(false);
     }
-  }, [account, activeLens, isLensActive]);
+  }, [account, activeLens, isLensActive, t]);
 
   // ─── Commit (approve / categorize) ──────────────────────────────────────
   const commit = useCallback(
@@ -288,21 +293,21 @@ export default function InboxScreen() {
         const res = await fn(bankId, { categoryId });
         if (res.ok) {
           const warning = res.data?.data?.warning;
-          if (warning) setActionNotice(`Booked. ${warning}`);
+          if (warning) setActionNotice(t("booked", { warning }));
           await fetchSnapshot({ silent: true });
         } else {
           // Server-authoritative refusals (investment account, ownership).
-          setActionError(res.error?.error ?? "Failed to commit row");
+          setActionError(res.error?.error ?? t("commitFailed"));
         }
       } catch (e) {
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.error("inbox", "commit threw", { detail });
-        setActionError("Cannot connect to server");
+        setActionError(t("networkError"));
       } finally {
         setBusyBankId(null);
       }
     },
-    [activeLens, fetchSnapshot],
+    [activeLens, fetchSnapshot, t],
   );
 
   /** Commit a transfer-only-rule row as a transfer pair (source leg on the
@@ -320,17 +325,17 @@ export default function InboxScreen() {
         if (res.ok) {
           await fetchSnapshot({ silent: true });
         } else {
-          setActionError(res.error?.error ?? "Failed to commit transfer");
+          setActionError(res.error?.error ?? t("commitTransferFailed"));
         }
       } catch (e) {
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.error("inbox", "commit transfer threw", { detail });
-        setActionError("Cannot connect to server");
+        setActionError(t("networkError"));
       } finally {
         setBusyBankId(null);
       }
     },
-    [fetchSnapshot],
+    [fetchSnapshot, t],
   );
 
   const onPrimary = useCallback(
@@ -365,12 +370,12 @@ export default function InboxScreen() {
   const onDelete = useCallback(
     (bankId: string) => {
       Alert.alert(
-        "Delete bank row",
-        "Remove this row from the bank ledger? This can't be undone.",
+        t("deleteTitle"),
+        t("deleteBody"),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: tc("cancel"), style: "cancel" },
           {
-            text: "Delete",
+            text: tc("delete"),
             style: "destructive",
             onPress: async () => {
               setBusyBankId(bankId);
@@ -385,7 +390,7 @@ export default function InboxScreen() {
               } catch (e) {
                 const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
                 logger.error("inbox", "delete threw", { detail });
-                setActionError("Cannot connect to server");
+                setActionError(t("networkError"));
               } finally {
                 setBusyBankId(null);
               }
@@ -394,7 +399,7 @@ export default function InboxScreen() {
         ],
       );
     },
-    [fetchSnapshot],
+    [fetchSnapshot, t, tc],
   );
 
   /** Resolve a possible duplicate by linking the bank row to the matched
@@ -415,12 +420,12 @@ export default function InboxScreen() {
       } catch (e) {
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.error("inbox", "link existing threw", { detail });
-        setActionError("Cannot connect to server");
+        setActionError(t("networkError"));
       } finally {
         setBusyBankId(null);
       }
     },
-    [duplicateByBank, fetchSnapshot],
+    [duplicateByBank, fetchSnapshot, t],
   );
 
   const onApproveAll = useCallback(async () => {
@@ -439,7 +444,7 @@ export default function InboxScreen() {
           const res = await endpoints.approveBankRow(b.id, {
             transferDestAccountId: sug.destAccountId,
           });
-          if (!res.ok) errors.push(`${safeName(b.payee, b.id)}: ${res.error?.error ?? "failed"}`);
+          if (!res.ok) errors.push(`${safeName(b.payee, b.id)}: ${res.error?.error ?? t("rowFailed")}`);
         } catch (e) {
           errors.push(`${safeName(b.payee, b.id)}: ${e instanceof Error ? e.message : String(e)}`);
         }
@@ -447,12 +452,12 @@ export default function InboxScreen() {
       }
       const categoryId = resolveSuggestedCategoryId(sug, categoryIdByName);
       if (categoryId == null) {
-        errors.push(`${safeName(b.payee, b.id)}: no category resolved`);
+        errors.push(`${safeName(b.payee, b.id)}: ${t("noCategoryResolved")}`);
         continue;
       }
       try {
         const res = await endpoints.approveBankRow(b.id, { categoryId });
-        if (!res.ok) errors.push(`${safeName(b.payee, b.id)}: ${res.error?.error ?? "failed"}`);
+        if (!res.ok) errors.push(`${safeName(b.payee, b.id)}: ${res.error?.error ?? t("rowFailed")}`);
         else if (res.data?.data?.warning) unusualSign += 1;
       } catch (e) {
         errors.push(`${safeName(b.payee, b.id)}: ${e instanceof Error ? e.message : String(e)}`);
@@ -462,15 +467,19 @@ export default function InboxScreen() {
     setBulkBusy(false);
     if (errors.length > 0) {
       setActionError(
-        `Approved ${suggestedUnlinked.length - errors.length}/${suggestedUnlinked.length}. Skipped:\n${errors.join("\n")}`,
+        t("approvedPartial", {
+          done: suggestedUnlinked.length - errors.length,
+          total: suggestedUnlinked.length,
+          errors: errors.join("\n"),
+        }),
       );
     }
     if (unusualSign > 0) {
       setActionNotice(
-        `${unusualSign} approved ${unusualSign === 1 ? "row has" : "rows have"} an amount whose sign is unusual for its category (a refund, say). Booked as they are.`,
+        t("unusualSign", { count: unusualSign }),
       );
     }
-  }, [suggestedUnlinked, suggestionByBank, categoryIdByName, fetchSnapshot]);
+  }, [suggestedUnlinked, suggestionByBank, categoryIdByName, fetchSnapshot, t]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -501,20 +510,19 @@ export default function InboxScreen() {
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
         <Header colors={colors} />
         <Text style={[styles.notice, { color: colors.mutedForeground }]}>
-          No reconcilable accounts yet. Add a non-investment account to start reconciling.
+          {t("noAccounts")}
         </Text>
       </SafeAreaView>
     );
   }
 
-  const lensMeta = MODE_META[activeLens];
-  const cardsTabLabel = activeLens === "approve" ? "To approve" : "To categorize";
+  const cardsTabLabel = activeLens === "approve" ? t("tabToApprove") : t("tabToCategorize");
   const tabs: Array<{ key: "cards" | "reconciled"; label: string }> =
     activeLens === "manual"
-      ? [{ key: "reconciled", label: "Reconciled" }]
+      ? [{ key: "reconciled", label: t("tabReconciled") }]
       : [
           { key: "cards", label: cardsTabLabel },
-          { key: "reconciled", label: "Reconciled" },
+          { key: "reconciled", label: t("tabReconciled") },
         ];
   const effectiveTab: "cards" | "reconciled" =
     activeLens === "manual" ? "reconciled" : tab;
@@ -533,7 +541,7 @@ export default function InboxScreen() {
           onPress={() => setAccountPickerOpen(true)}
         >
           <View style={styles.accountFieldText}>
-            <Text style={[styles.accountFieldLabel, { color: colors.mutedForeground }]}>ACCOUNT</Text>
+            <Text style={[styles.accountFieldLabel, { color: colors.mutedForeground }]}>{t("accountLabel")}</Text>
             <Text style={[styles.accountFieldName, { color: colors.foreground }]} numberOfLines={1}>
               {safeAccountName(account)} · {account.currency}
             </Text>
@@ -542,7 +550,7 @@ export default function InboxScreen() {
         </TouchableOpacity>
 
         {/* Lens chips ("View as") */}
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>VIEW AS</Text>
+        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>{t("viewAs")}</Text>
         <View style={styles.chipRow}>
           {CARD_LENSES.map((m) => {
             const meta = MODE_META[m];
@@ -566,20 +574,20 @@ export default function InboxScreen() {
                     { color: active ? colors.foreground : colors.mutedForeground },
                   ]}
                 >
-                  {meta.label}
+                  {modeLabel(m)}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        <Text style={[styles.lensSub, { color: colors.mutedForeground }]}>{lensMeta.subLabel}</Text>
+        <Text style={[styles.lensSub, { color: colors.mutedForeground }]}>{modeSubLabel(activeLens)}</Text>
 
         {/* Lens-active toast — offer to persist the temporary lens as policy. */}
         {isLensActive && (
           <View style={[styles.toast, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.toastText, { color: colors.mutedForeground }]}>
-              Viewing as {MODE_META[activeLens].label} · default is {MODE_META[policy].label}
+              {t("viewingAs", { lens: modeLabel(activeLens), policy: modeLabel(policy) })}
             </Text>
             <TouchableOpacity
               style={[styles.toastBtn, { backgroundColor: colors.primary }, savingPolicy && styles.disabled]}
@@ -587,7 +595,7 @@ export default function InboxScreen() {
               disabled={savingPolicy}
             >
               <Text style={[styles.toastBtnText, { color: colors.primaryForeground }]}>
-                {savingPolicy ? "Saving…" : "Make default"}
+                {savingPolicy ? tc("saving") : t("makeDefault")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -599,8 +607,9 @@ export default function InboxScreen() {
           onPress={() => setShowModePicker((s) => !s)}
         >
           <Text style={[styles.disclosureText, { color: colors.foreground }]}>
-            Default reconciliation mode
+            {t("defaultMode")}
           </Text>
+          {/* i18n-ignore: icon names, not text */}
           <Icon name={showModePicker ? "chevronDown" : "chevronRight"} size={16} color={colors.mutedForeground} />
         </TouchableOpacity>
         {showModePicker && (
@@ -622,13 +631,13 @@ export default function InboxScreen() {
 
         {/* Tabs */}
         <View style={[styles.tabRow, { backgroundColor: colors.secondary }]}>
-          {tabs.map((t) => {
-            const active = effectiveTab === t.key;
+          {tabs.map((tb) => {
+            const active = effectiveTab === tb.key;
             return (
               <TouchableOpacity
-                key={t.key}
+                key={tb.key}
                 style={[styles.tabBtn, active && { backgroundColor: colors.card }]}
-                onPress={() => setTab(t.key)}
+                onPress={() => setTab(tb.key)}
               >
                 <Text
                   style={[
@@ -636,7 +645,7 @@ export default function InboxScreen() {
                     { color: active ? colors.foreground : colors.mutedForeground },
                   ]}
                 >
-                  {t.label}
+                  {tb.label}
                 </Text>
               </TouchableOpacity>
             );
@@ -660,8 +669,7 @@ export default function InboxScreen() {
             <View style={[styles.manualNotice, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Icon name="eye" size={18} color={colors.mutedForeground} />
               <Text style={[styles.manualNoticeText, { color: colors.mutedForeground }]}>
-                Manual review uses the two-pane staging + reconcile flow, available on the web app.
-                Switch the view above to Approve-each or Auto-pilot to work this account here.
+                {t("manualNotice")}
               </Text>
             </View>
             <ReconciledTab snapshot={snapshot} accountId={account.id} />
@@ -685,6 +693,7 @@ export default function InboxScreen() {
           <ReconciledTab
             snapshot={snapshot}
             accountId={account.id}
+            // i18n-ignore: a mode value, not text
             showAutoRuleBanner={activeLens === "auto"}
           />
         )}
@@ -692,7 +701,7 @@ export default function InboxScreen() {
 
       <PickerSheet
         visible={accountPickerOpen}
-        title="Select account"
+        title={t("selectAccount")}
         options={visibleAccounts.map((a) => ({
           id: a.id,
           label: safeAccountName(a),
@@ -704,7 +713,7 @@ export default function InboxScreen() {
       />
       <PickerSheet
         visible={pickerBankId != null}
-        title="Choose a category"
+        title={t("chooseCategory")}
         options={categoryOptions}
         selectedId={
           pickerBankId != null
@@ -722,9 +731,10 @@ export default function InboxScreen() {
 }
 
 function Header({ colors }: { colors: ReturnType<typeof useTheme>["colors"] }) {
+  const t = useT("inbox");
   return (
     <View style={styles.headerRow}>
-      <Text style={[styles.header, { color: colors.foreground }]}>Reconcile</Text>
+      <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
     </View>
   );
 }

@@ -26,15 +26,7 @@ import { logger } from "../lib/logger";
 import { Icon } from "../components/icon";
 import { MarkdownText } from "../components/MarkdownText";
 import {
-  NETWORK_ERROR,
-  NOTE_LOAD_ERROR,
   NOTE_MAX_TOKENS,
-  NOTE_RETIRE_ERROR,
-  NOTE_SAVE_ERROR,
-  RETIRE_BODY,
-  RETIRE_TITLE,
-  UNREADABLE,
-  UNREADABLE_DETAIL,
   changedLine,
   checkNote,
   estimateTokens,
@@ -44,6 +36,7 @@ import {
   type NoteRevision,
 } from "../lib/guidance";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
 
 interface Draft {
   path: string;
@@ -56,6 +49,9 @@ const EMPTY: Draft = { path: "", title: "", summary: "", body: "" };
 
 export default function GuidanceNoteScreen() {
   const { colors } = useTheme();
+  const t = useT("guidanceNote");
+  const tl = useT("guidanceLib");
+  const tc = useT("common");
   const navigation = useNavigation<{ goBack: () => void; setParams: (p: { id?: number }) => void }>();
   const params = useRoute<RouteProp<MoreStackParamList, "GuidanceNote">>().params ?? {};
   const [noteId, setNoteId] = useState<number | undefined>(params.id);
@@ -85,13 +81,13 @@ export default function GuidanceNoteScreen() {
         setHistory(res.data.history ?? []);
       } else {
         logger.warn("guidance", "note failed", { error: res.error });
-        setLoadError(saveErrorText(res.error, NOTE_LOAD_ERROR));
+        setLoadError(saveErrorText(res.error, tl("noteLoadError")));
       }
     } catch (e) {
       logger.error("guidance", "note threw", { detail: String(e) });
-      if (alive.current) setLoadError(NOTE_LOAD_ERROR);
+      if (alive.current) setLoadError(tl("noteLoadError"));
     }
-  }, []);
+  }, [tl]);
 
   useEffect(() => {
     if (noteId != null) load(noteId);
@@ -124,16 +120,16 @@ export default function GuidanceNoteScreen() {
         }
       } else {
         logger.warn("guidance", "save failed", { error: res.error });
-        setError(saveErrorText(res.error, NOTE_SAVE_ERROR));
+        setError(saveErrorText(res.error, tl("noteSaveError")));
       }
     } catch (e) {
       logger.error("guidance", "save threw", { detail: String(e) });
-      if (alive.current) setError(NETWORK_ERROR);
+      if (alive.current) setError(tl("networkError"));
     } finally {
       savingRef.current = false;
       if (alive.current) setSaving(false);
     }
-  }, [draft, isNew, note, navigation, load]);
+  }, [draft, isNew, note, navigation, load, tl]);
 
   const retire = useCallback(async () => {
     if (!note || savingRef.current) return;
@@ -144,23 +140,23 @@ export default function GuidanceNoteScreen() {
       const res = await endpoints.retireGuidanceNote(note.id, note.version);
       if (!alive.current) return;
       if (res.success) navigation.goBack();
-      else setError(saveErrorText(res.error, NOTE_RETIRE_ERROR));
+      else setError(saveErrorText(res.error, tl("noteRetireError")));
     } catch (e) {
       logger.error("guidance", "retire threw", { detail: String(e) });
-      if (alive.current) setError(NETWORK_ERROR);
+      if (alive.current) setError(tl("networkError"));
     } finally {
       savingRef.current = false;
       if (alive.current) setSaving(false);
     }
-  }, [note, navigation]);
+  }, [note, navigation, tl]);
 
   const confirmRetire = () =>
-    Alert.alert(RETIRE_TITLE, RETIRE_BODY, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Retire", style: "destructive", onPress: retire },
+    Alert.alert(tl("retireTitle"), tl("retireBody"), [
+      { text: tc("cancel"), style: "cancel" },
+      { text: t("retire"), style: "destructive", onPress: retire },
     ]);
 
-  const title = draft ? (isNew ? "New note" : "Edit note") : note?.unreadable ? UNREADABLE : note?.title ?? "Note";
+  const title = draft ? (isNew ? t("newNote") : t("editNote")) : note?.unreadable ? tl("unreadable") : note?.title ?? t("note");
   const tokens = draft ? estimateTokens(draft.body) : 0;
   const input = [styles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }];
 
@@ -168,9 +164,9 @@ export default function GuidanceNoteScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-          <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back">
+          <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t("back")}>
             <Icon name="back" size={20} color={colors.primary} />
-            <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+            <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
             {title}
@@ -183,36 +179,36 @@ export default function GuidanceNoteScreen() {
             <>
               {isNew ? (
                 <View style={styles.field}>
-                  <Text style={[styles.label, { color: colors.foreground }]}>File name</Text>
+                  <Text style={[styles.label, { color: colors.foreground }]}>{t("fileName")}</Text>
                   <TextInput
                     style={input}
                     value={draft.path}
                     onChangeText={(path) => setDraft({ ...draft, path })}
-                    placeholder="banks/rbc-chequing.md"
+                    placeholder={t("pathPlaceholder")}
                     placeholderTextColor={colors.mutedForeground}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    accessibilityLabel="File name"
+                    accessibilityLabel={t("fileName")}
                   />
                 </View>
               ) : (
                 <Text style={[styles.path, { color: colors.mutedForeground }]}>{note?.path}</Text>
               )}
               <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.foreground }]}>Title</Text>
-                <TextInput style={input} value={draft.title} onChangeText={(t) => setDraft({ ...draft, title: t })} accessibilityLabel="Title" />
+                <Text style={[styles.label, { color: colors.foreground }]}>{t("titleLabel")}</Text>
+                <TextInput style={input} value={draft.title} onChangeText={(v) => setDraft({ ...draft, title: v })} accessibilityLabel={t("titleLabel")} />
               </View>
               <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.foreground }]}>One-line summary (optional)</Text>
+                <Text style={[styles.label, { color: colors.foreground }]}>{t("summaryLabel")}</Text>
                 <TextInput
                   style={input}
                   value={draft.summary}
                   onChangeText={(summary) => setDraft({ ...draft, summary })}
-                  accessibilityLabel="One-line summary"
+                  accessibilityLabel={t("summaryA11y")}
                 />
               </View>
               <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.foreground }]}>Note (Markdown)</Text>
+                <Text style={[styles.label, { color: colors.foreground }]}>{t("bodyLabel")}</Text>
                 <TextInput
                   style={[input, styles.bodyInput]}
                   value={draft.body}
@@ -220,10 +216,10 @@ export default function GuidanceNoteScreen() {
                   multiline
                   textAlignVertical="top"
                   autoCapitalize="sentences"
-                  accessibilityLabel="Note"
+                  accessibilityLabel={t("note")}
                 />
                 <Text style={[styles.meta, { color: tokens > NOTE_MAX_TOKENS ? colors.destructive : colors.mutedForeground }]}>
-                  About {tokens} of {NOTE_MAX_TOKENS} tokens
+                  {t("tokens", { tokens, max: NOTE_MAX_TOKENS })}
                 </Text>
               </View>
               {error ? (
@@ -234,18 +230,18 @@ export default function GuidanceNoteScreen() {
               <View style={styles.actions}>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel="Save"
+                  accessibilityLabel={tc("save")}
                   accessibilityState={{ disabled: saving, busy: saving }}
                   disabled={saving}
                   onPress={saving ? undefined : save}
                   style={[styles.primaryBtn, { backgroundColor: colors.primary, opacity: saving ? 0.6 : 1 }]}
                 >
                   {saving ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : null}
-                  <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{saving ? "Saving…" : "Save"}</Text>
+                  <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{saving ? tc("saving") : tc("save")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel="Cancel"
+                  accessibilityLabel={tc("cancel")}
                   onPress={() => {
                     setError(null);
                     if (isNew) navigation.goBack();
@@ -253,7 +249,7 @@ export default function GuidanceNoteScreen() {
                   }}
                   style={[styles.secondaryBtn, { borderColor: colors.border }]}
                 >
-                  <Text style={[styles.secondaryText, { color: colors.foreground }]}>Cancel</Text>
+                  <Text style={[styles.secondaryText, { color: colors.foreground }]}>{tc("cancel")}</Text>
                 </TouchableOpacity>
               </View>
             </>
@@ -262,7 +258,7 @@ export default function GuidanceNoteScreen() {
               <Text style={[styles.body, { color: colors.destructive }]}>{loadError}</Text>
               {noteId != null ? (
                 <TouchableOpacity onPress={() => load(noteId)} accessibilityRole="button" style={styles.retry}>
-                  <Text style={[styles.link, { color: colors.primary }]}>Try again</Text>
+                  <Text style={[styles.link, { color: colors.primary }]}>{t("tryAgain")}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -273,7 +269,7 @@ export default function GuidanceNoteScreen() {
               {note.unreadable ? null : <Text style={[styles.path, { color: colors.mutedForeground }]}>{note.path}</Text>}
               <Text style={[styles.meta, { color: colors.mutedForeground }]}>{changedLine(note)}</Text>
               {note.unreadable ? (
-                <Text style={[styles.body, { color: colors.mutedForeground }]}>{UNREADABLE_DETAIL}</Text>
+                <Text style={[styles.body, { color: colors.mutedForeground }]}>{tl("unreadableDetail")}</Text>
               ) : (
                 <MarkdownText markdown={note.body} />
               )}
@@ -286,32 +282,32 @@ export default function GuidanceNoteScreen() {
                 {note.unreadable ? null : (
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel="Edit"
+                    accessibilityLabel={tc("edit")}
                     onPress={() => {
                       setError(null);
                       setDraft({ path: note.path, title: note.title, summary: note.summary ?? "", body: note.body });
                     }}
                     style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
                   >
-                    <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>Edit</Text>
+                    <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{tc("edit")}</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={showHistory ? "Hide history" : "History"}
+                  accessibilityLabel={showHistory ? t("hideHistory") : t("history")}
                   onPress={() => setShowHistory((v) => !v)}
                   style={[styles.secondaryBtn, { borderColor: colors.border }]}
                 >
-                  <Text style={[styles.secondaryText, { color: colors.foreground }]}>{showHistory ? "Hide history" : "History"}</Text>
+                  <Text style={[styles.secondaryText, { color: colors.foreground }]}>{showHistory ? t("hideHistory") : t("history")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel="Retire"
+                  accessibilityLabel={t("retire")}
                   disabled={saving}
                   onPress={saving ? undefined : confirmRetire}
                   style={[styles.secondaryBtn, { borderColor: colors.border }]}
                 >
-                  <Text style={[styles.secondaryText, { color: colors.destructive }]}>Retire</Text>
+                  <Text style={[styles.secondaryText, { color: colors.destructive }]}>{t("retire")}</Text>
                 </TouchableOpacity>
               </View>
               {showHistory ? (

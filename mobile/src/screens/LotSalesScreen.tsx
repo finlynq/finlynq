@@ -44,15 +44,20 @@ import {
   type LotSale,
 } from "../lib/portfolio/lots";
 import { Icon } from "../components/icon";
+import { tr, useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
 import type { HoldingLot, LotClosure, LotReassignPreview } from "../../../shared/types";
 import type { PortfolioStackParamList } from "../navigation/PortfolioStack";
 
 type Props = NativeStackScreenProps<PortfolioStackParamList, "LotSales">;
 
-const NETWORK_ERROR = "Cannot connect to server";
+/** Read at call time (never at module load) so it follows the language. */
+const networkError = () => tr("lotSales.cannotConnect");
 
 export default function LotSalesScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("lotSales");
+  const tc = useT("common");
   const { holdingId, accountId, title, accountName } = route.params;
 
   const [lots, setLots] = useState<HoldingLot[]>([]);
@@ -84,13 +89,13 @@ export default function LotSalesScreen({ navigation, route }: Props) {
           setClosures(res.data.closures);
           setError(null);
         } else {
-          const message = res.success ? "The lots could not be read." : res.error;
+          const message = res.success ? tr("lotSales.readFailed") : res.error;
           logger.warn("lot-sales", "load failed", { error: message });
           setError(message);
         }
       } catch (e) {
         logger.error("lot-sales", "load threw", { detail: String(e) });
-        if (mine === seq.current) setError(NETWORK_ERROR);
+        if (mine === seq.current) setError(networkError());
       } finally {
         if (mine === seq.current) {
           setLoading(false);
@@ -151,7 +156,7 @@ export default function LotSalesScreen({ navigation, route }: Props) {
       });
       if (!res.success) {
         logger.warn("lot-sales", commit ? "save rejected" : "preview rejected", { error: res.error });
-        setEditError(res.error || "Please try again.");
+        setEditError(res.error || tr("common.tryAgain"));
         return;
       }
       if (!commit) {
@@ -160,11 +165,11 @@ export default function LotSalesScreen({ navigation, route }: Props) {
       }
       setEditing(null);
       setPreview(null);
-      setNotice("The sale now uses the lots you chose.");
+      setNotice(tr("lotSales.saved"));
       await load();
     } catch (e) {
       logger.error("lot-sales", "reassign threw", { detail: String(e) });
-      setEditError(NETWORK_ERROR);
+      setEditError(networkError());
     } finally {
       setBusy(false);
     }
@@ -172,7 +177,11 @@ export default function LotSalesScreen({ navigation, route }: Props) {
 
   const lotLine = (c: LotClosure) => {
     const lot = lotById.get(c.lotId);
-    return `${formatQty(c.qtyClosed)} from ${lot ? lot.openDate : `lot #${c.lotId}`} @ ${formatPerShare(c.costPerShare, c.currency)}`;
+    return t("lotLine", {
+      qty: formatQty(c.qtyClosed),
+      source: lot ? ltrIsolate(lot.openDate) : t("lotRef", { id: String(c.lotId) }),
+      price: formatPerShare(c.costPerShare, c.currency),
+    });
   };
 
   const renderEditor = (sale: LotSale) => {
@@ -183,38 +192,41 @@ export default function LotSalesScreen({ navigation, route }: Props) {
       <View>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-            Sale on {sale.closeDate}: {formatQty(sale.qty)} units
+            {t("editorTitle", { date: ltrIsolate(sale.closeDate), qty: formatQty(sale.qty) })}
           </Text>
           <Text style={[styles.body, { color: colors.mutedForeground }]}>
-            Choose how many units this sale takes from each purchase. The total must equal {formatQty(sale.qty)}.
+            {t("editorBody", { qty: formatQty(sale.qty) })}
           </Text>
 
           {choices.length === 0 && sale.soldShort <= 0 ? (
             <Text style={[styles.body, { color: colors.mutedForeground }]}>
-              There is no purchase on or before this sale to match it to.
+              {t("noPurchase")}
             </Text>
           ) : null}
           {choices.map((ch) => (
             <View key={ch.lot.id} style={[styles.choiceRow, { borderTopColor: colors.border }]}>
               <View style={styles.choiceMain}>
-                <Text style={[styles.choiceTitle, { color: colors.foreground }]}>Bought {ch.lot.openDate}</Text>
+                <Text style={[styles.choiceTitle, { color: colors.foreground }]}>{t("bought", { date: ltrIsolate(ch.lot.openDate) })}</Text>
                 <Text style={[styles.choiceSub, { color: colors.mutedForeground }]} numberOfLines={1}>
-                  @ {formatPerShare(ch.lot.costPerShare, ch.lot.currency)} · up to {formatQty(ch.available)}
+                  {t("choiceSub", {
+                    price: formatPerShare(ch.lot.costPerShare, ch.lot.currency),
+                    qty: formatQty(ch.available),
+                  })}
                 </Text>
                 {ch.boughtAfterSale ? (
                   <Text style={[styles.choiceSub, { color: colors.destructive }]}>
-                    Bought after this sale: it can keep up to {formatQty(ch.available)} units, not more.
+                    {t("boughtAfter", { qty: formatQty(ch.available) })}
                   </Text>
                 ) : null}
               </View>
               <TextInput
-                accessibilityLabel={`Units from the purchase on ${ch.lot.openDate}`}
+                accessibilityLabel={t("unitsFromA11y", { date: ch.lot.openDate })}
                 style={[styles.qtyInput, { color: colors.foreground, borderColor: colors.input }]}
                 value={alloc[ch.lot.id] ?? ""}
-                onChangeText={(t) => {
+                onChangeText={(v) => {
                   // A preview describes one exact choice; any change voids it.
                   setPreview(null);
-                  setAlloc((a) => ({ ...a, [ch.lot.id]: t }));
+                  setAlloc((a) => ({ ...a, [ch.lot.id]: v }));
                 }}
                 keyboardType="decimal-pad"
                 placeholder="0"
@@ -226,18 +238,18 @@ export default function LotSalesScreen({ navigation, route }: Props) {
           {sale.soldShort > 0 ? (
             <View style={[styles.choiceRow, { borderTopColor: colors.border }]}>
               <View style={styles.choiceMain}>
-                <Text style={[styles.choiceTitle, { color: colors.destructive }]}>Sold short</Text>
+                <Text style={[styles.choiceTitle, { color: colors.destructive }]}>{t("soldShort")}</Text>
                 <Text style={[styles.choiceSub, { color: colors.mutedForeground }]}>
-                  Beyond the units held · {formatQty(sale.soldShort)} sold short now
+                  {t("soldShortSub", { qty: formatQty(sale.soldShort) })}
                 </Text>
               </View>
               <TextInput
-                accessibilityLabel="Units sold short"
+                accessibilityLabel={t("unitsSoldShortA11y")}
                 style={[styles.qtyInput, { color: colors.foreground, borderColor: colors.input }]}
                 value={alloc[SHORT_LOT_ID] ?? ""}
-                onChangeText={(t) => {
+                onChangeText={(v) => {
                   setPreview(null);
-                  setAlloc((a) => ({ ...a, [SHORT_LOT_ID]: t }));
+                  setAlloc((a) => ({ ...a, [SHORT_LOT_ID]: v }));
                 }}
                 keyboardType="decimal-pad"
                 placeholder="0"
@@ -247,29 +259,27 @@ export default function LotSalesScreen({ navigation, route }: Props) {
           ) : null}
 
           <Text style={[styles.total, { color: matches ? colors.pos : colors.destructive }]}>
-            {formatQty(total)} of {formatQty(sale.qty)} units chosen
+            {t("chosen", { chosen: formatQty(total), qty: formatQty(sale.qty) })}
           </Text>
         </View>
 
         {preview ? (
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.primary }]}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>What changes</Text>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>{t("whatChanges")}</Text>
             {gainChange.length === 0 ? (
               <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                The realized gain on this sale stays the same.
+                {t("gainSame")}
               </Text>
             ) : (
               gainChange.map(([year, delta]) => (
                 <Text key={year} style={[styles.body, { color: colors.foreground }]}>
-                  Realized gain in {year}: {signedMoney(delta, sale.currency)}
+                  {t("gainInYear", { year, amount: signedMoney(delta, sale.currency) })}
                 </Text>
               ))
             )}
             {preview.openedShortLots.length > 0 ? (
               <Text style={[styles.body, { color: colors.destructive }]}>
-                This takes more than those purchases hold, so{" "}
-                {preview.openedShortLots.map((s) => formatQty(s.qty)).join(", ")} units would be recorded as sold
-                short.
+                {t("opensShort", { qty: preview.openedShortLots.map((s) => formatQty(s.qty)).join(", ") })}
               </Text>
             ) : null}
           </View>
@@ -283,25 +293,25 @@ export default function LotSalesScreen({ navigation, route }: Props) {
             onPress={busy ? undefined : cancelEdit}
             style={[styles.secondaryBtn, { borderColor: colors.border }]}
           >
-            <Text style={[styles.secondaryText, { color: colors.foreground }]}>Cancel</Text>
+            <Text style={[styles.secondaryText, { color: colors.foreground }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
           {preview ? (
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Save the new lots"
+              accessibilityLabel={t("saveA11y")}
               onPress={busy ? undefined : () => void send(true)}
               style={[styles.primaryBtn, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
             >
               {busy ? (
                 <ActivityIndicator size="small" color={colors.primaryForeground} />
               ) : (
-                <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>Save</Text>
+                <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{tc("save")}</Text>
               )}
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Preview the change"
+              accessibilityLabel={t("previewA11y")}
               // Nothing to preview until the units add up, something differs and
               // no purchase made after the sale is asked for more than it keeps.
               onPress={cannotPreview ? undefined : () => void send(false)}
@@ -310,7 +320,7 @@ export default function LotSalesScreen({ navigation, route }: Props) {
               {busy ? (
                 <ActivityIndicator size="small" color={colors.primaryForeground} />
               ) : (
-                <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>Preview</Text>
+                <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{t("preview")}</Text>
               )}
             </TouchableOpacity>
           )}
@@ -326,14 +336,14 @@ export default function LotSalesScreen({ navigation, route }: Props) {
           style={styles.back}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("back")}
         >
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <View style={styles.titleWrap}>
           <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-            Sales and lots
+            {t("title")}
           </Text>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]} numberOfLines={1}>
             {safeName(title)}
@@ -351,13 +361,13 @@ export default function LotSalesScreen({ navigation, route }: Props) {
         {lotsInUse === false ? (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Cost basis method"
+            accessibilityLabel={t("costBasisMethod")}
             onPress={() => navigation.navigate("CostBasis")}
             style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
             <Text style={[styles.body, { color: colors.mutedForeground, marginBottom: 0 }]}>
-              Your cost basis uses the simple average, so these lots do not change your figures yet.{" "}
-              <Text style={{ color: colors.primary }}>Switch to advanced lot allocation</Text>
+              {t("simpleNote")}{" "}
+              <Text style={{ color: colors.primary }}>{t("switchToAdvanced")}</Text>
             </Text>
           </TouchableOpacity>
         ) : null}
@@ -371,7 +381,7 @@ export default function LotSalesScreen({ navigation, route }: Props) {
         {!loading && !error && !editing ? (
           sales.length === 0 ? (
             <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              Nothing has been sold from this position yet.
+              {t("empty")}
             </Text>
           ) : (
             sales.map((sale) => (
@@ -390,9 +400,13 @@ export default function LotSalesScreen({ navigation, route }: Props) {
                   </Text>
                 </View>
                 <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                  {isReassignableSale(sale) ? "Sold" : sale.closeKind.replace(/_/g, " ")} {formatQty(sale.qty)} units @{" "}
-                  {formatCurrency(sale.proceedsPerShare, sale.currency)}
-                  {sale.soldShort > 0 ? ` · ${formatQty(sale.soldShort)} of them sold short` : ""}
+                  {t(sale.soldShort > 0 ? "saleLineShort" : "saleLine", {
+                    // A sale says "Sold"; any other close keeps the server's kind ("transfer out").
+                    kind: isReassignableSale(sale) ? t("sold") : sale.closeKind.replace(/_/g, " "),
+                    qty: formatQty(sale.qty),
+                    price: formatCurrency(sale.proceedsPerShare, sale.currency),
+                    short: formatQty(sale.soldShort),
+                  })}
                 </Text>
                 {sale.closures.map((c) => (
                   <Text key={c.id} style={[styles.lotLine, { color: colors.foreground }]}>
@@ -401,25 +415,22 @@ export default function LotSalesScreen({ navigation, route }: Props) {
                 ))}
                 {sale.closures.some((c) => c.openAfterClose) ? (
                   <Text style={[styles.body, { color: colors.destructive, marginTop: 6, marginBottom: 0 }]}>
-                    This sale is matched to a purchase made after it.
-                    {isReassignableSale(sale) ? " Change its lots to match it to an earlier one." : ""}
+                    {isReassignableSale(sale) ? t("matchedAfterChange") : t("matchedAfter")}
                   </Text>
                 ) : null}
                 {isReassignableSale(sale) && shortAlreadyCovered(sale) ? (
                   <Text style={[styles.body, { color: colors.mutedForeground, marginTop: 6, marginBottom: 0 }]}>
-                    A later purchase already closed {formatQty(sale.shortCovered)} of the units this sale sold short,
-                    so its lots can't be changed here: that would undo the purchase. Rebuild lots on the web app
-                    re-matches every trade in date order.
+                    {t("shortCovered", { qty: formatQty(sale.shortCovered) })}
                   </Text>
                 ) : null}
                 {isReassignableSale(sale) && !shortAlreadyCovered(sale) ? (
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={`Change the lots of the sale on ${sale.closeDate}`}
+                    accessibilityLabel={t("changeLotsA11y", { date: sale.closeDate })}
                     onPress={() => startEdit(sale)}
                     style={[styles.changeBtn, { borderColor: colors.primary }]}
                   >
-                    <Text style={[styles.changeText, { color: colors.primary }]}>Change lots</Text>
+                    <Text style={[styles.changeText, { color: colors.primary }]}>{t("changeLots")}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -456,7 +467,7 @@ const styles = StyleSheet.create({
   changeBtn: { alignSelf: "flex-start", borderRadius: 8, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, marginTop: 8 },
   changeText: { fontSize: 14, fontWeight: "700" },
   choiceRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  choiceMain: { flex: 1, marginRight: 10 },
+  choiceMain: { flex: 1, marginEnd: 10 },
   choiceTitle: { fontSize: 14, fontWeight: "600" },
   choiceSub: { fontSize: 12, marginTop: 2, fontVariant: ["tabular-nums"] },
   qtyInput: {
@@ -471,7 +482,7 @@ const styles = StyleSheet.create({
   },
   total: { fontSize: 13, fontWeight: "700", marginTop: 10, fontVariant: ["tabular-nums"] },
   buttons: { flexDirection: "row", justifyContent: "flex-end" },
-  secondaryBtn: { borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 11, marginRight: 8 },
+  secondaryBtn: { borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 11, marginEnd: 8 },
   secondaryText: { fontSize: 14, fontWeight: "600" },
   primaryBtn: { borderRadius: 8, paddingHorizontal: 22, paddingVertical: 11, minWidth: 96, alignItems: "center" },
   primaryText: { fontSize: 15, fontWeight: "700" },

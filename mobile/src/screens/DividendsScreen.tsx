@@ -26,6 +26,14 @@ import { formatCurrency } from "../lib/format";
 import { currencyTotals } from "../lib/portfolio/format";
 import { Icon } from "../components/icon";
 import type { DividendIncomeResult } from "../../../shared/types";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
+
+const GROUP_KEYS: Record<"year" | "quarter" | "holding", string> = {
+  year: "byYear",
+  quarter: "byQuarter",
+  holding: "byHolding",
+};
 import type { PortfolioStackParamList } from "../navigation/PortfolioStack";
 
 type Props = NativeStackScreenProps<PortfolioStackParamList, "Dividends">;
@@ -33,6 +41,7 @@ type GroupBy = "year" | "quarter" | "holding";
 
 export default function DividendsScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("dividends");
   const [groupBy, setGroupBy] = useState<GroupBy>("year");
   const [data, setData] = useState<DividendIncomeResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,12 +66,12 @@ export default function DividendsScreen({ navigation, route }: Props) {
     } catch (e) {
       if (seq !== seqRef.current) return;
       logger.error("dividends", "fetch threw", { detail: String(e) });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       if (isRefresh) setRefreshing(false);
       if (seq === seqRef.current) setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load(groupBy, false);
@@ -82,9 +91,9 @@ export default function DividendsScreen({ navigation, route }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Portfolio</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Dividend income</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 70 }} />
       </View>
 
@@ -114,7 +123,7 @@ export default function DividendsScreen({ navigation, route }: Props) {
                     fontWeight: "600",
                   }}
                 >
-                  By {g}
+                  {t(GROUP_KEYS[g])}
                 </Text>
               </TouchableOpacity>
             );
@@ -129,40 +138,39 @@ export default function DividendsScreen({ navigation, route }: Props) {
           <>
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>
-                {reporting ? `Total dividends (${reportingCcy})` : "Total dividends"}
+                {reporting ? t("totalIn", { currency: ltrIsolate(reportingCcy) }) : t("total")}
               </Text>
               {reporting || nativeTotals.length === 0 ? (
                 <Text style={[styles.cardValue, { color: colors.foreground }]}>
                   {formatCurrency(reporting ? data?.totals.amount ?? 0 : 0, reportingCcy, { decimals: 0 })}
                 </Text>
               ) : (
-                nativeTotals.map((t) => (
+                nativeTotals.map((tot) => (
                   <Text
-                    key={t.currency}
+                    key={tot.currency}
                     style={[
                       nativeTotals.length === 1 ? styles.cardValue : styles.cardValueMulti,
                       { color: colors.foreground },
                     ]}
                   >
-                    {formatCurrency(t.amount, t.currency, { decimals: 0 })}
-                    {nativeTotals.length > 1 ? ` ${t.currency}` : ""}
+                    {formatCurrency(tot.amount, tot.currency, { decimals: 0 })}
+                    {nativeTotals.length > 1 ? ` ${tot.currency}` : ""}
                   </Text>
                 ))
               )}
               <Text style={[styles.cardHint, { color: colors.mutedForeground }]}>
-                {payments} payment{payments === 1 ? "" : "s"}
+                {t("payments", { count: payments })}
               </Text>
               {unrated > 0 && (
                 <Text style={[styles.cardWarn, { color: colors.primary }]}>
-                  Re-rating in progress: {unrated} payment{unrated === 1 ? "" : "s"} not yet converted to{" "}
-                  {reportingCcy} and excluded from the totals. Pull down to refresh shortly.
+                  {t("unratedWarn", { count: unrated, currency: ltrIsolate(reportingCcy) })}
                 </Text>
               )}
             </View>
 
             {groups.length === 0 ? (
               <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-                No dividend income recorded.
+                {t("empty")}
               </Text>
             ) : (
               groups.map((g, i) => (
@@ -182,10 +190,10 @@ export default function DividendsScreen({ navigation, route }: Props) {
                     </Text>
                   </View>
                   <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>
-                    {g.rowCount} payment{g.rowCount === 1 ? "" : "s"}
-                    {g.reinvestedCount > 0 ? ` · ${g.reinvestedCount} reinvested` : ""}
-                    {g.withholdingCount > 0 ? ` · ${g.withholdingCount} withholding` : ""}
-                    {(g.unratedCount ?? 0) > 0 ? ` · ${g.unratedCount} pending re-rate` : ""}
+                    {t("payments", { count: g.rowCount })}
+                    {g.reinvestedCount > 0 ? ` · ${t("reinvested", { count: g.reinvestedCount })}` : ""}
+                    {g.withholdingCount > 0 ? ` · ${t("withholding", { count: g.withholdingCount })}` : ""}
+                    {(g.unratedCount ?? 0) > 0 ? ` · ${t("pendingReRate", { count: g.unratedCount ?? 0 })}` : ""}
                   </Text>
                 </View>
               ))
@@ -226,7 +234,7 @@ const styles = StyleSheet.create({
   cardWarn: { fontSize: 12, marginTop: 6 },
   row: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 14, marginBottom: 8 },
   rowTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  rowLabel: { fontSize: 15, fontWeight: "700", flex: 1, marginRight: 10 },
+  rowLabel: { fontSize: 15, fontWeight: "700", flex: 1, marginEnd: 10 },
   rowAmt: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   rowMeta: { fontSize: 12, marginTop: 3 },
   empty: { fontSize: 14, textAlign: "center", paddingVertical: 32 },

@@ -19,6 +19,7 @@ import Constants from "expo-constants";
 import { useTheme, type DarkStyle, type ThemePreference } from "../theme";
 import { LanguageSettings } from "../components/LanguageSettings";
 import { useT } from "../i18n";
+import { rowChevron } from "../i18n/active";
 import { useAuth } from "../hooks/useAuth";
 import { getServerUrl, endpoints } from "../api/client";
 import { logger } from "../lib/logger";
@@ -29,24 +30,18 @@ import type { MoreStackParamList } from "../navigation/MoreStack";
 
 type Nav = NativeStackNavigationProp<MoreStackParamList, "Settings">;
 
-const AUTO_LOCK_OPTIONS = [
-  { label: "Disabled", value: 0 },
-  { label: "1 min", value: 1 },
-  { label: "5 min", value: 5 },
-  { label: "15 min", value: 15 },
-  { label: "30 min", value: 30 },
-];
+// Minutes; 0 = disabled. Labels are built where they render (active language).
+const AUTO_LOCK_OPTIONS = [0, 1, 5, 15, 30];
 
 const DARK_STYLE_OPTIONS: DarkStyle[] = ["black", "dim", "midnight"];
 
-const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
-  { label: "System", value: "system" },
-  { label: "Light", value: "light" },
-  { label: "Dark", value: "dark" },
-];
+// Each value is also its catalog key under settings.theme.
+const THEME_OPTIONS: ThemePreference[] = ["system", "light", "dark"];
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const t = useT("settings");
+  const tc = useT("common");
   const tDark = useT("settings.darkStyle");
   const navigation = useNavigation<Nav>();
   const {
@@ -93,7 +88,7 @@ export default function SettingsScreen() {
     } else {
       setDisplayCurrency(prev); // revert
       logger.warn("settings", "display-currency save failed", { error: res.error });
-      Alert.alert("Couldn't change currency", res.error || "Please try again.");
+      Alert.alert(t("currencyChangeFailed"), res.error || tc("tryAgain"));
     }
   };
 
@@ -127,12 +122,12 @@ export default function SettingsScreen() {
       setBioPwModalOpen(true);
       return;
     }
-    Alert.alert("Biometric sign-in", res.error);
+    Alert.alert(t("biometricAlertTitle"), res.error);
   };
 
   const confirmBiometricPassword = async () => {
     if (!bioPw) {
-      setBioError("Enter your password.");
+      setBioError(t("enterPasswordError"));
       return;
     }
     setBioBusy(true);
@@ -144,7 +139,7 @@ export default function SettingsScreen() {
       setBioPw("");
       return;
     }
-    setBioError("error" in res ? res.error : "Couldn't enable biometric sign-in.");
+    setBioError("error" in res ? res.error : t("bioEnableFailed"));
   };
 
   const closeBioModal = () => {
@@ -184,9 +179,9 @@ export default function SettingsScreen() {
   };
 
   const handleSignOut = () => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign Out", style: "destructive", onPress: signOut },
+    Alert.alert(t("signOut"), t("signOutConfirm"), [
+      { text: tc("cancel"), style: "cancel" },
+      { text: t("signOut"), style: "destructive", onPress: signOut },
     ]);
   };
 
@@ -197,7 +192,7 @@ export default function SettingsScreen() {
 
   const runDataAction = async () => {
     if (!password) {
-      Alert.alert("Password required", "Enter your password to continue.");
+      Alert.alert(t("passwordRequired"), t("passwordRequiredBody"));
       return;
     }
     const isDelete = dataAction === "delete";
@@ -212,20 +207,18 @@ export default function SettingsScreen() {
         // The server evicts the session DEK (and drops the user on delete), so
         // the only valid next state is signed-out.
         Alert.alert(
-          isDelete ? "Account deleted" : "Data deleted",
-          isDelete
-            ? "Your account and all data have been permanently deleted."
-            : "All your data has been permanently deleted.",
-          [{ text: "OK", onPress: signOut }]
+          isDelete ? t("accountDeleted") : t("dataDeleted"),
+          isDelete ? t("accountDeletedBody") : t("dataDeletedBody"),
+          [{ text: tc("ok"), onPress: signOut }]
         );
       } else {
         logger.warn("settings", "data action rejected", { error: res.error });
-        Alert.alert("Couldn't complete", res.error || "Please try again.");
+        Alert.alert(t("couldNotComplete"), res.error || tc("tryAgain"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("settings", "data action threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setBusy(false);
     }
@@ -234,12 +227,12 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Settings</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
 
         {/* Server Connection */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>CONNECTION</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.connection")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>Server URL</Text>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>{t("serverUrl")}</Text>
           <TextInput
             style={[
               styles.input,
@@ -254,7 +247,7 @@ export default function SettingsScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
-            placeholder="https://finlynq.com"
+            placeholder="https://finlynq.com" // i18n-ignore: URL example
             placeholderTextColor={colors.mutedForeground}
           />
           <TouchableOpacity
@@ -262,7 +255,7 @@ export default function SettingsScreen() {
             onPress={handleSaveUrl}
           >
             <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>
-              {saved ? "✓ Saved!" : "Save"}
+              {saved ? t("savedBang") : tc("save")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -273,7 +266,7 @@ export default function SettingsScreen() {
         {/* General — display currency. Converted screens (Dashboard / Accounts /
             Portfolio / Reports) refetch on focus, so the change is reflected on
             return without an explicit broadcast. */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>GENERAL</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.general")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <TouchableOpacity
             style={styles.navRow}
@@ -282,37 +275,35 @@ export default function SettingsScreen() {
           >
             <View style={styles.settingLeft}>
               <Text style={[styles.settingLabel, { color: colors.foreground }]}>
-                Display currency
+                {t("displayCurrency")}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.mutedForeground }]}>
-                {currencySaved
-                  ? "✓ Saved"
-                  : "Totals are converted into this currency for display."}
+                {currencySaved ? t("saved") : t("displayCurrencyHint")}
               </Text>
             </View>
             <Text style={[styles.navValue, { color: colors.mutedForeground }]}>
-              {displayCurrency ?? "—"} ›
+              {displayCurrency ?? "—"} {rowChevron()}
             </Text>
           </TouchableOpacity>
         </View>
 
         {/* Appearance — Light / Dark / System theme selector. */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>APPEARANCE</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.appearance")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.settingLabel, { color: colors.foreground }]}>Theme</Text>
+          <Text style={[styles.settingLabel, { color: colors.foreground }]}>{t("theme.label")}</Text>
           <Text style={[styles.settingDesc, { color: colors.mutedForeground }]}>
-            "System" follows your device's light/dark setting.
+            {t("theme.hint")}
           </Text>
           <View style={styles.chipRow}>
-            {THEME_OPTIONS.map((opt) => (
+            {THEME_OPTIONS.map((value) => (
               <TouchableOpacity
-                key={opt.value}
-                onPress={() => theme.setPreference(opt.value)}
+                key={value}
+                onPress={() => theme.setPreference(value)}
                 style={[
                   styles.chip,
                   {
                     backgroundColor:
-                      theme.preference === opt.value ? colors.primary : colors.secondary,
+                      theme.preference === value ? colors.primary : colors.secondary,
                     borderColor: colors.border,
                   },
                 ]}
@@ -322,13 +313,13 @@ export default function SettingsScreen() {
                     styles.chipText,
                     {
                       color:
-                        theme.preference === opt.value
+                        theme.preference === value
                           ? colors.primaryForeground
                           : colors.foreground,
                     },
                   ]}
                 >
-                  {opt.label}
+                  {t(`theme.${value}`)}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -374,7 +365,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Reconciliation — link to the fuzzy-match threshold editor. */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>RECONCILIATION</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.reconciliation")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <TouchableOpacity
             style={styles.navRow}
@@ -383,18 +374,18 @@ export default function SettingsScreen() {
           >
             <View style={styles.settingLeft}>
               <Text style={[styles.settingLabel, { color: colors.foreground }]}>
-                Match thresholds
+                {t("matchThresholds")}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.mutedForeground }]}>
-                Tune how the reconcile screen suggests matches.
+                {t("matchThresholdsHint")}
               </Text>
             </View>
-            <Text style={[styles.navValue, { color: colors.mutedForeground }]}>›</Text>
+            <Text style={[styles.navValue, { color: colors.mutedForeground }]}>{rowChevron()}</Text>
           </TouchableOpacity>
         </View>
 
         {/* Investments — how cost basis and gains are worked out. */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>INVESTMENTS</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.investments")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <TouchableOpacity
             style={styles.navRow}
@@ -403,28 +394,28 @@ export default function SettingsScreen() {
           >
             <View style={styles.settingLeft}>
               <Text style={[styles.settingLabel, { color: colors.foreground }]}>
-                Cost basis method
+                {t("costBasis")}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.mutedForeground }]}>
-                Simple average, or advanced lot allocation.
+                {t("costBasisHint")}
               </Text>
             </View>
-            <Text style={[styles.navValue, { color: colors.mutedForeground }]}>›</Text>
+            <Text style={[styles.navValue, { color: colors.mutedForeground }]}>{rowChevron()}</Text>
           </TouchableOpacity>
         </View>
 
         {/* Security */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>SECURITY</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.security")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           {/* Biometric */}
           {biometricAvailable && (
             <View style={[styles.settingRow, { borderBottomColor: colors.border }]}>
               <View style={styles.settingLeft}>
                 <Text style={[styles.settingLabel, { color: colors.foreground }]}>
-                  Biometric Sign-In
+                  {t("biometricSignIn")}
                 </Text>
                 <Text style={[styles.settingDesc, { color: colors.mutedForeground }]}>
-                  Use Face ID or fingerprint to unlock and to sign back in
+                  {t("biometricSignInHint")}
                 </Text>
               </View>
               <Switch
@@ -439,23 +430,21 @@ export default function SettingsScreen() {
           {/* Auto-lock */}
           <View style={styles.settingSection}>
             <Text style={[styles.settingLabel, { color: colors.foreground }]}>
-              Auto-Lock After
+              {t("autoLock.label")}
             </Text>
             <Text style={[styles.settingDesc, { color: colors.mutedForeground }]}>
-              {biometricEnabled
-                ? "Automatically lock when app is in background"
-                : "Enable biometric unlock for auto-lock to take effect"}
+              {biometricEnabled ? t("autoLock.hintOn") : t("autoLock.hintOff")}
             </Text>
             <View style={styles.chipRow}>
-              {AUTO_LOCK_OPTIONS.map((opt) => (
+              {AUTO_LOCK_OPTIONS.map((minutes) => (
                 <TouchableOpacity
-                  key={opt.value}
-                  onPress={() => setAutoLockMinutes(opt.value)}
+                  key={minutes}
+                  onPress={() => setAutoLockMinutes(minutes)}
                   style={[
                     styles.chip,
                     {
                       backgroundColor:
-                        autoLockMinutes === opt.value ? colors.primary : colors.secondary,
+                        autoLockMinutes === minutes ? colors.primary : colors.secondary,
                       borderColor: colors.border,
                     },
                   ]}
@@ -465,13 +454,13 @@ export default function SettingsScreen() {
                       styles.chipText,
                       {
                         color:
-                          autoLockMinutes === opt.value
+                          autoLockMinutes === minutes
                             ? colors.primaryForeground
                             : colors.foreground,
                       },
                     ]}
                   >
-                    {opt.label}
+                    {minutes === 0 ? t("autoLock.disabled") : t("autoLock.minutes", { count: minutes })}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -484,16 +473,16 @@ export default function SettingsScreen() {
             onPress={handleSignOut}
           >
             <Text style={[styles.buttonText, { color: colors.destructiveForeground }]}>
-              Sign Out
+              {t("signOut")}
             </Text>
           </TouchableOpacity>
         </View>
 
         {/* Data — destructive. Mirrors web Settings → Data (password-gated). */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>DATA</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.data")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.settingDesc, { color: colors.mutedForeground, marginBottom: 12 }]}>
-            Deleting is permanent and cannot be undone.
+            {t("deletePermanent")}
           </Text>
           <TouchableOpacity
             style={[styles.dangerOutlineBtn, { borderColor: colors.destructive }]}
@@ -503,11 +492,11 @@ export default function SettingsScreen() {
             }}
           >
             <Text style={[styles.dangerOutlineText, { color: colors.destructive }]}>
-              Delete all data
+              {t("deleteAllData")}
             </Text>
           </TouchableOpacity>
           <Text style={[styles.settingDesc, { color: colors.mutedForeground, marginTop: 6 }]}>
-            Removes every record but keeps your login.
+            {t("deleteAllDataHint")}
           </Text>
           <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.destructive, marginTop: 14 }]}
@@ -517,11 +506,11 @@ export default function SettingsScreen() {
             }}
           >
             <Text style={[styles.buttonText, { color: colors.destructiveForeground }]}>
-              Delete account
+              {t("deleteAccount")}
             </Text>
           </TouchableOpacity>
           <Text style={[styles.settingDesc, { color: colors.mutedForeground, marginTop: 6 }]}>
-            Deletes your account and all data.
+            {t("deleteAccountHint")}
           </Text>
         </View>
 
@@ -529,11 +518,10 @@ export default function SettingsScreen() {
             Admin-only: hidden for regular accounts (incl. the public demo). */}
         {isAdmin && (
           <>
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>DIAGNOSTICS</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.diagnostics")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.settingDesc, { color: colors.mutedForeground, marginBottom: 10 }]}>
-            Recent app log (API calls, auth, errors). Useful for diagnosing
-            connection or data issues.
+            {t("diagnostics.description")}
           </Text>
           <View style={styles.diagBtnRow}>
             <TouchableOpacity
@@ -541,7 +529,7 @@ export default function SettingsScreen() {
               onPress={toggleLogs}
             >
               <Text style={[styles.diagBtnText, { color: colors.foreground }]}>
-                {showLogs ? "Hide log" : "Show recent log"}
+                {showLogs ? t("diagnostics.hideLog") : t("diagnostics.showLog")}
               </Text>
             </TouchableOpacity>
             {showLogs && (
@@ -550,13 +538,13 @@ export default function SettingsScreen() {
                   style={[styles.diagBtn, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   onPress={refreshLogs}
                 >
-                  <Text style={[styles.diagBtnText, { color: colors.foreground }]}>Refresh</Text>
+                  <Text style={[styles.diagBtnText, { color: colors.foreground }]}>{t("diagnostics.refresh")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.diagBtn, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                   onPress={handleClearLogs}
                 >
-                  <Text style={[styles.diagBtnText, { color: colors.destructive }]}>Clear</Text>
+                  <Text style={[styles.diagBtnText, { color: colors.destructive }]}>{t("diagnostics.clear")}</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -566,7 +554,7 @@ export default function SettingsScreen() {
             <View style={[styles.logBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
               {logs.length === 0 ? (
                 <Text style={[styles.logEmpty, { color: colors.mutedForeground }]}>
-                  No log entries yet.
+                  {t("diagnostics.empty")}
                 </Text>
               ) : (
                 logs.map((e, i) => (
@@ -582,26 +570,26 @@ export default function SettingsScreen() {
         )}
 
         {/* About */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>ABOUT</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.about")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.aboutRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.aboutLabel, { color: colors.mutedForeground }]}>App</Text>
+            <Text style={[styles.aboutLabel, { color: colors.mutedForeground }]}>{t("about.app")}</Text>
             <Text style={[styles.aboutValue, { color: colors.foreground }]}>Finlynq</Text>
           </View>
           <View style={[styles.aboutRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.aboutLabel, { color: colors.mutedForeground }]}>Version</Text>
+            <Text style={[styles.aboutLabel, { color: colors.mutedForeground }]}>{t("about.version")}</Text>
             <Text style={[styles.aboutValue, { color: colors.foreground }]}>
               {Constants.expoConfig?.version ?? "—"}
             </Text>
           </View>
           <View style={[styles.aboutRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.aboutLabel, { color: colors.mutedForeground }]}>Platform</Text>
+            <Text style={[styles.aboutLabel, { color: colors.mutedForeground }]}>{t("about.platform")}</Text>
             <Text style={[styles.aboutValue, { color: colors.foreground }]}>
-              React Native + Expo
+              {"React Native + Expo" /* i18n-ignore: product names */}
             </Text>
           </View>
           <View style={styles.aboutRow}>
-            <Text style={[styles.aboutLabel, { color: colors.mutedForeground }]}>Server</Text>
+            <Text style={[styles.aboutLabel, { color: colors.mutedForeground }]}>{t("about.server")}</Text>
             <Text style={[styles.aboutValue, { color: colors.foreground }]} numberOfLines={1}>
               {getServerUrl()}
             </Text>
@@ -609,27 +597,27 @@ export default function SettingsScreen() {
         </View>
 
         {/* Legal — required for the Play listing + Data Safety form. */}
-        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>LEGAL</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>{t("sections.legal")}</Text>
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <TouchableOpacity
             style={[styles.aboutRow, { borderBottomColor: colors.border }]}
             onPress={() => Linking.openURL("https://finlynq.com/privacy")}
           >
-            <Text style={[styles.aboutLabel, { color: colors.foreground }]}>Privacy Policy</Text>
+            <Text style={[styles.aboutLabel, { color: colors.foreground }]}>{t("privacyPolicy")}</Text>
             <Text style={[styles.aboutValue, { color: colors.primary }]}>↗</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.aboutRow}
             onPress={() => Linking.openURL("https://finlynq.com/terms")}
           >
-            <Text style={[styles.aboutLabel, { color: colors.foreground }]}>Terms of Service</Text>
+            <Text style={[styles.aboutLabel, { color: colors.foreground }]}>{t("termsOfService")}</Text>
             <Text style={[styles.aboutValue, { color: colors.primary }]}>↗</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.footer}>
           <Text style={[styles.footerText, { color: colors.mutedForeground }]}>
-            Privacy-first personal finance
+            {t("footer")}
           </Text>
         </View>
       </ScrollView>
@@ -644,12 +632,10 @@ export default function SettingsScreen() {
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>
-              {dataAction === "delete" ? "Delete account?" : "Delete all data?"}
+              {dataAction === "delete" ? t("deleteAccountTitle") : t("deleteDataTitle")}
             </Text>
             <Text style={[styles.modalDesc, { color: colors.mutedForeground }]}>
-              {dataAction === "delete"
-                ? "This permanently deletes your account and every record. This cannot be undone."
-                : "This permanently deletes all your data but keeps your login. This cannot be undone."}
+              {dataAction === "delete" ? t("deleteAccountBody") : t("deleteDataBody")}
             </Text>
             <TextInput
               style={[
@@ -658,14 +644,14 @@ export default function SettingsScreen() {
               ]}
               value={password}
               onChangeText={setPassword}
-              placeholder="Enter your password"
+              placeholder={t("passwordPlaceholder")}
               placeholderTextColor={colors.mutedForeground}
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
             />
             <Text style={[styles.modalNote, { color: colors.mutedForeground }]}>
-              If you have two-factor enabled, delete from the web app instead.
+              {t("twoFactorNote")}
             </Text>
             <View style={styles.modalBtnRow}>
               <TouchableOpacity
@@ -673,7 +659,7 @@ export default function SettingsScreen() {
                 onPress={closeDataModal}
                 disabled={busy}
               >
-                <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
+                <Text style={[styles.modalBtnText, { color: colors.foreground }]}>{tc("cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalBtn, { backgroundColor: colors.destructive }]}
@@ -684,7 +670,7 @@ export default function SettingsScreen() {
                   <ActivityIndicator size="small" color={colors.destructiveForeground} />
                 ) : (
                   <Text style={[styles.modalBtnText, { color: colors.destructiveForeground }]}>
-                    {dataAction === "delete" ? "Delete account" : "Delete data"}
+                    {dataAction === "delete" ? t("deleteAccount") : t("deleteData")}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -704,10 +690,10 @@ export default function SettingsScreen() {
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.foreground }]}>
-              Enable biometric sign-in
+              {t("enableBioTitle")}
             </Text>
             <Text style={[styles.modalDesc, { color: colors.mutedForeground }]}>
-              Confirm your password once so we can sign you back in with biometrics after the app restarts or your session expires.
+              {t("enableBioBody")}
             </Text>
             <TextInput
               style={[
@@ -716,7 +702,7 @@ export default function SettingsScreen() {
               ]}
               value={bioPw}
               onChangeText={setBioPw}
-              placeholder="Enter your password"
+              placeholder={t("passwordPlaceholder")}
               placeholderTextColor={colors.mutedForeground}
               secureTextEntry
               autoCapitalize="none"
@@ -731,7 +717,7 @@ export default function SettingsScreen() {
                 onPress={closeBioModal}
                 disabled={bioBusy}
               >
-                <Text style={[styles.modalBtnText, { color: colors.foreground }]}>Cancel</Text>
+                <Text style={[styles.modalBtnText, { color: colors.foreground }]}>{tc("cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalBtn, { backgroundColor: colors.primary }]}
@@ -741,7 +727,7 @@ export default function SettingsScreen() {
                 {bioBusy ? (
                   <ActivityIndicator size="small" color={colors.primaryForeground} />
                 ) : (
-                  <Text style={[styles.modalBtnText, { color: colors.primaryForeground }]}>Enable</Text>
+                  <Text style={[styles.modalBtnText, { color: colors.primaryForeground }]}>{t("enable")}</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -752,7 +738,7 @@ export default function SettingsScreen() {
       {/* Display-currency picker (4a). */}
       <PickerSheet
         visible={currencyPickerOpen}
-        title="Display currency"
+        title={t("displayCurrency")}
         options={CURRENCY_PICKER_OPTIONS}
         selectedId={
           displayCurrency
@@ -839,7 +825,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  settingLeft: { flex: 1, marginRight: 12 },
+  settingLeft: { flex: 1, marginEnd: 12 },
   settingLabel: { fontSize: 15, fontWeight: "500" },
   settingDesc: { fontSize: 12, marginTop: 2 },
   navRow: {

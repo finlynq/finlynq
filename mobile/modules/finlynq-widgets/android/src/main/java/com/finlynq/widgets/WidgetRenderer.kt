@@ -49,11 +49,11 @@ internal object WidgetRenderer {
       WidgetKind.LEFT_TO_SPEND -> leftToSpend(context, snapshot, options)
       WidgetKind.UPCOMING -> upcoming(context, snapshot, options)
       WidgetKind.NET_WORTH -> netWorth(context, snapshot)
-      WidgetKind.QUICK_ADD -> quickAdd(context)
+      WidgetKind.QUICK_ADD -> quickAdd(context, readSnapshot(context))
     }
   } catch (e: Exception) {
     Log.w(WIDGET_LOG_TAG, "could not draw ${kind.key}", e)
-    message(context, titleOf(kind), R.string.finlynq_widget_open_to_update, LINK_HOME)
+    message(context, WidgetWords(context, null), kind.titleKey, titleOf(kind), "openToUpdate", R.string.finlynq_widget_open_to_update, LINK_HOME)
   }
 
   /** Redraws every placed widget from the current snapshot. */
@@ -97,35 +97,43 @@ internal object WidgetRenderer {
     )
   }
 
-  private fun message(context: Context, title: Int, text: Int, link: String): RemoteViews =
-    RemoteViews(context.packageName, R.layout.finlynq_widget_message).apply {
-      setTextViewText(R.id.finlynq_title, context.getString(title))
-      setTextViewText(R.id.finlynq_message, context.getString(text))
-      setOnClickPendingIntent(R.id.finlynq_root, openLink(context, link))
+  private val WidgetKind.titleKey: String
+    get() = when (this) {
+      WidgetKind.LEFT_TO_SPEND -> "leftToSpend"
+      WidgetKind.UPCOMING -> "upcoming"
+      WidgetKind.NET_WORTH -> "netWorth"
+      WidgetKind.QUICK_ADD -> "quickAdd"
     }
 
-  private fun setStale(context: Context, views: RemoteViews, section: JSONObject) {
-    val age = WidgetDates.staleAge(section.optLong("asOfMs", 0L))
-    if (age == null) {
+  private fun message(
+    context: Context,
+    words: WidgetWords,
+    titleKey: String,
+    title: Int,
+    textKey: String,
+    text: Int,
+    link: String,
+  ): RemoteViews =
+    RemoteViews(context.packageName, R.layout.finlynq_widget_message).apply {
+      setTextViewText(R.id.finlynq_title, words.text(titleKey, title))
+      setTextViewText(R.id.finlynq_message, words.text(textKey, text))
+      setOnClickPendingIntent(R.id.finlynq_root, openLink(context, link))
+      words.applyDirection(this)
+    }
+
+  private fun setStale(words: WidgetWords, views: RemoteViews, section: JSONObject) {
+    val text = words.updatedAgo(section.optLong("asOfMs", 0L))
+    if (text == null) {
       views.setViewVisibility(R.id.finlynq_stale, View.GONE)
     } else {
       views.setViewVisibility(R.id.finlynq_stale, View.VISIBLE)
-      views.setTextViewText(R.id.finlynq_stale, context.getString(R.string.finlynq_widget_updated_ago, age))
+      views.setTextViewText(R.id.finlynq_stale, text)
     }
   }
 
   private fun amountOr(hide: Boolean, value: String): String = if (hide) HIDDEN_AMOUNT else value
 
   // ─── Left to spend ────────────────────────────────────────────────────────
-
-  private fun daysLeftText(context: Context): String {
-    val days = WidgetDates.daysLeftInMonth()
-    return if (days == 0) {
-      context.getString(R.string.finlynq_widget_last_day)
-    } else {
-      context.resources.getQuantityString(R.plurals.finlynq_widget_days_left, days, days)
-    }
-  }
 
   private fun toneColor(context: Context, tone: String): Int = context.getColor(
     when (tone) {
@@ -157,12 +165,11 @@ internal object WidgetRenderer {
 
   private fun leftToSpend(context: Context, snapshot: JSONObject?, options: Bundle?): RemoteViews {
     val title = R.string.finlynq_widget_left_to_spend_name
-    val section = snapshot?.optJSONObject("leftToSpend")
-      ?: return message(context, title, R.string.finlynq_widget_open_to_update, LINK_BUDGETS)
+    val words = WidgetWords(context, snapshot)
+    val stale = { message(context, words, "leftToSpend", title, "openToUpdate", R.string.finlynq_widget_open_to_update, LINK_BUDGETS) }
+    val section = snapshot?.optJSONObject("leftToSpend") ?: return stale()
     // Last month's figures say nothing about this month.
-    if (section.optString("month") != WidgetDates.today().substring(0, 7)) {
-      return message(context, title, R.string.finlynq_widget_open_to_update, LINK_BUDGETS)
-    }
+    if (section.optString("month") != WidgetDates.today().substring(0, 7)) return stale()
 
     val hide = WidgetStore.hideAmounts(context)
     val hasBudget = section.optBoolean("hasBudget", false)
@@ -172,6 +179,7 @@ internal object WidgetRenderer {
     val remaining = (1f - used).coerceIn(0f, 1f)
 
     val views = RemoteViews(context.packageName, R.layout.finlynq_widget_left_to_spend)
+    words.applyDirection(views)
     views.setOnClickPendingIntent(R.id.finlynq_root, openLink(context, LINK_BUDGETS))
     val height = options?.let {
       maxOf(it.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT), it.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
@@ -190,7 +198,7 @@ internal object WidgetRenderer {
       when {
         hide -> "•••"
         !hasBudget -> "–"
-        over -> context.getString(R.string.finlynq_widget_over)
+        over -> words.text("over", R.string.finlynq_widget_over)
         else -> "${(remaining * 100).roundToInt()}%"
       },
     )
@@ -198,24 +206,28 @@ internal object WidgetRenderer {
     if (hasBudget) {
       views.setTextViewText(
         R.id.finlynq_title,
-        context.getString(if (over) R.string.finlynq_widget_over_budget else title),
+        if (over) words.text("overBudget", R.string.finlynq_widget_over_budget) else words.text("leftToSpend", title),
       )
       views.setTextViewText(R.id.finlynq_amount, amountOr(hide, section.optString("leftLabel")))
-      views.setTextViewText(R.id.finlynq_days, daysLeftText(context))
+      views.setTextViewText(R.id.finlynq_days, words.daysLeft(WidgetDates.daysLeftInMonth()))
       // When over, the amount is how far over, so "of" the budget would misread.
       val planned = section.optString("plannedLabel")
       views.setTextViewText(
         R.id.finlynq_sub,
-        context.getString(if (over) R.string.finlynq_widget_budget_was else R.string.finlynq_widget_of_budget, planned),
+        if (over) {
+          words.withAmount("budgetWas", R.string.finlynq_widget_budget_was, planned)
+        } else {
+          words.withAmount("ofBudget", R.string.finlynq_widget_of_budget, planned)
+        },
       )
       views.setViewVisibility(R.id.finlynq_sub, if (hide || cramped) View.GONE else View.VISIBLE)
     } else {
-      views.setTextViewText(R.id.finlynq_title, context.getString(R.string.finlynq_widget_spent_this_month))
+      views.setTextViewText(R.id.finlynq_title, words.text("spentThisMonth", R.string.finlynq_widget_spent_this_month))
       views.setTextViewText(R.id.finlynq_amount, amountOr(hide, section.optString("spentLabel")))
-      views.setTextViewText(R.id.finlynq_sub, context.getString(R.string.finlynq_widget_no_budget))
+      views.setTextViewText(R.id.finlynq_sub, words.text("noBudget", R.string.finlynq_widget_no_budget))
       views.setViewVisibility(R.id.finlynq_days, View.GONE)
     }
-    setStale(context, views, section)
+    setStale(words, views, section)
     return views
   }
 
@@ -232,8 +244,9 @@ internal object WidgetRenderer {
 
   private fun upcoming(context: Context, snapshot: JSONObject?, options: Bundle?): RemoteViews {
     val title = R.string.finlynq_widget_upcoming_name
+    val words = WidgetWords(context, snapshot)
     val section = snapshot?.optJSONObject("upcoming")
-      ?: return message(context, title, R.string.finlynq_widget_open_to_update, LINK_SUBSCRIPTIONS)
+      ?: return message(context, words, "upcoming", title, "openToUpdate", R.string.finlynq_widget_open_to_update, LINK_SUBSCRIPTIONS)
     val items = section.optJSONArray("items")
     val today = WidgetDates.today()
 
@@ -244,24 +257,35 @@ internal object WidgetRenderer {
     }
     if (due.isEmpty()) {
       // Every saved payment has passed: the list is old, not empty.
-      val text = if ((items?.length() ?: 0) > 0) {
-        R.string.finlynq_widget_open_to_update
+      return if ((items?.length() ?: 0) > 0) {
+        message(context, words, "upcoming", title, "openToUpdate", R.string.finlynq_widget_open_to_update, LINK_SUBSCRIPTIONS)
       } else {
-        R.string.finlynq_widget_nothing_due
+        message(context, words, "upcoming", title, "nothingDue", R.string.finlynq_widget_nothing_due, LINK_SUBSCRIPTIONS)
       }
-      return message(context, title, text, LINK_SUBSCRIPTIONS)
     }
 
     val hide = WidgetStore.hideAmounts(context)
     val views = RemoteViews(context.packageName, R.layout.finlynq_widget_upcoming)
+    words.applyDirection(views)
+    views.setTextViewText(R.id.finlynq_title, words.text("upcoming", title))
     views.setOnClickPendingIntent(R.id.finlynq_root, openLink(context, LINK_SUBSCRIPTIONS))
     views.removeAllViews(R.id.finlynq_rows)
-    val todayText = context.getString(R.string.finlynq_widget_today)
-    val tomorrowText = context.getString(R.string.finlynq_widget_tomorrow)
+    val todayText = words.text("today", R.string.finlynq_widget_today)
+    val tomorrowText = words.text("tomorrow", R.string.finlynq_widget_tomorrow)
     for (item in due.take(upcomingRowCount(options))) {
       val date = item.optString("date")
       val row = RemoteViews(context.packageName, R.layout.finlynq_widget_upcoming_row)
-      row.setTextViewText(R.id.finlynq_row_when, WidgetDates.whenLabel(date, today, todayText, tomorrowText))
+      row.setTextViewText(
+        R.id.finlynq_row_when,
+        WidgetDates.whenLabel(
+          date,
+          today,
+          todayText,
+          tomorrowText,
+          item.optString("weekdayLabel").takeIf { it.isNotEmpty() },
+          item.optString("dateLabel").takeIf { it.isNotEmpty() },
+        ),
+      )
       row.setTextColor(
         R.id.finlynq_row_when,
         context.getColor(if (WidgetDates.isDueSoon(date, today)) R.color.finlynq_widget_primary else R.color.finlynq_widget_muted),
@@ -271,29 +295,40 @@ internal object WidgetRenderer {
       row.setOnClickPendingIntent(R.id.finlynq_row, openLink(context, item.optString("link", LINK_SUBSCRIPTIONS)))
       views.addView(R.id.finlynq_rows, row)
     }
-    setStale(context, views, section)
+    setStale(words, views, section)
     return views
   }
 
   // ─── Net worth ────────────────────────────────────────────────────────────
 
   private fun netWorth(context: Context, snapshot: JSONObject?): RemoteViews {
+    val words = WidgetWords(context, snapshot)
     val section = snapshot?.optJSONObject("netWorth")
-      ?: return message(context, R.string.finlynq_widget_net_worth_name, R.string.finlynq_widget_open_to_update, LINK_HOME)
+      ?: return message(
+        context, words, "netWorth", R.string.finlynq_widget_net_worth_name, "openToUpdate", R.string.finlynq_widget_open_to_update, LINK_HOME,
+      )
     val hide = WidgetStore.hideAmounts(context)
     val views = RemoteViews(context.packageName, R.layout.finlynq_widget_net_worth)
+    words.applyDirection(views)
+    views.setTextViewText(R.id.finlynq_title, words.text("netWorth", R.string.finlynq_widget_net_worth_name))
+    views.setTextViewText(R.id.finlynq_assets_label, words.text("assets", R.string.finlynq_widget_assets))
+    views.setTextViewText(R.id.finlynq_debts_label, words.text("debts", R.string.finlynq_widget_debts))
     views.setOnClickPendingIntent(R.id.finlynq_root, openLink(context, LINK_HOME))
     views.setTextViewText(R.id.finlynq_amount, amountOr(hide, section.optString("netWorthLabel")))
     views.setTextViewText(R.id.finlynq_assets, amountOr(hide, section.optString("assetsLabel")))
     views.setTextViewText(R.id.finlynq_debts, amountOr(hide, section.optString("debtsLabel")))
-    setStale(context, views, section)
+    setStale(words, views, section)
     return views
   }
 
   // ─── Quick add ────────────────────────────────────────────────────────────
 
-  private fun quickAdd(context: Context): RemoteViews =
-    RemoteViews(context.packageName, R.layout.finlynq_widget_quick_add).apply {
+  private fun quickAdd(context: Context, snapshot: JSONObject?): RemoteViews {
+    val words = WidgetWords(context, snapshot)
+    return RemoteViews(context.packageName, R.layout.finlynq_widget_quick_add).apply {
+      words.applyDirection(this)
+      setTextViewText(R.id.finlynq_add_label, words.text("add", R.string.finlynq_widget_quick_add_label))
       setOnClickPendingIntent(R.id.finlynq_root, openLink(context, LINK_ADD_TRANSACTION))
     }
+  }
 }

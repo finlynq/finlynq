@@ -19,6 +19,8 @@ import { DISPLAY_CURRENCY_FALLBACK } from "../lib/constants";
 import { Icon } from "../components/icon";
 import type { GoalWithProgress } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { formatPercent } from "../i18n/format";
 
 type Nav = NativeStackNavigationProp<MoreStackParamList, "Goals">;
 
@@ -28,13 +30,6 @@ type Row =
   | { kind: "goal"; goal: GoalWithProgress }
   | { kind: "header"; title: string }
   | { kind: "error"; message: string };
-
-const TYPE_LABEL: Record<string, string> = {
-  savings: "Savings",
-  debt_payoff: "Debt payoff",
-  investment: "Investment",
-  emergency_fund: "Emergency fund",
-};
 
 /**
  * Active vs completed, mirroring the web goals page. Anything not explicitly
@@ -53,6 +48,7 @@ export function splitGoalsByStatus(goals: GoalWithProgress[]): {
 
 export default function GoalsScreen() {
   const { colors } = useTheme();
+  const t = useT("goals");
   const navigation = useNavigation<Nav>();
   const isFocused = useIsFocused();
   const [goals, setGoals] = useState<GoalWithProgress[]>([]);
@@ -77,12 +73,12 @@ export default function GoalsScreen() {
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("goals", "fetch threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (isFocused) fetchGoals();
@@ -107,11 +103,11 @@ export default function GoalsScreen() {
     if (error) out.push({ kind: "error", message: error });
     for (const g of active) out.push({ kind: "goal", goal: g });
     if (completed.length > 0) {
-      out.push({ kind: "header", title: `COMPLETED (${completed.length})` });
+      out.push({ kind: "header", title: t("completedHeader", { count: completed.length }) });
       for (const g of completed) out.push({ kind: "goal", goal: g });
     }
     return out;
-  }, [goals, error]);
+  }, [goals, error, t]);
 
   if (loading) {
     return (
@@ -147,14 +143,15 @@ export default function GoalsScreen() {
               {safeName(item.name)}
             </Text>
             <Text style={[styles.goalType, { color: colors.mutedForeground }]}>
-              {TYPE_LABEL[item.type] ?? item.type}
-              {isCompleted ? " · Completed" : ""}
+              {isCompleted
+                ? t("typeCompleted", { label: t("type", { type: item.type ?? "" }) })
+                : t("type", { type: item.type ?? "" })}
             </Text>
           </View>
           <Text
             style={[styles.pct, { color: reached ? colors.pos : colors.foreground }]}
           >
-            {pct.toFixed(0)}%
+            {formatPercent(pct, { decimals: 0 })}
           </Text>
         </View>
 
@@ -175,10 +172,10 @@ export default function GoalsScreen() {
           <View style={styles.amounts}>
             <Text style={[styles.current, { color: colors.foreground }]}>
               {formatCurrency(current, currency, { decimals: 0 })}
-              <Text style={{ color: colors.mutedForeground }}> current balance</Text>
+              <Text style={{ color: colors.mutedForeground }}>{t("currentBalanceSuffix")}</Text>
             </Text>
             <Text style={[styles.remaining, { color: colors.mutedForeground }]}>
-              Target {formatCurrency(item.targetAmount, currency, { decimals: 0 })}
+              {t("target", { amount: formatCurrency(item.targetAmount, currency, { decimals: 0 }) })}
             </Text>
           </View>
         ) : (
@@ -187,14 +184,13 @@ export default function GoalsScreen() {
               <Text style={[styles.current, { color: colors.foreground }]}>
                 {formatCurrency(current, currency, { decimals: 0 })}
                 <Text style={{ color: colors.mutedForeground }}>
-                  {" "}
-                  saved of {formatCurrency(item.targetAmount, currency, { decimals: 0 })}
+                  {t("savedOf", { target: formatCurrency(item.targetAmount, currency, { decimals: 0 }) })}
                 </Text>
               </Text>
             </View>
             {!isCompleted && (item.remaining ?? 0) > 0 && (
               <Text style={[styles.remaining, { color: colors.mutedForeground }]}>
-                {formatCurrency(item.remaining, currency, { decimals: 0 })} to go
+                {t("toGo", { amount: formatCurrency(item.remaining, currency, { decimals: 0 }) })}
               </Text>
             )}
           </>
@@ -206,12 +202,12 @@ export default function GoalsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Goals</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
         <TouchableOpacity
           style={[styles.addSmallBtn, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate("AddGoal")}
         >
-          <Text style={[styles.addSmallBtnText, { color: colors.primaryForeground }]}>+ Add</Text>
+          <Text style={[styles.addSmallBtnText, { color: colors.primaryForeground }]}>{t("add")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -243,14 +239,14 @@ export default function GoalsScreen() {
           ) : (
             <View style={styles.emptyWrap}>
               <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-                No goals yet.
+                {t("empty")}
               </Text>
               <TouchableOpacity
                 style={[styles.ctaBtn, { backgroundColor: colors.primary }]}
                 onPress={() => navigation.navigate("AddGoal")}
               >
                 <Text style={[styles.ctaBtnText, { color: colors.primaryForeground }]}>
-                  + Add your first goal
+                  {t("addFirst")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -298,9 +294,9 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginEnd: 12,
   },
-  cardText: { flex: 1, marginRight: 8 },
+  cardText: { flex: 1, marginEnd: 8 },
   goalName: { fontSize: 15, fontWeight: "600" },
   goalType: { fontSize: 12, marginTop: 2 },
   pct: { fontSize: 18, fontWeight: "800", fontVariant: ["tabular-nums"] },

@@ -5,6 +5,8 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useTheme } from "../../theme";
+import { useT } from "../../i18n";
+import { rowChevron } from "../../i18n/active";
 
 export function BlockingClosuresNotice({
   txIds,
@@ -14,6 +16,7 @@ export function BlockingClosuresNotice({
   onPressTx: (id: number) => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("blockingClosuresNotice");
   return (
     <View
       style={[
@@ -22,11 +25,11 @@ export function BlockingClosuresNotice({
       ]}
     >
       <Text style={[styles.title, { color: colors.foreground }]}>
-        Edit blocked — delete these dependent transactions first:
+        {t("title")}
       </Text>
       {txIds.map((id) => (
         <TouchableOpacity key={id} onPress={() => onPressTx(id)} style={styles.row}>
-          <Text style={[styles.link, { color: colors.primary }]}>› Transaction #{id}</Text>
+          <Text style={[styles.link, { color: colors.primary }]}>{rowChevron()} {t("transactionRef", { id: String(id) })}</Text>
         </TouchableOpacity>
       ))}
     </View>

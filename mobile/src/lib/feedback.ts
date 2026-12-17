@@ -7,6 +7,7 @@
 // phone does not have, so a direct link would answer 401. Replying with a file
 // stays on the web.
 import { syncTimeLabel } from "./bank-feed";
+import { tr } from "../i18n";
 import type {
   FeedbackAttachmentMeta,
   FeedbackMessage,
@@ -16,6 +17,9 @@ import type {
   FeedbackType,
 } from "../../../shared/types";
 
+// The English text of the screens' fixed messages (kept, with their exported
+// names, for the mirror and the tests). The screens show the catalog's
+// `feedbackLib.*` messages, which are these in English.
 export const FEEDBACK_LIST_HINT = "Track your reports and follow up on replies from the team.";
 export const FEEDBACK_EMPTY_TEXT = "You haven't sent any feedback yet.";
 export const FEEDBACK_LIST_ERROR = "Failed to load your feedback.";
@@ -25,36 +29,30 @@ export const FEEDBACK_THREAD_HINT =
 export const FEEDBACK_REPLY_ERROR = "Failed to send reply.";
 export const FEEDBACK_NETWORK_ERROR = "Could not reach the server. Try again in a moment.";
 
-const TYPE_LABELS: Record<FeedbackType, string> = {
-  bug: "Bug",
-  idea: "Idea",
-  question: "Question",
-  other: "Other",
-};
-
-const STATUS_LABELS: Record<FeedbackStatus, string> = {
-  new: "New",
-  reopened: "Reopened",
-  triaged: "Triaged",
-  resolved: "Resolved",
-};
+// Catalog keys under feedbackLib.type / feedbackLib.status (English: Bug, Idea,
+// Question, Other / New, Reopened, Triaged, Resolved).
+const TYPES: readonly FeedbackType[] = ["bug", "idea", "question", "other"];
+const STATUSES: readonly FeedbackStatus[] = ["new", "reopened", "triaged", "resolved"];
 
 export function feedbackTypeLabel(type: FeedbackType): string {
-  return TYPE_LABELS[type] ?? type;
+  return TYPES.includes(type) ? tr(`feedbackLib.type.${type}`) : type;
 }
 
 export function feedbackStatusLabel(status: FeedbackStatus): string {
-  return STATUS_LABELS[status] ?? status;
+  return STATUSES.includes(status) ? tr(`feedbackLib.status.${status}`) : status;
 }
 
 export function threadTitle(thread: Pick<FeedbackThread, "type"> | null): string {
-  return thread ? `${feedbackTypeLabel(thread.type)} feedback` : "Feedback";
+  if (!thread) return tr("feedbackLib.feedback");
+  return TYPES.includes(thread.type)
+    ? tr("feedbackLib.threadTitle", { type: thread.type })
+    : `${thread.type} feedback`; // i18n-ignore: unknown server type, shown raw
 }
 
 /** Null for a thread with no replies yet (the seed is not a reply). */
 export function replyCountLabel(count: number): string | null {
   if (count <= 0) return null;
-  return `${count} ${count === 1 ? "reply" : "replies"}`;
+  return tr("feedbackLib.replyCount", { count });
 }
 
 /** The "New reply" badge on the More row, like the web nav's. */
@@ -63,7 +61,7 @@ export function countUnreadThreads(threads: FeedbackThreadSummary[]): number {
 }
 
 export function feedbackMeta(author: "user" | "admin", at: string, now: Date = new Date()): string {
-  return `${author === "user" ? "You" : "Finlynq team"} · ${syncTimeLabel(at, now)}`;
+  return tr("feedbackLib.meta", { author, time: syncTimeLabel(at, now) });
 }
 
 function formatBytes(n: number): string {
@@ -73,7 +71,7 @@ function formatBytes(n: number): string {
 }
 
 export function attachmentLabel(a: FeedbackAttachmentMeta): string {
-  const name = a.filename ?? "attachment";
+  const name = a.filename ?? tr("feedbackLib.attachment");
   return a.size == null ? name : `${name} (${formatBytes(a.size)})`;
 }
 
@@ -88,8 +86,8 @@ export function feedbackWebUrl(serverUrl: string): string {
  * to a bare status when a response has no message, neither of which says anything.
  */
 export function replyErrorText(error: string | undefined): string {
-  if (!error || /^HTTP \d+$/.test(error)) return FEEDBACK_REPLY_ERROR;
-  return error.startsWith("Network error") ? FEEDBACK_NETWORK_ERROR : error;
+  if (!error || /^HTTP \d+$/.test(error)) return tr("feedbackLib.replyError");
+  return error.startsWith("Network error") ? tr("feedbackLib.networkError") : error;
 }
 
 export function withReply(thread: FeedbackThread, message: FeedbackMessage): FeedbackThread {

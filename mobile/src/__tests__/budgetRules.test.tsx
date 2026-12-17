@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
-import BudgetRulesScreen, { draftToInput, emptyRuleDraft, RULES_ROUTE_MISSING, ruleToDraft } from "../screens/BudgetRulesScreen";
+import BudgetRulesScreen, { draftToInput, emptyRuleDraft, rulesRouteMissing, ruleToDraft } from "../screens/BudgetRulesScreen";
 import { endpoints } from "../api/client";
 import { ThemeContext } from "../theme";
 import type { Theme } from "../theme";
@@ -210,6 +210,6 @@ describe("BudgetRulesScreen", () => {
   it("says the server needs updating when it has no budget rules", async () => {
     (endpoints.getBudgetRules as jest.Mock).mockResolvedValue({ success: false, error: "HTTP 404" });
     const q = renderScreen();
-    await waitFor(() => expect(q.getByText(RULES_ROUTE_MISSING)).toBeTruthy());
+    await waitFor(() => expect(q.getByText(rulesRouteMissing())).toBeTruthy());
   });
 });

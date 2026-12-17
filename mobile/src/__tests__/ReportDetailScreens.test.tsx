@@ -169,7 +169,8 @@ describe("YearOverYearScreen (partial current year)", () => {
     year1: year - 1,
     year2: year,
     displayCurrency: "USD",
-    categories: [{ name: "Rent", year1Amount: 12000, year2Amount: 9000, change: -25 }],
+    // Not a multiple of 1000: in December the YTD income total (12 × 1,000) would read the same.
+    categories: [{ name: "Rent", year1Amount: 12345, year2Amount: 9259, change: -25 }],
     monthly: MONTHS.map((month, i) => ({
       month,
       year1Income: 1000,
@@ -183,7 +184,7 @@ describe("YearOverYearScreen (partial current year)", () => {
   it("totals Jan → this month on both sides, dashes future months, and captions YTD", async () => {
     (endpoints.getYoY as jest.Mock).mockResolvedValue({ success: true, data: report });
     const route = { key: "YearOverYear", name: "YearOverYear", params: { displayCurrency: "USD" } } as never;
-    const { findAllByText, getAllByText, getByText } = wrap(
+    const { findAllByText, getAllByText, getByText, queryAllByText } = wrap(
       <YearOverYearScreen navigation={navigation} route={route} />
     );
 
@@ -195,7 +196,7 @@ describe("YearOverYearScreen (partial current year)", () => {
     expect(getAllByText(ytdIncome).length).toBe(2);
 
     // Future months of the current year render "—" instead of an amount.
-    expect(getAllByText("—").length).toBe(11 - monthIdx);
+    expect(queryAllByText("—").length).toBe(11 - monthIdx); // none in December
 
     // The category comparison is full-year server-side → caveat.
     expect(getByText(/Category amounts are full calendar years/)).toBeTruthy();

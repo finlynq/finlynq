@@ -16,6 +16,7 @@ struct QuickAddProvider: TimelineProvider {
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+    _ = SharedData.readSnapshot() // for the app's language (WidgetText); it shows no figures
     completion(Timeline(entries: [Entry(date: Date())], policy: .never))
   }
 }
@@ -24,6 +25,7 @@ struct QuickAddWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: WidgetKinds.quickAdd, provider: QuickAddProvider()) { _ in
       QuickAddView()
+        .environment(\.layoutDirection, WidgetText.layoutDirection)
     }
     .configurationDisplayName(WidgetText.quickAdd)
     .description("Opens a new transaction in one tap.")

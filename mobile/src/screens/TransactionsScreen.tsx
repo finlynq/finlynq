@@ -42,6 +42,9 @@ import type { Transaction, TransactionsCalendarResponse } from "../../../shared/
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { TransactionsStackParamList } from "../navigation/TransactionsStack";
 import { useIsFocused } from "@react-navigation/native";
+import { tr, useT } from "../i18n";
+import { ltrIsolate, rowChevron } from "../i18n/active";
+import { formatNumberLocale } from "../i18n/format";
 
 type Props = NativeStackScreenProps<TransactionsStackParamList, "TransactionsList">;
 type View_ = "list" | "calendar";
@@ -64,22 +67,24 @@ function dayQuery(iso: string): string {
  *  from before the week/year views refuses a `start`/`end` range. */
 function calendarError(error: string): string {
   if (error === "Not found" || error === "HTTP 404") {
-    return "The calendar needs a newer Finlynq server. Update your server, or use the List view.";
+    return tr("transactions.calendarNeedsServer");
   }
   if (error === "month must be YYYY-MM") {
-    return "Week and Year views need a newer Finlynq server. Month view still works.";
+    return tr("transactions.weekYearNeedsServer");
   }
   return error;
 }
 
-const MODES: { key: CalendarMode; label: string }[] = [
-  { key: "week", label: "Week" },
-  { key: "month", label: "Month" },
-  { key: "year", label: "Year" },
+const MODES: { key: CalendarMode; labelKey: string }[] = [
+  { key: "week", labelKey: "modeWeek" },
+  { key: "month", labelKey: "modeMonth" },
+  { key: "year", labelKey: "modeYear" },
 ];
 
 export default function TransactionsScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("transactions");
+  const tc = useT("common");
   const isFocused = useIsFocused();
   const [view, setView] = useState<View_>("list");
 
@@ -116,7 +121,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
       } catch (e) {
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.error("transactions", "fetch threw", { detail });
-        setError("Cannot connect to server");
+        setError(tr("transactions.cannotConnect"));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -193,7 +198,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
         setCalError(null);
         logger.info("transactions", `calendar ${key}: ${res.data.days?.length ?? 0} days`);
       } else {
-        const err = res.success ? "Unexpected response" : res.error;
+        const err = res.success ? tr("transactions.unexpectedResponse") : res.error;
         logger.warn("transactions", "calendar fetch failed", { key, error: err });
         setCalError(calendarError(err));
       }
@@ -201,7 +206,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
       if (req !== calReq.current) return;
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("transactions", "calendar fetch threw", { detail });
-      setCalError("Cannot connect to server");
+      setCalError(tr("transactions.cannotConnect"));
     } finally {
       if (req === calReq.current) {
         setCalLoading(false);
@@ -226,7 +231,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
       if (req !== dayReq.current) return;
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("transactions", "day fetch threw", { detail });
-      setDayError({ date: iso, message: "Cannot connect to server" });
+      setDayError({ date: iso, message: tr("transactions.cannotConnect") });
     }
   }, []);
 
@@ -268,9 +273,9 @@ export default function TransactionsScreen({ navigation, route }: Props) {
     setCalDay(null);
   };
   const goToToday = () => {
-    const t = localDateISO();
-    setCalAnchor(t);
-    setCalDay(calMode === "year" ? null : t);
+    const now = localDateISO();
+    setCalAnchor(now);
+    setCalDay(calMode === "year" ? null : now);
   };
   const changeMode = (mode: CalendarMode) => {
     // Keep the selected day (or the anchor) in view across the switch.
@@ -287,23 +292,23 @@ export default function TransactionsScreen({ navigation, route }: Props) {
   // ── shared row + actions ─────────────────────────────────────────────────
   const handleDelete = (tx: Transaction) => {
     Alert.alert(
-      "Delete Transaction",
-      `Delete "${safeName(tx.payee || tx.note, "this transaction")}"?`,
+      t("deleteTitle"),
+      t("deleteConfirm", { name: safeName(tx.payee || tx.note, t("thisTransaction")) }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: tc("delete"),
           style: "destructive",
           onPress: async () => {
             try {
               const res = await endpoints.deleteTransaction(tx.id);
               if (res.success) {
-                setTransactions((prev) => prev.filter((t) => t.id !== tx.id));
-                setDayRows((prev) => (prev ? { ...prev, rows: prev.rows.filter((t) => t.id !== tx.id) } : prev));
+                setTransactions((prev) => prev.filter((row) => row.id !== tx.id));
+                setDayRows((prev) => (prev ? { ...prev, rows: prev.rows.filter((row) => row.id !== tx.id) } : prev));
                 if (view === "calendar") fetchCalendar(periodKey);
               }
             } catch {
-              Alert.alert("Error", "Cannot connect to server");
+              Alert.alert(tc("error"), t("cannotConnect"));
             }
           },
         },
@@ -321,13 +326,13 @@ export default function TransactionsScreen({ navigation, route }: Props) {
         activeOpacity={0.7}
         onPress={() => navigation.navigate("TransactionDetail", { transaction: item })}
         onLongPress={() => {
-          Alert.alert(safeName(item.payee || item.note, "Transaction"), formatCurrency(item.amount, item.currency), [
+          Alert.alert(safeName(item.payee || item.note, t("transaction")), formatCurrency(item.amount, item.currency), [
             {
-              text: "Edit",
+              text: tc("edit"),
               onPress: () => navigation.navigate("TransactionDetail", { transaction: item }),
             },
-            { text: "Delete", style: "destructive", onPress: () => handleDelete(item) },
-            { text: "Cancel", style: "cancel" },
+            { text: tc("delete"), style: "destructive", onPress: () => handleDelete(item) },
+            { text: tc("cancel"), style: "cancel" },
           ]);
         }}
       >
@@ -342,19 +347,19 @@ export default function TransactionsScreen({ navigation, route }: Props) {
               {positive ? "↑" : "↓"}
             </Text>
           </View>
-          <View style={styles.left}>
+          <View style={styles.rowMain}>
             <Text style={[styles.payee, { color: colors.foreground }]} numberOfLines={1}>
-              {safeName(item.payee || item.note, "Transaction")}
+              {safeName(item.payee || item.note, t("transaction"))}
             </Text>
             <Text style={[styles.date, { color: colors.mutedForeground }]} numberOfLines={1}>
               {subtitle}
             </Text>
           </View>
-          <View style={styles.right}>
+          <View style={styles.rowEnd}>
             <Text style={[styles.amount, { color: positive ? colors.pos : colors.foreground }]}>
               {formatCurrency(item.amount, item.currency)}
             </Text>
-            <Text style={[styles.chevron, { color: colors.mutedForeground }]}>›</Text>
+            <Text style={[styles.chevron, { color: colors.mutedForeground }]}>{rowChevron()}</Text>
           </View>
         </View>
       </TouchableOpacity>
@@ -371,7 +376,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
           style={[styles.searchInput, { color: colors.foreground }]}
           value={search}
           onChangeText={setSearch}
-          placeholder="Search transactions..."
+          placeholder={t("searchPlaceholder")}
           placeholderTextColor={colors.mutedForeground}
           returnKeyType="search"
           onSubmitEditing={() => fetchTransactions()}
@@ -387,7 +392,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
 
       {/* Hint */}
       <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-        Tap to view • Long press for actions
+        {t("listHint")}
       </Text>
 
       {/* The list is ALWAYS rendered with flex:1 (mirrors AccountDetailScreen).
@@ -409,7 +414,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
             <Text style={[styles.empty, { color: colors.destructive }]}>{error}</Text>
           ) : (
             <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              {search ? "No matching transactions" : "No transactions yet"}
+              {search ? t("noMatching") : t("noTransactionsYet")}
             </Text>
           )
         }
@@ -417,14 +422,14 @@ export default function TransactionsScreen({ navigation, route }: Props) {
     </>
   );
 
-  const dayCountLabel = (n: number) => `${n} transaction${n === 1 ? "" : "s"}`;
+  const dayCountLabel = (n: number) => t("transactionCount", { count: n });
 
   const dayLabel = (iso: string) => {
     const d = byDate.get(iso);
     if (!d) return "";
     const parts = [dayCountLabel(d.count)];
-    if (d.income) parts.push(`income ${formatCurrency(d.income, currency)}`);
-    if (d.spending) parts.push(`spending ${formatCurrency(d.spending, currency)}`);
+    if (d.income) parts.push(t("dayIncome", { amount: formatCurrency(d.income, currency) }));
+    if (d.spending) parts.push(t("daySpending", { amount: formatCurrency(d.spending, currency) }));
     return parts.join(", ");
   };
 
@@ -438,8 +443,8 @@ export default function TransactionsScreen({ navigation, route }: Props) {
         <Text style={[styles.daySub, { color: colors.mutedForeground }]}>
           {[
             dayCountLabel(selectedSummary.count),
-            selectedSummary.income ? `income ${formatCurrency(selectedSummary.income, currency)}` : null,
-            selectedSummary.spending ? `spending ${formatCurrency(selectedSummary.spending, currency)}` : null,
+            selectedSummary.income ? t("dayIncome", { amount: formatCurrency(selectedSummary.income, currency) }) : null,
+            selectedSummary.spending ? t("daySpending", { amount: formatCurrency(selectedSummary.spending, currency) }) : null,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -453,13 +458,13 @@ export default function TransactionsScreen({ navigation, route }: Props) {
             onPress={() => selectedIso && fetchDay(selectedIso)}
             accessibilityRole="button"
           >
-            <Text style={[styles.retryText, { color: colors.primary }]}>Retry</Text>
+            <Text style={[styles.retryText, { color: colors.primary }]}>{tc("retry")}</Text>
           </TouchableOpacity>
         </View>
       ) : dayList == null ? (
         <ActivityIndicator style={{ marginTop: 16 }} color={colors.primary} />
       ) : dayList.length === 0 ? (
-        <Text style={[styles.empty, { color: colors.mutedForeground }]}>No transactions on this day.</Text>
+        <Text style={[styles.empty, { color: colors.mutedForeground }]}>{t("noTransactionsOnDay")}</Text>
       ) : (
         <>
           {dayList.map((item) => (
@@ -467,8 +472,8 @@ export default function TransactionsScreen({ navigation, route }: Props) {
           ))}
           <Text style={[styles.hint, styles.dayHint, { color: colors.mutedForeground }]}>
             {dayList.length >= DAY_LIMIT
-              ? `Showing the first ${DAY_LIMIT} · tap to view · long press for actions`
-              : "Tap to view • Long press for actions"}
+              ? t("showingFirst", { limit: DAY_LIMIT })
+              : t("listHint")}
           </Text>
         </>
       )}
@@ -484,14 +489,14 @@ export default function TransactionsScreen({ navigation, route }: Props) {
       {calError ? (
         <View style={[styles.banner, { backgroundColor: colors.card, borderColor: colors.destructive }]}>
           <Text style={[styles.bannerText, { color: colors.destructive }]}>
-            {periodData ? `${calError} — showing your last loaded data.` : calError}
+            {periodData ? t("staleData", { error: calError }) : calError}
           </Text>
           <TouchableOpacity
             style={[styles.retryBtn, { borderColor: colors.border }]}
             onPress={() => fetchCalendar(periodKey)}
             accessibilityRole="button"
           >
-            <Text style={[styles.retryText, { color: colors.primary }]}>Retry</Text>
+            <Text style={[styles.retryText, { color: colors.primary }]}>{tc("retry")}</Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -506,7 +511,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
               accessibilityState={{ selected: calMode === m.key }}
             >
               <Text style={[styles.modeText, { color: calMode === m.key ? colors.foreground : colors.mutedForeground }]}>
-                {m.label}
+                {t(m.labelKey)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -573,18 +578,20 @@ export default function TransactionsScreen({ navigation, route }: Props) {
       ) : (
         <>
           <View style={styles.tiles}>
-            <StatTile label="Income" value={money(totals.income)} color={colors.pos} />
-            <StatTile label="Spending" value={money(totals.spending)} color={colors.neg} />
+            <StatTile label={t("statIncome")} value={money(totals.income)} color={colors.pos} />
+            <StatTile label={t("statSpending")} value={money(totals.spending)} color={colors.neg} />
             <StatTile
-              label={`Net for the ${calMode}`}
+              label={t("netFor", { mode: calMode })}
               value={periodData && net > 0 ? `+${money(net)}` : money(net)}
               color={!periodData ? undefined : net >= 0 ? colors.pos : colors.neg}
             />
-            <StatTile label="Transactions" value={periodData ? String(totals.count) : "—"} />
+            <StatTile
+              label={t("statTransactions")}
+              value={periodData ? formatNumberLocale(totals.count, {}, String) : "—"}
+            />
           </View>
           <Text style={[styles.hint, styles.calHint, { color: colors.mutedForeground }]}>
-            {calMode === "year" ? "Tap a month to open it." : "Tap a day to see its transactions."} Transfers between
-            your accounts and investment trades are counted but aren't income or spending. Totals in {currency}.
+            {t(calMode === "year" ? "calHintYear" : "calHintDay", { currency: ltrIsolate(currency) })}
           </Text>
         </>
       )}
@@ -595,12 +602,12 @@ export default function TransactionsScreen({ navigation, route }: Props) {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       {/* Header */}
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Transactions</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
         <TouchableOpacity
           style={[styles.addBtn, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate("AddTransaction")}
         >
-          <Text style={[styles.addBtnText, { color: colors.primaryForeground }]}>+ Add</Text>
+          <Text style={[styles.addBtnText, { color: colors.primaryForeground }]}>{t("add")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -614,7 +621,7 @@ export default function TransactionsScreen({ navigation, route }: Props) {
             accessibilityState={{ selected: view === v }}
           >
             <Text style={[styles.segmentText, { color: view === v ? colors.foreground : colors.mutedForeground }]}>
-              {v === "list" ? "List" : "Calendar"}
+              {v === "list" ? t("viewList") : t("viewCalendar")}
             </Text>
           </TouchableOpacity>
         ))}
@@ -656,7 +663,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 40,
   },
-  searchIcon: { fontSize: 16, marginRight: 8 },
+  searchIcon: { fontSize: 16, marginEnd: 8 },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
   clearBtn: { fontSize: 14, padding: 4 },
   hint: { fontSize: 11, textAlign: "center", marginBottom: 4 },
@@ -673,10 +680,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginEnd: 12,
   },
-  left: { flex: 1, marginRight: 12 },
-  right: { flexDirection: "row", alignItems: "center", gap: 6 },
+  rowMain: { flex: 1, marginEnd: 12 },
+  rowEnd: { flexDirection: "row", alignItems: "center", gap: 6 },
   payee: { fontSize: 15, fontWeight: "500" },
   date: { fontSize: 12, marginTop: 2 },
   amount: { fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },

@@ -11,8 +11,8 @@ import { View, Text, TouchableOpacity, StyleSheet, type StyleProp, type ViewStyl
 import { useTheme } from "../theme";
 import { Icon } from "./icon";
 import { daysInMonth, firstWeekday, monthKeyOf, monthTitle } from "../lib/month-calendar";
-
-const DAY_NAMES = ["S", "M", "T", "W", "T", "F", "S"];
+import { useT } from "../i18n";
+import { weekdayNames } from "../i18n/format";
 
 /**
  * Period navigation row: previous / title (+ "Back to today" when `onToday` is
@@ -27,22 +27,23 @@ export function CalendarHeader({
 }: {
   title: string;
   /** "month" / "week" / "year" — used in the arrows' accessibility labels. */
-  unit: string;
+  unit: "month" | "week" | "year";
   onShift: (delta: number) => void;
   /** Omit when the period on screen already contains today. */
   onToday?: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("monthCalendar");
   return (
     <View style={styles.head}>
-      <TouchableOpacity onPress={() => onShift(-1)} hitSlop={10} accessibilityLabel={`Previous ${unit}`}>
+      <TouchableOpacity onPress={() => onShift(-1)} hitSlop={10} accessibilityLabel={t("previous", { unit })}>
         <Icon name="back" size={20} color={colors.foreground} />
       </TouchableOpacity>
       <TouchableOpacity disabled={!onToday} onPress={onToday}>
         <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
-        {onToday && <Text style={[styles.todayLink, { color: colors.primary }]}>Back to today</Text>}
+        {onToday && <Text style={[styles.todayLink, { color: colors.primary }]}>{t("backToToday")}</Text>}
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => onShift(1)} hitSlop={10} accessibilityLabel={`Next ${unit}`}>
+      <TouchableOpacity onPress={() => onShift(1)} hitSlop={10} accessibilityLabel={t("next", { unit })}>
         <Icon name="chevronRight" size={20} color={colors.foreground} />
       </TouchableOpacity>
     </View>
@@ -84,6 +85,9 @@ export function MonthCalendar({
   dayStyle,
 }: MonthCalendarProps) {
   const { colors } = useTheme();
+  const t = useT("monthCalendar");
+  // Sunday-first in every language (the grid's leading blanks count from Sunday).
+  const dayNames = weekdayNames("narrow");
   const dayCount = daysInMonth(year, month);
   const leading = firstWeekday(year, month);
   const label = monthTitle(year, month);
@@ -100,12 +104,12 @@ export function MonthCalendar({
         onToday={isCurrentMonth ? undefined : onToday}
       />
       <View style={styles.weekRow}>
-        {DAY_NAMES.map((d, i) => (
+        {dayNames.map((d, i) => (
           <Text key={i} style={[styles.weekday, { color: colors.mutedForeground }]}>{d}</Text>
         ))}
       </View>
       <View style={styles.grid}>
-        {Array.from({ length: leading }, (_, i) => (
+        {Array.from({ length: leading }, (_, i) => ( // i18n-ignore: React key
           <View key={`pad-${i}`} style={cellStyle} />
         ))}
         {Array.from({ length: dayCount }, (_, i) => {
@@ -116,10 +120,10 @@ export function MonthCalendar({
           return (
             <TouchableOpacity
               key={day}
-              testID={`calendar-day-${day}`}
+              testID={`calendar-day-${day}`} // i18n-ignore: test id
               style={[cellStyle, isSelected && { backgroundColor: colors.accent, borderRadius: 10 }, dayStyle?.(day, isSelected)]}
               onPress={() => onSelectDay(isSelected ? null : day)}
-              accessibilityLabel={`${label} ${day}${extra ? `, ${extra}` : ""}`}
+              accessibilityLabel={extra ? t("dayA11yExtra", { month: label, day, extra }) : t("dayA11y", { month: label, day })}
               accessibilityState={{ selected: isSelected }}
             >
               <View style={[styles.dayBubble, isToday && { backgroundColor: colors.primary }]}>

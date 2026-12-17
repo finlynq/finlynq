@@ -43,6 +43,9 @@ import {
 } from "../lib/loan-interest";
 import type { Category, LoanInterestState, LoanScheduleRow } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
+import { formatPercent } from "../i18n/format";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "LoanInterest">;
 
@@ -50,10 +53,12 @@ type Row =
   | { kind: "header" }
   | { kind: "payment"; row: LoanScheduleRow; booked: number | null; upcoming: boolean };
 
-const NETWORK_ERROR = "Cannot connect to server";
 
 export default function LoanInterestScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("loanInterest");
+  const tc = useT("common");
+  const networkError = t("cannotConnect");
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const { loan } = route.params;
@@ -93,7 +98,7 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
         if (mine !== seq.current) return;
         if (cats.success && Array.isArray(cats.data)) setCategories(cats.data);
         if (!sched.success || !Array.isArray(sched.data?.summary?.schedule)) {
-          const message = sched.success ? "The schedule could not be read." : sched.error;
+          const message = sched.success ? t("scheduleUnreadable") : sched.error;
           logger.warn("loan-interest", "schedule failed", { error: message });
           setError(message);
           return;
@@ -109,7 +114,7 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
         setError(null);
       } catch (e) {
         logger.error("loan-interest", "load threw", { detail: String(e) });
-        if (mine === seq.current) setError(NETWORK_ERROR);
+        if (mine === seq.current) setError(networkError);
       } finally {
         if (mine === seq.current) {
           setLoading(false);
@@ -117,7 +122,7 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
         }
       }
     },
-    [loan.id],
+    [loan.id, networkError, t],
   );
 
   // Reload on focus: a category created on the next screen shows up on return.
@@ -180,13 +185,13 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
       const res = await endpoints.setLoanInterestCategory(loan.id, id);
       if (!res.success) {
         logger.warn("loan-interest", "category rejected", { error: res.error });
-        setActionError(res.error || "Could not save the category.");
+        setActionError(res.error || t("categoryFailed"));
         return;
       }
       await load();
     } catch (e) {
       logger.error("loan-interest", "category threw", { detail: String(e) });
-      setActionError(NETWORK_ERROR);
+      setActionError(networkError);
     } finally {
       setBusy(false);
     }
@@ -204,16 +209,16 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
       const res = await endpoints.postLoanInterest(loan.id, categoryId, entries);
       if (!res.success) {
         logger.warn("loan-interest", "booking rejected", { error: res.error });
-        onError(res.error || "Could not book the interest.");
+        onError(res.error || t("bookFailed"));
         return false;
       }
       const n = res.data?.created?.length ?? entries.length;
-      setNotice(`Booked ${n} interest ${n === 1 ? "entry" : "entries"}.`);
+      setNotice(t("bookedNotice", { count: n }));
       await load();
       return true;
     } catch (e) {
       logger.error("loan-interest", "booking threw", { detail: String(e) });
-      onError(NETWORK_ERROR);
+      onError(networkError);
       return false;
     } finally {
       setBusy(false);
@@ -223,12 +228,17 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
   const bookAllDue = () => {
     if (!due.length) return;
     Alert.alert(
-      `Book ${due.length} interest ${due.length === 1 ? "entry" : "entries"}?`,
-      `${formatCurrency(dueTotal, currency)} of interest is added to ${safeName(loan.accountName, "the loan's account")} as ${due.length === 1 ? "an expense" : "expenses"} under ${safeName(category?.name, "the chosen category")}.`,
+      t("bookAllTitle", { count: due.length }),
+      t("bookAllBody", {
+        count: due.length,
+        amount: formatCurrency(dueTotal, currency),
+        account: safeName(loan.accountName, t("theLoansAccount")),
+        category: safeName(category?.name, t("theChosenCategory")),
+      }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Book",
+          text: t("book"),
           onPress: () => {
             setActionError(null);
             void book(
@@ -244,12 +254,12 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
   // A suggestion is only ever applied when the user says so.
   const applySuggestedRate = (rate: number) => {
     Alert.alert(
-      `Change the rate to ${rate}%?`,
-      `This recalculates the whole schedule from ${annualRate}% to ${rate}%. Interest and payments already booked are not changed.`,
+      t("rateTitle", { rate: formatPercent(rate) }),
+      t("rateBody", { from: formatPercent(annualRate), to: formatPercent(rate) }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: `Use ${rate}%`,
+          text: t("useRate", { rate: formatPercent(rate) }),
           onPress: async () => {
             if (busy) return;
             setBusy(true);
@@ -259,15 +269,15 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
               const res = await endpoints.updateLoan({ id: loan.id, annualRate: rate });
               if (!res.success) {
                 logger.warn("loan-interest", "rate change rejected", { error: res.error });
-                setActionError(res.error || "Could not change the rate.");
+                setActionError(res.error || t("rateFailed"));
                 return;
               }
               setAnnualRate(rate);
-              setNotice(`The loan's rate is now ${rate}%.`);
+              setNotice(t("rateNotice", { rate: formatPercent(rate) }));
               await load();
             } catch (e) {
               logger.error("loan-interest", "rate change threw", { detail: String(e) });
-              setActionError(NETWORK_ERROR);
+              setActionError(networkError);
             } finally {
               setBusy(false);
             }
@@ -289,7 +299,7 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
     if (!bookRow) return;
     const value = parseFloat(bookAmount.trim().replace(",", "."));
     if (!isPostableInterest(value) || value < 0) {
-      setBookError("Enter the interest, at least 0.01.");
+      setBookError(t("errMinAmount"));
       return;
     }
     setBookError(null);
@@ -300,8 +310,8 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
     <View>
       <Text style={[styles.lead, { color: colors.mutedForeground }]}>
         {linked
-          ? `Record each payment as a plain transfer into ${safeName(loan.accountName, "the loan's account")}. The interest is a separate expense on that same account, so the balance falls by the principal only and the interest shows in your reports.`
-          : "Interest is booked on the account a loan is tracked on, and this loan has none."}
+          ? t("leadLinked", { account: safeName(loan.accountName, t("theLoansAccount")) })
+          : t("leadUnlinked")}
       </Text>
 
       {!linked ? (
@@ -310,7 +320,7 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
           onPress={() => navigation.navigate("AddLoan", { loan })}
           style={[styles.primaryBtn, { backgroundColor: colors.primary, alignSelf: "flex-start" }]}
         >
-          <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>Link an account</Text>
+          <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{t("linkAccount")}</Text>
         </TouchableOpacity>
       ) : null}
 
@@ -319,16 +329,16 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
 
       {linked && !loading && !error ? (
         <>
-          <Text style={[styles.section, { color: colors.mutedForeground }]}>Interest category</Text>
+          <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("interestCategory")}</Text>
           <View style={styles.categoryRow}>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Interest category"
+              accessibilityLabel={t("interestCategory")}
               onPress={busy ? undefined : () => setPickerOpen(true)}
               style={[styles.select, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
               <Text style={{ color: category ? colors.foreground : colors.mutedForeground, fontSize: 15 }} numberOfLines={1}>
-                {category ? safeName(category.name) : categoryId != null ? `Category #${categoryId}` : "Pick an expense category"}
+                {category ? safeName(category.name) : categoryId != null ? t("categoryNumber", { id: String(categoryId) }) : t("pickCategory")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -337,11 +347,11 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
               style={styles.newCategory}
               hitSlop={8}
             >
-              <Text style={[styles.newCategoryText, { color: colors.primary }]}>New</Text>
+              <Text style={[styles.newCategoryText, { color: colors.primary }]}>{t("newCategory")}</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Interest you entered yourself under this category, on this account, is counted too.
+            {t("categoryHint")}
           </Text>
 
           {verdict ? (
@@ -363,7 +373,7 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
                   onPress={busy ? undefined : () => applySuggestedRate(suggestedRate)}
                   style={[styles.rateBtn, { borderColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
                 >
-                  <Text style={[styles.bookText, { color: colors.primary }]}>{`Use ${suggestedRate}%`}</Text>
+                  <Text style={[styles.bookText, { color: colors.primary }]}>{t("useRate", { rate: formatPercent(suggestedRate) })}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -376,27 +386,25 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
               style={[styles.primaryBtn, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
             >
               <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>
-                {`Book ${due.length} due ${due.length === 1 ? "entry" : "entries"} (${formatCurrency(dueTotal, currency)})`}
+                {t("bookDue", { count: due.length, amount: formatCurrency(dueTotal, currency) })}
               </Text>
             </TouchableOpacity>
           ) : null}
           {categoryId == null ? (
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Pick a category to see what is booked and to book what is due.
+              {t("pickCategoryHint")}
             </Text>
           ) : null}
           {notice ? <Text style={[styles.notice, { color: colors.pos }]}>{notice}</Text> : null}
           {actionError ? <Text style={[styles.error, { color: colors.destructive }]}>{actionError}</Text> : null}
 
-          <Text style={[styles.section, { color: colors.mutedForeground }]}>Payments</Text>
+          <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("payments")}</Text>
           {schedule.length === 0 ? (
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>This loan has no payments scheduled.</Text>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{t("emptySchedule")}</Text>
           ) : null}
           {unmatched.length > 0 ? (
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              {unmatched.length === 1
-                ? "1 interest entry on this account falls outside the schedule's dates and is not counted against any payment."
-                : `${unmatched.length} interest entries on this account fall outside the schedule's dates and are not counted against any payment.`}
+              {t("unmatched", { count: unmatched.length })}
             </Text>
           ) : null}
         </>
@@ -411,14 +419,14 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
           style={styles.back}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back to the loan"
+          accessibilityLabel={t("backA11y")}
         >
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Loan</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <View style={styles.titleWrap}>
           <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-            Interest entries
+            {t("title")}
           </Text>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]} numberOfLines={1}>
             {safeName(loan.name)}
@@ -445,35 +453,35 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
                 <Text style={[styles.payDate, { color: colors.foreground }]}>
                   {r.date}
                   {item.upcoming ? (
-                    <Text style={[styles.payMeta, { color: colors.mutedForeground }]}>{"  upcoming"}</Text>
+                    <Text style={[styles.payMeta, { color: colors.mutedForeground }]}>{t("upcomingSuffix")}</Text>
                   ) : null}
                 </Text>
                 <Text style={[styles.payLine, { color: colors.mutedForeground }]}>
-                  Calculated {formatCurrency(r.interest, currency)}
+                  {t("calculated", { amount: formatCurrency(r.interest, currency) })}
                 </Text>
                 <Text style={[styles.payLine, { color: isBooked ? colors.foreground : colors.mutedForeground }]}>
                   {isBooked
-                    ? `Booked ${formatCurrency(item.booked ?? 0, currency)}`
+                    ? t("booked", { amount: formatCurrency(item.booked ?? 0, currency) })
                     : item.upcoming
-                      ? "Not due yet"
+                      ? t("notDueYet")
                       : categoryId == null
-                        ? "Pick a category to see"
-                        : "Not booked"}
+                        ? t("pickToSee")
+                        : t("notBooked")}
                 </Text>
                 {Math.abs(diff) >= 0.01 ? (
                   <Text style={[styles.payLine, { color: colors.mutedForeground }]}>
-                    {`${formatCurrency(Math.abs(diff), currency)} ${diff > 0 ? "more" : "less"} than calculated`}
+                    {t(diff > 0 ? "moreThanCalculated" : "lessThanCalculated", { amount: formatCurrency(Math.abs(diff), currency) })}
                   </Text>
                 ) : null}
               </View>
               {canBook ? (
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={`Book interest for ${r.date}`}
+                  accessibilityLabel={t("bookFor", { date: ltrIsolate(r.date) })}
                   onPress={busy ? undefined : () => openBook(r)}
                   style={[styles.bookBtn, { borderColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
                 >
-                  <Text style={[styles.bookText, { color: colors.primary }]}>Book</Text>
+                  <Text style={[styles.bookText, { color: colors.primary }]}>{t("book")}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -483,7 +491,7 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
 
       <PickerSheet
         visible={pickerOpen}
-        title="Interest category"
+        title={t("interestCategory")}
         options={categoryOptions}
         selectedId={categoryId}
         onSelect={(id) => void chooseCategory(id)}
@@ -502,14 +510,14 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
             {bookRow ? (
               <>
                 <View style={styles.sheetHeader}>
-                  <Text style={[styles.sheetTitle, { color: colors.foreground }]}>Interest for {bookRow.date}</Text>
-                  <TouchableOpacity onPress={closeBook} hitSlop={8} accessibilityLabel="Close">
+                  <Text style={[styles.sheetTitle, { color: colors.foreground }]}>{t("interestFor", { date: ltrIsolate(bookRow.date) })}</Text>
+                  <TouchableOpacity onPress={closeBook} hitSlop={8} accessibilityLabel={tc("close")}>
                     <Icon name="close" size={20} color={colors.mutedForeground} />
                   </TouchableOpacity>
                 </View>
-                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>INTEREST</Text>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t("interestLabel")}</Text>
                 <TextInput
-                  accessibilityLabel="Interest amount"
+                  accessibilityLabel={t("interestAmount")}
                   style={[styles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                   value={bookAmount}
                   onChangeText={setBookAmount}
@@ -517,20 +525,24 @@ export default function LoanInterestScreen({ navigation, route }: Props) {
                   autoFocus
                 />
                 <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                  {`The schedule calculates ${formatCurrency(bookRow.interest, currency)}. Change it if your lender charged something else. It is booked as an expense on ${safeName(loan.accountName, "the loan's account")}, dated ${bookRow.date}.`}
+                  {t("bookHint", {
+                    amount: formatCurrency(bookRow.interest, currency),
+                    account: safeName(loan.accountName, t("theLoansAccount")),
+                    date: ltrIsolate(bookRow.date),
+                  })}
                 </Text>
                 {bookError ? <Text style={[styles.error, { color: colors.destructive }]}>{bookError}</Text> : null}
                 <View style={styles.sheetButtons}>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel="Book interest"
+                    accessibilityLabel={t("bookInterest")}
                     onPress={busy ? undefined : saveBook}
                     style={[styles.primaryBtn, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1, marginBottom: 0 }]}
                   >
                     {busy ? (
                       <ActivityIndicator size="small" color={colors.primaryForeground} />
                     ) : (
-                      <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>Book</Text>
+                      <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{t("book")}</Text>
                     )}
                   </TouchableOpacity>
                 </View>
@@ -588,7 +600,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
   },
-  payMain: { flex: 1, marginRight: 10 },
+  payMain: { flex: 1, marginEnd: 10 },
   payDate: { fontSize: 14, fontWeight: "600" },
   payMeta: { fontSize: 12, fontWeight: "600" },
   payLine: { fontSize: 12, fontVariant: ["tabular-nums"], marginTop: 2 },
@@ -604,8 +616,8 @@ const styles = StyleSheet.create({
   },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-start" },
   sheet: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomStartRadius: 16,
+    borderBottomEndRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingBottom: 16,

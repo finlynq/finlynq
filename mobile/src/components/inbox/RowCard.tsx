@@ -9,6 +9,7 @@ import { useTheme } from "../../theme";
 import { Icon } from "../icon";
 import { formatCurrency, formatShortDate } from "../../lib/format";
 import type { CardSuggestion, CardDuplicate } from "../../lib/inbox";
+import { useT } from "../../i18n";
 
 export interface RowCardBank {
   id: string;
@@ -20,10 +21,11 @@ export interface RowCardBank {
 
 function SuggestionLine({ suggestion }: { suggestion: CardSuggestion | null }) {
   const { colors } = useTheme();
+  const t = useT("rowCard");
   if (suggestion == null) {
     return (
       <Text style={[styles.sugMuted, { color: colors.mutedForeground }]}>
-        No match — choose a category
+        {t("noMatch")}
       </Text>
     );
   }
@@ -32,9 +34,9 @@ function SuggestionLine({ suggestion }: { suggestion: CardSuggestion | null }) {
       <View style={styles.sugRow}>
         <Icon name="link" size={13} color={colors.chart4} />
         <Text style={[styles.sugText, { color: colors.mutedForeground }]} numberOfLines={1}>
-          match tx #{suggestion.transactionId}
-          {suggestion.txPayee ? ` · ${suggestion.txPayee}` : ""}
-          {suggestion.txCategoryName ? ` · ${suggestion.txCategoryName}` : ""}
+          {[t("matchTx", { id: suggestion.transactionId }), suggestion.txPayee, suggestion.txCategoryName]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
       </View>
     );
@@ -44,7 +46,7 @@ function SuggestionLine({ suggestion }: { suggestion: CardSuggestion | null }) {
       <View style={styles.sugRow}>
         <Icon name="transfer" size={13} color={colors.chart4} />
         <Text style={[styles.sugText, { color: colors.mutedForeground }]} numberOfLines={1}>
-          transfer to <Text style={{ fontWeight: "700" }}>{suggestion.destAccountName}</Text>
+          {t("transferTo")} <Text style={{ fontWeight: "700" }}>{suggestion.destAccountName}</Text>
         </Text>
       </View>
     );
@@ -53,7 +55,7 @@ function SuggestionLine({ suggestion }: { suggestion: CardSuggestion | null }) {
     <View style={styles.sugRow}>
       <Icon name="sampleData" size={13} color={colors.pos} />
       <Text style={[styles.sugText, { color: colors.mutedForeground }]} numberOfLines={1}>
-        create as <Text style={{ fontWeight: "700" }}>{suggestion.categoryName}</Text>
+        {t("createAs")} <Text style={{ fontWeight: "700" }}>{suggestion.categoryName}</Text>
       </Text>
     </View>
   );
@@ -68,17 +70,19 @@ function DuplicateLine({
   fallbackCurrency: string;
 }) {
   const { colors } = useTheme();
+  const t = useT("rowCard");
   return (
     <View style={styles.sugRow}>
       <Icon name="alert" size={13} color={colors.chart1} />
       <Text style={[styles.dupText, { color: colors.chart1 }]} numberOfLines={2}>
-        Possible duplicate of an existing transaction
-        {duplicate.txPayee ? ` · ${duplicate.txPayee}` : ""} ·{" "}
-        {formatShortDate(duplicate.txDate)} ·{" "}
-        {formatCurrency(
-          duplicate.txAmount,
-          duplicate.txCurrency || fallbackCurrency || "CAD",
-        )}
+        {[
+          t("possibleDuplicate"),
+          duplicate.txPayee,
+          formatShortDate(duplicate.txDate),
+          formatCurrency(duplicate.txAmount, duplicate.txCurrency || fallbackCurrency || "CAD"),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </Text>
     </View>
   );
@@ -111,6 +115,7 @@ export function RowCard({
   onLinkExisting?: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("rowCard");
   const hasSuggestion = suggestion != null;
   const isDup = duplicate != null;
   const amountColor =
@@ -131,7 +136,7 @@ export function RowCard({
           {formatShortDate(bank.date)}
         </Text>
         <Text style={[styles.payee, { color: colors.foreground }]} numberOfLines={1}>
-          {bank.payee ?? "(no payee)"}
+          {bank.payee ?? t("noPayee")}
         </Text>
         <Text style={[styles.amount, { color: amountColor }]}>
           {formatCurrency(bank.amount, bank.currency || "CAD")}
@@ -160,7 +165,7 @@ export function RowCard({
             >
               <Icon name="link" size={15} color={colors.primaryForeground} />
               <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>
-                Link to existing
+                {t("linkExisting")}
               </Text>
             </TouchableOpacity>
 
@@ -172,10 +177,10 @@ export function RowCard({
               ]}
               onPress={keepSeparate}
               disabled={busy}
-              accessibilityLabel="Keep this as a separate transaction"
+              accessibilityLabel={t("keepSeparateA11y")}
             >
               <Text style={[styles.secondaryText, { color: colors.foreground }]}>
-                Keep separate
+                {t("keepSeparate")}
               </Text>
             </TouchableOpacity>
           </>
@@ -191,6 +196,7 @@ export function RowCard({
               disabled={busy}
             >
               <Icon
+                // i18n-ignore: icon names, not text
                 name={hasSuggestion ? "check" : "add"}
                 size={15}
                 color={hasSuggestion ? colors.primaryForeground : colors.foreground}
@@ -201,7 +207,7 @@ export function RowCard({
                   { color: hasSuggestion ? colors.primaryForeground : colors.foreground },
                 ]}
               >
-                {hasSuggestion ? "Approve" : "Categorize"}
+                {hasSuggestion ? t("approve") : t("categorize")}
               </Text>
             </TouchableOpacity>
 
@@ -210,7 +216,7 @@ export function RowCard({
                 style={[styles.iconBtn, { borderColor: colors.border }, busy && styles.disabled]}
                 onPress={onChooseCategory}
                 disabled={busy}
-                accessibilityLabel="Choose a different category"
+                accessibilityLabel={t("chooseCategoryA11y")}
               >
                 <Icon name="edit" size={15} color={colors.mutedForeground} />
               </TouchableOpacity>
@@ -222,7 +228,7 @@ export function RowCard({
           style={[styles.iconBtn, { borderColor: colors.border }, busy && styles.disabled]}
           onPress={onDelete}
           disabled={busy}
-          accessibilityLabel="Delete bank row"
+          accessibilityLabel={t("deleteA11y")}
         >
           <Icon name="trash" size={15} color={colors.mutedForeground} />
         </TouchableOpacity>

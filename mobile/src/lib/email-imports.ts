@@ -9,6 +9,12 @@ import type {
   EmailRuleHold,
   StagedImportSummary,
 } from "../../../shared/types";
+import { tr } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
+
+// Text comes from the catalog (`emailImportsLib.*`) at call time, so it follows
+// the active language; English is unchanged.
+const T = (key: string, values?: Record<string, string | number>) => tr(`emailImportsLib.${key}`, values);
 
 /**
  * Where an email stands, for the list and its To record / Recorded switch
@@ -69,19 +75,19 @@ export function splitEmails(
 export function emailStatusLabel(status: EmailStatus): string {
   switch (status) {
     case "to_record":
-      return "To record";
+      return T("status.toRecord");
     case "unreadable":
-      return "No amount found";
+      return T("status.unreadable");
     case "file_to_review":
-      return "Statement file";
+      return T("status.fileToReview");
     case "recorded":
-      return "Recorded";
+      return T("status.recorded");
     case "auto_recorded":
-      return "Recorded by an email rule";
+      return T("status.autoRecorded");
     case "duplicate":
-      return "Already recorded";
+      return T("status.duplicate");
     default:
-      return "Statement file, done";
+      return T("status.fileDone");
   }
 }
 
@@ -91,8 +97,8 @@ export function emailStatusLabel(status: EmailStatus): string {
  */
 export function toRecordNote(item: Pick<EmailInboxItem, "action" | "matchedRuleId" | "parseConfidence">): string | null {
   const parts: string[] = [];
-  if (item.action === "needs_review" && item.matchedRuleId != null) parts.push("Rule matched");
-  if (item.parseConfidence === "low") parts.push(parts.length ? "check the amount" : "Check the amount");
+  if (item.action === "needs_review" && item.matchedRuleId != null) parts.push(T("ruleMatchedNote"));
+  if (item.parseConfidence === "low") parts.push(parts.length ? T("checkAmountLower") : T("checkAmount"));
   return parts.length ? parts.join(" · ") : null;
 }
 
@@ -112,8 +118,6 @@ export type RuleHoldNotice =
   | { kind: "matched"; text: string }
   | { kind: "no_category"; text: string };
 
-const NO_CATEGORY_TEXT = "It has no category, so it can't record on its own: pick one below.";
-
 export function ruleHoldNotice(
   hold: EmailRuleHold,
   opts: {
@@ -124,39 +128,37 @@ export function ruleHoldNotice(
     money: (value: number, currency: string) => string;
   },
 ): RuleHoldNotice {
-  const name = `“${hold.ruleName}”`;
+  const rule = hold.ruleName;
   if (hold.duplicate) {
     const d = hold.duplicate;
     const currency = opts.account?.currency ?? opts.fallbackCurrency;
-    const what = d.payee?.trim() || `transaction #${d.transactionId}`;
+    const what = d.payee?.trim() || T("transactionNumber", { id: d.transactionId });
+    const values = { rule, what, amount: opts.money(d.amount, currency), date: ltrIsolate(d.date) };
     const text =
-      `Rule ${name} matched, but this wasn't recorded: it looks like a duplicate of ` +
-      `${what} ${opts.money(d.amount, currency)} on ${d.date}` +
-      `${opts.account ? ` in ${opts.account.name}` : ""}. ` +
-      "Only the amount and a date within 4 days are compared, so a separate purchase of the same amount is held too." +
-      (hold.canRecord ? "" : ` ${NO_CATEGORY_TEXT}`);
+      (opts.account ? T("dupHeldInAccount", { ...values, account: opts.account.name }) : T("dupHeld", values)) +
+      ` ${T("dupHeldWhy")}` +
+      (hold.canRecord ? "" : ` ${T("noCategoryText")}`);
     return { kind: "duplicate", text, canForce: hold.canRecord };
   }
-  if (!hold.canRecord) return { kind: "no_category", text: `Rule ${name} matched. ${NO_CATEGORY_TEXT}` };
+  if (!hold.canRecord) return { kind: "no_category", text: `${T("ruleMatched", { rule })} ${T("noCategoryText")}` };
   return {
     kind: "matched",
-    text: `Rule ${name} matched. ${
-      hold.mode === "review" ? "It's set to wait for your click." : "It wasn't recorded automatically."
-    }`,
+    text: `${T("ruleMatched", { rule })} ${hold.mode === "review" ? T("setToWait") : T("notRecordedAuto")}`,
   };
 }
 
 // Why the server refused "Record with this rule" (400 `code`), in words.
-const RULE_RECORD_ERRORS: Record<string, string> = {
-  no_matched_rule: "The rule that matched this email is gone or turned off. Record it with the form below.",
-  no_category: "The rule has no category, so pick one below.",
-  account_not_found: "The rule's account no longer exists. Record it with the form below.",
-  category_not_found: "The rule's category no longer exists. Pick one below.",
-  investment_account: "The rule records into an investment account, which an email can't be recorded into. Pick another below.",
-};
+// The words are `emailImportsLib.ruleRecordErrors.<code>`.
+const RULE_RECORD_ERROR_CODES = new Set([
+  "no_matched_rule",
+  "no_category",
+  "account_not_found",
+  "category_not_found",
+  "investment_account",
+]);
 
 export function ruleRecordError(error: string, code?: string): string {
-  if (code && RULE_RECORD_ERRORS[code]) return RULE_RECORD_ERRORS[code];
+  if (code && RULE_RECORD_ERROR_CODES.has(code)) return T(`ruleRecordErrors.${code}`);
   return code ? `${error} (${code})` : error;
 }
 
@@ -227,12 +229,14 @@ export function reviewReasons(
   if (!signals) return [];
   const reasons: string[] = [];
   if (signals.multipleAmounts) {
-    reasons.push(`More than one amount in the email (${signals.detectedAmounts.map((a) => money(a.value, a.currency)).join(", ")})`);
+    reasons.push(
+      T("reasons.multipleAmounts", { amounts: signals.detectedAmounts.map((a) => money(a.value, a.currency)).join(", ") }),
+    );
   }
-  if (signals.usedFallbackDate) reasons.push("No date in the email, so the date it arrived is used");
-  if (signals.dateAmbiguous) reasons.push("The date could be day/month or month/day");
-  if (!signals.signExplicit) reasons.push("It doesn't say whether money went out or came in, so it is taken as money out");
-  if (candidate?.payee === "Unknown") reasons.push("No payee could be found");
+  if (signals.usedFallbackDate) reasons.push(T("reasons.fallbackDate"));
+  if (signals.dateAmbiguous) reasons.push(T("reasons.dateAmbiguous"));
+  if (!signals.signExplicit) reasons.push(T("reasons.signImplicit"));
+  if (candidate?.payee === "Unknown") reasons.push(T("reasons.noPayee"));
   return reasons;
 }
 
@@ -286,18 +290,18 @@ export function buildEmailRecordBody(
   form: EmailRecordForm,
   opts: { force?: boolean } = {},
 ): { ok: true; body: EmailRecordBody } | { ok: false; error: string } {
-  if (form.accountId == null) return { ok: false, error: "Choose the account it was paid from or into" };
+  if (form.accountId == null) return { ok: false, error: T("form.chooseAccount") };
   const body: EmailRecordBody = { action: "record", accountId: form.accountId };
   if (form.mode === "transfer") {
-    if (form.destAccountId == null) return { ok: false, error: "Choose the account it was transferred to" };
-    if (form.destAccountId === form.accountId) return { ok: false, error: "A transfer needs two different accounts" };
+    if (form.destAccountId == null) return { ok: false, error: T("form.chooseDest") };
+    if (form.destAccountId === form.accountId) return { ok: false, error: T("form.sameAccounts") };
     body.transferDestAccountId = form.destAccountId;
   } else {
-    if (form.categoryId == null) return { ok: false, error: "Choose a category" };
+    if (form.categoryId == null) return { ok: false, error: T("form.chooseCategory") };
     body.categoryId = form.categoryId;
   }
   const amount = parseAmountInput(form.amount);
-  if (amount == null || amount === 0) return { ok: false, error: "Enter the amount" };
+  if (amount == null || amount === 0) return { ok: false, error: T("form.enterAmount") };
   if (amount !== candidate.amount) body.amount = amount;
   if (form.date && form.date !== candidate.date) body.date = form.date;
   const payee = form.payee.trim();
@@ -308,14 +312,14 @@ export function buildEmailRecordBody(
 
 /** Where a staged file came from, for its row on the list. */
 export function stagedSourceLabel(s: Pick<StagedImportSummary, "source">): string {
-  if (s.source === "email") return "Emailed file";
-  if (s.source === "connector") return "Bank feed";
-  return "Uploaded file";
+  if (s.source === "email") return T("source.email");
+  if (s.source === "connector") return T("source.connector");
+  return T("source.upload");
 }
 
 /** A staged file's title: its email subject, else the file name. */
 export function stagedTitle(s: Pick<StagedImportSummary, "subject" | "originalFilename">): string {
-  return s.subject?.trim() || s.originalFilename?.trim() || "Imported file";
+  return s.subject?.trim() || s.originalFilename?.trim() || T("importedFile");
 }
 
 /** What "Send to ledger" did, in one sentence. */
@@ -324,17 +328,17 @@ export function describeApproveResult(r: {
   skippedDuplicates: number;
   rowErrors: { rowIndex: number; message: string }[];
 }): string {
-  const parts = [`${r.approved} ${r.approved === 1 ? "transaction" : "transactions"} sent to the account.`];
+  const parts = [T("approve.sent", { count: r.approved })];
   if (r.skippedDuplicates > 0) {
-    parts.push(`${r.skippedDuplicates} already there, skipped.`);
+    parts.push(T("approve.skipped", { count: r.skippedDuplicates }));
   }
   if (r.rowErrors.length > 0) {
-    parts.push(
-      `${r.rowErrors.length} could not be sent: ${r.rowErrors
+    const list =
+      r.rowErrors
         .slice(0, 3)
-        .map((e) => `row ${e.rowIndex + 1}, ${e.message}`)
-        .join("; ")}${r.rowErrors.length > 3 ? "; …" : ""}`,
-    );
+        .map((e) => T("approve.rowError", { row: e.rowIndex + 1, message: e.message }))
+        .join("; ") + (r.rowErrors.length > 3 ? "; …" : "");
+    parts.push(T("approve.failed", { count: r.rowErrors.length, list }));
   }
   return parts.join(" ");
 }

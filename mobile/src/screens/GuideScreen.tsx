@@ -8,17 +8,19 @@ import { useTheme } from "../theme";
 import { Icon } from "../components/icon";
 import { MarkdownText } from "../components/MarkdownText";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
 
 export default function GuideScreen() {
   const { colors } = useTheme();
+  const t = useT("guide");
   const navigation = useNavigation<{ goBack: () => void }>();
   const { title, markdown } = useRoute<RouteProp<MoreStackParamList, "Guide">>().params;
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back">
+        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t("back")}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
           {title}

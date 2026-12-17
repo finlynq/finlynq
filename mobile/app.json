@@ -20,7 +20,28 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.finlynq.mobile",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "en",
+          "ar",
+          "fr",
+          "es",
+          "pt-BR",
+          "de",
+          "ru",
+          "zh-Hans",
+          "zh-Hant",
+          "ja",
+          "ko",
+          "id",
+          "ms",
+          "fil",
+          "hi",
+          "bn",
+          "ur",
+          "tr",
+          "pl"
+        ]
       },
       "entitlements": {
         "com.apple.security.application-groups": [

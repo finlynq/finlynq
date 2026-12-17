@@ -25,15 +25,26 @@ import { Icon } from "../components/icon";
 import { PerformanceChart } from "../components/portfolio/PerformanceChart";
 import { MetricGrid, type MetricItem } from "../components/portfolio/MetricGrid";
 import type { PortfolioPerformance } from "../../../shared/types";
+import { useT } from "../i18n";
+import { formatPercent } from "../i18n/format";
 import type { PortfolioStackParamList } from "../navigation/PortfolioStack";
 
 type Props = NativeStackScreenProps<PortfolioStackParamList, "Performance">;
 
 const PERIODS = ["1m", "3m", "6m", "ytd", "1y", "all"] as const;
 
+/** Catalog keys (performance.*) for the period chips ("1M" … "ALL"). */
+const PERIOD_KEYS: Record<(typeof PERIODS)[number], string> = {
+  "1m": "period1m",
+  "3m": "period3m",
+  "6m": "period6m",
+  ytd: "periodYtd",
+  "1y": "period1y",
+  all: "periodAll",
+};
+
 function pct(v: number): string {
-  const sign = v >= 0 ? "+" : "";
-  return `${sign}${(v * 100).toFixed(1)}%`;
+  return formatPercent(v * 100, { decimals: 1, signed: true });
 }
 
 function toneOf(v: number): MetricItem["tone"] {
@@ -42,6 +53,7 @@ function toneOf(v: number): MetricItem["tone"] {
 
 export default function PerformanceScreen({ navigation }: Props) {
   const { colors } = useTheme();
+  const t = useT("performance");
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>("1y");
   const [data, setData] = useState<PortfolioPerformance | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,12 +79,12 @@ export default function PerformanceScreen({ navigation }: Props) {
     } catch (e) {
       if (seq !== seqRef.current) return;
       logger.error("performance", "fetch threw", { detail: String(e) });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       if (isRefresh) setRefreshing(false);
       if (seq === seqRef.current) setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load(period, false);
@@ -84,15 +96,15 @@ export default function PerformanceScreen({ navigation }: Props) {
   const metrics: MetricItem[] =
     data && hasHistory
       ? [
-          { label: `TWRR (${period.toUpperCase()})`, value: pct(data.twrr.period), tone: toneOf(data.twrr.period) },
-          { label: "Annualized", value: pct(data.twrr.annualized), tone: toneOf(data.twrr.annualized) },
+          { label: t("twrr", { period: t(PERIOD_KEYS[period]) }), value: pct(data.twrr.period), tone: toneOf(data.twrr.period) },
+          { label: t("annualized"), value: pct(data.twrr.annualized), tone: toneOf(data.twrr.annualized) },
           {
-            label: "MWRR (XIRR)",
+            label: t("mwrr"),
             value: data.mwrr.converged ? pct(data.mwrr.irr) : "—",
             tone: data.mwrr.converged ? toneOf(data.mwrr.irr) : "default",
           },
           {
-            label: "Cost basis",
+            label: t("costBasis"),
             value: formatCurrency(series[series.length - 1].costBasis, currency, { decimals: 0 }),
           },
         ]
@@ -103,9 +115,9 @@ export default function PerformanceScreen({ navigation }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Portfolio</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Performance</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 70 }} />
       </View>
 
@@ -125,7 +137,7 @@ export default function PerformanceScreen({ navigation }: Props) {
                 <Text
                   style={[styles.segText, { color: active ? colors.primaryForeground : colors.mutedForeground }]}
                 >
-                  {p.toUpperCase()}
+                  {t(PERIOD_KEYS[p])}
                 </Text>
               </TouchableOpacity>
             );
@@ -144,8 +156,7 @@ export default function PerformanceScreen({ navigation }: Props) {
             {hasHistory && <MetricGrid items={metrics} />}
             {hasHistory && (data?.gapsFilledDays ?? 0) > 0 && (
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                {data!.gapsFilledDays} day{data!.gapsFilledDays === 1 ? "" : "s"} gap-filled (missing
-                price or FX data estimated from the nearest known value)
+                {t("gapFilled", { count: data!.gapsFilledDays })}
               </Text>
             )}
           </>

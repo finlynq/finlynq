@@ -35,6 +35,9 @@ import { Icon } from "../components/icon";
 import { PAYMENT_FREQUENCY_SHORT, loanPaidPct, loanRateLabel, loanTotals, splitLoans } from "../lib/loans";
 import type { LoanSummary } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
+import { formatPercent } from "../i18n/format";
 
 type Row =
   | { kind: "summary" }
@@ -46,6 +49,7 @@ type Row =
 
 export default function LoansScreen() {
   const { colors } = useTheme();
+  const t = useT("loans");
   const isFocused = useIsFocused();
   const navigation = useNavigation<NativeStackNavigationProp<MoreStackParamList, "Loans">>();
   const [loans, setLoans] = useState<LoanSummary[]>([]);
@@ -69,12 +73,12 @@ export default function LoansScreen() {
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("loans", "fetch threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (isFocused) fetchLoans();
@@ -122,13 +126,17 @@ export default function LoansScreen() {
     const payment = loan.paymentPerPeriod ?? loan.monthlyPayment;
     const per = PAYMENT_FREQUENCY_SHORT[loan.paymentFrequency] ?? "";
     const left = isCompleted
-      ? `Paid off · ${loanRateLabel(loan)}`
-      : `${formatCurrency(payment ?? 0, currency)}${per} · ${loanRateLabel(loan)}`;
-    const right = `${pct.toFixed(0)}% paid${!isCompleted && loan.payoffDate ? ` · ends ${loan.payoffDate.slice(0, 7)}` : ""}`;
+      ? t("paidOffMeta", { rate: loanRateLabel(loan) })
+      : t("paymentMeta", { amount: formatCurrency(payment ?? 0, currency), per, rate: loanRateLabel(loan) });
+    const paid = formatPercent(pct, { decimals: 0 });
+    const right =
+      !isCompleted && loan.payoffDate
+        ? t("paidEnds", { pct: paid, end: ltrIsolate(loan.payoffDate.slice(0, 7)) })
+        : t("paid", { pct: paid });
     return (
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={`${safeName(loan.name)}, ${broken ? "fix its details" : "payment schedule"}`}
+        accessibilityLabel={broken ? t("a11yFix", { name: safeName(loan.name) }) : t("a11ySchedule", { name: safeName(loan.name) })}
         activeOpacity={0.7}
         // A loan the server could not schedule has no schedule to open; its
         // form is where it gets fixed (or deleted).
@@ -153,7 +161,7 @@ export default function LoansScreen() {
         </View>
         {broken ? (
           <Text style={[styles.rowMeta, { color: colors.destructive }]} numberOfLines={1}>
-            Could not be scheduled. Tap to fix.
+            {t("cantSchedule")}
           </Text>
         ) : (
           <View style={styles.rowLine}>
@@ -172,15 +180,15 @@ export default function LoansScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Loans</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Add loan"
+          accessibilityLabel={t("addLoan")}
           style={[styles.addBtn, { borderColor: colors.border }]}
           onPress={() => navigation.navigate("AddLoan")}
         >
           <Icon name="add" size={15} color={colors.primary} />
-          <Text style={[styles.addText, { color: colors.primary }]}>Add loan</Text>
+          <Text style={[styles.addText, { color: colors.primary }]}>{t("addLoan")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -197,13 +205,13 @@ export default function LoansScreen() {
               return (
                 <View style={[styles.summary, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <View style={styles.summaryCell}>
-                    <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>TOTAL OWED</Text>
+                    <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{t("totalOwed")}</Text>
                     <Text style={[styles.summaryValue, { color: colors.foreground }]}>
                       {formatCurrency(totals.owed, displayCurrency, { decimals: 0 })}
                     </Text>
                   </View>
                   <View style={styles.summaryCell}>
-                    <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>PER MONTH</Text>
+                    <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{t("perMonth")}</Text>
                     <Text style={[styles.summaryValue, { color: colors.foreground }]}>
                       {formatCurrency(totals.monthly, displayCurrency, { decimals: 0 })}
                     </Text>
@@ -219,16 +227,14 @@ export default function LoansScreen() {
                   style={[styles.toggle, { borderColor: colors.border }]}
                 >
                   <Text style={[styles.toggleText, { color: colors.primary }]}>
-                    {showCompleted
-                      ? "Hide paid-off loans"
-                      : `Show ${row.count} paid-off ${row.count === 1 ? "loan" : "loans"}`}
+                    {showCompleted ? t("hidePaidOff") : t("showPaidOff", { count: row.count })}
                   </Text>
                 </TouchableOpacity>
               );
             case "note":
               return (
                 <Text style={[styles.note, { color: colors.mutedForeground }]}>
-                  Tap a loan for its payment schedule, to change it, or to book its interest.
+                  {t("note")}
                 </Text>
               );
             default:
@@ -240,7 +246,7 @@ export default function LoansScreen() {
             <Text style={[styles.empty, { color: colors.destructive }]}>{error}</Text>
           ) : (
             <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              No loans yet. Tap Add loan to enter a mortgage, a car loan or any other debt.
+              {t("empty")}
             </Text>
           )
         }
@@ -288,18 +294,18 @@ const styles = StyleSheet.create({
   row: {
     paddingVertical: 9,
     paddingHorizontal: 14,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    borderStartWidth: StyleSheet.hairlineWidth,
+    borderEndWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  rowFirst: { borderTopWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: 12, borderTopRightRadius: 12 },
-  rowLast: { borderBottomLeftRadius: 12, borderBottomRightRadius: 12, marginBottom: 10 },
+  rowFirst: { borderTopWidth: StyleSheet.hairlineWidth, borderTopStartRadius: 12, borderTopEndRadius: 12 },
+  rowLast: { borderBottomStartRadius: 12, borderBottomEndRadius: 12, marginBottom: 10 },
   rowCompleted: { opacity: 0.75 },
   rowLine: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  rowName: { flex: 1, fontSize: 15, fontWeight: "600", marginRight: 8 },
+  rowName: { flex: 1, fontSize: 15, fontWeight: "600", marginEnd: 8 },
   rowBalance: { fontSize: 15, fontWeight: "800", fontVariant: ["tabular-nums"] },
   rowMeta: { fontSize: 12, marginTop: 2, fontVariant: ["tabular-nums"] },
-  rowMetaLeft: { flexShrink: 1, marginRight: 8 },
+  rowMetaLeft: { flexShrink: 1, marginEnd: 8 },
   toggle: {
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,

@@ -15,15 +15,17 @@ import { useTheme } from "../theme";
 import { Icon } from "./icon";
 import { useTagOptions } from "../hooks/useNameOptions";
 import { nearDuplicatesInValue, suggestTags, tagsInValue } from "../lib/tag-suggest";
+import { useT } from "../i18n";
+import { formatNumberLocale } from "../i18n/format";
 
 const join = (tags: string[]) => tags.join(", ");
 
 export function TagInput({
   value,
   onValueChange,
-  placeholder = "Add tags",
+  placeholder: placeholderProp,
   style,
-  accessibilityLabel = "Tags",
+  accessibilityLabel: accessibilityLabelProp,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -32,6 +34,9 @@ export function TagInput({
   accessibilityLabel?: string;
 }) {
   const { colors } = useTheme();
+  const t = useT("tagInput");
+  const placeholder = placeholderProp ?? t("placeholder");
+  const accessibilityLabel = accessibilityLabelProp ?? t("a11y");
   const [focused, setFocused] = useState(false);
   const [everFocused, setEverFocused] = useState(false);
   // The tag being typed. It is also the LAST tag of `value` (so a save made
@@ -82,7 +87,7 @@ export function TagInput({
               </Text>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`Remove tag ${tag}`}
+                accessibilityLabel={t("removeTag", { tag })}
                 hitSlop={8}
                 onPress={() => emit(chips.filter((_, j) => j !== i), draft)}
               >
@@ -130,21 +135,21 @@ export function TagInput({
             <TouchableOpacity
               key={s.tag}
               accessibilityRole="button"
-              accessibilityLabel={`Add tag ${s.tag}`}
+              accessibilityLabel={t("addTag", { tag: s.tag })}
               onPress={() => emit([...chips, s.tag], "")}
               style={[styles.option, i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}
             >
               <Text style={[styles.optionText, { color: colors.foreground }]} numberOfLines={1}>
                 {s.tag}
               </Text>
-              <Text style={[styles.count, { color: colors.mutedForeground }]}>{s.count}</Text>
+              <Text style={[styles.count, { color: colors.mutedForeground }]}>{formatNumberLocale(s.count, {}, String)}</Text>
             </TouchableOpacity>
           ))}
         </View>
       ) : null}
       {near.length > 0 ? (
         <Text style={[styles.note, { color: colors.destructive }]}>
-          {near.map((n) => `"${n.typed}" is close to your tag "${n.existing}".`).join(" ")}
+          {near.map((n) => t("nearDuplicate", { typed: n.typed, existing: n.existing })).join(" ")}
         </Text>
       ) : null}
     </View>
@@ -169,8 +174,8 @@ const styles = StyleSheet.create({
     gap: 6,
     borderWidth: 1,
     borderRadius: 999,
-    paddingLeft: 10,
-    paddingRight: 8,
+    paddingStart: 10,
+    paddingEnd: 8,
     paddingVertical: 4,
     maxWidth: "100%",
   },

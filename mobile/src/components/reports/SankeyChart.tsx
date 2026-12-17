@@ -11,6 +11,8 @@ import { View, Text, StyleSheet, ScrollView, Dimensions } from "react-native";
 import Svg, { Path, Rect, Text as SvgText } from "react-native-svg";
 import { useTheme } from "../../theme";
 import { formatCurrency } from "../../lib/format";
+import { useT } from "../../i18n";
+import { formatPercent } from "../../i18n/format";
 import {
   layoutSankey,
   sankeyDesiredWidth,
@@ -33,6 +35,7 @@ export function SankeyChart({
   currency?: string;
 }) {
   const { colors } = useTheme();
+  const t = useT("sankeyChart");
   // Expense palette — deliberately starts away from teal so expenses don't read
   // as income; income nodes are always teal (colors.pos).
   const palette = [colors.chart4, colors.chart5, colors.chart1, colors.chart3, colors.chart2];
@@ -50,7 +53,7 @@ export function SankeyChart({
   if (layout.empty) {
     return (
       <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-        No cash flow for the selected period.
+        {t("empty")}
       </Text>
     );
   }
@@ -58,7 +61,8 @@ export function SankeyChart({
   const maxChars = Math.max(4, Math.floor(MAX_LABEL_WIDTH / 6));
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator>
+    // Income on the left, expenses on the right in every language.
+    <ScrollView horizontal showsHorizontalScrollIndicator style={{ direction: "ltr" }}>
       <Svg width={layout.width} height={layout.height}>
         {/* Flows */}
         {layout.flows.map((f, i) => (
@@ -67,6 +71,7 @@ export function SankeyChart({
 
         {/* Income nodes (left) */}
         {layout.incomeNodes.map((n, i) => (
+          // i18n-ignore: React key
           <React.Fragment key={`in-${i}`}>
             <Rect
               x={n.x}
@@ -90,6 +95,7 @@ export function SankeyChart({
 
         {/* Expense nodes (right) */}
         {layout.expenseNodes.map((n, i) => (
+          // i18n-ignore: React key
           <React.Fragment key={`ex-${i}`}>
             <Rect x={n.x} y={n.y} width={n.w} height={Math.max(n.h, 2)} rx={3} fill={palette[n.colorIndex]} />
             <SvgText
@@ -113,7 +119,7 @@ export function SankeyChart({
           textAnchor="middle"
           fontWeight="600"
         >
-          {`Income (${formatCurrency(layout.totalIncome, currency, { decimals: 0 })})`}
+          {t("incomeHeader", { amount: formatCurrency(layout.totalIncome, currency, { decimals: 0 }) })}
         </SvgText>
         <SvgText
           x={layout.expenseHeaderX}
@@ -123,7 +129,7 @@ export function SankeyChart({
           textAnchor="middle"
           fontWeight="600"
         >
-          {`Expenses (${formatCurrency(layout.totalExpenses, currency, { decimals: 0 })})`}
+          {t("expensesHeader", { amount: formatCurrency(layout.totalExpenses, currency, { decimals: 0 }) })}
         </SvgText>
 
         {/* Savings bar */}
@@ -146,10 +152,10 @@ export function SankeyChart({
               textAnchor="start"
               fontWeight="600"
             >
-              {`Savings: ${formatCurrency(layout.savings, currency, { decimals: 0 })} (${(
-                (layout.savings / layout.totalIncome) *
-                100
-              ).toFixed(0)}%)`}
+              {t("savingsBar", {
+                amount: formatCurrency(layout.savings, currency, { decimals: 0 }),
+                pct: formatPercent((layout.savings / layout.totalIncome) * 100, { decimals: 0 }),
+              })}
             </SvgText>
           </>
         )}

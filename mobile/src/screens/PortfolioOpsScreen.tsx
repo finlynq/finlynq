@@ -7,19 +7,24 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTheme } from "../theme";
 import { Icon } from "../components/icon";
 import { OP_ORDER, OP_CONFIGS } from "../lib/portfolio/operations";
+import { useT } from "../i18n";
 import type { PortfolioStackParamList } from "../navigation/PortfolioStack";
 
 type Props = NativeStackScreenProps<PortfolioStackParamList, "PortfolioOps">;
 
 export default function PortfolioOpsScreen({ navigation }: Props) {
   const { colors } = useTheme();
+  // The tiles' titles come from the registry's getters (catalog keys); useT
+  // re-renders this screen when the language changes.
+  const t = useT("portfolioOps");
+  const tc = useT("common");
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={[styles.cancel, { color: colors.primary }]}>Cancel</Text>
+          <Text style={[styles.cancel, { color: colors.primary }]}>{tc("cancel")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>New operation</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 52 }} />
       </View>
       <ScrollView contentContainerStyle={styles.grid}>

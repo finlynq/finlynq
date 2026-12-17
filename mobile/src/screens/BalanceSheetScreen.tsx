@@ -25,6 +25,7 @@ import { useReportData } from "../lib/reports/use-report-data";
 import { Icon } from "../components/icon";
 import type { MoreStackParamList } from "../navigation/MoreStack";
 import type { BalanceSheetRow } from "../../../shared/types";
+import { useT } from "../i18n";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "BalanceSheet">;
 
@@ -34,10 +35,10 @@ interface AccountGroup {
   total: number;
 }
 
-function groupRows(rows: BalanceSheetRow[]): AccountGroup[] {
+function groupRows(rows: BalanceSheetRow[], otherLabel: string): AccountGroup[] {
   const map = new Map<string, AccountGroup>();
   for (const r of rows) {
-    const g = r.accountGroup && r.accountGroup.trim().length > 0 ? r.accountGroup : "Other";
+    const g = r.accountGroup && r.accountGroup.trim().length > 0 ? r.accountGroup : otherLabel;
     if (!map.has(g)) map.set(g, { name: g, rows: [], total: 0 });
     const bucket = map.get(g)!;
     bucket.rows.push(r);
@@ -48,6 +49,7 @@ function groupRows(rows: BalanceSheetRow[]): AccountGroup[] {
 
 export default function BalanceSheetScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("balanceSheet");
   // The route's endDate is deliberately unused: the server ignores it (always
   // current balances), so asking for "today" keeps the request honest.
   const { displayCurrency } = route.params;
@@ -56,17 +58,17 @@ export default function BalanceSheetScreen({ navigation, route }: Props) {
   const { data, loading, refreshing, error, refresh } = useReportData(fetcher, "balance-sheet");
 
   const ccy = data?.displayCurrency ?? displayCurrency;
-  const assetGroups = useMemo(() => (data ? groupRows(data.assets) : []), [data]);
-  const liabilityGroups = useMemo(() => (data ? groupRows(data.liabilities) : []), [data]);
+  const assetGroups = useMemo(() => (data ? groupRows(data.assets, t("otherGroup")) : []), [data, t]);
+  const liabilityGroups = useMemo(() => (data ? groupRows(data.liabilities, t("otherGroup")) : []), [data, t]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Reports</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Balance sheet</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 70 }} />
       </View>
 
@@ -75,10 +77,10 @@ export default function BalanceSheetScreen({ navigation, route }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
         <Text style={[styles.rangeLabel, { color: colors.mutedForeground }]}>
-          Current balances · today, {formatShortDate(localDateISO())}
+          {t("currentBalances", { date: formatShortDate(localDateISO()) })}
         </Text>
         <Text style={[styles.rangeNote, { color: colors.mutedForeground }]}>
-          {"Always today's balances; the report date range doesn't apply here."}
+          {t("rangeNote")}
         </Text>
 
         {loading ? (
@@ -88,19 +90,19 @@ export default function BalanceSheetScreen({ navigation, route }: Props) {
         ) : data ? (
           <>
             <View style={[styles.nwCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.nwLabel, { color: colors.mutedForeground }]}>Net worth</Text>
+              <Text style={[styles.nwLabel, { color: colors.mutedForeground }]}>{t("netWorth")}</Text>
               <Text style={[styles.nwValue, { color: data.netWorth >= 0 ? colors.foreground : colors.neg }]}>
                 {formatCurrency(data.netWorth, ccy, { decimals: 0 })}
               </Text>
               <View style={styles.nwSplit}>
                 <View>
-                  <Text style={[styles.nwSplitLabel, { color: colors.mutedForeground }]}>Assets</Text>
+                  <Text style={[styles.nwSplitLabel, { color: colors.mutedForeground }]}>{t("assets")}</Text>
                   <Text style={[styles.nwSplitVal, { color: colors.pos }]}>
                     {formatCurrency(data.totalAssets, ccy, { decimals: 0 })}
                   </Text>
                 </View>
                 <View>
-                  <Text style={[styles.nwSplitLabel, { color: colors.mutedForeground }]}>Liabilities</Text>
+                  <Text style={[styles.nwSplitLabel, { color: colors.mutedForeground }]}>{t("liabilities")}</Text>
                   <Text style={[styles.nwSplitVal, { color: colors.neg }]}>
                     {formatCurrency(data.totalLiabilities, ccy, { decimals: 0 })}
                   </Text>
@@ -109,20 +111,22 @@ export default function BalanceSheetScreen({ navigation, route }: Props) {
             </View>
 
             <Section
-              title="Assets"
+              title={t("assets")}
+              totalLabel={t("totalAssets")}
               groups={assetGroups}
               total={data.totalAssets}
               ccy={ccy}
               tone="pos"
-              emptyText="No asset accounts."
+              emptyText={t("noAssets")}
             />
             <Section
-              title="Liabilities"
+              title={t("liabilities")}
+              totalLabel={t("totalLiabilities")}
               groups={liabilityGroups}
               total={data.totalLiabilities}
               ccy={ccy}
               tone="neg"
-              emptyText="No liability accounts."
+              emptyText={t("noLiabilities")}
             />
           </>
         ) : null}
@@ -133,6 +137,7 @@ export default function BalanceSheetScreen({ navigation, route }: Props) {
 
 function Section({
   title,
+  totalLabel,
   groups,
   total,
   ccy,
@@ -140,6 +145,7 @@ function Section({
   emptyText,
 }: {
   title: string;
+  totalLabel: string;
   groups: AccountGroup[];
   total: number;
   ccy: string;
@@ -147,6 +153,7 @@ function Section({
   emptyText: string;
 }) {
   const { colors } = useTheme();
+  const t = useT("balanceSheet");
   const toneColor = tone === "pos" ? colors.pos : colors.neg;
   return (
     <View style={{ marginTop: 20 }}>
@@ -175,7 +182,7 @@ function Section({
                 return (
                   <View key={r.accountId} style={[styles.acctRow, { borderTopColor: colors.border }]}>
                     <Text style={[styles.acctName, { color: colors.foreground }]} numberOfLines={1}>
-                      {safeName(r.accountName, "Account")}
+                      {safeName(r.accountName, t("accountFallback"))}
                     </Text>
                     <View style={{ alignItems: "flex-end" }}>
                       <Text style={[styles.acctVal, { color: colors.foreground }]}>
@@ -193,7 +200,7 @@ function Section({
             </View>
           ))}
           <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
-            <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>Total {title.toLowerCase()}</Text>
+            <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>{totalLabel}</Text>
             <Text style={[styles.totalValue, { color: toneColor }]}>
               {formatCurrency(total, ccy, { decimals: 0 })}
             </Text>
@@ -229,18 +236,18 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 16, fontWeight: "700", marginBottom: 10 },
   card: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   groupRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 12, paddingVertical: 11 },
-  groupName: { flex: 1, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginRight: 10 },
+  groupName: { flex: 1, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginEnd: 10 },
   groupTotal: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
   acctRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: 10,
-    paddingLeft: 24,
-    paddingRight: 12,
+    paddingStart: 24,
+    paddingEnd: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  acctName: { flex: 1, fontSize: 14, fontWeight: "500", marginRight: 10 },
+  acctName: { flex: 1, fontSize: 14, fontWeight: "500", marginEnd: 10 },
   acctVal: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
   acctNative: { fontSize: 11, marginTop: 1, fontVariant: ["tabular-nums"] },
   totalRow: {

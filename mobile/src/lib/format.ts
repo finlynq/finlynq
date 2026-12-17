@@ -83,7 +83,14 @@ export function formatCurrency(
     }).format(amount));
   } catch {
     const sign = amount < 0 ? "-" : "";
-    return localized(`${sign}${currency} ${Math.abs(amount).toFixed(decimals)}`);
+    if (isEnglish()) return `${sign}${currency} ${Math.abs(amount).toFixed(decimals)}`;
+    // Other languages: the web's fallback (grouped number in the language).
+    const num = new Intl.NumberFormat(intlTag(), {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    }).format(Math.abs(amount));
+    const code = (currency || "").trim().toUpperCase();
+    return localized(`${sign}${code ? `${code} ` : ""}${num}`);
   }
 }
 

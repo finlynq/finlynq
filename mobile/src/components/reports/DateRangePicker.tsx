@@ -15,8 +15,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../theme";
 import { Icon } from "../icon";
+import { useT } from "../../i18n";
 import {
   RANGE_PRESETS,
+  presetLabel,
   getPresetRange,
   recentMonths,
   monthStart,
@@ -37,6 +39,7 @@ interface Props {
 
 export function DateRangePicker({ value, onChange }: Props) {
   const { colors } = useTheme();
+  const t = useT("dateRangePicker");
   const insets = useSafeAreaInsets();
   const [modalOpen, setModalOpen] = useState(false);
   const months = recentMonths(24);
@@ -72,7 +75,7 @@ export function DateRangePicker({ value, onChange }: Props) {
           return (
             <Chip
               key={p.key}
-              label={p.label}
+              label={presetLabel(p)}
               active={active}
               onPress={() => {
                 const r = getPresetRange(p.key);
@@ -81,9 +84,11 @@ export function DateRangePicker({ value, onChange }: Props) {
             />
           );
         })}
-        <Chip label="Custom" active={value.preset === "custom"} onPress={openCustom} />
+        {/* i18n-ignore: preset key, not UI text */}
+        <Chip label={t("custom")} active={value.preset === "custom"} onPress={openCustom} />
       </ScrollView>
 
+      {/* i18n-ignore: preset key, not UI text */}
       {value.preset === "custom" && (
         <Text style={[styles.rangeLabel, { color: colors.mutedForeground }]}>
           {formatRangeLabel(value.startDate, value.endDate)}
@@ -100,13 +105,13 @@ export function DateRangePicker({ value, onChange }: Props) {
             onPress={() => {}}
           >
             <View style={styles.headerRow}>
-              <Text style={[styles.title, { color: colors.foreground }]}>Custom range</Text>
+              <Text style={[styles.title, { color: colors.foreground }]}>{t("customRange")}</Text>
               <TouchableOpacity onPress={() => setModalOpen(false)} hitSlop={8}>
                 <Icon name="close" size={20} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
 
-            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>FROM MONTH</Text>
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t("fromMonth")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthRow}>
               {months.map((mo) => (
                 <Chip
@@ -118,7 +123,7 @@ export function DateRangePicker({ value, onChange }: Props) {
               ))}
             </ScrollView>
 
-            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>TO MONTH</Text>
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t("toMonth")}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthRow}>
               {months.map((mo) => (
                 <Chip
@@ -141,7 +146,7 @@ export function DateRangePicker({ value, onChange }: Props) {
               style={[styles.applyBtn, { backgroundColor: colors.primary }]}
               onPress={applyCustom}
             >
-              <Text style={[styles.applyText, { color: colors.primaryForeground }]}>Apply range</Text>
+              <Text style={[styles.applyText, { color: colors.primaryForeground }]}>{t("applyRange")}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -177,7 +182,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 }
 
 const styles = StyleSheet.create({
-  chipRow: { flexDirection: "row", gap: 8, paddingVertical: 2, paddingRight: 8 },
+  chipRow: { flexDirection: "row", gap: 8, paddingVertical: 2, paddingEnd: 8 },
   rangeLabel: { fontSize: 12, marginTop: 6, fontWeight: "500" },
   chip: {
     paddingHorizontal: 14,
@@ -187,8 +192,8 @@ const styles = StyleSheet.create({
   },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-start" },
   sheet: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomStartRadius: 16,
+    borderBottomEndRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingBottom: 20,
@@ -201,7 +206,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 17, fontWeight: "700" },
   fieldLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0.5, marginTop: 10, marginBottom: 8 },
-  monthRow: { flexDirection: "row", gap: 8, paddingRight: 8 },
+  monthRow: { flexDirection: "row", gap: 8, paddingEnd: 8 },
   preview: { fontSize: 13, marginTop: 14, textAlign: "center", fontWeight: "600" },
   applyBtn: {
     marginTop: 14,

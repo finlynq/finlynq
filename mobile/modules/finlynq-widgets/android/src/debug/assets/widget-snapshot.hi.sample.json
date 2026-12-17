@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "updatedAtMs": 1762300800000,
+  "language": {
+    "code": "hi",
+    "rtl": false,
+    "labels": {
+      "leftToSpend": "खर्च के लिए बाकी",
+      "upcoming": "आने वाले भुगतान",
+      "netWorth": "नेट वर्थ",
+      "quickAdd": "लेन-देन जोड़ें",
+      "add": "जोड़ें",
+      "openToUpdate": "अपडेट के लिए Finlynq खोलें",
+      "nothingDue": "जल्द कुछ देय नहीं",
+      "updatedAgo": "{age} पहले अपडेट हुआ",
+      "ago": "{age} पहले",
+      "today": "आज",
+      "tomorrow": "कल",
+      "over": "सीमा पार",
+      "overBudget": "बजट से ज़्यादा",
+      "spentThisMonth": "इस महीने खर्च",
+      "noBudget": "कोई बजट तय नहीं",
+      "ofBudget": "{amount} में से",
+      "budgetWas": "बजट {amount}",
+      "assets": "संपत्तियाँ",
+      "debts": "कर्ज़",
+      "ageHours": "{n} घं.",
+      "ageDays": "{n} दिन"
+    },
+    "daysLeft": [
+      "आख़िरी दिन",
+      "1 दिन बाकी",
+      "2 दिन बाकी",
+      "3 दिन बाकी",
+      "4 दिन बाकी",
+      "5 दिन बाकी",
+      "6 दिन बाकी",
+      "7 दिन बाकी",
+      "8 दिन बाकी",
+      "9 दिन बाकी",
+      "10 दिन बाकी",
+      "11 दिन बाकी",
+      "12 दिन बाकी",
+      "13 दिन बाकी",
+      "14 दिन बाकी",
+      "15 दिन बाकी",
+      "16 दिन बाकी",
+      "17 दिन बाकी",
+      "18 दिन बाकी",
+      "19 दिन बाकी",
+      "20 दिन बाकी",
+      "21 दिन बाकी",
+      "22 दिन बाकी",
+      "23 दिन बाकी",
+      "24 दिन बाकी",
+      "25 दिन बाकी",
+      "26 दिन बाकी",
+      "27 दिन बाकी",
+      "28 दिन बाकी",
+      "29 दिन बाकी",
+      "30 दिन बाकी"
+    ]
+  },
+  "leftToSpend": {
+    "asOfMs": 1762300800000,
+    "month": "2026-11",
+    "hasBudget": true,
+    "leftLabel": "$1,284.50",
+    "plannedLabel": "$3,000.00",
+    "spentLabel": "$1,715.50",
+    "usedFraction": 0.5718333333333333,
+    "tone": "ok"
+  },
+  "upcoming": {
+    "asOfMs": 1762300800000,
+    "items": [
+      {
+        "date": "2026-11-04",
+        "name": "Car loan",
+        "amountLabel": "$412.40",
+        "kind": "loan",
+        "link": "pf-mobile://loans",
+        "weekdayLabel": "बुध",
+        "dateLabel": "4 नव॰"
+      },
+      {
+        "date": "2026-11-05",
+        "name": "Streaming",
+        "amountLabel": "$15.99",
+        "kind": "subscription",
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "गुरु",
+        "dateLabel": "5 नव॰"
+      },
+      {
+        "date": "2026-11-07",
+        "name": "Electricity",
+        "amountLabel": "$148.22",
+        "kind": "detected",
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "शनि",
+        "dateLabel": "7 नव॰"
+      },
+      {
+        "date": "2026-11-13",
+        "name": "Internet",
+        "amountLabel": "$79.00",
+        "kind": "subscription",
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "शुक्र",
+        "dateLabel": "13 नव॰"
+      },
+      {
+        "date": "2026-11-24",
+        "name": "Mortgage",
+        "amountLabel": "$1,850.00",
+        "kind": "loan",
+        "link": "pf-mobile://loans",
+        "weekdayLabel": "मंगल",
+        "dateLabel": "24 नव॰"
+      },
+      {
+        "date": "2026-12-14",
+        "name": "Insurance",
+        "amountLabel": "$88.00",
+        "kind": "subscription",
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "सोम",
+        "dateLabel": "14 दिस॰"
+      }
+    ]
+  },
+  "netWorth": {
+    "asOfMs": 1762300800000,
+    "netWorthLabel": "$48,250.00",
+    "assetsLabel": "$71,400.00",
+    "debtsLabel": "$23,150.00"
+  }
+}

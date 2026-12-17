@@ -12,19 +12,9 @@ import { useTheme } from "../theme";
 import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { Icon } from "../components/icon";
-import {
-  GUIDANCE_INTRO,
-  GUIDES_HINT,
-  GUIDES_LOAD_ERROR,
-  NOTES_EMPTY,
-  NOTES_HINT,
-  NOTES_LOAD_ERROR,
-  NOTES_LOCKED,
-  UNREADABLE,
-  type GuideModule,
-  type NoteSummary,
-} from "../lib/guidance";
+import type { GuideModule, NoteSummary } from "../lib/guidance";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
 
 type Tab = "notes" | "guides";
 
@@ -36,6 +26,8 @@ function failure(r: PromiseSettledResult<{ success: boolean; error?: string }>):
 
 export default function GuidanceScreen() {
   const { colors } = useTheme();
+  const t = useT("guidance");
+  const tl = useT("guidanceLib");
   const navigation = useNavigation<NativeStackNavigationProp<MoreStackParamList, "Guidance">>();
   const isFocused = useIsFocused();
   const [tab, setTab] = useState<Tab>("notes");
@@ -64,16 +56,16 @@ export default function GuidanceScreen() {
       setNotes(n.value.data.notes ?? []);
     } else {
       logger.warn("guidance", "notes failed", { error: failure(n) });
-      setNotesError(NOTES_LOAD_ERROR);
+      setNotesError(tl("notesLoadError"));
     }
     if (g.status === "fulfilled" && g.value.success) {
       setGuides(g.value.data.guides ?? []);
     } else {
       logger.warn("guidance", "guides failed", { error: failure(g) });
-      setGuidesError(GUIDES_LOAD_ERROR);
+      setGuidesError(tl("guidesLoadError"));
     }
     setRefreshing(false);
-  }, []);
+  }, [tl]);
 
   useEffect(() => {
     if (isFocused) load();
@@ -82,12 +74,12 @@ export default function GuidanceScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back">
+        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t("back")}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-          AI guidance
+          {t("title")}
         </Text>
         <View style={{ width: 70 }} />
       </View>
@@ -96,21 +88,21 @@ export default function GuidanceScreen() {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
       >
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{GUIDANCE_INTRO}</Text>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tl("intro")}</Text>
 
         <View style={[styles.tabs, { backgroundColor: colors.muted }]} accessibilityRole="tablist">
-          {(["notes", "guides"] as const).map((t) => {
-            const on = tab === t;
+          {(["notes", "guides"] as const).map((k) => {
+            const on = tab === k;
             return (
               <TouchableOpacity
-                key={t}
+                key={k}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                onPress={() => setTab(t)}
+                onPress={() => setTab(k)}
                 style={[styles.tab, on && { backgroundColor: colors.card }]}
               >
                 <Text style={[styles.tabText, { color: on ? colors.foreground : colors.mutedForeground }]}>
-                  {t === "notes" ? "Your notes" : "Finlynq guides"}
+                  {k === "notes" ? t("tabNotes") : t("tabGuides")}
                 </Text>
               </TouchableOpacity>
             );
@@ -119,14 +111,14 @@ export default function GuidanceScreen() {
 
         {tab === "notes" ? (
           <>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{NOTES_HINT}</Text>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tl("notesHint")}</Text>
             {locked ? (
-              <Text style={[styles.body, { color: colors.foreground }]}>{NOTES_LOCKED}</Text>
+              <Text style={[styles.body, { color: colors.foreground }]}>{tl("notesLocked")}</Text>
             ) : notesError && !notes ? (
               <View accessibilityRole="alert">
                 <Text style={[styles.body, { color: colors.destructive }]}>{notesError}</Text>
                 <TouchableOpacity onPress={() => load()} accessibilityRole="button" style={styles.retry}>
-                  <Text style={[styles.link, { color: colors.primary }]}>Try again</Text>
+                  <Text style={[styles.link, { color: colors.primary }]}>{t("tryAgain")}</Text>
                 </TouchableOpacity>
               </View>
             ) : !notes ? (
@@ -135,22 +127,22 @@ export default function GuidanceScreen() {
               <>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel="New note"
+                  accessibilityLabel={t("newNote")}
                   onPress={() => navigation.navigate("GuidanceNote", {})}
                   style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
                 >
                   <Icon name="add" size={16} color={colors.primaryForeground} />
-                  <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>New note</Text>
+                  <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{t("newNote")}</Text>
                 </TouchableOpacity>
                 {notes.length === 0 ? (
-                  <Text style={[styles.body, { color: colors.mutedForeground }]}>{NOTES_EMPTY}</Text>
+                  <Text style={[styles.body, { color: colors.mutedForeground }]}>{tl("notesEmpty")}</Text>
                 ) : (
                   <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                     {notes.map((n, i) => (
                       <TouchableOpacity
                         key={n.id}
                         accessibilityRole="button"
-                        accessibilityLabel={n.unreadable ? UNREADABLE : n.title}
+                        accessibilityLabel={n.unreadable ? tl("unreadable") : n.title}
                         onPress={() => navigation.navigate("GuidanceNote", { id: n.id })}
                         style={[styles.row, i > 0 && { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}
                       >
@@ -160,11 +152,11 @@ export default function GuidanceScreen() {
                               style={[styles.rowTitle, { color: n.unreadable ? colors.mutedForeground : colors.foreground }]}
                               numberOfLines={1}
                             >
-                              {n.unreadable ? UNREADABLE : n.title}
+                              {n.unreadable ? tl("unreadable") : n.title}
                             </Text>
                             {n.updatedBy === "assistant" ? (
                               <Text style={[styles.badge, { backgroundColor: colors.accent, color: colors.accentForeground }]}>
-                                assistant
+                                {t("assistantBadge")}
                               </Text>
                             ) : null}
                           </View>
@@ -189,12 +181,12 @@ export default function GuidanceScreen() {
           </>
         ) : (
           <>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{GUIDES_HINT}</Text>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tl("guidesHint")}</Text>
             {guidesError && !guides ? (
               <View accessibilityRole="alert">
                 <Text style={[styles.body, { color: colors.destructive }]}>{guidesError}</Text>
                 <TouchableOpacity onPress={() => load()} accessibilityRole="button" style={styles.retry}>
-                  <Text style={[styles.link, { color: colors.primary }]}>Try again</Text>
+                  <Text style={[styles.link, { color: colors.primary }]}>{t("tryAgain")}</Text>
                 </TouchableOpacity>
               </View>
             ) : !guides ? (

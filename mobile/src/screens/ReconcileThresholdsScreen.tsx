@@ -20,11 +20,11 @@ import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { Icon } from "../components/icon";
 import type { ReconcileThresholds } from "../../../shared/types";
+import { useT } from "../i18n";
 
 interface FieldDef {
+  /** Also the catalog key: reconcileThresholds.fields.<key>.label / .help. */
   key: keyof ReconcileThresholds;
-  label: string;
-  help: string;
   min: number;
   max: number;
   integer?: boolean;
@@ -35,31 +35,23 @@ interface FieldDef {
 const FIELDS: FieldDef[] = [
   {
     key: "dateToleranceDays",
-    label: "Date tolerance (days)",
-    help: "How many days apart a bank row and a transaction can be and still match.",
     min: 0,
     max: 30,
     integer: true,
   },
   {
     key: "amountTolerancePct",
-    label: "Amount tolerance (%)",
-    help: "Percent the amounts may differ by, e.g. 7 = ±7%.",
     min: 0,
     max: 100,
     asPercent: true,
   },
   {
     key: "amountToleranceFloor",
-    label: "Amount tolerance floor",
-    help: "Minimum ± amount allowed regardless of the percentage (account currency).",
     min: 0,
     max: 10000,
   },
   {
     key: "scoreThreshold",
-    label: "Match score threshold (0–1)",
-    help: "Overall confidence cutoff; higher is stricter.",
     min: 0,
     max: 1,
   },
@@ -67,6 +59,7 @@ const FIELDS: FieldDef[] = [
 
 export default function ReconcileThresholdsScreen() {
   const { colors } = useTheme();
+  const t = useT("reconcileThresholds");
   const navigation = useNavigation<{ goBack: () => void }>();
 
   const [values, setValues] = useState<Record<string, string>>({});
@@ -88,7 +81,7 @@ export default function ReconcileThresholdsScreen() {
       } catch (e) {
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.error("thresholds", "fetch threw", { detail });
-        setError("Cannot connect to server");
+        setError(t("cannotConnect"));
       } finally {
         setLoading(false);
       }
@@ -107,7 +100,7 @@ export default function ReconcileThresholdsScreen() {
     for (const f of FIELDS) {
       const raw = parseFloat(values[f.key] ?? "");
       if (isNaN(raw) || raw < f.min || raw > f.max) {
-        setError(`${f.label} must be between ${f.min} and ${f.max}.`);
+        setError(t("rangeError", { field: t(`fields.${f.key}.label`), min: f.min, max: f.max }));
         return;
       }
       const stored = f.asPercent ? raw / 100 : raw;
@@ -128,7 +121,7 @@ export default function ReconcileThresholdsScreen() {
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("thresholds", "save threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -139,9 +132,9 @@ export default function ReconcileThresholdsScreen() {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Settings</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Match thresholds</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 64 }} />
       </View>
 
@@ -150,13 +143,12 @@ export default function ReconcileThresholdsScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.scroll}>
           <Text style={[styles.intro, { color: colors.mutedForeground }]}>
-            Tune how the reconcile screen suggests matches between imported bank
-            rows and your transactions.
+            {t("intro")}
           </Text>
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {FIELDS.map((f) => (
               <View key={f.key} style={styles.field}>
-                <Text style={[styles.label, { color: colors.foreground }]}>{f.label}</Text>
+                <Text style={[styles.label, { color: colors.foreground }]}>{t(`fields.${f.key}.label`)}</Text>
                 <TextInput
                   style={[
                     styles.input,
@@ -168,7 +160,7 @@ export default function ReconcileThresholdsScreen() {
                   placeholder={String(f.min)}
                   placeholderTextColor={colors.mutedForeground}
                 />
-                <Text style={[styles.help, { color: colors.mutedForeground }]}>{f.help}</Text>
+                <Text style={[styles.help, { color: colors.mutedForeground }]}>{t(`fields.${f.key}.help`)}</Text>
               </View>
             ))}
           </View>
@@ -184,7 +176,7 @@ export default function ReconcileThresholdsScreen() {
               <ActivityIndicator size="small" color={colors.primaryForeground} />
             ) : (
               <Text style={[styles.saveText, { color: colors.primaryForeground }]}>
-                {saved ? "✓ Saved" : "Save thresholds"}
+                {saved ? t("saved") : t("save")}
               </Text>
             )}
           </TouchableOpacity>

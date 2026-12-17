@@ -5,6 +5,7 @@
 import type { TransactionsCalendarDay } from "../../../shared/types";
 import { addDays, buildScheduleEvents, type RecurringRow, type ScheduleEvent, type SubscriptionRow } from "./subscriptions";
 import { daysInMonth, isoDay } from "./month-calendar";
+import { tr } from "../i18n";
 
 /** How many shades of spending a day can show (0 = no spending). */
 export const HEAT_LEVELS = 4;
@@ -42,7 +43,7 @@ export function heatColor(base: string, level: number): string | undefined {
 
 /** "3 transactions" / "1 transaction". */
 export function transactionCountLabel(n: number): string {
-  return `${n} transaction${n === 1 ? "" : "s"}`;
+  return tr("homeCalendarLib.transactionCount", { count: n });
 }
 
 /** "YYYY-MM" moved by `delta` months. */

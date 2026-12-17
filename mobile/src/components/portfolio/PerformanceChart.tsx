@@ -8,11 +8,14 @@ import { useTheme } from "../../theme";
 import { scalePoints, seriesRange } from "../../lib/portfolio/chart";
 import { formatShortDate } from "../../lib/format";
 import type { PerformancePoint } from "../../../../shared/types";
+import { tr, useT } from "../../i18n";
 
 const HEIGHT = 130;
 
-export const PERFORMANCE_EMPTY_TEXT =
-  "Not enough history yet. Portfolio snapshots are built when the Net Worth chart is opened on the web (or by a balance-history rebuild), not nightly. Pull down to refresh afterwards.";
+/** The not-enough-history explanation, in the active language (read at call time). */
+export function performanceEmptyText(): string {
+  return tr("performanceChart.empty");
+}
 
 export function PerformanceChart({
   series,
@@ -22,6 +25,7 @@ export function PerformanceChart({
   width?: number;
 }) {
   const { colors } = useTheme();
+  const t = useT("performanceChart");
   // Default width = screen minus the screen's 16px padding + card's 16px padding
   // on each side (≈ 64). Falls back gracefully if Dimensions is stubbed.
   const w = width ?? Math.max(200, Dimensions.get("window").width - 64);
@@ -31,7 +35,7 @@ export function PerformanceChart({
     // the Net Worth chart loads (self-heal) or on a manual history rebuild.
     return (
       <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-        {PERFORMANCE_EMPTY_TEXT}
+        {t("empty")}
       </Text>
     );
   }
@@ -43,7 +47,8 @@ export function PerformanceChart({
   const cbPoints = scalePoints(cb, min, max, w, HEIGHT);
 
   return (
-    <View>
+    // Time runs left to right in every language (the date legend below is its axis).
+    <View style={{ direction: "ltr" }}>
       <Svg width={w} height={HEIGHT} viewBox={`0 0 ${w} ${HEIGHT}`}>
         <Line x1={0} y1={HEIGHT * 0.25} x2={w} y2={HEIGHT * 0.25} stroke={colors.border} strokeWidth={1} />
         <Line x1={0} y1={HEIGHT * 0.62} x2={w} y2={HEIGHT * 0.62} stroke={colors.border} strokeWidth={1} />
@@ -61,7 +66,7 @@ export function PerformanceChart({
           {formatShortDate(series[0].date)}
         </Text>
         <Text style={[styles.legendKey, { color: colors.mutedForeground }]}>
-          — value · ···· cost
+          {t("legend")}
         </Text>
         <Text style={[styles.legendDate, { color: colors.mutedForeground }]}>
           {formatShortDate(series[series.length - 1].date)}

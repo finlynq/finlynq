@@ -24,10 +24,8 @@ import { useTheme } from "../theme";
 import { endpoints, getServerUrl } from "../api/client";
 import { logger } from "../lib/logger";
 import { Icon } from "../components/icon";
+import { useT } from "../i18n";
 import {
-  FEEDBACK_NETWORK_ERROR,
-  FEEDBACK_THREAD_ERROR,
-  FEEDBACK_THREAD_HINT,
   attachmentLabel,
   feedbackMeta,
   feedbackWebUrl,
@@ -40,6 +38,8 @@ import type { MoreStackParamList } from "../navigation/MoreStack";
 
 export default function FeedbackThreadScreen() {
   const { colors } = useTheme();
+  const t = useT("feedbackThread");
+  const tf = useT("feedbackLib");
   const navigation = useNavigation<{ goBack: () => void }>();
   const { id } = useRoute<RouteProp<MoreStackParamList, "FeedbackThread">>().params;
   const [thread, setThread] = useState<FeedbackThread | null>(null);
@@ -72,16 +72,16 @@ export default function FeedbackThreadScreen() {
           if (res.data.unread) endpoints.markFeedbackRead(id).catch(() => {});
         } else {
           logger.warn("feedback", "thread failed", { error: res.error });
-          setLoadError(FEEDBACK_THREAD_ERROR);
+          setLoadError(tf("threadError"));
         }
       } catch (e) {
         logger.error("feedback", "thread threw", { detail: String(e) });
-        if (alive.current) setLoadError(FEEDBACK_THREAD_ERROR);
+        if (alive.current) setLoadError(tf("threadError"));
       } finally {
         if (alive.current) setRefreshing(false);
       }
     },
-    [id],
+    [id, tf],
   );
 
   useEffect(() => {
@@ -106,12 +106,12 @@ export default function FeedbackThreadScreen() {
       }
     } catch (e) {
       logger.error("feedback", "reply threw", { detail: String(e) });
-      if (alive.current) setSendError(FEEDBACK_NETWORK_ERROR);
+      if (alive.current) setSendError(tf("networkError"));
     } finally {
       sendingRef.current = false;
       if (alive.current) setSending(false);
     }
-  }, [id, reply]);
+  }, [id, reply, tf]);
 
   const canSend = !sending && reply.trim().length > 0;
   const openWeb = () => Linking.openURL(feedbackWebUrl(getServerUrl()));
@@ -127,10 +127,10 @@ export default function FeedbackThreadScreen() {
             style={styles.back}
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
           >
             <Icon name="back" size={20} color={colors.primary} />
-            <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+            <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
             {threadTitle(thread)}
@@ -147,13 +147,13 @@ export default function FeedbackThreadScreen() {
           onLayout={toBottom}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
         >
-          <Text style={[styles.hint, { color: colors.mutedForeground }]}>{FEEDBACK_THREAD_HINT}</Text>
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tf("threadHint")}</Text>
 
           {loadError && !thread ? (
             <View accessibilityRole="alert">
               <Text style={[styles.body, { color: colors.destructive }]}>{loadError}</Text>
               <TouchableOpacity onPress={() => load()} accessibilityRole="button" style={styles.retry}>
-                <Text style={[styles.retryText, { color: colors.primary }]}>Try again</Text>
+                <Text style={[styles.retryText, { color: colors.primary }]}>{t("tryAgain")}</Text>
               </TouchableOpacity>
             </View>
           ) : !thread ? (
@@ -195,16 +195,16 @@ export default function FeedbackThreadScreen() {
                 ]}
                 value={reply}
                 onChangeText={setReply}
-                placeholder="Write a reply…"
+                placeholder={t("replyPlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
-                accessibilityLabel="Write a reply"
+                accessibilityLabel={t("replyLabel")}
                 maxLength={4000}
                 multiline
                 textAlignVertical="top"
               />
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Send reply"
+                accessibilityLabel={t("sendReply")}
                 accessibilityState={{ disabled: !canSend, busy: sending }}
                 disabled={!canSend}
                 activeOpacity={0.7}
@@ -213,7 +213,7 @@ export default function FeedbackThreadScreen() {
               >
                 {sending ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : null}
                 <Text style={[styles.sendText, { color: colors.primaryForeground }]}>
-                  {sending ? "Sending…" : "Send reply"}
+                  {sending ? t("sending") : t("sendReply")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -249,6 +249,7 @@ function Attachment({
   onOpen: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("feedbackThread");
   return (
     <View style={[styles.attachment, author === "user" ? styles.alignEnd : styles.alignStart]}>
       <View style={styles.attachmentName}>
@@ -258,7 +259,7 @@ function Attachment({
         </Text>
       </View>
       <TouchableOpacity accessibilityRole="link" onPress={onOpen} hitSlop={8}>
-        <Text style={[styles.attachmentLink, { color: colors.primary }]}>Open on the website</Text>
+        <Text style={[styles.attachmentLink, { color: colors.primary }]}>{t("openOnWebsite")}</Text>
       </TouchableOpacity>
     </View>
   );

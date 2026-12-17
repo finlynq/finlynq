@@ -26,6 +26,8 @@ import { PayeeInput } from "../components/PayeeInput";
 import { clearNameOptionsCache } from "../hooks/useNameOptions";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { TransactionsStackParamList } from "../navigation/TransactionsStack";
+import { useT } from "../i18n";
+import { isRtl } from "../i18n/active";
 
 type Props = NativeStackScreenProps<TransactionsStackParamList, "TransactionDetail">;
 
@@ -35,6 +37,8 @@ function formatCurrency(amount: number, currency = "USD"): string {
 
 export default function TransactionDetailScreen({ route, navigation }: Props) {
   const theme = useTheme();
+  const t = useT("transactionDetail");
+  const tc = useT("common");
   const { transaction } = route.params;
   // GH #450: the id another system gave this charge (set through MCP). The
   // list route returns it; the shared Transaction type does not name it yet.
@@ -149,15 +153,15 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
 
   const accountName =
     accounts.find((a) => a.id === selectedAccountId)?.name ??
-    (selectedAccountId ? `Account #${selectedAccountId}` : "—");
+    (selectedAccountId ? t("accountFallback", { id: String(selectedAccountId) }) : "—");
   const categoryName =
     categories.find((c) => c.id === selectedCategoryId)?.name ??
-    (selectedCategoryId ? `Category #${selectedCategoryId}` : "—");
+    (selectedCategoryId ? t("categoryFallback", { id: String(selectedCategoryId) }) : "—");
 
   const handleSave = async () => {
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount)) {
-      Alert.alert("Error", "Please enter a valid amount");
+      Alert.alert(tc("error"), t("invalidAmount"));
       return;
     }
     setSaving(true);
@@ -181,25 +185,22 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
         // The server won't move one leg of a transfer on its own (amount,
         // account, date or currency). Say why; the form stays open.
         logger.warn("tx-detail", "transfer leg edit refused", { id: transaction.id });
-        Alert.alert("Part of a transfer", res.error);
+        Alert.alert(t("partOfTransfer"), res.error);
       } else {
         logger.warn("tx-detail", "update rejected", { id: transaction.id, error: res.error });
-        Alert.alert("Error", "error" in res ? res.error : "Failed to save");
+        Alert.alert(tc("error"), "error" in res ? res.error : t("saveFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("tx-detail", "update threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
   };
 
   const editOnWeb = () =>
-    Alert.alert(
-      "Edit on the web",
-      "This kind of investment transaction can’t be edited in the app yet. Edit it on the web.",
-    );
+    Alert.alert(t("editOnWebTitle"), t("editOnWebKind"));
 
   const handleEditInPortfolio = async () => {
     try {
@@ -221,24 +222,19 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
           params: { op: res.data.op, editId: res.data.primaryTxId },
         });
       } else {
-        Alert.alert(
-          "Edit on the web",
-          "error" in res
-            ? res.error
-            : "This investment transaction can’t be edited on mobile yet."
-        );
+        Alert.alert(t("editOnWebTitle"), "error" in res ? res.error : t("editOnWebMobile"));
       }
     } catch (e) {
       logger.error("tx-detail", "portfolio-load threw", { detail: String(e) });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     }
   };
 
   const handleDelete = () => {
-    Alert.alert("Delete Transaction", "Are you sure you want to delete this transaction?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("deleteTitle"), t("deleteConfirm"), [
+      { text: tc("cancel"), style: "cancel" },
       {
-        text: "Delete",
+        text: tc("delete"),
         style: "destructive",
         onPress: async () => {
           try {
@@ -248,12 +244,12 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
               navigation.goBack();
             } else {
               logger.warn("tx-detail", "delete rejected", { id: transaction.id, error: res.error });
-              Alert.alert("Error", "error" in res ? res.error : "Failed to delete");
+              Alert.alert(tc("error"), "error" in res ? res.error : t("deleteFailed"));
             }
           } catch (e) {
             const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
             logger.error("tx-detail", "delete threw", { detail });
-            Alert.alert("Error", "Cannot connect to server");
+            Alert.alert(tc("error"), t("cannotConnect"));
           }
         },
       },
@@ -346,29 +342,29 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined} // i18n-ignore: platform behaviour, not text
       >
         {/* Header */}
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>← Back</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{t("back", { arrow: isRtl() ? "→" : "←" })}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]}>
-            {transferSeed ? "Transfer" : "Transaction"}
+            {transferSeed ? t("titleTransfer") : t("titleTransaction")}
           </Text>
           <View style={styles.topActions}>
             {editing ? (
               <>
                 <TouchableOpacity onPress={() => setEditing(false)}>
                   <Text style={[styles.actionBtn, { color: colors.mutedForeground }]}>
-                    Cancel
+                    {tc("cancel")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={handleSave} disabled={saving}>
                   {saving ? (
                     <ActivityIndicator size="small" color={colors.primary} />
                   ) : (
-                    <Text style={[styles.actionBtn, { color: colors.primary }]}>Save</Text>
+                    <Text style={[styles.actionBtn, { color: colors.primary }]}>{tc("save")}</Text>
                   )}
                 </TouchableOpacity>
               </>
@@ -376,25 +372,25 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
               <>
                 {isPortfolioRow ? (
                   <TouchableOpacity onPress={handleEditInPortfolio}>
-                    <Text style={[styles.actionBtn, { color: colors.primary }]}>In Portfolio</Text>
+                    <Text style={[styles.actionBtn, { color: colors.primary }]}>{t("inPortfolio")}</Text>
                   </TouchableOpacity>
                 ) : (
                   <>
                     <TouchableOpacity onPress={handleSplit}>
-                      <Text style={[styles.actionBtn, { color: colors.primary }]}>Split</Text>
+                      <Text style={[styles.actionBtn, { color: colors.primary }]}>{t("split")}</Text>
                     </TouchableOpacity>
                     {pairLookup === "loading" ? (
                       // Still finding out whether this is a transfer leg.
-                      <ActivityIndicator size="small" color={colors.primary} accessibilityLabel="Checking transfer" />
+                      <ActivityIndicator size="small" color={colors.primary} accessibilityLabel={t("checkingTransfer")} />
                     ) : (
                       <TouchableOpacity onPress={handleEdit}>
-                        <Text style={[styles.actionBtn, { color: colors.primary }]}>Edit</Text>
+                        <Text style={[styles.actionBtn, { color: colors.primary }]}>{tc("edit")}</Text>
                       </TouchableOpacity>
                     )}
                   </>
                 )}
                 <TouchableOpacity onPress={handleDelete}>
-                  <Text style={[styles.actionBtn, { color: colors.destructive }]}>Delete</Text>
+                  <Text style={[styles.actionBtn, { color: colors.destructive }]}>{tc("delete")}</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -435,7 +431,7 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
             >
               <Icon name="split" size={14} color={colors.primary} />
               <Text style={[styles.splitChipText, { color: colors.foreground }]}>
-                Split · {splitCount}
+                {t("splitCount", { count: splitCount })}
               </Text>
             </TouchableOpacity>
           )}
@@ -449,20 +445,20 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
           >
             {editing ? (
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>Date</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("date")}</Text>
                 <DateField
-                  title="Date"
+                  title={t("date")}
                   value={date}
                   onChange={setDate}
                   style={[fieldStyles.input, { backgroundColor: colors.secondary, borderColor: colors.border }]}
                 />
               </View>
             ) : (
-              renderField("Date", date, setDate)
+              renderField(t("date"), date, setDate)
             )}
             {editing ? (
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>Payee</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("payee")}</Text>
                 <PayeeInput
                   style={[fieldStyles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                   value={payee}
@@ -470,28 +466,28 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
                 />
               </View>
             ) : (
-              renderField("Payee", payee, setPayee)
+              renderField(t("payee"), payee, setPayee)
             )}
-            {renderPickerField("Account", accountName, accounts, selectedAccountId, setSelectedAccountId)}
+            {renderPickerField(t("account"), accountName, accounts, selectedAccountId, setSelectedAccountId)}
             {renderPickerField(
-              "Category",
+              t("category"),
               categoryName,
               categories,
               selectedCategoryId,
               setSelectedCategoryId
             )}
-            {renderField("Note", note, setNote, { multiline: true })}
+            {renderField(t("note"), note, setNote, { multiline: true })}
             {editing ? (
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>Tags</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("tags")}</Text>
                 <TagInput value={tags} onValueChange={setTags} />
               </View>
             ) : (
-              renderField("Tags", tags, setTags)
+              renderField(t("tags"), tags, setTags)
             )}
             {!editing && externalId ? (
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>External ID</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("externalId")}</Text>
                 <Text selectable style={[fieldStyles.value, { color: colors.mutedForeground, fontFamily: monoFont }]}>
                   {externalId}
                 </Text>
@@ -569,7 +565,7 @@ const fieldStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    marginRight: 8,
+    marginEnd: 8,
   },
   chipText: { fontSize: 13, fontWeight: "500" },
 });

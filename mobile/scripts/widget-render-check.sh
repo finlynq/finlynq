@@ -26,7 +26,7 @@ adb logcat -c
 for mode in no yes; do
   adb shell cmd uimode night "$mode"
   label=$([ "$mode" = yes ] && echo dark || echo light)
-  for scenario in sample hidden warn over no-budget long stale nothing-due empty corrupt; do
+  for scenario in sample hidden warn over no-budget long stale nothing-due empty corrupt ar ur hi; do
     adb shell am force-stop "$PKG"
     adb shell am start -W -n "$PREVIEW" --es scenario "$scenario" > /dev/null
     sleep 8
@@ -53,7 +53,7 @@ fail=0
 if grep -q "PREVIEW_BIND_FAILED" "$OUT/logcat-widgets.txt"; then echo "::error::A widget would not bind"; fail=1; fi
 scenarios_done=$(grep -c "PREVIEW_DONE" "$OUT/logcat-widgets.txt" || true)
 echo "Preview finished $scenarios_done times"
-[ "$scenarios_done" -eq 20 ] || { echo "::error::Expected 20 finished previews, got $scenarios_done"; fail=1; }
+[ "$scenarios_done" -eq 26 ] || { echo "::error::Expected 26 finished previews, got $scenarios_done"; fail=1; }
 for log in "$OUT/logcat-widgets.txt" "$OUT/logcat-app.txt"; do
   if grep -qE "$failure_lines" "$log"; then
     echo "::error::Crash or widget failure in $log"

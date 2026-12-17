@@ -16,6 +16,9 @@ import {
   loansToSchedule,
   mergeSnapshot,
   netWorthSection,
+  widgetLanguage,
+  dayLabels,
+  WIDGET_LABEL_KEYS,
   parseSnapshot,
   upcomingSection,
   type WidgetSnapshot,
@@ -23,9 +26,11 @@ import {
 import { WIDGET_SYNC_MIN_INTERVAL_MS, resetWidgetSyncForTests, syncWidgets } from "../lib/widgets/sync";
 import type { RecurringRow, SubscriptionRow } from "../lib/subscriptions";
 import type { LoanSummary } from "../../../shared/types";
-import WidgetsScreen, { WIDGETS_HOW_TO_ADD } from "../screens/WidgetsScreen";
+import WidgetsScreen, { widgetsHowToAdd } from "../screens/WidgetsScreen";
 import { useWidgetLinks } from "../hooks/useWidgets";
 import * as native from "../../modules/finlynq-widgets";
+import { setActiveLocale } from "../i18n/active";
+import { LOCALES } from "../i18n/locales";
 
 const mockNavigationRef = {
   isReady: jest.fn(() => true),
@@ -122,6 +127,7 @@ function knownSnapshotFields() {
     ...Object.keys(built.items[0]),
     ...Object.keys(leftToSpendSection({ month: "2026-11", currency: "CAD", summary: { plannedSpending: 1, spent: 0 } }, NOW)),
     ...Object.keys(netWorthSection({ displayCurrency: "CAD", netWorth: 1, totalAssets: 1, totalLiabilities: 0 }, NOW)),
+    ...Object.keys(widgetLanguage()),
   ]);
 }
 
@@ -334,6 +340,7 @@ describe("the iOS side", () => {
       ...Object.keys(sample.upcoming),
       ...Object.keys(sample.upcoming.items[0]),
       ...Object.keys(sample.netWorth),
+      ...Object.keys(sample.language),
     ]);
     for (const field of declared) expect(present.has(field)).toBe(true);
   });
@@ -665,14 +672,14 @@ describe("Widgets screen", () => {
     mock(native.canPinWidgets).mockReturnValue(false);
     const { getByText, queryByLabelText } = render(screen());
     expect(queryByLabelText("Add Left to spend to home screen")).toBeNull();
-    expect(getByText(WIDGETS_HOW_TO_ADD)).toBeTruthy();
+    expect(getByText(widgetsHowToAdd())).toBeTruthy();
   });
 
   it("falls back to those steps when the launcher refuses", () => {
     mock(native.pinWidget).mockReturnValue(false);
     const { getByLabelText, getByText } = render(screen());
     fireEvent.press(getByLabelText("Add Net worth to home screen"));
-    expect(getByText(WIDGETS_HOW_TO_ADD)).toBeTruthy();
+    expect(getByText(widgetsHowToAdd())).toBeTruthy();
   });
 
   it("hides amounts", () => {
@@ -710,5 +717,88 @@ describe("Widgets screen", () => {
     mock(native.readSnapshot).mockReturnValue(JSON.stringify(snap));
     const { queryByText } = render(screen());
     await waitFor(() => expect(queryByText("Not updated yet")).toBeNull());
+  });
+});
+
+describe("the widgets' language", () => {
+  const assetsDir = path.join(__dirname, "../../modules/finlynq-widgets/android/src/debug/assets");
+  afterEach(() => setActiveLocale("en"));
+
+  it("writes the widgets' English words exactly as the native widgets had them", () => {
+    setActiveLocale("en");
+    const lang = widgetLanguage();
+    expect(lang).toMatchObject({ code: "en", rtl: false });
+    expect(lang.labels).toMatchObject({
+      leftToSpend: "Left to spend", upcoming: "Upcoming payments", netWorth: "Net worth", quickAdd: "Add transaction",
+      add: "Add", openToUpdate: "Open Finlynq to update", nothingDue: "Nothing due soon", updatedAgo: "Updated {age} ago",
+      ago: "{age} ago", today: "Today", tomorrow: "Tomorrow", over: "Over", overBudget: "Over budget",
+      spentThisMonth: "Spent this month", noBudget: "No budget set", ofBudget: "of {amount}", budgetWas: "Budget {amount}",
+      assets: "Assets", debts: "Debts", ageHours: "{n}h", ageDays: "{n}d",
+    });
+    expect(Object.keys(lang.labels).sort()).toEqual([...WIDGET_LABEL_KEYS].sort());
+    expect(lang.daysLeft.slice(0, 3)).toEqual(["Last day", "1 day left", "2 days left"]);
+    expect(lang.daysLeft).toHaveLength(31);
+    expect(dayLabels("2026-11-14")).toEqual({ weekdayLabel: "Sat", dateLabel: "Nov 14" });
+  });
+
+  it("keeps the placeholders the widgets fill in, in every language", () => {
+    for (const l of LOCALES) {
+      setActiveLocale(l.code);
+      const { labels, daysLeft, rtl } = widgetLanguage();
+      expect([l.code, rtl]).toEqual([l.code, l.dir === "rtl"]);
+      for (const [key, token] of [["updatedAgo", "{age}"], ["ago", "{age}"], ["ofBudget", "{amount}"], ["budgetWas", "{amount}"], ["ageHours", "{n}"], ["ageDays", "{n}"]] as const) {
+        expect([l.code, key, labels[key].includes(token)]).toEqual([l.code, key, true]);
+      }
+      expect(daysLeft.every((d) => d.length > 0 && !/[{}]/.test(d))).toBe(true);
+    }
+  });
+
+  it("the native previews draw what the app writes in Arabic, Urdu and Hindi", () => {
+    for (const code of ["ar", "ur", "hi"]) {
+      setActiveLocale(code);
+      const built = sampleIn(code);
+      const file = path.join(assetsDir, `widget-snapshot.${code}.sample.json`);
+      if (process.env.UPDATE_WIDGET_SAMPLES) fs.writeFileSync(file, JSON.stringify(built, null, 2) + "\n");
+      expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual(built);
+    }
+  });
+});
+
+/** The English sample's figures, written as the app writes them in `code`. */
+function sampleIn(code: string) {
+  setActiveLocale(code);
+  const sample = JSON.parse(
+    fs.readFileSync(path.join(__dirname, "../../modules/finlynq-widgets/android/src/debug/assets/widget-snapshot.sample.json"), "utf8"),
+  );
+  const built = mergeSnapshot(
+    null,
+    {
+      leftToSpend: leftToSpendSection({ month: sample.leftToSpend.month, currency: "USD", summary: { plannedSpending: 3000, spent: 1715.5 } }, sample.updatedAtMs),
+      upcoming: { asOfMs: sample.updatedAtMs, items: sample.upcoming.items.map((i: { date: string; name: string; kind: string; link: string; amountLabel: string }) => ({
+        ...i,
+        amountLabel: formatCurrencyFor(i.amountLabel),
+        ...dayLabels(i.date),
+      })) },
+      netWorth: netWorthSection({ displayCurrency: "USD", netWorth: 48250, totalAssets: 71400, totalLiabilities: 23150 }, sample.updatedAtMs),
+    },
+    sample.updatedAtMs,
+  );
+  return built;
+}
+
+function formatCurrencyFor(englishLabel: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { formatCurrency } = require("../lib/format");
+  return formatCurrency(Number(englishLabel.replace(/[^0-9.]/g, "")), "USD");
+}
+
+describe("the Android widgets' own strings", () => {
+  it("are generated from the catalogs for every language (run scripts/i18n/android-widget-strings.js --write)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { files, QUALIFIER } = require("../../scripts/i18n/android-widget-strings.js");
+    expect(Object.keys(QUALIFIER).sort()).toEqual(LOCALES.filter((l) => l.code !== "en").map((l) => l.code).sort());
+    for (const { file, xml } of files() as { file: string; xml: string }[]) {
+      expect([path.basename(path.dirname(file)), fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null]).toEqual([path.basename(path.dirname(file)), xml]);
+    }
   });
 });

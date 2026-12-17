@@ -5,6 +5,7 @@ struct UpcomingWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: WidgetKinds.upcoming, provider: SnapshotProvider()) { entry in
       UpcomingEntryView(entry: entry)
+        .environment(\.layoutDirection, WidgetText.layoutDirection)
     }
     .configurationDisplayName(WidgetText.upcoming)
     .description("Your next bills, subscriptions and loan payments.")
@@ -49,7 +50,7 @@ enum UpcomingModel {
     let rows = due.enumerated().map { index, item in
       UpcomingRow(
         id: index,
-        when: WidgetDates.whenLabel(item.date, now: entry.date),
+        when: WidgetDates.whenLabel(item.date, now: entry.date, weekday: item.weekdayLabel, date: item.dateLabel),
         dueSoon: WidgetDates.isDueSoon(item.date, now: entry.date),
         name: item.name,
         amount: entry.hideAmounts ? WidgetText.hiddenAmount : item.amountLabel,

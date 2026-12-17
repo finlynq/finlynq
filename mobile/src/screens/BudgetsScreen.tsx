@@ -32,6 +32,8 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../theme";
+import { useT } from "../i18n";
+import { formatPercent } from "../i18n/format";
 import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { formatCompactMoney, formatWholeMoney, safeName } from "../lib/format";
@@ -41,7 +43,7 @@ import { BudgetLineSheet } from "../components/BudgetLineSheet";
 import { BudgetFillSheet } from "../components/BudgetFillSheet";
 import {
   BUDGET_COLLAPSED_KEY,
-  BUDGET_ROUTE_MISSING,
+  budgetRouteMissing,
   budgetRows,
   debtView,
   filterCounts,
@@ -148,11 +150,12 @@ function HeroCard({ data, fmt }: { data: BudgetMonth; fmt: (n: number) => string
   const progress = monthProgress(data.month, data.today);
   const pace = spendingPace(s.plannedSpending, s.spent, progress, fmt);
   const bills = data.counts.withUpcoming;
+  const t = useT("budgets");
 
   return (
     <View style={[styles.hero, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>
-        {!left.hasBudget ? (progress.state === "current" ? "Spent this month" : "Spent") : over ? "Over budget" : "Left to spend"}
+        {!left.hasBudget ? (progress.state === "current" ? t("spentThisMonth") : t("spent")) : over ? t("overBudget") : t("leftToSpend")}
       </Text>
       <Text
         style={[styles.heroValue, { color: left.hasBudget ? toneColor(left.tone) : colors.foreground }]}
@@ -164,7 +167,7 @@ function HeroCard({ data, fmt }: { data: BudgetMonth; fmt: (n: number) => string
       {left.hasBudget ? (
         <>
           <Text style={[styles.heroNote, { color: colors.foreground }]}>
-            Spent {left.spentLabel} of {left.plannedLabel}
+            {t("spentOf", { spent: left.spentLabel, planned: left.plannedLabel })}
           </Text>
           <View style={styles.heroBarWrap}>
             <View style={[styles.heroBar, { backgroundColor: colors.secondary }]}>
@@ -177,37 +180,37 @@ function HeroCard({ data, fmt }: { data: BudgetMonth; fmt: (n: number) => string
             </View>
             {progress.state === "current" ? (
               <View
-                accessibilityLabel="Today"
-                style={[styles.todayMark, { backgroundColor: colors.foreground, left: `${progress.fraction * 100}%` }]}
+                accessibilityLabel={t("today")}
+                style={[styles.todayMark, { backgroundColor: colors.foreground, start: `${progress.fraction * 100}%` }]}
               />
             ) : null}
           </View>
           {progress.state === "current" ? (
             <View style={styles.heroPaceRow}>
               <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>
-                Day {progress.day} of {progress.days}
+                {t("dayOf", { day: progress.day, days: progress.days })}
               </Text>
               {pace ? <Chip label={pace.label} tone={pace.tone} size="md" /> : null}
             </View>
           ) : progress.state === "future" ? (
-            <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>This month hasn't started</Text>
+            <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>{t("notStarted")}</Text>
           ) : null}
         </>
       ) : (
         <Text style={[styles.heroCaption, { color: colors.mutedForeground }]}>
-          No spending budgets for {formatMonthLabel(data.month)} yet.
+          {t("noSpendingBudgets", { month: formatMonthLabel(data.month) })}
         </Text>
       )}
       {s.upcoming > 0.005 ? (
         <>
           <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />
           <View style={styles.heroDueRow}>
-            <Text style={[styles.heroDueLabel, { color: colors.foreground }]}>Still due this month</Text>
+            <Text style={[styles.heroDueLabel, { color: colors.foreground }]}>{t("stillDue")}</Text>
             <Text style={[styles.heroDueValue, { color: colors.foreground }]}>
               {fmt(s.upcoming)}
               {bills > 0 ? (
                 <Text style={{ color: colors.mutedForeground, fontWeight: "500" }}>
-                  {` · ${bills} ${bills === 1 ? "bill" : "bills"}`}
+                  {` · ${t("billCount", { count: bills })}`}
                 </Text>
               ) : null}
             </Text>
@@ -266,6 +269,7 @@ function SummaryGrid({ data, fmt }: { data: BudgetMonth; fmt: (n: number) => str
   const incomePct = percentOf(s.receivedIncome, s.plannedIncome);
   const debtPct = percentOf(s.paidDebt, s.plannedDebt);
   const net = s.netCashFlow;
+  const t = useT("budgets");
 
   const tiles: Array<React.ComponentProps<typeof Tile> & { key: string }> = [
     {
@@ -273,7 +277,7 @@ function SummaryGrid({ data, fmt }: { data: BudgetMonth; fmt: (n: number) => str
       label: plan.label,
       value: plan.amount != null ? fmt(plan.amount) : "—",
       valueTone: plan.tone ?? "muted",
-      caption: s.plannedIncome > 0.005 ? `of ${fmt(s.plannedIncome)} expected` : "No expected income set",
+      caption: s.plannedIncome > 0.005 ? t("ofExpected", { amount: fmt(s.plannedIncome) }) : t("noExpectedIncome"),
       bar:
         plan.amount != null && s.plannedIncome > 0.005
           ? { fraction: plan.tone === "over" ? 1 : plan.amount / s.plannedIncome, tone: plan.tone ?? "ok" }
@@ -281,28 +285,28 @@ function SummaryGrid({ data, fmt }: { data: BudgetMonth; fmt: (n: number) => str
     },
     {
       key: "net",
-      label: "Net so far",
+      label: t("netSoFar"),
       value: `${net > 0.005 ? "+" : ""}${fmt(net)}`,
       valueTone: net > 0.005 ? "ok" : net < -0.005 ? "over" : "plain",
-      caption: "income − debt − spending",
+      caption: t("netCaption"),
     },
     {
       key: "income",
-      label: "Income",
+      label: t("income"),
       value: fmt(s.receivedIncome),
       valueTone: "plain",
-      caption: incomePct != null ? `${incomePct}% of ${fmt(s.plannedIncome)}` : "received",
-      chip: incomePct != null && incomePct > 100 ? { label: "Above plan", tone: "ok" } : null,
+      caption: incomePct != null ? t("percentOf", { percent: formatPercent(incomePct), amount: fmt(s.plannedIncome) }) : t("receivedCaption"),
+      chip: incomePct != null && incomePct > 100 ? { label: t("abovePlan"), tone: "ok" } : null,
       bar: incomePct != null ? { fraction: s.receivedIncome / s.plannedIncome, tone: "ok" } : null,
     },
   ];
   if (showDebt) {
     tiles.push({
       key: "debt",
-      label: "Debt paid",
+      label: t("debtPaid"),
       value: fmt(s.paidDebt),
       valueTone: "plain",
-      caption: debtPct != null ? `${debtPct}% of ${fmt(s.plannedDebt)}` : "paid",
+      caption: debtPct != null ? t("percentOf", { percent: formatPercent(debtPct), amount: fmt(s.plannedDebt) }) : t("paidCaption"),
       bar: debtPct != null ? { fraction: s.paidDebt / s.plannedDebt, tone: "info" } : null,
     });
   }
@@ -354,6 +358,7 @@ function RowLines({
   const { colors } = useTheme();
   const toneColor = useToneColor();
   const unbudgeted = view.state === "unbudgeted";
+  const t = useT("budgets");
   return (
     <>
       <View style={styles.rowLine}>
@@ -367,13 +372,13 @@ function RowLines({
         {badge}
         {view.state === "almost" ? (
           <View style={styles.almostChip}>
-            <Chip label="Almost spent" tone="warn" />
+            <Chip label={t("almostSpent")} tone="warn" />
           </View>
         ) : null}
         {unbudgeted && settable ? (
           <View style={[styles.setBudget, { borderColor: colors.primary }]}>
             <Icon name="add" size={13} color={colors.primary} />
-            <Text style={[styles.setBudgetText, { color: colors.primary }]}>Set budget</Text>
+            <Text style={[styles.setBudgetText, { color: colors.primary }]}>{t("setBudget")}</Text>
           </View>
         ) : null}
         {view.right ? <Text style={[styles.rowRight, { color: toneColor(view.tone) }]}>{view.right}</Text> : null}
@@ -396,6 +401,7 @@ export default function BudgetsScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation<Nav>();
   const isFocused = useIsFocused();
+  const t = useT("budgets");
 
   const [data, setData] = useState<BudgetMonth | null>(null);
   // The month `data` belongs to. Rows only render under a matching month label,
@@ -445,20 +451,20 @@ export default function BudgetsScreen() {
           setLoadedMonth(target);
           setError(null);
         } else {
-          const message = res.success ? "Couldn't load the budget" : res.error;
+          const message = res.success ? t("loadFailed") : res.error;
           logger.warn("budgets", "month fetch failed", { error: message });
-          failMonth(target, isMissingRoute(message) ? BUDGET_ROUTE_MISSING : message);
+          failMonth(target, isMissingRoute(message) ? budgetRouteMissing() : message);
         }
       } catch (e) {
         const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
         logger.error("budgets", "fetch threw", { detail });
-        if (monthRef.current === target) failMonth(target, "Cannot connect to server");
+        if (monthRef.current === target) failMonth(target, t("cannotConnect"));
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [month, failMonth],
+    [month, failMonth, t],
   );
 
   // Refetch on focus (back from a category or a loan) and whenever the month changes.
@@ -524,12 +530,12 @@ export default function BudgetsScreen() {
     try {
       const res = await endpoints.setBudgetSettings({ target, month, excluded: false });
       if (!res.success) {
-        setError(res.error || "Couldn't save. Please try again.");
+        setError(res.error || t("saveFailed"));
         return;
       }
       await fetchMonth();
     } catch {
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     }
   };
 
@@ -556,7 +562,7 @@ export default function BudgetsScreen() {
             <HeroCard data={shown} fmt={fmt} />
             <SummaryGrid data={shown} fmt={fmt} />
             {hasAnyBudget(shown) ? null : (
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>Tap a line to set its budget.</Text>
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>{t("tapHint")}</Text>
             )}
           </>
         ) : null;
@@ -567,21 +573,21 @@ export default function BudgetsScreen() {
         return (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={`${row.title}${row.collapsible ? (row.collapsed ? ", show" : ", hide") : ""}`}
+            accessibilityLabel={row.collapsible ? (row.collapsed ? t("sectionShow", { title: row.title }) : t("sectionHide", { title: row.title })) : row.title}
             activeOpacity={0.7}
             onPress={row.collapsible ? () => toggleCollapsed(key) : undefined}
             style={[styles.sectionHeader, { borderBottomColor: colors.border }]}
           >
             {row.collapsible ? (
-              <Icon name={row.collapsed ? "chevronRight" : "chevronDown"} size={16} color={colors.mutedForeground} />
+              <Icon name={/* i18n-ignore: icon name */ row.collapsed ? "chevronRight" : "chevronDown"} size={16} color={colors.mutedForeground} />
             ) : null}
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{row.title}</Text>
             <Text style={[styles.sectionAmounts, { color: colors.mutedForeground }]}>
-              {row.planned > 0.005 ? `${compact(row.actual)} of ${compact(row.planned)}` : compact(row.actual)}
+              {row.planned > 0.005 ? t("amountOf", { actual: compact(row.actual), planned: compact(row.planned) }) : compact(row.actual)}
             </Text>
             {pct != null ? (
               <View style={styles.sectionChip}>
-                <Chip label={`${pct}%`} tone={sectionChipTone(row.section, pct)} />
+                <Chip label={formatPercent(pct)} tone={sectionChipTone(row.section, pct)} />
               </View>
             ) : null}
           </TouchableOpacity>
@@ -592,7 +598,7 @@ export default function BudgetsScreen() {
         const count = group.lines.length;
         const base = groupView(group, row.section, currency);
         const view: RowView = row.collapsed
-          ? { ...base, meta: [base.meta, `${count} ${count === 1 ? "category" : "categories"}`].filter(Boolean).join(" · ") }
+          ? { ...base, meta: [base.meta, t("categoryCount", { count })].filter(Boolean).join(" · ") }
           : base;
         const toggle = row.collapsible ? () => toggleCollapsed(group.key) : undefined;
         return (
@@ -601,18 +607,18 @@ export default function BudgetsScreen() {
             accessibilityLabel={
               group.key.startsWith("v:")
                 ? group.byGroup
-                  ? `Budget for ${group.name}`
+                  ? t("budgetFor", { name: group.name })
                   : group.name
                 : group.byGroup
-                  ? `Budget for the ${group.name} group`
-                  : `${group.name} group`
+                  ? t("budgetForGroup", { name: group.name })
+                  : t("groupLabel", { name: group.name })
             }
             activeOpacity={0.7}
             onPress={group.byGroup ? () => setSheetKey(group.key) : toggle}
             style={[
               blockStyle(row.first, row.last),
               { backgroundColor: row.depth ? colors.card : colors.muted },
-              row.depth ? { paddingLeft: 14 + row.depth * 14 } : null,
+              row.depth ? { paddingStart: 14 + row.depth * 14 } : null,
             ]}
           >
             <RowLines
@@ -624,19 +630,19 @@ export default function BudgetsScreen() {
                 row.collapsible ? (
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={row.collapsed ? `Show ${group.name}` : `Hide ${group.name}`}
+                    accessibilityLabel={row.collapsed ? t("showGroup", { name: group.name }) : t("hideGroup", { name: group.name })}
                     hitSlop={10}
                     onPress={toggle}
                     style={styles.chevron}
                   >
-                    <Icon name={row.collapsed ? "chevronRight" : "chevronDown"} size={15} color={colors.mutedForeground} />
+                    <Icon name={/* i18n-ignore: icon name */ row.collapsed ? "chevronRight" : "chevronDown"} size={15} color={colors.mutedForeground} />
                   </TouchableOpacity>
                 ) : null
               }
               badge={
                 <>
                   {group.byGroup ? (
-                    <Text style={[styles.badge, { color: colors.primary, borderColor: colors.primary }]}>One budget</Text>
+                    <Text style={[styles.badge, { color: colors.primary, borderColor: colors.primary }]}>{t("oneBudget")}</Text>
                   ) : null}
                   {group.rollover ? (
                     <View style={styles.rollIcon}>
@@ -644,7 +650,7 @@ export default function BudgetsScreen() {
                     </View>
                   ) : null}
                   {group.byGroup && group.plan?.ruleCount ? (
-                    <View style={styles.rollIcon} accessibilityLabel="Has budget rules">
+                    <View style={styles.rollIcon} accessibilityLabel={t("hasRules")}>
                       <Icon name="rules" size={12} color={colors.mutedForeground} />
                     </View>
                   ) : null}
@@ -666,10 +672,10 @@ export default function BudgetsScreen() {
         return (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={row.inGroupBudget ? name : `${row.section === "income" ? "Expected income from" : "Budget for"} ${name}`}
+            accessibilityLabel={row.inGroupBudget ? name : row.section === "income" ? t("expectedIncomeFrom", { name }) : t("budgetFor", { name })}
             activeOpacity={0.7}
             onPress={() => setSheetKey(line.key)}
-            style={[blockStyle(row.first, row.last), styles.lineRow, row.depth ? { paddingLeft: 16 + row.depth * 14 } : null]}
+            style={[blockStyle(row.first, row.last), styles.lineRow, row.depth ? { paddingStart: 16 + row.depth * 14 } : null]}
           >
             <RowLines
               name={name}
@@ -678,7 +684,7 @@ export default function BudgetsScreen() {
               badge={
                 <>
                   {row.tag ? (
-                    <Text style={[styles.badge, { color: colors.mutedForeground, borderColor: colors.border }]}>{row.tag}</Text>
+                    <Text style={[styles.badge, { color: colors.mutedForeground, borderColor: colors.border }]}>{row.tag === "income" ? t("tagIncome") : t("tagSpending")}</Text>
                   ) : null}
                   {line.rollover ? (
                     <View style={styles.rollIcon}>
@@ -686,7 +692,7 @@ export default function BudgetsScreen() {
                     </View>
                   ) : null}
                   {!row.inGroupBudget && line.plan?.ruleCount ? (
-                    <View style={styles.rollIcon} accessibilityLabel="Has budget rules">
+                    <View style={styles.rollIcon} accessibilityLabel={t("hasRules")}>
                       <Icon name="rules" size={12} color={colors.mutedForeground} />
                     </View>
                   ) : null}
@@ -701,8 +707,8 @@ export default function BudgetsScreen() {
         const tappable = debt.loanIds.length > 0;
         return (
           <TouchableOpacity
-            accessibilityRole={tappable ? "button" : undefined}
-            accessibilityLabel={tappable ? `${safeName(debt.name)} loan` : safeName(debt.name)}
+            accessibilityRole={/* i18n-ignore: role */ tappable ? "button" : undefined}
+            accessibilityLabel={tappable ? t("loanLabel", { name: safeName(debt.name) }) : safeName(debt.name)}
             activeOpacity={tappable ? 0.7 : 1}
             onPress={tappable ? () => void openDebt(debt) : undefined}
             style={blockStyle(row.first, row.last)}
@@ -714,7 +720,7 @@ export default function BudgetsScreen() {
       case "debtNote":
         return (
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            A payment's interest is part of its line here, not counted again under its expense category.
+            {t("debtNote")}
           </Text>
         );
       case "notInBudgetToggle":
@@ -726,8 +732,7 @@ export default function BudgetsScreen() {
             style={styles.excludedToggle}
           >
             <Text style={[styles.excludedToggleText, { color: colors.mutedForeground }]}>
-              {row.open ? "Hide" : "Show"} {row.count} {row.count === 1 ? "category" : "categories"} not in this budget ·{" "}
-              {formatWholeMoney(row.actual, currency)} net
+              {t(row.open ? "hideNotInBudget" : "showNotInBudget", { count: row.count, amount: formatWholeMoney(row.actual, currency) })}
             </Text>
           </TouchableOpacity>
         );
@@ -741,7 +746,7 @@ export default function BudgetsScreen() {
               <Text style={[styles.rowRight, { color: colors.mutedForeground }]}>{formatWholeMoney(row.item.actual, currency)}</Text>
             </View>
             <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>
-              {row.item.reason === "hidden" ? "Hidden in this attribute" : "No value set"}
+              {row.item.reason === "hidden" ? t("hiddenInAttribute") : t("noValueSet")}
             </Text>
           </View>
         );
@@ -754,7 +759,7 @@ export default function BudgetsScreen() {
             style={styles.excludedToggle}
           >
             <Text style={[styles.excludedToggleText, { color: colors.mutedForeground }]}>
-              {row.open ? "Hide" : "Show"} {row.count} {row.count === 1 ? "category" : "categories"} left out of the budget
+              {t(row.open ? "hideExcluded" : "showExcluded", { count: row.count })}
             </Text>
           </TouchableOpacity>
         );
@@ -768,12 +773,12 @@ export default function BudgetsScreen() {
               <Text style={[styles.rowMeta, { color: colors.mutedForeground }]}>{row.item.note}</Text>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`Bring back ${row.item.label}`}
+                accessibilityLabel={t("bringBackLabel", { name: row.item.label })}
                 hitSlop={8}
                 onPress={() => void bringBack(row.item.target)}
                 style={styles.bringBack}
               >
-                <Text style={[styles.bringBackText, { color: colors.primary }]}>Bring back</Text>
+                <Text style={[styles.bringBackText, { color: colors.primary }]}>{t("bringBack")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -784,25 +789,25 @@ export default function BudgetsScreen() {
   };
 
   const chips: Array<{ key: BudgetFilter; label: string; count?: number }> = [
-    { key: "all", label: "All" },
-    { key: "unbudgeted", label: "Not budgeted", count: counts?.unbudgeted },
-    { key: "over", label: "Overspent", count: counts?.over },
+    { key: "all", label: t("filterAll") },
+    { key: "unbudgeted", label: t("filterUnbudgeted"), count: counts?.unbudgeted },
+    { key: "over", label: t("filterOver"), count: counts?.over },
     // "Due", not "Due later", so the four chips fit on a 390px screen.
-    { key: "upcoming", label: "Due", count: counts?.upcoming },
+    { key: "upcoming", label: t("filterDue"), count: counts?.upcoming },
   ];
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Budgets</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
         {shown ? (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Fill budgets"
+            accessibilityLabel={t("fillBudgets")}
             style={[styles.fillBtn, { borderColor: colors.border }]}
             onPress={() => setFillOpen(true)}
           >
-            <Text style={[styles.fillText, { color: colors.primary }]}>Fill</Text>
+            <Text style={[styles.fillText, { color: colors.primary }]}>{t("fill")}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -810,7 +815,7 @@ export default function BudgetsScreen() {
       <View style={styles.monthNav}>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Previous month"
+          accessibilityLabel={t("previousMonth")}
           onPress={() => goToMonth(monthOffset - 1)}
           style={[styles.navCircle, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
@@ -819,17 +824,17 @@ export default function BudgetsScreen() {
         <View style={styles.monthCenter}>
           <Text style={[styles.monthLabel, { color: colors.foreground }]}>{formatMonthLabel(month)}</Text>
           {currency ? (
-            <Text style={[styles.monthCaption, { color: colors.mutedForeground }]}>All amounts in {currency}</Text>
+            <Text style={[styles.monthCaption, { color: colors.mutedForeground }]}>{t("allAmountsIn", { currency })}</Text>
           ) : null}
           {monthOffset !== 0 ? (
             <TouchableOpacity accessibilityRole="button" hitSlop={6} onPress={() => goToMonth(0)}>
-              <Text style={[styles.thisMonth, { color: colors.primary }]}>This month</Text>
+              <Text style={[styles.thisMonth, { color: colors.primary }]}>{t("thisMonth")}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Next month"
+          accessibilityLabel={t("nextMonth")}
           onPress={() => goToMonth(monthOffset + 1)}
           style={[styles.navCircle, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
@@ -847,7 +852,7 @@ export default function BudgetsScreen() {
                   key={c.key}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={c.count != null ? `${c.label}: ${c.count}` : c.label}
+                  accessibilityLabel={c.count != null ? t("filterCountLabel", { label: c.label, count: c.count }) : c.label}
                   onPress={() => setFilter(c.key)}
                   style={[
                     styles.chip,
@@ -900,7 +905,7 @@ export default function BudgetsScreen() {
               <ActivityIndicator size="small" color={colors.primary} />
             </View>
           ) : (
-            <Text style={[styles.empty, { color: colors.destructive }]}>{error ?? "Couldn't load the budget"}</Text>
+            <Text style={[styles.empty, { color: colors.destructive }]}>{error ?? t("loadFailed")}</Text>
           )
         }
       />
@@ -926,7 +931,7 @@ export default function BudgetsScreen() {
         currency={currency}
         onClose={() => setFillOpen(false)}
         onSaved={async (count) => {
-          setNotice(count ? `Saved ${count} ${count === 1 ? "budget" : "budgets"}.` : "Nothing to fill.");
+          setNotice(count ? t("savedCount", { count }) : t("nothingToFill"));
           await fetchMonth();
         }}
       />
@@ -973,7 +978,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    marginRight: 8,
+    marginEnd: 8,
   },
   chipText: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
   notice: { fontSize: 13, paddingHorizontal: 16, paddingBottom: 6 },
@@ -990,7 +995,7 @@ const styles = StyleSheet.create({
   heroBarWrap: { marginTop: 14, height: 20, justifyContent: "center" },
   heroBar: { height: 10, borderRadius: 5, overflow: "hidden" },
   heroFill: { height: 10, borderRadius: 5 },
-  todayMark: { position: "absolute", top: 0, bottom: 0, width: 3, borderRadius: 2, marginLeft: -1.5 },
+  todayMark: { position: "absolute", top: 0, bottom: 0, width: 3, borderRadius: 2, marginStart: -1.5 },
   heroPaceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, gap: 8 },
   heroCaption: { fontSize: 12, lineHeight: 16, marginTop: 4, fontVariant: ["tabular-nums"] },
   heroDivider: { height: StyleSheet.hairlineWidth, marginTop: 14, marginBottom: 12 },
@@ -1034,9 +1039,9 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  sectionTitle: { flex: 1, fontSize: 17, fontWeight: "700", marginLeft: 8 },
+  sectionTitle: { flex: 1, fontSize: 17, fontWeight: "700", marginStart: 8 },
   sectionAmounts: { fontSize: 14, fontVariant: ["tabular-nums"] },
-  sectionChip: { marginLeft: 8, minWidth: 40, alignItems: "flex-end" },
+  sectionChip: { marginStart: 8, minWidth: 40, alignItems: "flex-end" },
   // Rows sit edge to edge in one bordered block; the first and last round its
   // corners.
   row: {
@@ -1044,19 +1049,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    borderStartWidth: StyleSheet.hairlineWidth,
+    borderEndWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  rowFirst: { borderTopWidth: StyleSheet.hairlineWidth, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
-  rowLast: { borderBottomLeftRadius: 16, borderBottomRightRadius: 16, marginBottom: 10 },
-  lineRow: { paddingLeft: 16 },
+  rowFirst: { borderTopWidth: StyleSheet.hairlineWidth, borderTopStartRadius: 16, borderTopEndRadius: 16 },
+  rowLast: { borderBottomStartRadius: 16, borderBottomEndRadius: 16, marginBottom: 10 },
+  lineRow: { paddingStart: 16 },
   rowLine: { flexDirection: "row", alignItems: "center" },
-  rowName: { flexShrink: 1, flexGrow: 1, fontSize: 15, fontWeight: "600", marginRight: 6 },
+  rowName: { flexShrink: 1, flexGrow: 1, fontSize: 15, fontWeight: "600", marginEnd: 6 },
   groupName: { fontSize: 16, fontWeight: "700" },
-  rowRight: { flexShrink: 0, fontSize: 15, fontWeight: "700", marginLeft: "auto", fontVariant: ["tabular-nums"] },
+  rowRight: { flexShrink: 0, fontSize: 15, fontWeight: "700", marginStart: "auto", fontVariant: ["tabular-nums"] },
   rowMeta: { flexShrink: 1, fontSize: 13, marginTop: 4, fontVariant: ["tabular-nums"] },
-  almostChip: { marginRight: 8 },
+  almostChip: { marginEnd: 8 },
   setBudget: {
     flexDirection: "row",
     alignItems: "center",
@@ -1066,23 +1071,23 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     borderWidth: 1,
     borderStyle: "dashed",
-    marginLeft: "auto",
+    marginStart: "auto",
   },
   setBudgetText: { fontSize: 13, fontWeight: "700" },
-  chevron: { marginRight: 4 },
-  rollIcon: { marginRight: 6 },
+  chevron: { marginEnd: 4 },
+  rollIcon: { marginEnd: 6 },
   badge: {
     fontSize: 10,
     fontWeight: "700",
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 4,
     paddingHorizontal: 4,
-    marginRight: 6,
+    marginEnd: 6,
   },
-  bar: { flex: 1, minWidth: 36, height: 4, borderRadius: 2, overflow: "hidden", marginLeft: 8, marginTop: 1 },
+  bar: { flex: 1, minWidth: 36, height: 4, borderRadius: 2, overflow: "hidden", marginStart: 8, marginTop: 1 },
   barFill: { height: 4, borderRadius: 2 },
   excludedToggle: { paddingVertical: 10, alignItems: "center" },
   excludedToggleText: { fontSize: 13, fontWeight: "600" },
-  bringBack: { marginLeft: 10 },
+  bringBack: { marginStart: 10 },
   bringBackText: { fontSize: 13, fontWeight: "700" },
 });

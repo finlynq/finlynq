@@ -5,8 +5,11 @@
  *
  * Merge, rename and move-to-note change the text on TRANSACTIONS only; what
  * the bank sent (bank statement rows) is never changed. Keep the wording in
- * step with pf-app/src/app/(app)/settings/payees-tags/page.tsx.
+ * step with pf-app/src/app/(app)/settings/payees-tags/page.tsx. Text comes
+ * from the catalog (`namesCleanupLib.*`) at call time.
  */
+import { tr } from "../i18n";
+import { formatNumberLocale } from "../i18n/format";
 
 export type NameKind = "payees" | "tags";
 
@@ -29,21 +32,12 @@ export interface NameList {
   locked: boolean;
 }
 
-export const NAMES_INTRO =
-  "Merge names that mean the same thing, rename them, or move text that is not a payee into the note. Changes apply to your transactions. What your bank sent is never changed.";
-export const NAMES_LOCKED = "Your payees and tags are encrypted and your session is locked. Sign in again to manage them.";
-export const NAMES_LOAD_ERROR = "Couldn't load the list. Pull down to try again.";
-export const DUPLICATES_HINT =
-  "Names that look like the same one: other case or spacing, one starting the other, singular and plural, or one typo. Nothing changes until you merge.";
-export const NO_DUPLICATES = "No likely duplicates found.";
-
-export function plural(n: number, one: string, many: string): string {
-  return `${n.toLocaleString()} ${n === 1 ? one : many}`;
-}
-
-export function noun(kind: NameKind, many = false): string {
-  if (kind === "payees") return many ? "payees" : "payee";
-  return many ? "tags" : "tag";
+/**
+ * Values for a count shown in a sentence: `count` picks the plural form and
+ * `n` is the figure as shown (grouped like "1,234" in English, as before).
+ */
+export function countValues(count: number): { count: number; n: string } {
+  return { count, n: formatNumberLocale(count, {}, (x) => x.toLocaleString()) };
 }
 
 /** Transactions a change of these names touches. */
@@ -67,15 +61,15 @@ export function filterNames(items: readonly NameUsage[], query: string): NameUsa
 
 /** The success line after a merge or rename. */
 export function mergedMessage(updated: number, target: string, rulesAdded = 0): string {
-  const rules = rulesAdded ? ` Added ${plural(rulesAdded, "rule", "rules")} for future imports.` : "";
-  return `Updated ${plural(updated, "transaction", "transactions")} to "${target}".${rules}`;
+  const rules = rulesAdded ? ` ${tr("namesCleanupLib.rulesAdded", countValues(rulesAdded))}` : "";
+  return `${tr("namesCleanupLib.updated", { ...countValues(updated), target })}${rules}`;
 }
 
 /** A tag name the server accepts. */
 export function tagNameError(name: string): string | null {
   const t = name.trim();
-  if (!t) return "Give the tag a name.";
-  if (t.includes(",")) return "A tag cannot contain a comma.";
-  if (t.length > 100) return "A tag can be at most 100 characters.";
+  if (!t) return tr("namesCleanupLib.tagNameMissing");
+  if (t.includes(",")) return tr("namesCleanupLib.tagNameComma");
+  if (t.length > 100) return tr("namesCleanupLib.tagNameTooLong", { max: 100 });
   return null;
 }

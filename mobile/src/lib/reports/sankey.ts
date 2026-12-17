@@ -20,6 +20,8 @@
 //      than its own height (each source distributes income × expenses/income),
 //      so the bands overflow their nodes.
 
+import { tr } from "../../i18n";
+
 export interface SankeyDatum {
   name: string;
   value: number;
@@ -91,7 +93,8 @@ export interface SankeyOptions {
   savingsSourceLabel?: string;
 }
 
-export const SANKEY_SAVINGS_SOURCE_LABEL = "From savings";
+/** English label of the synthetic savings source (the chart shows it translated). */
+export const SANKEY_SAVINGS_SOURCE_LABEL = "From savings"; // i18n-ignore: English reference; rendered via tr("sankeyLib.fromSavings")
 
 /**
  * Keep the `cap` largest expense categories and fold the rest into a single
@@ -110,7 +113,7 @@ export function capSankeyExpenses(
   const rest = positive.slice(keep);
   const restTotal = rest.reduce((s, d) => s + d.value, 0);
   return {
-    data: [...positive.slice(0, keep), { name: `Other (${rest.length})`, value: round2(restTotal) }],
+    data: [...positive.slice(0, keep), { name: tr("sankeyLib.other", { count: rest.length }), value: round2(restTotal) }],
     foldedCount: rest.length,
   };
 }
@@ -122,7 +125,7 @@ const DEFAULTS = {
   rowHeight: 46,
   minHeight: 260,
   paletteSize: 5,
-  padding: { top: 26, bottom: 26, left: 8, right: 8 },
+  padding: { top: 26, bottom: 26, left: 8, right: 8 }, // rtl-ignore: SVG geometry; the chart is drawn left to right in every language
 };
 
 function round2(n: number): number {
@@ -176,7 +179,7 @@ export function layoutSankey(
   const shortfall = rawShortfall > 0.005 ? rawShortfall : 0;
   const sources: Array<SankeyDatum & { fromSavings?: boolean }> =
     shortfall > 0
-      ? [...inc, { name: opts.savingsSourceLabel ?? SANKEY_SAVINGS_SOURCE_LABEL, value: shortfall, fromSavings: true }]
+      ? [...inc, { name: opts.savingsSourceLabel ?? tr("sankeyLib.fromSavings"), value: shortfall, fromSavings: true }]
       : inc;
   const sourceTotal = totalIncome + shortfall;
 

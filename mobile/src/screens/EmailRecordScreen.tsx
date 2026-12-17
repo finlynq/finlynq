@@ -48,11 +48,14 @@ import {
 } from "../lib/email-imports";
 import type { Category, EmailInboxDetail, EmailRecordResult, InboxAccount } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
 
 type Picker = "account" | "category" | "dest" | null;
 
 export default function EmailRecordScreen() {
   const { colors } = useTheme();
+  const t = useT("emailRecord");
   const navigation = useNavigation();
   const { item } = useRoute<RouteProp<MoreStackParamList, "EmailRecord">>().params;
   const candidate = item.candidate;
@@ -103,11 +106,12 @@ export default function EmailRecordScreen() {
       })
       .catch((e) => {
         logger.error("email-record", "detail threw", { detail: String(e) });
-        if (alive) setDetailError("Cannot connect to server");
+        if (alive) setDetailError(t("networkError"));
       });
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
 
   // An email records into a plain account; the body surface has no holding.
@@ -124,9 +128,9 @@ export default function EmailRecordScreen() {
       categories.map((c) => ({
         id: c.id,
         label: safeName(c.name),
-        sublabel: `${c.type === "I" ? "Income" : c.type === "R" ? "Transfer" : "Expense"} · ${c.group}`,
+        sublabel: `${c.type === "I" ? t("typeIncome") : c.type === "R" ? t("typeTransfer") : t("typeExpense")} · ${c.group}`,
       })),
-    [categories],
+    [categories, t],
   );
   const labelOf = (opts: PickerOption[], id: number | null) => opts.find((o) => o.id === id)?.label ?? null;
   const set = (patch: Partial<EmailRecordForm>) => {
@@ -158,7 +162,7 @@ export default function EmailRecordScreen() {
       recorded(r);
     } catch (e) {
       logger.error("email-record", "record threw", { detail: String(e) });
-      setError("Cannot connect to server");
+      setError(t("networkError"));
     } finally {
       setSaving(false);
     }
@@ -167,9 +171,9 @@ export default function EmailRecordScreen() {
   // Booked (or found already booked): say so when there is something to say, and leave.
   const recorded = (r: EmailRecordResult) => {
     if (r.action === "duplicate_skipped") {
-      Alert.alert("Already recorded", "This transaction is already in the account, so nothing was added.");
+      Alert.alert(t("alreadyRecordedTitle"), t("alreadyRecordedBody"));
     } else if (r.warning) {
-      Alert.alert("Recorded", r.warning);
+      Alert.alert(t("recordedTitle"), r.warning);
     }
     navigation.goBack();
   };
@@ -193,9 +197,9 @@ export default function EmailRecordScreen() {
         if (again.success) setDetail(again.data);
         if (!again.success || !again.data.heldByRule?.duplicate) {
           setRuleError(
-            `This looks like a transaction already in the account${
-              r.duplicateOfTransactionId != null ? ` (#${r.duplicateOfTransactionId})` : ""
-            }, so it was not recorded.`,
+            r.duplicateOfTransactionId != null
+              ? t("looksDuplicateId", { id: r.duplicateOfTransactionId })
+              : t("looksDuplicate"),
           );
         }
         return;
@@ -203,7 +207,7 @@ export default function EmailRecordScreen() {
       recorded(r);
     } catch (e) {
       logger.error("email-record", "record with rule threw", { detail: String(e) });
-      setRuleError("Cannot connect to server");
+      setRuleError(t("networkError"));
     } finally {
       setSaving(false);
     }
@@ -221,10 +225,10 @@ export default function EmailRecordScreen() {
   }, [hold, accounts, candidate]);
 
   const discard = () => {
-    Alert.alert("Discard this email?", "It is removed from the list and nothing is recorded.", [
-      { text: "Keep", style: "cancel" },
+    Alert.alert(t("discardTitle"), t("discardBody"), [
+      { text: t("keep"), style: "cancel" },
       {
-        text: "Discard",
+        text: t("discard"),
         style: "destructive",
         onPress: async () => {
           const res = await endpoints.discardEmail(item.id);
@@ -240,7 +244,7 @@ export default function EmailRecordScreen() {
       <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{label}</Text>
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ?? "none"}`}
+        accessibilityLabel={t("selectA11y", { label, value: value ?? t("noneValue") })}
         onPress={onPress}
         style={[fieldStyles.input, { backgroundColor: colors.secondary, borderColor: colors.border }]}
       >
@@ -251,18 +255,19 @@ export default function EmailRecordScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
+      {/* i18n-ignore: a platform name and a layout mode, not text */}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>{recordable ? "Cancel" : "Close"}</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{recordable ? t("cancel") : t("close")}</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: colors.foreground }]}>{recordable ? "Record email" : "Email"}</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{recordable ? t("titleRecord") : t("titleEmail")}</Text>
           {recordable ? (
-            <TouchableOpacity onPress={() => record(false)} disabled={saving} accessibilityRole="button" accessibilityLabel="Record">
+            <TouchableOpacity onPress={() => record(false)} disabled={saving} accessibilityRole="button" accessibilityLabel={t("record")}>
               {saving ? (
                 <ActivityIndicator size="small" color={colors.primary} />
               ) : (
-                <Text style={[styles.saveBtn, { color: colors.primary }]}>Record</Text>
+                <Text style={[styles.saveBtn, { color: colors.primary }]}>{t("record")}</Text>
               )}
             </TouchableOpacity>
           ) : (
@@ -274,15 +279,19 @@ export default function EmailRecordScreen() {
           {/* The email, as it arrived. */}
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.subject, { color: colors.foreground }]} selectable>
-              {safeName(item.subject, "(no subject)")}
+              {safeName(item.subject, t("noSubject"))}
             </Text>
             <Text style={[styles.from, { color: colors.mutedForeground }]} selectable>
-              {safeName(item.fromAddress, "unknown sender")} · {item.receivedAt.slice(0, 10)}
+              {safeName(item.fromAddress, t("unknownSender"))} · {ltrIsolate(item.receivedAt.slice(0, 10))}
             </Text>
             {!recordable && (
               <Text style={[styles.status, { color: colors.mutedForeground }]}>
-                {emailStatusLabel(emailStatus(item, new Set()) ?? "recorded")}
-                {item.recordedTransactionId ? ` (transaction #${item.recordedTransactionId})` : ""}
+                {item.recordedTransactionId
+                  ? t("statusWithTx", {
+                      status: emailStatusLabel(emailStatus(item, new Set()) ?? "recorded"),
+                      id: item.recordedTransactionId,
+                    })
+                  : emailStatusLabel(emailStatus(item, new Set()) ?? "recorded")}
               </Text>
             )}
             <View style={[styles.bodyBox, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
@@ -293,11 +302,11 @@ export default function EmailRecordScreen() {
                     numberOfLines={wholeEmail ? undefined : 16}
                     selectable
                   >
-                    {emailBodyText(detail.bodyText, detail.bodyHtml) || "(this email has no text)"}
+                    {emailBodyText(detail.bodyText, detail.bodyHtml) || t("noText")}
                   </Text>
                   <TouchableOpacity onPress={() => setWholeEmail((w) => !w)} accessibilityRole="button" style={styles.moreBtn}>
                     <Text style={{ color: colors.primary, fontWeight: "600", fontSize: 13 }}>
-                      {wholeEmail ? "Show less" : "Show the whole email"}
+                      {wholeEmail ? t("showLess") : t("showWhole")}
                     </Text>
                   </TouchableOpacity>
                 </>
@@ -307,9 +316,10 @@ export default function EmailRecordScreen() {
                 <ActivityIndicator size="small" color={colors.primary} />
               )}
             </View>
+            {/* i18n-ignore: a source value, not text */}
             {item.sourceKind === "attachment" && (
               <Text style={[styles.from, { color: colors.mutedForeground, marginTop: 8 }]}>
-                This email carried a statement file. Its rows are reviewed as a file, not recorded one by one.
+                {t("attachmentNote")}
               </Text>
             )}
           </View>
@@ -317,20 +327,23 @@ export default function EmailRecordScreen() {
           {/* What was read from it, and why it may need a closer look (the web tab's panel). */}
           {candidate && (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>WHAT WE READ</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("whatWeRead")}</Text>
               <Text style={[styles.readLine, { color: colors.foreground }]}>
                 {formatCurrency(candidate.amount, candidate.currency)}
                 <Text style={{ color: colors.mutedForeground }}>
-                  {candidate.amount < 0 ? " · money out" : " · money in"}
-                  {detail?.signals && !detail.signals.signExplicit ? " (assumed)" : ""}
-                  {detail?.candidate?.last4 ? ` · card ending ${detail.candidate.last4}` : ""}
+                  {" · "}
+                  {t("direction", {
+                    dir: candidate.amount < 0 ? "out" : "in",
+                    assumed: detail?.signals && !detail.signals.signExplicit ? "yes" : "no",
+                  })}
+                  {detail?.candidate?.last4 ? ` · ${t("cardEnding", { last4: ltrIsolate(detail.candidate.last4) })}` : ""}
                 </Text>
               </Text>
-              <Text style={[styles.readLine, { color: colors.foreground }]}>{safeName(candidate.payee, "Unknown payee")}</Text>
+              <Text style={[styles.readLine, { color: colors.foreground }]}>{safeName(candidate.payee, t("unknownPayee"))}</Text>
               <Text style={[styles.readLine, { color: colors.foreground }]}>
-                {candidate.date}
+                {ltrIsolate(candidate.date)}
                 {detail?.signals?.usedFallbackDate ? (
-                  <Text style={{ color: colors.mutedForeground }}> · the date it arrived</Text>
+                  <Text style={{ color: colors.mutedForeground }}> · {t("dateArrived")}</Text>
                 ) : null}
               </Text>
               {(() => {
@@ -338,7 +351,7 @@ export default function EmailRecordScreen() {
                 if (reasons.length === 0) return null;
                 return (
                   <View style={styles.reasons}>
-                    <Text style={[styles.reasonHead, { color: colors.destructive }]}>Why this needs a look</Text>
+                    <Text style={[styles.reasonHead, { color: colors.destructive }]}>{t("whyLook")}</Text>
                     {reasons.map((r) => (
                       <Text key={r} style={[styles.reason, { color: colors.foreground }]}>
                         • {r}
@@ -372,20 +385,20 @@ export default function EmailRecordScreen() {
                       onPress={() => recordWithRule(true)}
                       disabled={saving}
                       accessibilityRole="button"
-                      accessibilityLabel="Record anyway with this rule"
+                      accessibilityLabel={t("recordAnywayRuleA11y")}
                       style={[styles.noticeBtn, { borderColor: colors.primary, opacity: saving ? 0.5 : 1 }]}
                     >
-                      <Text style={{ color: colors.foreground, fontWeight: "700" }}>Record anyway</Text>
+                      <Text style={{ color: colors.foreground, fontWeight: "700" }}>{t("recordAnyway")}</Text>
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity
                     onPress={discard}
                     disabled={saving}
                     accessibilityRole="button"
-                    accessibilityLabel="Discard this held email"
+                    accessibilityLabel={t("discardHeldA11y")}
                     style={[styles.noticeBtn, { borderColor: colors.border }]}
                   >
-                    <Text style={{ color: colors.destructive, fontWeight: "600" }}>Discard</Text>
+                    <Text style={{ color: colors.destructive, fontWeight: "600" }}>{t("discard")}</Text>
                   </TouchableOpacity>
                 </View>
               ) : notice.kind === "matched" ? (
@@ -394,10 +407,10 @@ export default function EmailRecordScreen() {
                     onPress={() => recordWithRule(false)}
                     disabled={saving}
                     accessibilityRole="button"
-                    accessibilityLabel="Record with this rule"
+                    accessibilityLabel={t("recordWithRule")}
                     style={[styles.noticeBtn, { borderColor: colors.primary, opacity: saving ? 0.5 : 1 }]}
                   >
-                    <Text style={{ color: colors.foreground, fontWeight: "700" }}>Record with this rule</Text>
+                    <Text style={{ color: colors.foreground, fontWeight: "700" }}>{t("recordWithRule")}</Text>
                   </TouchableOpacity>
                 </View>
               ) : null}
@@ -409,48 +422,48 @@ export default function EmailRecordScreen() {
           <>
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>AMOUNT ({candidate.currency})</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("amountLabel", { currency: candidate.currency })}</Text>
               <View style={styles.amountRow}>
                 <TextInput
                   style={[fieldStyles.input, styles.amountInput, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                   value={form.amount}
-                  onChangeText={(t) => set({ amount: t })}
+                  onChangeText={(v) => set({ amount: v })}
                   keyboardType="numbers-and-punctuation"
-                  accessibilityLabel="Amount"
+                  accessibilityLabel={t("amountA11y")}
                 />
                 <TouchableOpacity
                   onPress={() => set({ amount: flipAmountSign(form.amount) })}
                   style={[styles.flipBtn, { borderColor: colors.border }]}
                   accessibilityRole="button"
-                  accessibilityLabel="Flip sign"
+                  accessibilityLabel={t("flipSign")}
                 >
                   <Text style={{ color: colors.primary, fontWeight: "700" }}>±</Text>
                 </TouchableOpacity>
               </View>
-              <Text style={[fieldStyles.hint, { color: colors.mutedForeground }]}>Money out is negative, money in positive.</Text>
+              <Text style={[fieldStyles.hint, { color: colors.mutedForeground }]}>{t("signHint")}</Text>
             </View>
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>DATE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("dateLabel")}</Text>
               <DateField
-                title="Date"
+                title={t("dateA11y")}
                 value={form.date}
                 onChange={(d) => set({ date: d })}
                 style={[fieldStyles.input, { backgroundColor: colors.secondary, borderColor: colors.border }]}
               />
             </View>
             <View style={[fieldStyles.container, { marginBottom: 0 }]}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>PAYEE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("payeeLabel")}</Text>
               <TextInput
                 style={[fieldStyles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                 value={form.payee}
-                onChangeText={(t) => set({ payee: t })}
-                accessibilityLabel="Payee"
+                onChangeText={(v) => set({ payee: v })}
+                accessibilityLabel={t("payeeA11y")}
               />
             </View>
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            {select("ACCOUNT", labelOf(accountOptions, form.accountId), () => setPicker("account"), "Choose an account")}
+            {select(t("accountLabel"), labelOf(accountOptions, form.accountId), () => setPicker("account"), t("chooseAccount"))}
             <View style={styles.modeRow}>
               {(["category", "transfer"] as const).map((m) => (
                 <TouchableOpacity
@@ -464,24 +477,23 @@ export default function EmailRecordScreen() {
                     form.mode === m && { backgroundColor: colors.accent, borderColor: colors.primary },
                   ]}
                 >
-                  <Text style={{ color: colors.foreground, fontWeight: "600" }}>{m === "category" ? "Category" : "Transfer"}</Text>
+                  <Text style={{ color: colors.foreground, fontWeight: "600" }}>{m === "category" ? t("modeCategory") : t("modeTransfer")}</Text>
                 </TouchableOpacity>
               ))}
             </View>
             {form.mode === "category"
-              ? select("CATEGORY", labelOf(categoryOptions, form.categoryId), () => setPicker("category"), "Choose a category")
-              : select("TRANSFER TO", labelOf(accountOptions, form.destAccountId), () => setPicker("dest"), "Choose the other account")}
+              ? select(t("categoryLabel"), labelOf(categoryOptions, form.categoryId), () => setPicker("category"), t("chooseCategory"))
+              : select(t("transferToLabel"), labelOf(accountOptions, form.destAccountId), () => setPicker("dest"), t("chooseOther"))}
           </View>
 
           {error && <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text>}
           {duplicateOf !== undefined && (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={{ color: colors.foreground, fontSize: 14, lineHeight: 20 }}>
-                This looks like a transaction already in the account
-                {duplicateOf != null ? ` (#${duplicateOf})` : ""}, so it was not recorded.
+                {duplicateOf != null ? t("looksDuplicateId", { id: duplicateOf }) : t("looksDuplicate")}
               </Text>
               <TouchableOpacity onPress={() => record(true)} disabled={saving} accessibilityRole="button" style={styles.linkBtn}>
-                <Text style={{ color: colors.primary, fontWeight: "700" }}>Record anyway</Text>
+                <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("recordAnyway")}</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -491,14 +503,14 @@ export default function EmailRecordScreen() {
 
           {canDiscard && (
             <TouchableOpacity onPress={discard} accessibilityRole="button" style={styles.discard}>
-              <Text style={{ color: colors.destructive, fontWeight: "600" }}>Discard this email</Text>
+              <Text style={{ color: colors.destructive, fontWeight: "600" }}>{t("discardEmail")}</Text>
             </TouchableOpacity>
           )}
         </ScrollView>
 
         <PickerSheet
           visible={picker != null}
-          title={picker === "category" ? "Category" : picker === "dest" ? "Transfer to" : "Account"}
+          title={picker === "category" ? t("pickerCategory") : picker === "dest" ? t("pickerTransferTo") : t("pickerAccount")}
           options={picker === "category" ? categoryOptions : accountOptions}
           selectedId={picker === "category" ? form.categoryId : picker === "dest" ? form.destAccountId : form.accountId}
           onSelect={(id) =>

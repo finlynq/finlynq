@@ -28,8 +28,17 @@ import { formatCurrency, safeName } from "../lib/format";
 import { useReportData } from "../lib/reports/use-report-data";
 import { Icon } from "../components/icon";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { isEnglish } from "../i18n/active";
+import { formatPercent, monthNames } from "../i18n/format";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "YearOverYear">;
+
+/** The server's English short month name ("Jan"), or the active language's. */
+function monthShort(idx: number, serverName: string): string {
+  if (isEnglish()) return serverName;
+  return monthNames("short")[idx] ?? serverName;
+}
 
 function recentYears(): number[] {
   const y = new Date().getFullYear();
@@ -38,6 +47,7 @@ function recentYears(): number[] {
 
 export default function YearOverYearScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("yearOverYear");
   const { displayCurrency } = route.params;
   const years = useMemo(recentYears, []);
 
@@ -55,8 +65,9 @@ export default function YearOverYearScreen({ navigation, route }: Props) {
   // Months (0-based) included in the totals: all 12, or Jan → this month.
   const lastMonthIdx = hasCurrentYear ? currentMonthIdx : 11;
   const isFutureMonth = (year: number, idx: number) => year === currentYear && idx > currentMonthIdx;
-  const yearLabel = (y: number) => (y === currentYear ? `${y} YTD` : String(y));
-  const throughMonth = data?.monthly[currentMonthIdx]?.month ?? "";
+  const yearLabel = (y: number) => (y === currentYear ? t("yearYtd", { year: String(y) }) : String(y));
+  const throughMonthRaw = data?.monthly[currentMonthIdx]?.month;
+  const throughMonth = throughMonthRaw != null ? monthShort(currentMonthIdx, throughMonthRaw) : "";
   // Category totals are full calendar years server-side — only a real mismatch
   // (one side partial, the other a finished year) needs the caveat.
   const categoryCaveat = !!data && hasCurrentYear && data.year1 !== data.year2;
@@ -82,9 +93,9 @@ export default function YearOverYearScreen({ navigation, route }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Reports</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Year over year</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 70 }} />
       </View>
 
@@ -92,13 +103,13 @@ export default function YearOverYearScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
-        <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>BASE YEAR</Text>
+        <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t("baseYear")}</Text>
         <View style={styles.chipRow}>
           {years.map((y) => (
             <Chip key={`y1-${y}`} label={String(y)} active={year1 === y} onPress={() => setYear1(y)} />
           ))}
         </View>
-        <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>COMPARE YEAR</Text>
+        <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t("compareYear")}</Text>
         <View style={styles.chipRow}>
           {years.map((y) => (
             <Chip key={`y2-${y}`} label={String(y)} active={year2 === y} onPress={() => setYear2(y)} />
@@ -118,10 +129,10 @@ export default function YearOverYearScreen({ navigation, route }: Props) {
                 <Text style={[styles.totalsHeadYear, { color: colors.mutedForeground }]}>{yearLabel(data.year1)}</Text>
                 <Text style={[styles.totalsHeadYear, { color: colors.foreground }]}>{yearLabel(data.year2)}</Text>
               </View>
-              <TotalsRow label="Income" v1={totals.income1} v2={totals.income2} ccy={ccy} />
-              <TotalsRow label="Expenses" v1={totals.expenses1} v2={totals.expenses2} ccy={ccy} border />
+              <TotalsRow label={t("income")} v1={totals.income1} v2={totals.income2} ccy={ccy} />
+              <TotalsRow label={t("expenses")} v1={totals.expenses1} v2={totals.expenses2} ccy={ccy} border />
               <TotalsRow
-                label="Net"
+                label={t("net")}
                 v1={totals.income1 - totals.expenses1}
                 v2={totals.income2 - totals.expenses2}
                 ccy={ccy}
@@ -131,21 +142,20 @@ export default function YearOverYearScreen({ navigation, route }: Props) {
             </View>
             {hasCurrentYear && data.year1 !== data.year2 && (
               <Text style={[styles.caption, { color: colors.mutedForeground }]}>
-                Totals cover Jan–{throughMonth} of both years, so {currentYear} YTD compares like for like.
+                {t("totalsCaption", { first: monthShort(0, "Jan"), through: throughMonth, year: String(currentYear) })}
               </Text>
             )}
 
             {/* Expense category comparison */}
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Expense categories</Text>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t("expenseCategories")}</Text>
             {categoryCaveat && categories.length > 0 && (
               <Text style={[styles.caption, { color: colors.mutedForeground }]}>
-                Category amounts are full calendar years: {currentYear} only runs through {throughMonth}, so these %
-                changes compare a partial year with a full one.
+                {t("categoryCaveat", { year: String(currentYear), through: throughMonth })}
               </Text>
             )}
             {categories.length === 0 ? (
               <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-                No expense categories in these years.
+                {t("noCategories")}
               </Text>
             ) : (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -175,7 +185,7 @@ export default function YearOverYearScreen({ navigation, route }: Props) {
                         </Text>
                       </View>
                       <Text style={[styles.catChange, { color: changeColor }]}>
-                        {flat ? "—" : `${up ? "+" : ""}${c.change.toFixed(0)}%`}
+                        {flat ? "—" : formatPercent(c.change, { decimals: 0, signed: "positive" })}
                       </Text>
                     </View>
                   );
@@ -185,11 +195,11 @@ export default function YearOverYearScreen({ navigation, route }: Props) {
 
             {/* Monthly comparison */}
             <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
-              Monthly expenses
+              {t("monthlyExpenses")}
             </Text>
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.totalsHead}>
-                <Text style={[styles.monthHeadLabel, { color: colors.mutedForeground }]}>Month</Text>
+                <Text style={[styles.monthHeadLabel, { color: colors.mutedForeground }]}>{t("month")}</Text>
                 <Text style={[styles.totalsHeadYear, { color: colors.mutedForeground }]}>{yearLabel(data.year1)}</Text>
                 <Text style={[styles.totalsHeadYear, { color: colors.foreground }]}>{yearLabel(data.year2)}</Text>
               </View>
@@ -207,7 +217,7 @@ export default function YearOverYearScreen({ navigation, route }: Props) {
                       outside && { opacity: 0.5 },
                     ]}
                   >
-                    <Text style={[styles.monthLabel, { color: colors.foreground }]}>{m.month}</Text>
+                    <Text style={[styles.monthLabel, { color: colors.foreground }]}>{monthShort(i, m.month)}</Text>
                     <Text style={[styles.monthVal, { color: colors.mutedForeground }]}>
                       {cell(data.year1, m.year1Expenses)}
                     </Text>
@@ -306,8 +316,8 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 16, fontWeight: "700", marginTop: 20 },
   caption: { fontSize: 12, lineHeight: 17, marginTop: 8 },
   catRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 11 },
-  catName: { flex: 1, fontSize: 14, fontWeight: "500", marginRight: 8 },
-  catAmounts: { flexDirection: "row", alignItems: "center", gap: 4, marginRight: 10 },
+  catName: { flex: 1, fontSize: 14, fontWeight: "500", marginEnd: 8 },
+  catAmounts: { flexDirection: "row", alignItems: "center", gap: 4, marginEnd: 10 },
   catVal: { fontSize: 12, fontVariant: ["tabular-nums"] },
   catChange: { width: 52, textAlign: "right", fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
   monthRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 9 },

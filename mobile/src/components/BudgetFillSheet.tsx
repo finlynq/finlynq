@@ -14,15 +14,17 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
+import { useT } from "../i18n";
 import { endpoints } from "../api/client";
 import { formatCurrency } from "../lib/format";
 import { Icon } from "./icon";
 import { formatMonthLabel, type BudgetFillRequest, type BudgetFillResult, type BudgetFillSource } from "../lib/budgets";
 
-const SOURCES: Array<{ key: string; label: string; source: BudgetFillSource }> = [
-  { key: "average", label: "3-month average spent", source: { kind: "average", months: 3 } },
-  { key: "budget", label: "Last month's budget", source: { kind: "budget" } },
-  { key: "spent", label: "Last month's spending", source: { kind: "spent" } },
+// Labels come from the catalog (`budgetFillSheet.source.<key>`) where they render.
+const SOURCES: Array<{ key: "average" | "budget" | "spent"; source: BudgetFillSource }> = [
+  { key: "average", source: { kind: "average", months: 3 } },
+  { key: "budget", source: { kind: "budget" } },
+  { key: "spent", source: { kind: "spent" } },
 ];
 
 export function BudgetFillSheet({
@@ -41,7 +43,9 @@ export function BudgetFillSheet({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [sourceKey, setSourceKey] = useState(SOURCES[0].key);
+  const t = useT("budgetFillSheet");
+  const tc = useT("common");
+  const [sourceKey, setSourceKey] = useState<string>(SOURCES[0].key);
   const [preview, setPreview] = useState<BudgetFillResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +75,7 @@ export function BudgetFillSheet({
     try {
       const res = await endpoints.fillBudgets(request(previewOnly));
       if (!res.success || !res.data) {
-        setError((!res.success && res.error) || "Couldn't fill the budgets. Please try again.");
+        setError((!res.success && res.error) || t("fillFailed"));
         return;
       }
       if (previewOnly) {
@@ -81,7 +85,7 @@ export function BudgetFillSheet({
       await onSaved(res.data.rows.length);
       onClose();
     } catch {
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setBusy(false);
     }
@@ -97,13 +101,13 @@ export function BudgetFillSheet({
           onPress={() => {}}
         >
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Fill budgets</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close">
+            <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={tc("close")}>
               <Icon name="close" size={20} color={colors.mutedForeground} />
             </TouchableOpacity>
           </View>
           <Text style={[styles.note, { color: colors.mutedForeground }]}>
-            Spending lines with no budget for {formatMonthLabel(month)}. Budgets already set stay as they are.
+            {t("intro", { month: formatMonthLabel(month) })}
           </Text>
 
           {SOURCES.map((s) => {
@@ -122,7 +126,7 @@ export function BudgetFillSheet({
                 <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.border }]}>
                   {selected ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}
                 </View>
-                <Text style={[styles.radioLabel, { color: colors.foreground }]}>{s.label}</Text>
+                <Text style={[styles.radioLabel, { color: colors.foreground }]}>{t(`source.${s.key}`)}</Text>
               </TouchableOpacity>
             );
           })}
@@ -143,12 +147,12 @@ export function BudgetFillSheet({
                   ))}
                 </ScrollView>
                 <Text style={[styles.note, { color: colors.mutedForeground }]}>
-                  {rows.length} {rows.length === 1 ? "budget" : "budgets"}, {formatCurrency(preview.total, currency)} in all.
+                  {t("previewTotal", { count: rows.length, amount: formatCurrency(preview.total, currency) })}
                 </Text>
               </>
             ) : (
               <Text style={[styles.note, { color: colors.mutedForeground }]}>
-                Nothing to fill from this source: no line without a budget has an amount to use.
+                {t("nothingFromSource")}
               </Text>
             )
           ) : null}
@@ -165,13 +169,13 @@ export function BudgetFillSheet({
                 <ActivityIndicator size="small" color={colors.primaryForeground} />
               ) : (
                 <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>
-                  {preview ? `Save ${rows.length} ${rows.length === 1 ? "budget" : "budgets"}` : "Preview"}
+                  {preview ? t("saveCount", { count: rows.length }) : t("preview")}
                 </Text>
               )}
             </TouchableOpacity>
           )}
           <Text style={[styles.note, { color: colors.mutedForeground }]}>
-            Several months, an increase or replacing budgets: use the web app.
+            {t("webNote")}
           </Text>
         </Pressable>
       </Pressable>
@@ -182,8 +186,8 @@ export function BudgetFillSheet({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-start" },
   sheet: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomStartRadius: 16,
+    borderBottomEndRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingBottom: 14,
@@ -193,12 +197,12 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 17, fontWeight: "700" },
   note: { fontSize: 12, lineHeight: 17, marginTop: 6 },
   radioRow: { flexDirection: "row", alignItems: "center", paddingVertical: 9 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: "center", justifyContent: "center", marginRight: 10 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: "center", justifyContent: "center", marginEnd: 10 },
   radioDot: { width: 8, height: 8, borderRadius: 4 },
   radioLabel: { fontSize: 14 },
   preview: { maxHeight: 220, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 6 },
   previewRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5 },
-  previewName: { flex: 1, fontSize: 13, marginRight: 8 },
+  previewName: { flex: 1, fontSize: 13, marginEnd: 8 },
   previewAmount: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
   error: { fontSize: 13, marginTop: 8 },
   primaryBtn: { borderRadius: 10, paddingVertical: 12, alignItems: "center", marginTop: 10 },

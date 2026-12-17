@@ -30,12 +30,15 @@ import { Icon } from "../components/icon";
 import { emailStatusLabel, splitEmails, toRecordNote, type EmailListEntry } from "../lib/email-imports";
 import type { EmailInboxItem, StagedImportSummary } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
 
 type Tab = "toRecord" | "recorded";
 type Row = { kind: "error"; message: string } | { kind: "email"; entry: EmailListEntry } | { kind: "none"; text: string };
 
 export default function EmailImportsScreen() {
   const { colors } = useTheme();
+  const t = useT("emailImports");
   const isFocused = useIsFocused();
   const navigation = useNavigation<NativeStackNavigationProp<MoreStackParamList, "EmailImports">>();
   const [emails, setEmails] = useState<EmailInboxItem[]>([]);
@@ -56,12 +59,12 @@ export default function EmailImportsScreen() {
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("email-imports", "load threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("networkError"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (isFocused) load();
@@ -79,11 +82,11 @@ export default function EmailImportsScreen() {
     if (shown.length === 0) {
       out.push({
         kind: "none",
-        text: tab === "toRecord" ? "Nothing to record. Every email has been dealt with." : "No recorded emails yet.",
+        text: tab === "toRecord" ? t("emptyToRecord") : t("emptyRecorded"),
       });
     }
     return out;
-  }, [shown, tab, error]);
+  }, [shown, tab, error, t]);
 
   if (loading) {
     return (
@@ -94,7 +97,7 @@ export default function EmailImportsScreen() {
   }
 
   const open = ({ item, status }: EmailListEntry) => {
-    const title = safeName(item.subject, "(no subject)");
+    const title = safeName(item.subject, t("noSubject"));
     if (status === "file_to_review" && item.stagedImportId) {
       navigation.navigate("StagedImport", { id: item.stagedImportId, title });
     } else {
@@ -106,15 +109,15 @@ export default function EmailImportsScreen() {
     const { item, status } = entry;
     const c = item.candidate;
     const file = item.stagedImportId ? filesById.get(item.stagedImportId) : undefined;
-    const title = c ? safeName(c.payee, "Unknown payee") : safeName(item.subject, "(no subject)");
+    const title = c ? safeName(c.payee, t("unknownPayee")) : safeName(item.subject, t("noSubject"));
     const detail =
       status === "file_to_review" && file
-        ? `Statement file · ${file.totalRowCount} ${file.totalRowCount === 1 ? "row" : "rows"}${
-            file.duplicateCount > 0 ? `, ${file.duplicateCount} already recorded` : ""
-          }`
+        ? file.duplicateCount > 0
+          ? t("fileDetailDupes", { count: file.totalRowCount, dupes: file.duplicateCount })
+          : t("fileDetail", { count: file.totalRowCount })
         : c
-          ? `${c.date} · ${safeName(item.subject ?? item.fromAddress, "(no subject)")}`
-          : safeName(item.fromAddress, "unknown sender");
+          ? `${ltrIsolate(c.date)} · ${safeName(item.subject ?? item.fromAddress, t("noSubject"))}`
+          : safeName(item.fromAddress, t("unknownSender"));
     const note = status === "to_record" ? toRecordNote(item) : emailStatusLabel(status);
     // Amber for "a rule matched it" alone (as on the web); red when something needs checking.
     const noteColor =
@@ -126,7 +129,7 @@ export default function EmailImportsScreen() {
     return (
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${note ?? "record it"}`}
+        accessibilityLabel={t("rowA11y", { title, note: note ?? t("recordIt") })}
         activeOpacity={0.7}
         onPress={() => open(entry)}
         style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border }]}
@@ -158,16 +161,16 @@ export default function EmailImportsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Back">
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel={t("back")}>
           <Icon name="back" size={22} color={colors.foreground} />
         </TouchableOpacity>
-        <Text style={[styles.header, { color: colors.foreground }]}>Email imports</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
       </View>
       <View style={[styles.segment, { backgroundColor: colors.secondary }]}>
         {(
           [
-            ["toRecord", `To record (${split.toRecord.length})`],
-            ["recorded", `Recorded (${split.recorded.length})`],
+            ["toRecord", t("tabToRecord", { count: split.toRecord.length })],
+            ["recorded", t("tabRecorded", { count: split.recorded.length })],
           ] as const
         ).map(([key, label]) => (
           <TouchableOpacity
@@ -195,7 +198,7 @@ export default function EmailImportsScreen() {
         }}
         ListFooterComponent={
           <Text style={[styles.footer, { color: colors.mutedForeground }]}>
-            Email rules and your import address are set up on the web app, under Settings → Import.
+            {t("footer")}
           </Text>
         }
       />
@@ -215,7 +218,7 @@ const styles = StyleSheet.create({
   none: { fontSize: 13, marginVertical: 12, textAlign: "center" },
   row: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 8 },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  name: { flex: 1, fontSize: 15, fontWeight: "600", marginRight: 8 },
+  name: { flex: 1, fontSize: 15, fontWeight: "600", marginEnd: 8 },
   amount: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   meta: { fontSize: 12, marginTop: 2 },
   note: { fontSize: 12, marginTop: 2, fontWeight: "600" },

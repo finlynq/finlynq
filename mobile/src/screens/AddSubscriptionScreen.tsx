@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import { useTheme } from "../theme";
+import { tr, useT } from "../i18n";
 import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { safeAccountName, safeName } from "../lib/format";
@@ -43,16 +44,8 @@ import type {
 } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
 
-const STATUSES: { value: Subscription["status"]; label: string }[] = [
-  { value: "active", label: "Active" },
-  { value: "paused", label: "Paused" },
-  { value: "cancelled", label: "Cancelled" },
-];
-
-const TYPE_LABELS: Record<SubscriptionType, string> = {
-  bill: "Bill or subscription",
-  income: "Income",
-};
+// Labels come from the catalog (`addSubscription.status.*` / `.type.*`) where they render.
+const STATUSES: Subscription["status"][] = ["active", "paused", "cancelled"];
 
 export interface SubscriptionFormState {
   /** Feedback #36: money out ("bill") or money in ("income"). */
@@ -100,14 +93,14 @@ export function buildSubscriptionPayload(
   isEdit: boolean,
 ): { ok: true; body: SubscriptionFormData } | { ok: false; error: string } {
   const name = f.name.trim();
-  if (!name) return { ok: false, error: "Please enter a name" };
+  if (!name) return { ok: false, error: tr("addSubscription.errorName") };
   const amount = parseFloat(f.amount.replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: "Please enter an amount greater than 0" };
+  if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: tr("addSubscription.errorAmount") };
   const nextDate = f.nextDate.trim();
-  if (nextDate && !isValidIsoDate(nextDate)) return { ok: false, error: "Next payment must be a date like 2026-10-15" };
+  if (nextDate && !isValidIsoDate(nextDate)) return { ok: false, error: tr("addSubscription.errorNextDate") };
   // A reminder to cancel only makes sense for money going out (web parity).
   const reminder = f.type === "bill" ? f.cancelReminderDate.trim() : "";
-  if (reminder && !isValidIsoDate(reminder)) return { ok: false, error: "Cancel reminder must be a date like 2026-10-15" };
+  if (reminder && !isValidIsoDate(reminder)) return { ok: false, error: tr("addSubscription.errorReminderDate") };
 
   const body: SubscriptionFormData = { type: f.type, name, amount, frequency: f.frequency };
   if (f.currency) body.currency = f.currency;
@@ -127,6 +120,8 @@ export function buildSubscriptionPayload(
 
 export default function AddSubscriptionScreen() {
   const { colors } = useTheme();
+  const t = useT("addSubscription");
+  const tc = useT("common");
   const navigation = useNavigation<{ goBack: () => void }>();
   const route = useRoute<RouteProp<MoreStackParamList, "AddSubscription">>();
   const editSub = route.params?.subscription ?? null;
@@ -190,7 +185,7 @@ export default function AddSubscriptionScreen() {
     if (saving) return;
     const built = buildSubscriptionPayload(form, isEdit);
     if (!built.ok) {
-      Alert.alert("Check the form", built.error);
+      Alert.alert(t("checkForm"), built.error);
       return;
     }
     setSaving(true);
@@ -204,12 +199,12 @@ export default function AddSubscriptionScreen() {
         navigation.goBack();
       } else {
         logger.warn("add-subscription", "save rejected", { error: res.error });
-        Alert.alert("Couldn't save", res.error || "Please try again.");
+        Alert.alert(t("saveFailed"), res.error || tc("tryAgain"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("add-subscription", "save threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -218,23 +213,23 @@ export default function AddSubscriptionScreen() {
   const handleDelete = () => {
     if (!editSub) return;
     Alert.alert(
-      "Delete subscription?",
-      `Delete "${safeName(editSub.name, "this subscription")}"? Your transactions are not affected.`,
+      t("deleteTitle"),
+      t("deleteBody", { name: safeName(editSub.name, t("thisSubscription")) }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: tc("delete"),
           style: "destructive",
           onPress: async () => {
             setDeleting(true);
             try {
               const res = await endpoints.deleteSubscription(editSub.id);
               if (res.success) navigation.goBack();
-              else Alert.alert("Couldn't delete", res.error || "Please try again.");
+              else Alert.alert(t("deleteFailed"), res.error || tc("tryAgain"));
             } catch (e) {
               const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
               logger.error("add-subscription", "delete threw", { detail });
-              Alert.alert("Error", "Cannot connect to server");
+              Alert.alert(tc("error"), t("cannotConnect"));
             } finally {
               setDeleting(false);
             }
@@ -273,7 +268,7 @@ export default function AddSubscriptionScreen() {
       </TouchableOpacity>
       {label && onClear ? (
         <TouchableOpacity onPress={onClear} style={fieldStyles.clearBtn} hitSlop={8}>
-          <Text style={{ color: colors.mutedForeground, fontWeight: "600" }}>Clear</Text>
+          <Text style={{ color: colors.mutedForeground, fontWeight: "600" }}>{t("clear")}</Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -281,21 +276,21 @@ export default function AddSubscriptionScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={/* i18n-ignore: layout value */ Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]}>
             {isEdit
-              ? isIncome ? "Edit recurring income" : "Edit subscription"
-              : isIncome ? "New recurring income" : "New subscription"}
+              ? isIncome ? t("titleEditIncome") : t("titleEdit")
+              : isIncome ? t("titleNewIncome") : t("titleNew")}
           </Text>
           <TouchableOpacity onPress={handleSave} disabled={saving}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={[styles.saveBtn, { color: colors.primary }]}>Save</Text>
+              <Text style={[styles.saveBtn, { color: colors.primary }]}>{tc("save")}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -303,28 +298,28 @@ export default function AddSubscriptionScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TYPE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("typeLabel")}</Text>
               {chips(
-                SUBSCRIPTION_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] })),
+                SUBSCRIPTION_TYPES.map((ty: SubscriptionType) => ({ value: ty, label: t(`type.${ty}`) })),
                 form.type,
                 (v) => set("type", v),
               )}
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NAME</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("nameLabel")}</Text>
               <TextInput
                 style={input}
                 value={form.name}
                 onChangeText={(v) => set("name", v)}
-                placeholder={isIncome ? "e.g. Salary, rent received, pension" : "e.g. Netflix, car insurance"}
+                placeholder={isIncome ? t("namePlaceholderIncome") : t("namePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 autoFocus={!isEdit && !prefill}
               />
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>AMOUNT PER PAYMENT</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("amountLabel")}</Text>
               <TextInput
                 style={input}
                 value={form.amount}
@@ -336,7 +331,7 @@ export default function AddSubscriptionScreen() {
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>HOW OFTEN</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("frequencyLabel")}</Text>
               {chips(
                 SUBSCRIPTION_FREQUENCIES.map((f) => ({ value: f, label: FREQUENCY_LABELS[f] })),
                 form.frequency,
@@ -345,48 +340,48 @@ export default function AddSubscriptionScreen() {
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>CURRENCY</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("currencyLabel")}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 {chips(currencyOptions.map((c) => ({ value: c, label: c })), form.currency, (v) => set("currency", v))}
               </ScrollView>
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{isIncome ? "NEXT EXPECTED" : "NEXT PAYMENT"}</Text>
-              <DateField title={isIncome ? "Next expected" : "Next payment"} value={form.nextDate} onChange={(d) => set("nextDate", d)} style={input} />
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{isIncome ? t("nextExpectedLabel") : t("nextPaymentLabel")}</Text>
+              <DateField title={isIncome ? t("nextExpected") : t("nextPayment")} value={form.nextDate} onChange={(d) => set("nextDate", d)} style={input} />
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>CATEGORY (OPTIONAL)</Text>
-              {selectField(categoryLabel ? safeName(categoryLabel.name) : null, "None", () => setOpenPicker("category"), () => set("categoryId", null))}
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("categoryLabel")}</Text>
+              {selectField(categoryLabel ? safeName(categoryLabel.name) : null, tc("none"), () => setOpenPicker("category"), () => set("categoryId", null))}
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{isIncome ? "PAID INTO (OPTIONAL)" : "PAID FROM (OPTIONAL)"}</Text>
-              {selectField(accountLabel ? safeAccountName(accountLabel) : null, "None", () => setOpenPicker("account"), () => set("accountId", null))}
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{isIncome ? t("paidIntoLabel") : t("paidFromLabel")}</Text>
+              {selectField(accountLabel ? safeAccountName(accountLabel) : null, tc("none"), () => setOpenPicker("account"), () => set("accountId", null))}
             </View>
 
             {!isIncome && (
               <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>REMIND ME TO CANCEL ON (OPTIONAL)</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("reminderLabel")}</Text>
                 <DateField
-                  title="Remind me to cancel on"
+                  title={t("reminderTitle")}
                   value={form.cancelReminderDate}
                   onChange={(d) => set("cancelReminderDate", d)}
                   allowClear
-                  placeholder="No reminder"
+                  placeholder={t("noReminder")}
                   style={input}
                 />
               </View>
             )}
 
             <View style={[fieldStyles.container, { marginBottom: isEdit ? 16 : 0 }]}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NOTES (OPTIONAL)</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("notesLabel")}</Text>
               <TextInput
                 style={[input, { minHeight: 56, textAlignVertical: "top" }]}
                 value={form.notes}
                 onChangeText={(v) => set("notes", v)}
-                placeholder="Optional note"
+                placeholder={t("notesPlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 multiline
               />
@@ -394,10 +389,10 @@ export default function AddSubscriptionScreen() {
 
             {isEdit && (
               <View style={[fieldStyles.container, { marginBottom: 0 }]}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>STATUS</Text>
+                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("statusLabel")}</Text>
                 {chips(
                   // Income stops rather than gets cancelled (web: "Mark ended").
-                  STATUSES.map((st) => (isIncome && st.value === "cancelled" ? { ...st, label: "Ended" } : st)),
+                  STATUSES.map((st) => ({ value: st, label: isIncome && st === "cancelled" ? t("status.ended") : t(`status.${st}`) })),
                   form.status,
                   (v) => set("status", v),
                 )}
@@ -414,23 +409,23 @@ export default function AddSubscriptionScreen() {
               {deleting ? (
                 <ActivityIndicator size="small" color={colors.destructive} />
               ) : (
-                <Text style={[styles.deleteText, { color: colors.destructive }]}>{isIncome ? "Delete recurring income" : "Delete subscription"}</Text>
+                <Text style={[styles.deleteText, { color: colors.destructive }]}>{isIncome ? t("deleteIncome") : t("deleteSubscription")}</Text>
               )}
             </TouchableOpacity>
           )}
         </ScrollView>
 
         <PickerSheet
-          visible={openPicker === "category"}
-          title="Select category"
+          visible={/* i18n-ignore: picker id */ openPicker === "category"}
+          title={t("selectCategory")}
           options={categoryOptions}
           selectedId={form.categoryId}
           onSelect={(id) => set("categoryId", id)}
           onClose={() => setOpenPicker(null)}
         />
         <PickerSheet
-          visible={openPicker === "account"}
-          title={isIncome ? "Paid into" : "Paid from"}
+          visible={/* i18n-ignore: picker id */ openPicker === "account"}
+          title={isIncome ? t("paidInto") : t("paidFrom")}
           options={accountOptions}
           selectedId={form.accountId}
           onSelect={(id) => set("accountId", id)}
@@ -466,7 +461,7 @@ const fieldStyles = StyleSheet.create({
   label: { fontSize: 12, fontWeight: "600", marginBottom: 6 },
   input: { fontSize: 15, borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
   chipWrap: { flexDirection: "row", flexWrap: "wrap" },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, marginRight: 8, marginBottom: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, marginEnd: 8, marginBottom: 8 },
   chipText: { fontSize: 13, fontWeight: "600" },
   selectRow: { flexDirection: "row", alignItems: "center" },
   selectBox: { flex: 1, justifyContent: "center", minHeight: 42 },

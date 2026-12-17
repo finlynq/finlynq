@@ -43,9 +43,13 @@ import {
 } from "../lib/loans";
 import type { Account } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
 
 export default function AddLoanScreen() {
   const { colors } = useTheme();
+  const t = useT("addLoan");
+  const tc = useT("common");
   const navigation = useNavigation<{ goBack: () => void; navigate: (screen: "Loans") => void }>();
   const route = useRoute<RouteProp<MoreStackParamList, "AddLoan">>();
   const editLoan = route.params?.loan ?? null;
@@ -124,12 +128,12 @@ export default function AddLoanScreen() {
         navigation.goBack();
       } else {
         logger.warn("add-loan", "save rejected", { error: res.error });
-        Alert.alert("Couldn't save", res.error || "Please try again.");
+        Alert.alert(t("saveFailed"), res.error || tc("tryAgain"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("add-loan", "save threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -140,17 +144,17 @@ export default function AddLoanScreen() {
     if (saving) return;
     const built = buildLoanPayload(form);
     if (!built.ok) {
-      Alert.alert("Check the form", built.error);
+      Alert.alert(t("checkForm"), built.error);
       return;
     }
     // Changing the currency re-labels the loan's amounts; it does not convert them.
     if (isEdit && editLoan && built.body.currency !== editLoan.currency) {
       Alert.alert(
-        `Change the currency to ${built.body.currency}?`,
-        `The loan's amounts stay the same numbers and are read as ${built.body.currency} instead of ${editLoan.currency}. Nothing is converted.`,
+        t("currencyChangeTitle", { currency: ltrIsolate(built.body.currency) }),
+        t("currencyChangeBody", { to: ltrIsolate(built.body.currency), from: ltrIsolate(editLoan.currency) }),
         [
-          { text: "Cancel", style: "cancel" },
-          { text: "Change", onPress: () => void save() },
+          { text: tc("cancel"), style: "cancel" },
+          { text: t("change"), onPress: () => void save() },
         ],
       );
       return;
@@ -161,12 +165,12 @@ export default function AddLoanScreen() {
   const handleDelete = () => {
     if (!editLoan) return;
     Alert.alert(
-      "Delete loan?",
-      `Delete "${safeName(editLoan.name, "this loan")}"? Its account and your transactions are not affected.`,
+      t("deleteTitle"),
+      t("deleteBody", { name: safeName(editLoan.name, t("thisLoan")) }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: tc("delete"),
           style: "destructive",
           onPress: async () => {
             setDeleting(true);
@@ -174,11 +178,11 @@ export default function AddLoanScreen() {
               const res = await endpoints.deleteLoan(editLoan.id);
               // Back to the list: the loan's own screen has nothing left to show.
               if (res.success) navigation.navigate("Loans");
-              else Alert.alert("Couldn't delete", res.error || "Please try again.");
+              else Alert.alert(t("deleteFailed"), res.error || tc("tryAgain"));
             } catch (e) {
               const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
               logger.error("add-loan", "delete threw", { detail });
-              Alert.alert("Error", "Cannot connect to server");
+              Alert.alert(tc("error"), t("cannotConnect"));
             } finally {
               setDeleting(false);
             }
@@ -220,6 +224,7 @@ export default function AddLoanScreen() {
         style={input}
         value={form[key] as string}
         onChangeText={(v) => set(key, v as never)}
+        // i18n-ignore: keyboard types, not text
         keyboardType={opts.integer ? "number-pad" : opts.numeric ? "decimal-pad" : "default"}
         placeholder={opts.placeholder}
         placeholderTextColor={colors.mutedForeground}
@@ -231,26 +236,27 @@ export default function AddLoanScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
+      {/* i18n-ignore: keyboard behavior, not text */}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: colors.foreground }]}>{isEdit ? "Edit loan" : "New loan"}</Text>
-          <TouchableOpacity onPress={handleSave} disabled={saving} accessibilityRole="button" accessibilityLabel="Save">
+          <Text style={[styles.title, { color: colors.foreground }]}>{isEdit ? t("titleEdit") : t("titleNew")}</Text>
+          <TouchableOpacity onPress={handleSave} disabled={saving} accessibilityRole="button" accessibilityLabel={tc("save")}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={[styles.saveBtn, { color: colors.primary }]}>Save</Text>
+              <Text style={[styles.saveBtn, { color: colors.primary }]}>{tc("save")}</Text>
             )}
           </TouchableOpacity>
         </View>
 
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            {field("NAME", "name", { placeholder: "e.g. Car loan, mortgage", autoFocus: !isEdit })}
+            {field(t("nameLabel"), "name", { placeholder: t("namePlaceholder"), autoFocus: !isEdit })}
 
-            {field("LABEL", "label", { placeholder: "e.g. Car loan" })}
+            {field(t("labelLabel"), "label", { placeholder: t("labelPlaceholder") })}
             <View style={[fieldStyles.container, { marginTop: -8 }]}>
               {chips(
                 LOAN_LABEL_SUGGESTIONS.map((l) => ({ value: l, label: l })),
@@ -258,14 +264,14 @@ export default function AddLoanScreen() {
                 (v) => set("label", v),
               )}
               <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0 }]}>
-                Any name you like. It only labels and groups the loan.
+                {t("labelHint")}
               </Text>
             </View>
 
-            {field("AMOUNT BORROWED", "principal", { placeholder: "0.00", numeric: true })}
+            {field(t("principalLabel"), "principal", { placeholder: "0.00", numeric: true })}
 
             <View style={[fieldStyles.container, { marginBottom: 0 }]}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>CURRENCY</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("currencyLabel")}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 {chips(currencyOptions.map((c) => ({ value: c, label: c })), form.currency, (v) => set("currency", v))}
               </ScrollView>
@@ -274,7 +280,7 @@ export default function AddLoanScreen() {
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>INTEREST</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("interestLabel")}</Text>
               {chips(LOAN_INTEREST_OPTIONS, form.interestMethod, (v) => set("interestMethod", v))}
               <Text style={[fieldStyles.hint, { color: colors.mutedForeground }]}>{interest.hint}</Text>
             </View>
@@ -285,84 +291,81 @@ export default function AddLoanScreen() {
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>REPAYMENT</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("repaymentLabel")}</Text>
               {chips(LOAN_REPAYMENT_OPTIONS, form.repayment, (v) => set("repayment", v))}
               <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0 }]}>
-                {form.repayment === "balloon"
-                  ? "Payments, then a lump sum at the end, like a lease buyout."
-                  : "Payments bring it to 0."}
+                {form.repayment === "balloon" ? t("balloonHint") : t("standardHint")}
               </Text>
             </View>
             {form.repayment === "balloon"
-              ? field("END PAYMENT (BUYOUT OR RESIDUAL)", "residualValue", { placeholder: "0.00", numeric: true })
+              ? field(t("endPaymentLabel"), "residualValue", { placeholder: "0.00", numeric: true })
               : null}
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>HOW OFTEN</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("howOftenLabel")}</Text>
               {chips(LOAN_FREQUENCY_OPTIONS, form.paymentFrequency, (v) => set("paymentFrequency", v))}
             </View>
 
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>SET THE PAYMENTS BY</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("setByLabel")}</Text>
               {chips(LOAN_SET_BY_OPTIONS, form.setBy, (v) => set("setBy", v))}
               <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0 }]}>
-                {form.setBy === "length" ? "We work out each payment." : "We work out how long."}
+                {form.setBy === "length" ? t("setByLengthHint") : t("setByAmountHint")}
               </Text>
             </View>
             {form.setBy === "length" ? (
               <>
-                {field("LENGTH", "length", { placeholder: "5", numeric: true })}
+                {field(t("lengthLabel"), "length", { placeholder: "5", numeric: true })}
                 <View style={[fieldStyles.container, { marginTop: -8 }]}>
                   {chips(LOAN_LENGTH_UNIT_OPTIONS, form.lengthUnit, (v) => set("lengthUnit", v))}
                 </View>
               </>
             ) : (
               field(
-                `EACH ${(LOAN_FREQUENCY_OPTIONS.find((o) => o.value === form.paymentFrequency)?.label ?? "monthly").toUpperCase()} PAYMENT`,
+                t("eachPaymentLabel", { freq: form.paymentFrequency }),
                 "paymentAmount",
                 { placeholder: "0.00", numeric: true },
               )
             )}
 
-            {field("EXTRA WITH EACH PAYMENT (OPTIONAL)", "extraPayment", { placeholder: "0.00", numeric: true })}
+            {field(t("extraLabel"), "extraPayment", { placeholder: "0.00", numeric: true })}
             <View style={[fieldStyles.container, { marginBottom: 0 }]}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>START DATE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("startDateLabel")}</Text>
               <Text style={[fieldStyles.hint, { color: colors.mutedForeground, marginTop: 0, marginBottom: 6 }]}>
-                The first payment is one period after this.
+                {t("startDateHint")}
               </Text>
               <DateField
-                title="Start date"
+                title={t("startDateTitle")}
                 value={form.startDate}
                 onChange={(d) => set("startDate", d)}
                 style={input}
-                accessibilityLabel="START DATE"
+                accessibilityLabel={t("startDateLabel")}
               />
             </View>
           </View>
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={[fieldStyles.container, { marginBottom: 0 }]}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>LINKED ACCOUNT (OPTIONAL)</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("linkedAccountLabel")}</Text>
               <View style={fieldStyles.selectRow}>
                 <TouchableOpacity
                   style={[input, fieldStyles.selectBox]}
                   onPress={() => setAccountPickerOpen(true)}
                   accessibilityRole="button"
-                  accessibilityLabel="Linked account"
+                  accessibilityLabel={t("linkedAccount")}
                 >
                   <Text style={{ color: linkedAccount ? colors.foreground : colors.mutedForeground, fontSize: 15 }} numberOfLines={1}>
-                    {linkedAccount ? safeAccountName(linkedAccount) : form.accountId ? `Account #${form.accountId}` : "None"}
+                    {linkedAccount ? safeAccountName(linkedAccount) : form.accountId ? t("accountNumber", { id: String(form.accountId) }) : tc("none")}
                   </Text>
                 </TouchableOpacity>
                 {form.accountId ? (
                   <TouchableOpacity onPress={() => set("accountId", null)} style={fieldStyles.clearBtn} hitSlop={8}>
-                    <Text style={{ color: colors.mutedForeground, fontWeight: "600" }}>Clear</Text>
+                    <Text style={{ color: colors.mutedForeground, fontWeight: "600" }}>{t("clear")}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
               <Text style={[fieldStyles.hint, { color: colors.mutedForeground }]}>
-                The account this loan is tracked on. Its balance becomes what you owe, and the loan&apos;s interest is
-                booked there.
+                {t("linkedAccountHint")}
               </Text>
             </View>
           </View>
@@ -376,7 +379,7 @@ export default function AddLoanScreen() {
               {deleting ? (
                 <ActivityIndicator size="small" color={colors.destructive} />
               ) : (
-                <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete loan</Text>
+                <Text style={[styles.deleteText, { color: colors.destructive }]}>{t("deleteLoan")}</Text>
               )}
             </TouchableOpacity>
           )}
@@ -384,7 +387,7 @@ export default function AddLoanScreen() {
 
         <PickerSheet
           visible={accountPickerOpen}
-          title="Linked account"
+          title={t("linkedAccount")}
           options={accountOptions}
           selectedId={form.accountId}
           onSelect={pickAccount}
@@ -421,7 +424,7 @@ const fieldStyles = StyleSheet.create({
   hint: { fontSize: 12, lineHeight: 17, marginTop: 6 },
   input: { fontSize: 15, borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
   chipWrap: { flexDirection: "row", flexWrap: "wrap" },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, marginRight: 8, marginBottom: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, marginEnd: 8, marginBottom: 8 },
   chipText: { fontSize: 13, fontWeight: "600" },
   selectRow: { flexDirection: "row", alignItems: "center" },
   selectBox: { flex: 1, justifyContent: "center", minHeight: 42 },

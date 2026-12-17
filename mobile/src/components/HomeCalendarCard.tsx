@@ -34,8 +34,8 @@ import {
 import type { RecurringRow, ScheduleEvent, SubscriptionRow } from "../lib/subscriptions";
 import { MonthCalendar } from "./MonthCalendar";
 import type { TransactionsCalendarDay, TransactionsCalendarResponse } from "../../../shared/types";
-
-const NETWORK_ERROR = "Cannot connect to server";
+import { useT } from "../i18n";
+import { rowChevron } from "../i18n/active";
 
 export function HomeCalendarCard({
   fallbackCurrency,
@@ -53,6 +53,7 @@ export function HomeCalendarCard({
   onOpenMonth: (monthKey: string) => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("homeCalendarCard");
   const isFocused = useIsFocused();
   const today = localDateISO();
   const [monthKey, setMonthKey] = useState(() => today.slice(0, 7));
@@ -90,22 +91,22 @@ export function HomeCalendarCard({
         setError(null);
         return;
       }
-      const message = res.success ? "The calendar could not be read." : res.error;
+      const message = res.success ? t("unreadable") : res.error;
       if (message === "Not found" || message === "HTTP 404") {
         logger.info("home-calendar", "server has no calendar route; hiding the card");
         setUnsupported(true);
         return;
       }
       logger.warn("home-calendar", "fetch failed", { month, error: message });
-      setError(message || "Couldn't load the calendar");
+      setError(message || t("loadFailed"));
     } catch (e) {
       if (mine !== req.current) return;
       logger.error("home-calendar", "fetch threw", { detail: String(e) });
-      setError(NETWORK_ERROR);
+      setError(t("cannotConnect"));
     } finally {
       if (mine === req.current) setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // Refetch on focus (a transaction added elsewhere shows up), on a month
   // change, and on the Home screen's pull-to-refresh.
@@ -155,11 +156,11 @@ export function HomeCalendarCard({
     const parts: string[] = [];
     if (d) {
       parts.push(transactionCountLabel(d.count));
-      if (d.spending > 0) parts.push(`spent ${money(d.spending)}`);
-      if (d.income > 0) parts.push(`received ${money(d.income)}`);
+      if (d.spending > 0) parts.push(t("a11ySpent", { amount: money(d.spending) }));
+      if (d.income > 0) parts.push(t("a11yReceived", { amount: money(d.income) }));
     }
     const due = expected.get(iso);
-    if (due) parts.push(`${due.length} expected`);
+    if (due) parts.push(t("a11yExpected", { count: due.length }));
     return parts.join(", ");
   };
 
@@ -172,16 +173,16 @@ export function HomeCalendarCard({
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.labelRow}>
         <View style={styles.labelLeft}>
-          <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>Calendar</Text>
+          <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>{t("title")}</Text>
           {loading ? <ActivityIndicator size="small" color={colors.primary} style={styles.spinner} /> : null}
         </View>
         <TouchableOpacity
           onPress={() => onOpenMonth(monthKey)}
           accessibilityRole="button"
-          accessibilityLabel="Open this month in Transactions"
+          accessibilityLabel={t("openMonthA11y")}
           hitSlop={8}
         >
-          <Text style={[styles.link, { color: colors.primary }]}>Open ›</Text>
+          <Text style={[styles.link, { color: colors.primary }]}>{t("open", { chevron: rowChevron() })}</Text>
         </TouchableOpacity>
       </View>
 
@@ -211,10 +212,12 @@ export function HomeCalendarCard({
           return (
             <View style={styles.dots}>
               <View
+                // i18n-ignore: test id
                 testID={d && d.income > 0 ? `home-income-dot-${day}` : undefined}
                 style={[styles.incomeDot, { backgroundColor: d && d.income > 0 ? colors.pos : "transparent" }]}
               />
               {due ? (
+                // i18n-ignore: test id
                 <View testID={`home-expected-dot-${day}`} style={[styles.incomeDot, styles.expectedDot, { borderColor: colors.primary }]} />
               ) : null}
             </View>
@@ -223,20 +226,20 @@ export function HomeCalendarCard({
       />
 
       <View style={styles.legend}>
-        <Text style={[styles.legendText, { color: colors.mutedForeground }]}>Less</Text>
+        <Text style={[styles.legendText, { color: colors.mutedForeground }]}>{t("legendLess")}</Text>
         {Array.from({ length: HEAT_LEVELS }, (_, i) => (
           <View
             key={i}
             style={[styles.swatch, { backgroundColor: heatColor(colors.neg, i + 1) ?? colors.secondary }]}
           />
         ))}
-        <Text style={[styles.legendText, { color: colors.mutedForeground }]}>More spending</Text>
+        <Text style={[styles.legendText, { color: colors.mutedForeground }]}>{t("legendMore")}</Text>
         <View style={[styles.incomeDot, styles.legendDot, { backgroundColor: colors.pos }]} />
-        <Text style={[styles.legendText, { color: colors.mutedForeground }]}>Income</Text>
+        <Text style={[styles.legendText, { color: colors.mutedForeground }]}>{t("legendIncome")}</Text>
         {expected.size > 0 ? (
           <>
             <View style={[styles.incomeDot, styles.expectedDot, styles.legendDot, { borderColor: colors.primary }]} />
-            <Text style={[styles.legendText, { color: colors.mutedForeground }]}>Expected</Text>
+            <Text style={[styles.legendText, { color: colors.mutedForeground }]}>{t("legendExpected")}</Text>
           </>
         ) : null}
       </View>
@@ -251,7 +254,7 @@ export function HomeCalendarCard({
             accessibilityRole="button"
             style={[styles.retryBtn, { borderColor: colors.border }]}
           >
-            <Text style={[styles.link, { color: colors.primary }]}>Retry</Text>
+            <Text style={[styles.link, { color: colors.primary }]}>{t("retry")}</Text>
           </TouchableOpacity>
         </View>
       ) : selected && selectedDay != null ? (
@@ -267,29 +270,29 @@ export function HomeCalendarCard({
           {selectedTotals ? (
             <>
               <View style={styles.stats}>
-                <Stat label="Spent" value={money(selectedTotals.spending)} color={colors.neg} />
-                <Stat label="Received" value={money(selectedTotals.income)} color={colors.pos} />
+                <Stat label={t("spent")} value={money(selectedTotals.spending)} color={colors.neg} />
+                <Stat label={t("received")} value={money(selectedTotals.income)} color={colors.pos} />
               </View>
               <TouchableOpacity
                 onPress={() => onOpenDay(selected)}
                 accessibilityRole="button"
                 style={[styles.openBtn, { backgroundColor: colors.secondary }]}
               >
-                <Text style={[styles.openText, { color: colors.primary }]}>See this day&apos;s transactions ›</Text>
+                <Text style={[styles.openText, { color: colors.primary }]}>{t("seeDay", { chevron: rowChevron() })}</Text>
               </TouchableOpacity>
             </>
           ) : selectedExpected.length === 0 ? (
-            <Text style={[styles.emptyDay, { color: colors.mutedForeground }]}>No transactions on this day.</Text>
+            <Text style={[styles.emptyDay, { color: colors.mutedForeground }]}>{t("emptyDay")}</Text>
           ) : null}
           {selectedExpected.length > 0 ? (
             <View style={styles.expectedList}>
-              <Text style={[styles.expectedHead, { color: colors.mutedForeground }]}>EXPECTED</Text>
+              <Text style={[styles.expectedHead, { color: colors.mutedForeground }]}>{t("expectedHead")}</Text>
               {selectedExpected.map((e, i) => (
                 <View key={`${e.name}-${i}`} style={styles.expectedRow}>
                   <Text style={[styles.expectedName, { color: colors.foreground }]} numberOfLines={1}>
                     {e.name}
                     <Text style={{ color: colors.mutedForeground }}>
-                      {e.source === "detected" ? " · usual payment" : " · subscription"}
+                      {e.source === "detected" ? t("usualPayment") : t("subscription")}
                     </Text>
                   </Text>
                   <Text style={[styles.expectedAmount, { color: e.type === "income" ? colors.pos : colors.foreground }]}>
@@ -304,18 +307,19 @@ export function HomeCalendarCard({
       ) : (
         <>
           <View style={styles.stats}>
-            <Stat label="Income" value={totals ? whole(totals.income) : "—"} color={colors.pos} />
-            <Stat label="Spending" value={totals ? whole(totals.spending) : "—"} color={colors.neg} />
+            <Stat label={t("income")} value={totals ? whole(totals.income) : "—"} color={colors.pos} />
+            <Stat label={t("spending")} value={totals ? whole(totals.spending) : "—"} color={colors.neg} />
             <Stat
-              label="Net"
+              label={t("net")}
               value={totals ? `${net > 0 ? "+" : ""}${whole(net)}` : "—"}
               color={!totals ? colors.foreground : net >= 0 ? colors.pos : colors.neg}
             />
           </View>
           {stillExpected.count > 0 ? (
             <Text style={[styles.stillExpected, { color: colors.mutedForeground }]}>
-              Still expected this month: {whole(stillExpected.bills)} out
-              {stillExpected.income > 0 ? `, ${whole(stillExpected.income)} in` : ""}
+              {stillExpected.income > 0
+                ? t("stillExpectedBoth", { out: whole(stillExpected.bills), in: whole(stillExpected.income) })
+                : t("stillExpectedOut", { out: whole(stillExpected.bills) })}
             </Text>
           ) : null}
         </>
@@ -341,7 +345,7 @@ const styles = StyleSheet.create({
   labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
   labelLeft: { flexDirection: "row", alignItems: "center" },
   cardLabel: { fontSize: 13, fontWeight: "600" },
-  spinner: { marginLeft: 8, transform: [{ scale: 0.7 }] },
+  spinner: { marginStart: 8, transform: [{ scale: 0.7 }] },
   link: { fontSize: 12, fontWeight: "600" },
   // A card-coloured border is the gutter between shaded days (and the ring of
   // the selected one), so neighbouring shades read as separate tiles.
@@ -353,20 +357,20 @@ const styles = StyleSheet.create({
   expectedList: { marginTop: 10 },
   expectedHead: { fontSize: 11, fontWeight: "700", letterSpacing: 0.5, marginBottom: 4 },
   expectedRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 3 },
-  expectedName: { flex: 1, fontSize: 13, marginRight: 8 },
+  expectedName: { flex: 1, fontSize: 13, marginEnd: 8 },
   expectedAmount: { fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
   stillExpected: { fontSize: 12, marginTop: 8 },
   legend: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", marginTop: 8 },
   legendText: { fontSize: 11, marginHorizontal: 4 },
   swatch: { width: 12, height: 12, borderRadius: 3, marginHorizontal: 1.5 },
-  legendDot: { marginTop: 0, marginLeft: 10 },
+  legendDot: { marginTop: 0, marginStart: 10 },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 12 },
   stats: { flexDirection: "row", gap: 12 },
   stat: { flex: 1 },
   statLabel: { fontSize: 12, marginBottom: 2 },
   statValue: { fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
   dayHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 },
-  dayTitle: { fontSize: 15, fontWeight: "700", flexShrink: 1, marginRight: 8 },
+  dayTitle: { fontSize: 15, fontWeight: "700", flexShrink: 1, marginEnd: 8 },
   dayCount: { fontSize: 12 },
   emptyDay: { fontSize: 13, paddingVertical: 4 },
   openBtn: { marginTop: 12, borderRadius: 10, paddingVertical: 10, alignItems: "center" },

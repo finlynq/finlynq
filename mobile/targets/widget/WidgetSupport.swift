@@ -24,25 +24,82 @@ enum WidgetLink {
   }
 }
 
+/**
+ * The widgets' words. The app writes them into the snapshot in the language it
+ * shows (`language`, see mobile/src/lib/widgets/snapshot.ts), so the widgets
+ * read like the app; without one they stay in English. The gallery names
+ * (configurationDisplayName) are fixed when the extension loads, so they are
+ * the English ones.
+ */
 enum WidgetText {
-  static let leftToSpend = "Left to spend"
-  static let upcoming = "Upcoming payments"
-  static let netWorth = "Net worth"
-  static let quickAdd = "Add transaction"
-  static let openToUpdate = "Open Finlynq to update"
-  static let nothingDue = "Nothing due soon"
-  static let today = "Today"
-  static let tomorrow = "Tomorrow"
-  static let over = "Over"
-  static let overBudget = "Over budget"
-  static let spentThisMonth = "Spent this month"
-  static let noBudget = "No budget set"
-  static let lastDay = "Last day"
-  static let assets = "Assets"
-  static let debts = "Debts"
+  private static func label(_ key: String, _ english: String) -> String {
+    WidgetLanguageBox.shared.value?.labels[key] ?? english
+  }
+
+  static var leftToSpend: String { label("leftToSpend", "Left to spend") }
+  static var upcoming: String { label("upcoming", "Upcoming payments") }
+  static var netWorth: String { label("netWorth", "Net worth") }
+  static var quickAdd: String { label("quickAdd", "Add transaction") }
+  static var openToUpdate: String { label("openToUpdate", "Open Finlynq to update") }
+  static var nothingDue: String { label("nothingDue", "Nothing due soon") }
+  static var today: String { label("today", "Today") }
+  static var tomorrow: String { label("tomorrow", "Tomorrow") }
+  static var over: String { label("over", "Over") }
+  static var overBudget: String { label("overBudget", "Over budget") }
+  static var spentThisMonth: String { label("spentThisMonth", "Spent this month") }
+  static var noBudget: String { label("noBudget", "No budget set") }
+  static var assets: String { label("assets", "Assets") }
+  static var debts: String { label("debts", "Debts") }
   static let hiddenAmount = "••••"
   static let hiddenPercent = "•••"
   static let noPercent = "–"
+
+  static func ofBudget(_ amount: String) -> String {
+    label("ofBudget", "of {amount}").replacingOccurrences(of: "{amount}", with: amount)
+  }
+
+  static func budgetWas(_ amount: String) -> String {
+    label("budgetWas", "Budget {amount}").replacingOccurrences(of: "{amount}", with: amount)
+  }
+
+  /** "12 days left", "1 day left" or "Last day". */
+  static func daysLeft(_ days: Int) -> String {
+    if let list = WidgetLanguageBox.shared.value?.daysLeft, list.indices.contains(days) { return list[days] }
+    if days == 0 { return "Last day" }
+    return days == 1 ? "1 day left" : "\(days) days left"
+  }
+
+  /** "2h" or "3d". */
+  static func age(hours: Int) -> String {
+    hours < 24
+      ? label("ageHours", "{n}h").replacingOccurrences(of: "{n}", with: String(hours))
+      : label("ageDays", "{n}d").replacingOccurrences(of: "{n}", with: String(hours / 24))
+  }
+
+  static func updatedAgo(_ age: String) -> String {
+    label("updatedAgo", "Updated {age} ago").replacingOccurrences(of: "{age}", with: age)
+  }
+
+  static func ago(_ age: String) -> String {
+    label("ago", "{age} ago").replacingOccurrences(of: "{age}", with: age)
+  }
+
+  /** The app's direction: right to left in Arabic and Urdu, whatever the phone's language. */
+  static var layoutDirection: LayoutDirection {
+    (WidgetLanguageBox.shared.value?.rtl ?? false) ? .rightToLeft : .leftToRight
+  }
+}
+
+/** The language of the last snapshot read; every widget reads the same one. */
+final class WidgetLanguageBox: @unchecked Sendable {
+  static let shared = WidgetLanguageBox()
+  private let lock = NSLock()
+  private var current: WidgetLanguage?
+
+  var value: WidgetLanguage? {
+    get { lock.lock(); defer { lock.unlock() }; return current }
+    set { lock.lock(); current = newValue; lock.unlock() }
+  }
 }
 
 /** The app's palettes (src/theme/colors.ts), the same as the Android widgets. */

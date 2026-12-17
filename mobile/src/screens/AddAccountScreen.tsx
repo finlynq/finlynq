@@ -26,11 +26,14 @@ import {
 import { accountFormFromRow } from "../lib/edit-prefill";
 import { PickerSheet } from "../components/picker-sheet";
 import type { AccountsStackParamList } from "../navigation/AccountsStack";
+import { useT } from "../i18n";
 
 type AccountType = "A" | "L";
 
 export default function AddAccountScreen() {
   const { colors } = useTheme();
+  const t = useT("addAccount");
+  const tc = useT("common");
   const navigation = useNavigation<{ goBack: () => void }>();
   const route = useRoute<RouteProp<AccountsStackParamList, "AddAccount">>();
   const editAccount = route.params?.account ?? null;
@@ -92,14 +95,14 @@ export default function AddAccountScreen() {
 
   // Flipping type swaps the valid group list — reset group to the first option
   // of the new type so we never submit a group that belongs to the other type.
-  const onSelectType = (t: AccountType) => {
-    setType(t);
-    setGroup(ACCOUNT_GROUPS[t][0]);
+  const onSelectType = (next: AccountType) => {
+    setType(next);
+    setGroup(ACCOUNT_GROUPS[next][0]);
   };
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert("Error", "Please enter an account name");
+      Alert.alert(tc("error"), t("nameRequired"));
       return;
     }
     setSaving(true);
@@ -121,12 +124,12 @@ export default function AddAccountScreen() {
         navigation.goBack();
       } else {
         logger.warn("add-account", "save rejected", { error: res.error });
-        Alert.alert("Error", "error" in res ? res.error : "Failed to save account");
+        Alert.alert(tc("error"), "error" in res ? res.error : t("saveFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("add-account", "save threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -175,20 +178,21 @@ export default function AddAccountScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
+        // i18n-ignore: keyboard behavior, not text
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]}>
-            {isEdit ? "Edit Account" : "Add Account"}
+            {isEdit ? t("titleEdit") : t("titleAdd")}
           </Text>
           <TouchableOpacity onPress={handleSave} disabled={saving}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={[styles.saveBtn, { color: colors.primary }]}>Save</Text>
+              <Text style={[styles.saveBtn, { color: colors.primary }]}>{tc("save")}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -197,12 +201,12 @@ export default function AddAccountScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {/* Name */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NAME</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("nameLabel")}</Text>
               <TextInput
                 style={[fieldStyles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                 value={name}
                 onChangeText={setName}
-                placeholder="e.g. Everyday Checking"
+                placeholder={t("namePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 autoFocus={!isEdit}
               />
@@ -210,33 +214,33 @@ export default function AddAccountScreen() {
 
             {/* Type */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TYPE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("typeLabel")}</Text>
               {renderChips(ACCOUNT_TYPES, type, onSelectType)}
             </View>
 
             {/* Group (dynamic per type) */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>GROUP</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("groupLabel")}</Text>
               {renderChips(ACCOUNT_GROUPS[type], group, setGroup)}
             </View>
 
             {/* Currency */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>CURRENCY</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("currencyLabel")}</Text>
               {renderChips(
                 currencyOptions,
                 currency,
                 pickCurrency,
                 <TouchableOpacity
                   onPress={() => setCurrencyPickerOpen(true)}
-                  accessibilityLabel="More currencies"
+                  accessibilityLabel={t("moreCurrencies")}
                   style={[
                     fieldStyles.chip,
                     { backgroundColor: colors.secondary, borderColor: colors.border },
                   ]}
                 >
                   <Text style={[fieldStyles.chipText, { color: colors.primary }]} numberOfLines={1}>
-                    More…
+                    {t("more")}
                   </Text>
                 </TouchableOpacity>,
               )}
@@ -244,12 +248,12 @@ export default function AddAccountScreen() {
 
             {/* Alias (optional) */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>ALIAS (OPTIONAL)</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("aliasLabel")}</Text>
               <TextInput
                 style={[fieldStyles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                 value={alias}
                 onChangeText={setAlias}
-                placeholder="Short nickname"
+                placeholder={t("aliasPlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 maxLength={64}
               />
@@ -257,7 +261,7 @@ export default function AddAccountScreen() {
 
             {/* Note (optional) */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NOTE (OPTIONAL)</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("noteLabel")}</Text>
               <TextInput
                 style={[
                   fieldStyles.input,
@@ -265,7 +269,7 @@ export default function AddAccountScreen() {
                 ]}
                 value={note}
                 onChangeText={setNote}
-                placeholder="Optional note"
+                placeholder={t("notePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 multiline
               />
@@ -274,7 +278,7 @@ export default function AddAccountScreen() {
 
           {!isEdit && (
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Set the starting balance by adding a transaction once the account exists.
+              {t("startingBalanceHint")}
             </Text>
           )}
         </ScrollView>
@@ -282,7 +286,7 @@ export default function AddAccountScreen() {
 
       <PickerSheet
         visible={currencyPickerOpen}
-        title="Currency"
+        title={t("currencyPickerTitle")}
         options={CURRENCY_PICKER_OPTIONS}
         selectedId={selectedCurrencyId >= 0 ? selectedCurrencyId : null}
         onSelect={(id) => {
@@ -335,7 +339,7 @@ const fieldStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    marginRight: 8,
+    marginEnd: 8,
   },
   chipText: { fontSize: 13, fontWeight: "500" },
 });

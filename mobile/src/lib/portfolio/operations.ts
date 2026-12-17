@@ -14,6 +14,15 @@ import type {
 } from "../../../../shared/types";
 import type { IconName } from "../../components/icon";
 import { findCashSleeve } from "./holdings";
+import { tr } from "../../i18n";
+import { ltrIsolate } from "../../i18n/active";
+import type { MessageValues } from "../../i18n/icu";
+
+// Every label here is a catalog key under `portfolioOperationsLib.*`,
+// translated when it is READ (getters below), never at module load, so a
+// language switch shows at once and English stays exactly as before.
+const NS = "portfolioOperationsLib";
+const L = (key: string, values?: MessageValues): string => tr(`${NS}.${key}`, values);
 
 // --- Field descriptors --------------------------------------------------
 
@@ -31,20 +40,43 @@ type NumberKey =
   | "feeAmount";
 type TextKey = "payee" | "note" | "tags";
 
-export type FieldSpec =
-  | { kind: "account"; key: AccountKey; label: string; scope: "investment" | "nonInvestment" }
-  | { kind: "holding"; key: HoldingKey; accountKey: AccountKey; label: string }
-  | { kind: "relatedHolding"; accountKey: AccountKey; label: string }
-  | { kind: "sleeveCurrency"; key: CurrencyKey; accountKey: AccountKey; label: string }
-  | { kind: "currency"; key: CurrencyKey; label: string }
-  | { kind: "number"; key: NumberKey; label: string; placeholder?: string; optional?: boolean }
-  | { kind: "amount"; label: string }
-  | { kind: "signToggle"; label: string }
-  | { kind: "incomeType"; label: string }
-  | { kind: "lotPicker"; label: string }
-  | { kind: "category"; label: string }
-  | { kind: "date"; label: string }
-  | { kind: "text"; key: TextKey; label: string; placeholder?: string; multiline?: boolean };
+type FieldShape =
+  | { kind: "account"; key: AccountKey; scope: "investment" | "nonInvestment" }
+  | { kind: "holding"; key: HoldingKey; accountKey: AccountKey }
+  | { kind: "relatedHolding"; accountKey: AccountKey }
+  | { kind: "sleeveCurrency"; key: CurrencyKey; accountKey: AccountKey }
+  | { kind: "currency"; key: CurrencyKey }
+  | { kind: "number"; key: NumberKey; optional?: boolean }
+  | { kind: "amount" }
+  | { kind: "signToggle" }
+  | { kind: "incomeType" }
+  | { kind: "lotPicker" }
+  | { kind: "category" }
+  | { kind: "date" }
+  | { kind: "text"; key: TextKey; multiline?: boolean };
+
+/** Catalog keys: `fields.<labelKey>`, `placeholders.<placeholderKey>`. */
+type FieldKeys = { labelKey: string; placeholderKey?: string };
+
+/** A field: its shape, its keys, and `label` / `placeholder` in the active language. */
+export type FieldSpec = FieldShape &
+  FieldKeys & { readonly label: string; readonly placeholder?: string };
+
+function fieldList(specs: Array<FieldShape & FieldKeys>): FieldSpec[] {
+  return specs.map(
+    (spec) =>
+      Object.defineProperties(
+        { ...spec },
+        {
+          label: { get: () => L(`fields.${spec.labelKey}`), enumerable: true },
+          placeholder: {
+            get: () => (spec.placeholderKey ? L(`placeholders.${spec.placeholderKey}`) : undefined),
+            enumerable: true,
+          },
+        },
+      ) as FieldSpec,
+  );
+}
 
 // --- Form state ---------------------------------------------------------
 
@@ -89,10 +121,12 @@ export interface OpContext {
 
 export interface OpConfig {
   key: PortfolioOpKey;
-  title: string;
-  submitLabel: string;
+  /** Catalog key under `portfolioOperationsLib.ops` (title / submit / subtitle). */
+  textKey: string;
+  readonly title: string;
+  readonly submitLabel: string;
   icon: IconName;
-  subtitle: string;
+  readonly subtitle: string;
   fields: FieldSpec[];
   /** Big amount-card label (when the op uses the headline amount field). */
   amountLabel?: (state: OpState, ctx: OpContext) => string;
@@ -160,29 +194,44 @@ function holdingCurrency(ctx: OpContext, holdingId: number | null): string | nul
   return h ? (h.currency ?? "").toUpperCase() : null;
 }
 
+/** Adds the translated `title` / `submitLabel` / `subtitle` getters. */
+function withOpText(
+  textKey: string,
+  config: Omit<OpConfig, "textKey" | "title" | "submitLabel" | "subtitle">,
+): OpConfig {
+  return Object.defineProperties(
+    { ...config, textKey },
+    {
+      title: { get: () => L(`ops.${textKey}.title`), enumerable: true },
+      submitLabel: { get: () => L(`ops.${textKey}.submit`), enumerable: true },
+      subtitle: { get: () => L(`ops.${textKey}.subtitle`), enumerable: true },
+    },
+  ) as OpConfig;
+}
+
+/** A currency code inside a label, or "—" when there is none yet. */
+const ccyOrDash = (ccy: string | null | undefined): string => (ccy == null ? "—" : ltrIsolate(ccy));
+
 // --- The 8 configs ------------------------------------------------------
 
-const buy: OpConfig = {
+const buy: OpConfig = withOpText("buy", {
   key: "buy",
-  title: "Buy",
-  submitLabel: "Record buy",
   icon: "add",
-  subtitle: "Acquire shares",
-  fields: [
-    { kind: "amount", label: "Total cost" },
-    { kind: "account", key: "accountId", label: "Account", scope: "investment" },
-    { kind: "holding", key: "holdingId", accountKey: "accountId", label: "Holding" },
-    { kind: "number", key: "qty", label: "Quantity" },
-    { kind: "date", label: "Date" },
-    { kind: "text", key: "payee", label: "Payee (optional)", placeholder: "Broker name" },
-    { kind: "text", key: "note", label: "Note (optional)", multiline: true },
-  ],
-  amountLabel: (s, ctx) => `Total cost · ${holdingCurrency(ctx, s.holdingId) ?? "—"}`,
+  fields: fieldList([
+    { kind: "amount", labelKey: "totalCost" },
+    { kind: "account", key: "accountId", labelKey: "account", scope: "investment" },
+    { kind: "holding", key: "holdingId", accountKey: "accountId", labelKey: "holding" },
+    { kind: "number", key: "qty", labelKey: "quantity" },
+    { kind: "date", labelKey: "date" },
+    { kind: "text", key: "payee", labelKey: "payeeOptional", placeholderKey: "brokerName" },
+    { kind: "text", key: "note", labelKey: "noteOptional", multiline: true },
+  ]),
+  amountLabel: (s, ctx) => L("amount.totalCost", { currency: ccyOrDash(holdingCurrency(ctx, s.holdingId)) }),
   validate: (s) => {
-    if (num(s.amount) <= 0) return "Enter a total cost";
-    if (s.accountId == null) return "Pick an account";
-    if (s.holdingId == null) return "Pick a holding";
-    if (num(s.qty) <= 0) return "Enter a quantity";
+    if (num(s.amount) <= 0) return L("errors.enterATotalCost");
+    if (s.accountId == null) return L("errors.pickAnAccount");
+    if (s.holdingId == null) return L("errors.pickAHolding");
+    if (num(s.qty) <= 0) return L("errors.enterAQuantity");
     return null;
   },
   toBody: (s) => ({
@@ -216,32 +265,29 @@ const buy: OpConfig = {
       ? null
       : { accountId: s.accountId, currency: ccy };
   },
-};
+});
 
-const sell: OpConfig = {
+const sell: OpConfig = withOpText("sell", {
   key: "sell",
-  title: "Sell",
-  submitLabel: "Record sell",
   icon: "minus",
-  subtitle: "Dispose · lots",
-  fields: [
-    { kind: "amount", label: "Total proceeds" },
-    { kind: "account", key: "accountId", label: "Account", scope: "investment" },
-    { kind: "holding", key: "holdingId", accountKey: "accountId", label: "Holding" },
-    { kind: "lotPicker", label: "Lots" },
-    { kind: "number", key: "qty", label: "Quantity" },
-    { kind: "date", label: "Date" },
-    { kind: "text", key: "payee", label: "Payee (optional)" },
-    { kind: "text", key: "note", label: "Note (optional)", multiline: true },
-  ],
-  amountLabel: (s, ctx) => `Total proceeds · ${holdingCurrency(ctx, s.holdingId) ?? "—"}`,
+  fields: fieldList([
+    { kind: "amount", labelKey: "totalProceeds" },
+    { kind: "account", key: "accountId", labelKey: "account", scope: "investment" },
+    { kind: "holding", key: "holdingId", accountKey: "accountId", labelKey: "holding" },
+    { kind: "lotPicker", labelKey: "lots" },
+    { kind: "number", key: "qty", labelKey: "quantity" },
+    { kind: "date", labelKey: "date" },
+    { kind: "text", key: "payee", labelKey: "payeeOptional" },
+    { kind: "text", key: "note", labelKey: "noteOptional", multiline: true },
+  ]),
+  amountLabel: (s, ctx) => L("amount.totalProceeds", { currency: ccyOrDash(holdingCurrency(ctx, s.holdingId)) }),
   validate: (s) => {
-    if (num(s.amount) <= 0) return "Enter total proceeds";
-    if (s.accountId == null) return "Pick an account";
-    if (s.holdingId == null) return "Pick a holding";
-    if (num(s.qty) <= 0) return "Enter a quantity to sell";
+    if (num(s.amount) <= 0) return L("errors.enterTotalProceeds");
+    if (s.accountId == null) return L("errors.pickAnAccount");
+    if (s.holdingId == null) return L("errors.pickAHolding");
+    if (num(s.qty) <= 0) return L("errors.enterAQuantityToSell");
     if (s.useLots && s.lotSelection.length === 0)
-      return "Pick at least one lot (or turn off lot selection for FIFO)";
+      return L("errors.pickAtLeastOneLot");
     return null;
   },
   toBody: (s) => ({
@@ -278,34 +324,31 @@ const sell: OpConfig = {
       ? null
       : { accountId: s.accountId, currency: ccy };
   },
-};
+});
 
-const swap: OpConfig = {
+const swap: OpConfig = withOpText("swap", {
   key: "swap",
-  title: "Swap",
-  submitLabel: "Record swap",
   icon: "swap",
-  subtitle: "Sell + buy",
-  fields: [
-    { kind: "account", key: "accountId", label: "Account", scope: "investment" },
-    { kind: "holding", key: "sourceHoldingId", accountKey: "accountId", label: "Sell holding" },
-    { kind: "number", key: "sourceQty", label: "Quantity sold" },
-    { kind: "number", key: "sourceProceeds", label: "Proceeds" },
-    { kind: "holding", key: "destHoldingId", accountKey: "accountId", label: "Buy holding" },
-    { kind: "number", key: "destQty", label: "Quantity bought" },
-    { kind: "number", key: "destCost", label: "Cost" },
-    { kind: "date", label: "Date" },
-    { kind: "text", key: "note", label: "Note (optional)", multiline: true },
-  ],
+  fields: fieldList([
+    { kind: "account", key: "accountId", labelKey: "account", scope: "investment" },
+    { kind: "holding", key: "sourceHoldingId", accountKey: "accountId", labelKey: "sellHolding" },
+    { kind: "number", key: "sourceQty", labelKey: "quantitySold" },
+    { kind: "number", key: "sourceProceeds", labelKey: "proceeds" },
+    { kind: "holding", key: "destHoldingId", accountKey: "accountId", labelKey: "buyHolding" },
+    { kind: "number", key: "destQty", labelKey: "quantityBought" },
+    { kind: "number", key: "destCost", labelKey: "cost" },
+    { kind: "date", labelKey: "date" },
+    { kind: "text", key: "note", labelKey: "noteOptional", multiline: true },
+  ]),
   validate: (s) => {
-    if (s.accountId == null) return "Pick an account";
-    if (s.sourceHoldingId == null) return "Pick the holding to sell";
-    if (num(s.sourceQty) <= 0) return "Enter quantity sold";
-    if (num(s.sourceProceeds) <= 0) return "Enter proceeds";
-    if (s.destHoldingId == null) return "Pick the holding to buy";
-    if (num(s.destQty) <= 0) return "Enter quantity bought";
-    if (num(s.destCost) <= 0) return "Enter cost";
-    if (s.sourceHoldingId === s.destHoldingId) return "Sell and buy holdings must differ";
+    if (s.accountId == null) return L("errors.pickAnAccount");
+    if (s.sourceHoldingId == null) return L("errors.pickTheHoldingToSell");
+    if (num(s.sourceQty) <= 0) return L("errors.enterQuantitySold");
+    if (num(s.sourceProceeds) <= 0) return L("errors.enterProceeds");
+    if (s.destHoldingId == null) return L("errors.pickTheHoldingToBuy");
+    if (num(s.destQty) <= 0) return L("errors.enterQuantityBought");
+    if (num(s.destCost) <= 0) return L("errors.enterCost");
+    if (s.sourceHoldingId === s.destHoldingId) return L("errors.sellAndBuyHoldingsMustDiffer");
     return null;
   },
   toBody: (s) => ({
@@ -334,28 +377,25 @@ const swap: OpConfig = {
           date: d.date ?? todayStr(),
           note: d.note ?? "",
         },
-};
+});
 
-const transfer: OpConfig = {
+const transfer: OpConfig = withOpText("transfer", {
   key: "transfer",
-  title: "Transfer",
-  submitLabel: "Record transfer",
   icon: "transfer",
-  subtitle: "In-kind, acct→acct",
-  fields: [
-    { kind: "account", key: "sourceAccountId", label: "From account", scope: "investment" },
-    { kind: "account", key: "destAccountId", label: "To account", scope: "investment" },
-    { kind: "holding", key: "holdingId", accountKey: "sourceAccountId", label: "Holding" },
-    { kind: "number", key: "qty", label: "Quantity" },
-    { kind: "date", label: "Date" },
-    { kind: "text", key: "note", label: "Note (optional)", multiline: true },
-  ],
+  fields: fieldList([
+    { kind: "account", key: "sourceAccountId", labelKey: "fromAccount", scope: "investment" },
+    { kind: "account", key: "destAccountId", labelKey: "toAccount", scope: "investment" },
+    { kind: "holding", key: "holdingId", accountKey: "sourceAccountId", labelKey: "holding" },
+    { kind: "number", key: "qty", labelKey: "quantity" },
+    { kind: "date", labelKey: "date" },
+    { kind: "text", key: "note", labelKey: "noteOptional", multiline: true },
+  ]),
   validate: (s) => {
-    if (s.sourceAccountId == null) return "Pick a source account";
-    if (s.destAccountId == null) return "Pick a destination account";
-    if (s.sourceAccountId === s.destAccountId) return "From and To must differ";
-    if (s.holdingId == null) return "Pick a holding";
-    if (num(s.qty) <= 0) return "Enter a quantity";
+    if (s.sourceAccountId == null) return L("errors.pickASourceAccount");
+    if (s.destAccountId == null) return L("errors.pickADestinationAccount");
+    if (s.sourceAccountId === s.destAccountId) return L("errors.fromAndToMustDiffer");
+    if (s.holdingId == null) return L("errors.pickAHolding");
+    if (num(s.qty) <= 0) return L("errors.enterAQuantity");
     return null;
   },
   toBody: (s) => ({
@@ -378,31 +418,29 @@ const transfer: OpConfig = {
           date: d.date ?? todayStr(),
           note: d.note ?? "",
         },
-};
+});
 
-const incomeExpense: OpConfig = {
+const incomeExpense: OpConfig = withOpText("incomeExpense", {
   key: "income-expense",
-  title: "Income / Expense",
-  submitLabel: "Record",
   icon: "dollar",
-  subtitle: "Dividend · interest · fee",
-  fields: [
-    { kind: "amount", label: "Amount" },
-    { kind: "signToggle", label: "Type" },
-    { kind: "incomeType", label: "Entry type" },
-    { kind: "account", key: "accountId", label: "Account", scope: "investment" },
-    { kind: "sleeveCurrency", key: "currency", accountKey: "accountId", label: "Cash sleeve" },
-    { kind: "relatedHolding", accountKey: "accountId", label: "Related holding (optional)" },
-    { kind: "category", label: "Category (only used for “Other”)" },
-    { kind: "date", label: "Date" },
-    { kind: "text", key: "payee", label: "Payee (optional)" },
-    { kind: "text", key: "note", label: "Note (optional)", multiline: true },
-  ],
-  amountLabel: (s) => `Amount · ${s.currency || "—"} (${s.isExpense ? "expense" : "income"})`,
+  fields: fieldList([
+    { kind: "amount", labelKey: "amount" },
+    { kind: "signToggle", labelKey: "type" },
+    { kind: "incomeType", labelKey: "entryType" },
+    { kind: "account", key: "accountId", labelKey: "account", scope: "investment" },
+    { kind: "sleeveCurrency", key: "currency", accountKey: "accountId", labelKey: "cashSleeve" },
+    { kind: "relatedHolding", accountKey: "accountId", labelKey: "relatedHoldingOptional" },
+    { kind: "category", labelKey: "categoryOtherOnly" },
+    { kind: "date", labelKey: "date" },
+    { kind: "text", key: "payee", labelKey: "payeeOptional" },
+    { kind: "text", key: "note", labelKey: "noteOptional", multiline: true },
+  ]),
+  amountLabel: (s) =>
+    L("amount.incomeExpense", { currency: ccyOrDash(s.currency || null), kind: s.isExpense ? "expense" : "income" }),
   validate: (s) => {
-    if (num(s.amount) <= 0) return "Enter an amount";
-    if (s.accountId == null) return "Pick an account";
-    if (!s.currency) return "Pick a cash sleeve currency";
+    if (num(s.amount) <= 0) return L("errors.enterAnAmount");
+    if (s.accountId == null) return L("errors.pickAnAccount");
+    if (!s.currency) return L("errors.pickACashSleeveCurrency");
     return null;
   },
   toBody: (s) => {
@@ -444,32 +482,29 @@ const incomeExpense: OpConfig = {
     s.accountId != null && s.currency && !findCashSleeve(ctx.holdings, s.accountId, s.currency)
       ? { accountId: s.accountId, currency: s.currency.toUpperCase() }
       : null,
-};
+});
 
-const fxConversion: OpConfig = {
+const fxConversion: OpConfig = withOpText("fxConversion", {
   key: "fx-conversion",
-  title: "FX Conversion",
-  submitLabel: "Record conversion",
   icon: "fx",
-  subtitle: "Currency sleeve → sleeve",
-  fields: [
-    { kind: "account", key: "accountId", label: "Account", scope: "investment" },
-    { kind: "sleeveCurrency", key: "fromCurrency", accountKey: "accountId", label: "From currency" },
-    { kind: "number", key: "fromAmount", label: "From amount" },
-    { kind: "currency", key: "toCurrency", label: "To currency" },
-    { kind: "number", key: "toAmount", label: "To amount" },
-    { kind: "number", key: "feeAmount", label: "Fee (optional)", optional: true },
-    { kind: "date", label: "Date" },
-    { kind: "text", key: "note", label: "Note (optional)", multiline: true },
-  ],
+  fields: fieldList([
+    { kind: "account", key: "accountId", labelKey: "account", scope: "investment" },
+    { kind: "sleeveCurrency", key: "fromCurrency", accountKey: "accountId", labelKey: "fromCurrency" },
+    { kind: "number", key: "fromAmount", labelKey: "fromAmount" },
+    { kind: "currency", key: "toCurrency", labelKey: "toCurrency" },
+    { kind: "number", key: "toAmount", labelKey: "toAmount" },
+    { kind: "number", key: "feeAmount", labelKey: "feeOptional", optional: true },
+    { kind: "date", labelKey: "date" },
+    { kind: "text", key: "note", labelKey: "noteOptional", multiline: true },
+  ]),
   validate: (s) => {
-    if (s.accountId == null) return "Pick an account";
-    if (!s.fromCurrency) return "Pick the from currency";
-    if (num(s.fromAmount) <= 0) return "Enter the from amount";
-    if (!s.toCurrency) return "Pick the to currency";
-    if (num(s.toAmount) <= 0) return "Enter the to amount";
+    if (s.accountId == null) return L("errors.pickAnAccount");
+    if (!s.fromCurrency) return L("errors.pickTheFromCurrency");
+    if (num(s.fromAmount) <= 0) return L("errors.enterTheFromAmount");
+    if (!s.toCurrency) return L("errors.pickTheToCurrency");
+    if (num(s.toAmount) <= 0) return L("errors.enterTheToAmount");
     if (s.fromCurrency.toUpperCase() === s.toCurrency.toUpperCase())
-      return "From and To currencies must differ";
+      return L("errors.fromAndToCurrenciesMustDiffer");
     return null;
   },
   toBody: (s) => ({
@@ -500,30 +535,27 @@ const fxConversion: OpConfig = {
     s.accountId != null && s.fromCurrency && !findCashSleeve(ctx.holdings, s.accountId, s.fromCurrency)
       ? { accountId: s.accountId, currency: s.fromCurrency.toUpperCase() }
       : null,
-};
+});
 
-const deposit: OpConfig = {
+const deposit: OpConfig = withOpText("deposit", {
   key: "deposit",
-  title: "Brokerage Deposit",
-  submitLabel: "Record deposit",
   icon: "depositDown",
-  subtitle: "Fund from bank",
-  fields: [
-    { kind: "amount", label: "Amount" },
-    { kind: "account", key: "sourceAccountId", label: "From (bank)", scope: "nonInvestment" },
-    { kind: "account", key: "destAccountId", label: "To (brokerage)", scope: "investment" },
-    { kind: "date", label: "Date" },
-    { kind: "text", key: "payee", label: "Payee (optional)" },
-    { kind: "text", key: "note", label: "Note (optional)", multiline: true },
-  ],
+  fields: fieldList([
+    { kind: "amount", labelKey: "amount" },
+    { kind: "account", key: "sourceAccountId", labelKey: "fromBank", scope: "nonInvestment" },
+    { kind: "account", key: "destAccountId", labelKey: "toBrokerage", scope: "investment" },
+    { kind: "date", labelKey: "date" },
+    { kind: "text", key: "payee", labelKey: "payeeOptional" },
+    { kind: "text", key: "note", labelKey: "noteOptional", multiline: true },
+  ]),
   amountLabel: (s, ctx) => {
     const acc = ctx.accounts.find((a) => a.accountId === s.sourceAccountId);
-    return `Amount · ${acc?.currency ?? "—"}`;
+    return L("amount.currency", { currency: ccyOrDash(acc?.currency) });
   },
   validate: (s) => {
-    if (num(s.amount) <= 0) return "Enter an amount";
-    if (s.sourceAccountId == null) return "Pick a bank account";
-    if (s.destAccountId == null) return "Pick a brokerage account";
+    if (num(s.amount) <= 0) return L("errors.enterAnAmount");
+    if (s.sourceAccountId == null) return L("errors.pickABankAccount");
+    if (s.destAccountId == null) return L("errors.pickABrokerageAccount");
     return null;
   },
   toBody: (s) => ({
@@ -547,30 +579,27 @@ const deposit: OpConfig = {
           note: d.note ?? "",
           tags: d.tags ?? "",
         },
-};
+});
 
-const withdrawal: OpConfig = {
+const withdrawal: OpConfig = withOpText("withdrawal", {
   key: "withdrawal",
-  title: "Brokerage Withdrawal",
-  submitLabel: "Record withdrawal",
   icon: "withdrawUp",
-  subtitle: "Cash out to bank",
-  fields: [
-    { kind: "amount", label: "Amount" },
-    { kind: "account", key: "sourceAccountId", label: "From (brokerage)", scope: "investment" },
-    { kind: "account", key: "destAccountId", label: "To (bank)", scope: "nonInvestment" },
-    { kind: "date", label: "Date" },
-    { kind: "text", key: "payee", label: "Payee (optional)" },
-    { kind: "text", key: "note", label: "Note (optional)", multiline: true },
-  ],
+  fields: fieldList([
+    { kind: "amount", labelKey: "amount" },
+    { kind: "account", key: "sourceAccountId", labelKey: "fromBrokerage", scope: "investment" },
+    { kind: "account", key: "destAccountId", labelKey: "toBank", scope: "nonInvestment" },
+    { kind: "date", labelKey: "date" },
+    { kind: "text", key: "payee", labelKey: "payeeOptional" },
+    { kind: "text", key: "note", labelKey: "noteOptional", multiline: true },
+  ]),
   amountLabel: (s, ctx) => {
     const acc = ctx.accounts.find((a) => a.accountId === s.destAccountId);
-    return `Amount · ${acc?.currency ?? "—"}`;
+    return L("amount.currency", { currency: ccyOrDash(acc?.currency) });
   },
   validate: (s) => {
-    if (num(s.amount) <= 0) return "Enter an amount";
-    if (s.sourceAccountId == null) return "Pick a brokerage account";
-    if (s.destAccountId == null) return "Pick a bank account";
+    if (num(s.amount) <= 0) return L("errors.enterAnAmount");
+    if (s.sourceAccountId == null) return L("errors.pickABrokerageAccount");
+    if (s.destAccountId == null) return L("errors.pickABankAccount");
     return null;
   },
   toBody: (s) => ({
@@ -594,7 +623,7 @@ const withdrawal: OpConfig = {
           note: d.note ?? "",
           tags: d.tags ?? "",
         },
-};
+});
 
 export const OP_CONFIGS: Record<PortfolioOpKey, OpConfig> = {
   buy,

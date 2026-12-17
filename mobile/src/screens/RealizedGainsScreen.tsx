@@ -27,6 +27,8 @@ import { formatCurrency, safeName, formatShortDate } from "../lib/format";
 import { currencyTotals, formatPerShare, formatQty, signedMoney } from "../lib/portfolio/format";
 import { Icon } from "../components/icon";
 import type { RealizedGainsResult, RealizedGainRow } from "../../../shared/types";
+import { useT } from "../i18n";
+import { flowArrow, ltrIsolate } from "../i18n/active";
 import type { PortfolioStackParamList } from "../navigation/PortfolioStack";
 
 type Props = NativeStackScreenProps<PortfolioStackParamList, "RealizedGains">;
@@ -39,6 +41,7 @@ function recentYears(): number[] {
 
 export default function RealizedGainsScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("realizedGains");
   const [year, setYear] = useState<number | null>(recentYears()[0]);
   const [term, setTerm] = useState<Term>("all");
   const [unified, setUnified] = useState(false);
@@ -72,13 +75,13 @@ export default function RealizedGainsScreen({ navigation, route }: Props) {
       } catch (e) {
         if (seq !== seqRef.current) return;
         logger.error("realized-gains", "fetch threw", { detail: String(e) });
-        setError("Cannot connect to server");
+        setError(t("cannotConnect"));
       } finally {
         if (isRefresh) setRefreshing(false);
         if (seq === seqRef.current) setLoading(false);
       }
     },
-    []
+    [t]
   );
 
   useEffect(() => {
@@ -107,9 +110,9 @@ export default function RealizedGainsScreen({ navigation, route }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Portfolio</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Realized gains</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 70 }} />
       </View>
 
@@ -121,28 +124,28 @@ export default function RealizedGainsScreen({ navigation, route }: Props) {
       >
         {/* Year chips */}
         <View style={styles.chipRow}>
-          <Chip label="All years" active={year == null} onPress={() => setYear(null)} />
+          <Chip label={t("allYears")} active={year == null} onPress={() => setYear(null)} />
           {years.map((y) => (
             <Chip key={y} label={String(y)} active={year === y} onPress={() => setYear(y)} />
           ))}
         </View>
         {/* Term chips */}
         <View style={styles.chipRow}>
-          {(["all", "short", "long"] as Term[]).map((t) => (
+          {(["all", "short", "long"] as Term[]).map((tm) => (
             <Chip
-              key={t}
-              label={t === "all" ? "All" : t === "short" ? "Short" : "Long"}
-              active={term === t}
-              onPress={() => setTerm(t)}
+              key={tm}
+              label={tm === "all" ? t("termAll") : tm === "short" ? t("termShort") : t("termLong")}
+              active={term === tm}
+              onPress={() => setTerm(tm)}
             />
           ))}
         </View>
         {/* Unified display-currency toggle (FINLYNQ-183 wording) */}
         <View style={[styles.toggleRow, { borderBottomColor: colors.border }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.toggleTitle, { color: colors.foreground }]}>Show in {unifiedCurrency}</Text>
+            <Text style={[styles.toggleTitle, { color: colors.foreground }]}>{t("showIn", { currency: ltrIsolate(unifiedCurrency) })}</Text>
             <Text style={[styles.toggleSub, { color: colors.mutedForeground }]}>
-              Converts each closure at historical FX rates
+              {t("showInHint")}
             </Text>
           </View>
           <Switch
@@ -160,7 +163,7 @@ export default function RealizedGainsScreen({ navigation, route }: Props) {
           <>
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>
-                Total realized {year != null ? `(${year})` : "(all years)"}
+                {year != null ? t("totalYear", { year: String(year) }) : t("totalAll")}
               </Text>
               {showUnified ? (
                 <Text style={[styles.cardValue, { color: toneColor(data!.totalRealizedGainInBase!) }]}>
@@ -172,28 +175,27 @@ export default function RealizedGainsScreen({ navigation, route }: Props) {
                 </Text>
               ) : (
                 // Native view: one total per currency — never summed across them.
-                nativeTotals.map((t) => (
+                nativeTotals.map((tot) => (
                   <Text
-                    key={t.currency}
+                    key={tot.currency}
                     style={[
                       nativeTotals.length === 1 ? styles.cardValue : styles.cardValueMulti,
-                      { color: toneColor(t.amount) },
+                      { color: toneColor(tot.amount) },
                     ]}
                   >
-                    {signedMoney(t.amount, t.currency)}
-                    {nativeTotals.length > 1 ? ` ${t.currency}` : ""}
+                    {signedMoney(tot.amount, tot.currency)}
+                    {nativeTotals.length > 1 ? ` ${tot.currency}` : ""}
                   </Text>
                 ))
               )}
               <Text style={[styles.cardHint, { color: colors.mutedForeground }]}>
-                {rows.length} closure{rows.length === 1 ? "" : "s"} · {holdingsCount} holding
-                {holdingsCount === 1 ? "" : "s"}
+                {t("countHint", { closures: rows.length, holdings: holdingsCount })}
               </Text>
             </View>
 
             {rows.length === 0 ? (
               <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-                No realized gains in this range.
+                {t("empty")}
               </Text>
             ) : (
               rows.map((r) => {
@@ -205,29 +207,33 @@ export default function RealizedGainsScreen({ navigation, route }: Props) {
                   >
                     <View style={styles.rowTop}>
                       <Text style={[styles.rowSym, { color: colors.foreground }]} numberOfLines={1}>
-                        {safeName(r.holdingName, "Holding")}
+                        {safeName(r.holdingName, t("holdingFallback"))}
                       </Text>
                       <Text style={[styles.rowGain, { color: g.value >= 0 ? colors.pos : colors.neg }]}>
                         {signedMoney(g.value, g.currency, 2)}
                       </Text>
                     </View>
                     <Text style={[styles.rowMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
-                      {formatShortDate(r.closeDate)} · {formatQty(r.qtyClosed)}u ·{" "}
-                      {formatPerShare(r.costPerShare, r.currency)} →{" "}
-                      {formatPerShare(r.proceedsPerShare, r.currency)}
+                      {t("rowMeta", {
+                        date: formatShortDate(r.closeDate),
+                        qty: formatQty(r.qtyClosed),
+                        cost: formatPerShare(r.costPerShare, r.currency),
+                        arrow: flowArrow(),
+                        proceeds: formatPerShare(r.proceedsPerShare, r.currency),
+                      })}
                     </Text>
                     <View style={styles.badges}>
                       <Badge
-                        label={`${r.term === "short" ? "Short" : "Long"} · ${r.daysHeld}d`}
+                        label={t("termBadge", { term: r.term === "short" ? "short" : "long", days: r.daysHeld })}
                         bg={colors.secondary}
                         fg={colors.mutedForeground}
                       />
                       {/* Short-position closure; distinct from the short/long-TERM badge. */}
                       {r.closeKind.startsWith("short") && (
-                        <Badge label="Short sale" bg={colors.neg + "22"} fg={colors.neg} />
+                        <Badge label={t("shortSale")} bg={colors.neg + "22"} fg={colors.neg} />
                       )}
                       {unified && r.fxSnapshotMissing && (
-                        <Badge label="Approx. FX" bg={colors.secondary} fg={colors.mutedForeground} />
+                        <Badge label={t("approxFx")} bg={colors.secondary} fg={colors.mutedForeground} />
                       )}
                     </View>
                   </View>
@@ -306,7 +312,7 @@ const styles = StyleSheet.create({
   cardHint: { fontSize: 12, marginTop: 4 },
   row: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 14, marginBottom: 8 },
   rowTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  rowSym: { fontSize: 15, fontWeight: "700", flex: 1, marginRight: 10 },
+  rowSym: { fontSize: 15, fontWeight: "700", flex: 1, marginEnd: 10 },
   rowGain: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   rowMeta: { fontSize: 12, marginTop: 3 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },

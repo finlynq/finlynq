@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
 import { Icon } from "./icon";
+import { useT } from "../i18n";
 
 export interface PickerOption {
   id: number;
@@ -40,6 +41,7 @@ export function PickerSheet({
   onClose,
 }: PickerSheetProps) {
   const { colors } = useTheme();
+  const t = useT("pickerSheet");
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
 
@@ -92,7 +94,7 @@ export function PickerSheet({
               style={[styles.searchInput, { color: colors.foreground }]}
               value={query}
               onChangeText={setQuery}
-              placeholder="Search…"
+              placeholder={t("searchPlaceholder")}
               placeholderTextColor={colors.mutedForeground}
               autoCorrect={false}
               autoCapitalize="none"
@@ -132,7 +134,7 @@ export function PickerSheet({
               );
             }}
             ListEmptyComponent={
-              <Text style={[styles.empty, { color: colors.mutedForeground }]}>No matches</Text>
+              <Text style={[styles.empty, { color: colors.mutedForeground }]}>{t("noMatches")}</Text>
             }
           />
         </Pressable>
@@ -148,8 +150,8 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   sheet: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomStartRadius: 16,
+    borderBottomEndRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingBottom: 16,
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  rowText: { flex: 1, marginRight: 12 },
+  rowText: { flex: 1, marginEnd: 12 },
   rowLabel: { fontSize: 15, fontWeight: "500" },
   rowSub: { fontSize: 12, marginTop: 2 },
   empty: { textAlign: "center", paddingVertical: 24, fontSize: 14 },

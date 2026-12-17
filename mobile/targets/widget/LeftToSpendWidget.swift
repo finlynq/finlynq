@@ -5,6 +5,7 @@ struct LeftToSpendWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: WidgetKinds.leftToSpend, provider: SnapshotProvider()) { entry in
       LeftToSpendEntryView(entry: entry)
+        .environment(\.layoutDirection, WidgetText.layoutDirection)
     }
     .configurationDisplayName(WidgetText.leftToSpend)
     .description("What is left of this month's spending budget and the days to go.")
@@ -92,9 +93,9 @@ struct LeftToSpendModel {
       title = over ? WidgetText.overBudget : WidgetText.leftToSpend
       amount = hide ? WidgetText.hiddenAmount : section.leftLabel
       // When over, the amount is how far over, so "of" the budget would misread.
-      sub = hide ? nil : (over ? "Budget \(section.plannedLabel)" : "of \(section.plannedLabel)")
+      sub = hide ? nil : (over ? WidgetText.budgetWas(section.plannedLabel) : WidgetText.ofBudget(section.plannedLabel))
       let daysLeft = WidgetDates.daysLeftInMonth(entry.date)
-      days = daysLeft == 0 ? WidgetText.lastDay : (daysLeft == 1 ? "1 day left" : "\(daysLeft) days left")
+      days = WidgetText.daysLeft(daysLeft)
     } else {
       title = WidgetText.spentThisMonth
       amount = hide ? WidgetText.hiddenAmount : section.spentLabel

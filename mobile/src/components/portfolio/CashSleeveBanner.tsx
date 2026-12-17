@@ -5,6 +5,11 @@
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
 import { useTheme } from "../../theme";
+import { useT } from "../../i18n";
+import { ltrIsolate } from "../../i18n/active";
+
+/** Stands in for the bold currency code while the sentence is split around it. */
+const SLOT = "\uE000";
 
 export function CashSleeveBanner({
   currency,
@@ -16,6 +21,9 @@ export function CashSleeveBanner({
   onCreate: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("cashSleeveBanner");
+  // One translated sentence; the currency code inside it is shown in bold.
+  const [before, after = ""] = t("missing", { currency: SLOT }).split(SLOT);
   return (
     <View
       style={[
@@ -24,8 +32,9 @@ export function CashSleeveBanner({
       ]}
     >
       <Text style={[styles.text, { color: colors.foreground }]}>
-        No <Text style={styles.bold}>{currency}</Text> cash sleeve in this account. Buys, sells
-        and conversions debit/credit it.
+        {before}
+        <Text style={styles.bold}>{ltrIsolate(currency)}</Text>
+        {after}
       </Text>
       <TouchableOpacity
         style={[styles.btn, { backgroundColor: colors.primary }]}
@@ -36,7 +45,7 @@ export function CashSleeveBanner({
           <ActivityIndicator size="small" color={colors.primaryForeground} />
         ) : (
           <Text style={[styles.btnText, { color: colors.primaryForeground }]}>
-            Create {currency} cash sleeve
+            {t("create", { currency: ltrIsolate(currency) })}
           </Text>
         )}
       </TouchableOpacity>

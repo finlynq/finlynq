@@ -2,6 +2,8 @@
 // The math lives on the server (web lib/reports/category-{overview,detail}.ts);
 // these only format what it returns.
 
+import { formatDateLocale, formatMonthYear, formatPercent, monthNames } from "../../i18n/format";
+
 /** 12 hue-ordered category colors — mirrors web `CHART_COLORS.categories`. */
 export const CATEGORY_PALETTE = [
   "#6366f1", "#f59e0b", "#10b981", "#f43f5e", "#06b6d4", "#f97316",
@@ -29,16 +31,23 @@ export function currentMonthKey(d: Date = new Date()): string {
 export function monthLabel(key: string, style: "long" | "short" = "long"): string {
   const parts = key.split("-").map(Number);
   if (parts.length < 2 || !parts[0] || !parts[1]) return key;
-  const names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const name = names[parts[1] - 1] ?? "";
-  return style === "long" ? `${name} ${parts[0]}` : `${name.slice(0, 3)} ${String(parts[0]).slice(2)}`;
+  if (parts[1] < 1 || parts[1] > 12) {
+    // Out-of-range month: the old English output (an empty name).
+    return style === "long" ? ` ${parts[0]}` : ` ${String(parts[0]).slice(2)}`;
+  }
+  if (style === "long") return formatMonthYear(parts[0], parts[1] - 1, "long");
+  return formatDateLocale(
+    new Date(parts[0], parts[1] - 1, 15),
+    { month: "short", year: "2-digit" },
+    () => `${monthNames("long")[parts[1] - 1].slice(0, 3)} ${String(parts[0]).slice(2)}`,
+  );
 }
 
 /** "+12%" / "-8%"; null when there's no baseline. */
 export function changeLabel(change: number | null | undefined): string | null {
   if (change == null || !Number.isFinite(change)) return null;
   const pct = Math.round(change * 100);
-  return `${pct >= 0 ? "+" : ""}${pct}%`;
+  return formatPercent(pct, { signed: true });
 }
 
 /**
@@ -54,5 +63,5 @@ export function changeIsGood(change: number | null | undefined, isIncome: boolea
 export function sharePct(share: number | null | undefined): string {
   if (share == null || !Number.isFinite(share)) return "—";
   const p = share * 100;
-  return `${p < 10 ? p.toFixed(1) : Math.round(p)}%`;
+  return p < 10 ? formatPercent(p, { decimals: 1 }) : formatPercent(Math.round(p));
 }

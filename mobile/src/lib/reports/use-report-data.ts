@@ -6,6 +6,7 @@
 // fetcher identity is what triggers a reload.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { logger } from "../logger";
+import { tr } from "../../i18n";
 import type { ApiResponse } from "../../../../shared/types";
 
 export interface ReportDataState<T> {
@@ -41,12 +42,12 @@ export function useReportData<T>(
           setError(null);
         } else {
           logger.warn(logTag, "fetch failed", { error: res.error });
-          setError(res.error || "Couldn't load this report");
+          setError(res.error || tr("reportDataLib.loadFailed"));
         }
       } catch (e) {
         if (id !== seq.current) return;
         logger.error(logTag, "fetch threw", { detail: String(e) });
-        setError("Cannot connect to server");
+        setError(tr("reportDataLib.cannotConnect"));
       } finally {
         // Only the newest request settles the spinners — a stale one finishing
         // late must not hide the spinner of the request still in flight.

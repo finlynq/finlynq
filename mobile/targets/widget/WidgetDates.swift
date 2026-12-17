@@ -49,12 +49,14 @@ enum WidgetDates {
   }
 
   /** "Today", "Tomorrow", "Sat" within the week, then "Nov 12". */
-  static func whenLabel(_ iso: String, now: Date) -> String {
+  static func whenLabel(_ iso: String, now: Date, weekday: String? = nil, date: String? = nil) -> String {
     guard let days = daysUntil(iso, from: now), let day = isoFormatter.date(from: iso) else { return iso }
     switch days {
     case 0: return WidgetText.today
     case 1: return WidgetText.tomorrow
     default:
+      // The app's own words for the day when the snapshot has them.
+      if let label = (2...6).contains(days) ? weekday : date { return label }
       let formatter = DateFormatter()
       formatter.setLocalizedDateFormatFromTemplate((2...6).contains(days) ? "EEE" : "MMMd")
       return formatter.string(from: day)
@@ -66,17 +68,16 @@ enum WidgetDates {
     guard asOfMs > 0 else { return nil }
     let age = now.timeIntervalSince1970 - asOfMs / 1000
     if age < staleAfterSeconds { return nil }
-    let hours = Int(age / 3600)
-    return hours < 24 ? "\(hours)h" : "\(hours / 24)d"
+    return WidgetText.age(hours: Int(age / 3600))
   }
 
   static func staleText(asOfMs: Double, now: Date) -> String? {
-    staleAge(asOfMs: asOfMs, now: now).map { "Updated \($0) ago" }
+    staleAge(asOfMs: asOfMs, now: now).map { WidgetText.updatedAgo($0) }
   }
 
   /** For a widget with no room to say "Updated". */
   static func staleShortText(asOfMs: Double, now: Date) -> String? {
-    staleAge(asOfMs: asOfMs, now: now).map { "\($0) ago" }
+    staleAge(asOfMs: asOfMs, now: now).map { WidgetText.ago($0) }
   }
 
   /**

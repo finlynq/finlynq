@@ -12,12 +12,14 @@ import { useTheme } from "../theme";
 import { Icon } from "./icon";
 import { usePayeeOptions } from "../hooks/useNameOptions";
 import { suggestPayees, type PayeeOption } from "../lib/payee-suggest";
+import { useT } from "../i18n";
+import { formatNumberLocale } from "../i18n/format";
 
 export function PayeeInput({
   value,
   onValueChange,
   onPick,
-  placeholder = "Merchant or payee name",
+  placeholder: placeholderProp,
   style,
 }: {
   value: string;
@@ -27,6 +29,8 @@ export function PayeeInput({
   style?: StyleProp<TextStyle>;
 }) {
   const { colors } = useTheme();
+  const t = useT("payeeInput");
+  const placeholder = placeholderProp ?? t("placeholder");
   const [focused, setFocused] = useState(false);
   const [everFocused, setEverFocused] = useState(false);
   const [typed, setTyped] = useState(false);
@@ -37,7 +41,7 @@ export function PayeeInput({
   return (
     <View>
       <TextInput
-        accessibilityLabel="Payee"
+        accessibilityLabel={t("a11y")}
         value={value}
         placeholder={placeholder}
         placeholderTextColor={colors.mutedForeground}
@@ -50,9 +54,9 @@ export function PayeeInput({
           setFocused(false);
           setTyped(false);
         }}
-        onChangeText={(t) => {
+        onChangeText={(text) => {
           setTyped(true);
-          onValueChange(t);
+          onValueChange(text);
         }}
       />
       {open ? (
@@ -64,7 +68,7 @@ export function PayeeInput({
             >
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`Use payee ${s.name}`}
+                accessibilityLabel={t("usePayee", { name: s.name })}
                 style={styles.pick}
                 onPress={() => {
                   if (onPick) onPick(s);
@@ -75,11 +79,11 @@ export function PayeeInput({
                 <Text style={[styles.optionText, { color: colors.foreground }]} numberOfLines={1}>
                   {s.name}
                 </Text>
-                <Text style={[styles.count, { color: colors.mutedForeground }]}>{s.count}</Text>
+                <Text style={[styles.count, { color: colors.mutedForeground }]}>{formatNumberLocale(s.count, {}, String)}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`Stop suggesting ${s.name}`}
+                accessibilityLabel={t("stopSuggesting", { name: s.name })}
                 hitSlop={8}
                 style={styles.forget}
                 onPress={() => forget(s.id)}
@@ -97,7 +101,7 @@ export function PayeeInput({
 const styles = StyleSheet.create({
   list: { marginTop: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, overflow: "hidden" },
   option: { flexDirection: "row", alignItems: "center", minHeight: 44 },
-  pick: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 12, minHeight: 44 },
+  pick: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingStart: 12, minHeight: 44 },
   optionText: { flex: 1, fontSize: 15 },
   count: { fontSize: 13 },
   forget: { paddingHorizontal: 12, minHeight: 44, justifyContent: "center" },

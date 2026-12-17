@@ -15,6 +15,9 @@ const APP_STORE_LOOKUP_URL = "https://itunes.apple.com/lookup?bundleId=com.finly
 export interface AvailableUpdate {
   /** What "Not now" is remembered against, so the next release asks again. */
   id: string;
+  /** Which store, for the banner's text (`updateBanner.body`). */
+  store: "appStore" | "googlePlay";
+  /** The store's English name (logs; the banner words it per language). */
   storeName: string;
   /** Tried in order: a phone may have no Play Store app to take `market://`. */
   urls: string[];
@@ -47,7 +50,7 @@ export function appStoreUpdate(
   if (typeof result.minimumOsVersion === "string" && isNewerVersion(result.minimumOsVersion, osVersion)) {
     return null;
   }
-  return { id: `ios-${result.version}`, storeName: "the App Store", urls: [APP_STORE_URL] };
+  return { id: `ios-${result.version}`, store: "appStore", storeName: "the App Store", urls: [APP_STORE_URL] };
 }
 
 export async function checkForUpdate(): Promise<AvailableUpdate | null> {
@@ -56,6 +59,7 @@ export async function checkForUpdate(): Promise<AvailableUpdate | null> {
     if (versionCode == null) return null;
     return {
       id: `android-${versionCode}`,
+      store: "googlePlay",
       storeName: "Google Play",
       urls: [PLAY_APP_URL, PLAY_WEB_URL],
     };

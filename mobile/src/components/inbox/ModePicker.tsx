@@ -12,7 +12,8 @@ import { useTheme } from "../../theme";
 import { Icon } from "../icon";
 import { endpoints } from "../../api/client";
 import { logger } from "../../lib/logger";
-import { MODE_META, MODE_ORDER, isMode } from "../../lib/inbox";
+import { MODE_META, MODE_ORDER, isMode, modeLabel, modeSubLabel } from "../../lib/inbox";
+import { useT } from "../../i18n";
 import type { AccountMode } from "../../../../shared/types";
 
 export function ModePicker({
@@ -25,6 +26,8 @@ export function ModePicker({
   onSaved?: (mode: AccountMode) => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("modePicker");
+  const tc = useT("common");
   const [selected, setSelected] = useState<AccountMode>(initialMode);
   const [savedMode, setSavedMode] = useState<AccountMode>(initialMode);
   const [saving, setSaving] = useState(false);
@@ -51,7 +54,7 @@ export function ModePicker({
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("inbox", "account mode save threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("networkError"));
     } finally {
       setSaving(false);
     }
@@ -88,18 +91,18 @@ export function ModePicker({
             <View style={styles.optionBody}>
               <View style={styles.optionHeader}>
                 <Icon name={cfg.icon} size={15} color={tone} />
-                <Text style={[styles.optionLabel, { color: colors.foreground }]}>{cfg.label}</Text>
+                <Text style={[styles.optionLabel, { color: colors.foreground }]}>{modeLabel(m)}</Text>
                 <View style={[styles.badge, { borderColor: colors.border }]}>
                   <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>
-                    {cfg.gates} {cfg.gates === 1 ? "gate" : "gates"}
+                    {t("gates", { count: cfg.gates })}
                   </Text>
                 </View>
                 {isCurrent && (
-                  <Text style={[styles.currentTag, { color: colors.mutedForeground }]}>CURRENT</Text>
+                  <Text style={[styles.currentTag, { color: colors.mutedForeground }]}>{t("current")}</Text>
                 )}
               </View>
               <Text style={[styles.optionSub, { color: colors.mutedForeground }]}>
-                {cfg.subLabel}
+                {modeSubLabel(m)}
               </Text>
             </View>
           </TouchableOpacity>
@@ -119,13 +122,13 @@ export function ModePicker({
           disabled={!dirty || saving}
         >
           <Text style={[styles.saveText, { color: colors.primaryForeground }]}>
-            {saving ? "Saving…" : "Save mode"}
+            {saving ? tc("saving") : t("saveMode")}
           </Text>
         </TouchableOpacity>
         {!dirty && !saving && (
           <View style={styles.savedHint}>
             <Icon name="check" size={14} color={colors.pos} />
-            <Text style={[styles.savedHintText, { color: colors.pos }]}>Saved</Text>
+            <Text style={[styles.savedHintText, { color: colors.pos }]}>{t("saved")}</Text>
           </View>
         )}
       </View>

@@ -1,6 +1,66 @@
 {
   "version": 1,
   "updatedAtMs": 1762300800000,
+  "language": {
+    "code": "en",
+    "rtl": false,
+    "labels": {
+      "leftToSpend": "Left to spend",
+      "upcoming": "Upcoming payments",
+      "netWorth": "Net worth",
+      "quickAdd": "Add transaction",
+      "add": "Add",
+      "openToUpdate": "Open Finlynq to update",
+      "nothingDue": "Nothing due soon",
+      "updatedAgo": "Updated {age} ago",
+      "ago": "{age} ago",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "over": "Over",
+      "overBudget": "Over budget",
+      "spentThisMonth": "Spent this month",
+      "noBudget": "No budget set",
+      "ofBudget": "of {amount}",
+      "budgetWas": "Budget {amount}",
+      "assets": "Assets",
+      "debts": "Debts",
+      "ageHours": "{n}h",
+      "ageDays": "{n}d"
+    },
+    "daysLeft": [
+      "Last day",
+      "1 day left",
+      "2 days left",
+      "3 days left",
+      "4 days left",
+      "5 days left",
+      "6 days left",
+      "7 days left",
+      "8 days left",
+      "9 days left",
+      "10 days left",
+      "11 days left",
+      "12 days left",
+      "13 days left",
+      "14 days left",
+      "15 days left",
+      "16 days left",
+      "17 days left",
+      "18 days left",
+      "19 days left",
+      "20 days left",
+      "21 days left",
+      "22 days left",
+      "23 days left",
+      "24 days left",
+      "25 days left",
+      "26 days left",
+      "27 days left",
+      "28 days left",
+      "29 days left",
+      "30 days left"
+    ]
+  },
   "leftToSpend": {
     "asOfMs": 1762300800000,
     "month": "2026-11",
@@ -19,42 +79,54 @@
         "name": "Car loan",
         "amountLabel": "$412.40",
         "kind": "loan",
-        "link": "pf-mobile://loans"
+        "link": "pf-mobile://loans",
+        "weekdayLabel": "Wed",
+        "dateLabel": "Nov 4"
       },
       {
         "date": "2026-11-05",
         "name": "Streaming",
         "amountLabel": "$15.99",
         "kind": "subscription",
-        "link": "pf-mobile://subscriptions"
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "Thu",
+        "dateLabel": "Nov 5"
       },
       {
         "date": "2026-11-07",
         "name": "Electricity",
         "amountLabel": "$148.22",
         "kind": "detected",
-        "link": "pf-mobile://subscriptions"
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "Sat",
+        "dateLabel": "Nov 7"
       },
       {
         "date": "2026-11-13",
         "name": "Internet",
         "amountLabel": "$79.00",
         "kind": "subscription",
-        "link": "pf-mobile://subscriptions"
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "Fri",
+        "dateLabel": "Nov 13"
       },
       {
         "date": "2026-11-24",
         "name": "Mortgage",
         "amountLabel": "$1,850.00",
         "kind": "loan",
-        "link": "pf-mobile://loans"
+        "link": "pf-mobile://loans",
+        "weekdayLabel": "Tue",
+        "dateLabel": "Nov 24"
       },
       {
         "date": "2026-12-14",
         "name": "Insurance",
         "amountLabel": "€88.00",
         "kind": "subscription",
-        "link": "pf-mobile://subscriptions"
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "Mon",
+        "dateLabel": "Dec 14"
       }
     ]
   },

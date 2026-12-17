@@ -26,23 +26,25 @@ import { endpoints } from "../api/client";
 import { formatCurrency } from "../lib/format";
 import { scalePoints, seriesRange } from "../lib/portfolio/chart";
 import { formatSavingsRate } from "../lib/reports/savings-rate";
-import { defaultTrendPeriod } from "../lib/reports/date-range";
+import { defaultTrendPeriod, formatRangeLabel } from "../lib/reports/date-range";
 import { useReportData } from "../lib/reports/use-report-data";
 import { Icon } from "../components/icon";
 import { MetricGrid, type MetricItem } from "../components/portfolio/MetricGrid";
-import { TrendBars } from "../components/reports/TrendBars";
+import { TrendBars, periodTickLabel } from "../components/reports/TrendBars";
 import { GroupedCategoryTable, type GroupedRow } from "../components/reports/GroupedCategoryTable";
 import type { MoreStackParamList } from "../navigation/MoreStack";
-import type { ReportPeriod, ReportGroupBy, TrendsBreakdownItem } from "../../../shared/types";
+import type { ReportPeriod, ReportGroupBy, TrendsBreakdownItem, TrendsPoint } from "../../../shared/types";
+import { useT } from "../i18n";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "Trends">;
 
-const PERIODS: { key: ReportPeriod; label: string }[] = [
-  { key: "daily", label: "Daily" },
-  { key: "weekly", label: "Weekly" },
-  { key: "monthly", label: "Monthly" },
-  { key: "quarterly", label: "Quarterly" },
-  { key: "yearly", label: "Yearly" },
+/** Granularity chips; `labelKey` is under `trends.periods` (translated where it renders). */
+const PERIODS: { key: ReportPeriod; labelKey: string }[] = [
+  { key: "daily", labelKey: "daily" },
+  { key: "weekly", labelKey: "weekly" },
+  { key: "monthly", labelKey: "monthly" },
+  { key: "quarterly", labelKey: "quarterly" },
+  { key: "yearly", labelKey: "yearly" },
 ];
 
 // Line chart inner vertical padding — must match scalePoints' default padY so
@@ -61,7 +63,9 @@ const toRows = (rows: TrendsBreakdownItem[], mode: ReportGroupBy): GroupedRow[] 
 
 export default function TrendsScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
-  const { startDate, endDate, isBusiness, displayCurrency, rangeLabel } = route.params;
+  const t = useT("trends");
+  const { startDate, endDate, isBusiness, displayCurrency } = route.params;
+  const rangeLabel = formatRangeLabel(startDate, endDate);
 
   // A multi-year range opens yearly; anything shorter opens monthly.
   const [period, setPeriod] = useState<ReportPeriod>(() => defaultTrendPeriod(startDate, endDate));
@@ -83,14 +87,14 @@ export default function TrendsScreen({ navigation, route }: Props) {
   const rate = data ? formatSavingsRate(data.totalIncome, data.savingsRate) : null;
   const metrics: MetricItem[] = data
     ? [
-        { label: "Income", value: formatCurrency(data.totalIncome, ccy, { decimals: 0 }), tone: "pos" },
-        { label: "Expenses", value: formatCurrency(data.totalExpenses, ccy, { decimals: 0 }), tone: "neg" },
+        { label: t("income"), value: formatCurrency(data.totalIncome, ccy, { decimals: 0 }), tone: "pos" },
+        { label: t("expenses"), value: formatCurrency(data.totalExpenses, ccy, { decimals: 0 }), tone: "neg" },
         {
-          label: "Net",
+          label: t("net"),
           value: formatCurrency(data.netSavings, ccy, { decimals: 0 }),
           tone: data.netSavings >= 0 ? "pos" : "neg",
         },
-        { label: "Savings rate", value: rate!.text, tone: rate!.tone },
+        { label: t("savingsRate"), value: rate!.text, tone: rate!.tone },
       ]
     : [];
 
@@ -99,9 +103,9 @@ export default function TrendsScreen({ navigation, route }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Reports</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Trends</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 70 }} />
       </View>
 
@@ -110,20 +114,21 @@ export default function TrendsScreen({ navigation, route }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
         <Text style={[styles.rangeLabel, { color: colors.mutedForeground }]}>
-          {rangeLabel}
-          {isBusiness ? " · Business only" : ""}
+          {isBusiness ? t("rangeBusiness", { range: rangeLabel }) : rangeLabel}
         </Text>
 
         {/* Granularity */}
         <View style={styles.chipRow}>
           {PERIODS.map((p) => (
-            <Chip key={p.key} label={p.label} active={period === p.key} onPress={() => setPeriod(p.key)} />
+            <Chip key={p.key} label={t(`periods.${p.labelKey}`)} active={period === p.key} onPress={() => setPeriod(p.key)} />
           ))}
         </View>
         {/* Group by */}
         <View style={styles.chipRow}>
-          <Chip label="By category" active={groupBy === "category"} onPress={() => setGroupBy("category")} />
-          <Chip label="By group" active={groupBy === "group"} onPress={() => setGroupBy("group")} />
+          {/* i18n-ignore: group-by key, not UI text */}
+          <Chip label={t("byCategory")} active={groupBy === "category"} onPress={() => setGroupBy("category")} />
+          {/* i18n-ignore: group-by key, not UI text */}
+          <Chip label={t("byGroup")} active={groupBy === "group"} onPress={() => setGroupBy("group")} />
         </View>
 
         {loading ? (
@@ -139,35 +144,37 @@ export default function TrendsScreen({ navigation, route }: Props) {
             )}
 
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Income vs expenses</Text>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>{t("incomeVsExpenses")}</Text>
               <TrendLine points={data.timeseries} currency={ccy} />
             </View>
 
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Per-period breakdown</Text>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>{t("perPeriod")}</Text>
               <TrendBars points={data.timeseries} />
             </View>
 
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              Income {mode === "group" ? "groups" : "categories"}
+              {t("incomeSection", { mode })}
             </Text>
             <GroupedCategoryTable
               rows={toRows(data.income, mode)}
               currency={ccy}
               tone="pos"
-              emptyText="No income in this range."
+              emptyText={t("noIncome")}
+              // i18n-ignore: group-by key
               flat={mode === "group"}
               onPressItem={mode === "category" ? openCategory : undefined}
             />
 
             <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
-              Expense {mode === "group" ? "groups" : "categories"}
+              {t("expenseSection", { mode })}
             </Text>
             <GroupedCategoryTable
               rows={toRows(data.expenses, mode)}
               currency={ccy}
               tone="neg"
-              emptyText="No expenses in this range."
+              emptyText={t("noExpenses")}
+              // i18n-ignore: group-by key
               flat={mode === "group"}
               onPressItem={mode === "category" ? openCategory : undefined}
             />
@@ -183,17 +190,18 @@ function TrendLine({
   points,
   currency,
 }: {
-  points: { label: string; income: number; expenses: number }[];
+  points: Pick<TrendsPoint, "period" | "label" | "income" | "expenses">[];
   currency: string;
 }) {
   const { colors } = useTheme();
+  const t = useT("trends");
   const w = Math.max(220, Dimensions.get("window").width - 64);
   const h = 130;
 
   if (points.length < 2) {
     return (
       <Text style={[styles.lineEmpty, { color: colors.mutedForeground }]}>
-        Not enough periods to chart — widen the range or change granularity.
+        {t("notEnoughPeriods")}
       </Text>
     );
   }
@@ -210,19 +218,20 @@ function TrendLine({
   const zeroY = LINE_PAD_Y + (1 - (0 - min) / span) * Math.max(1, h - LINE_PAD_Y * 2);
 
   return (
-    <View>
+    // Time runs left to right in every language (the first period under the left edge).
+    <View style={{ direction: "ltr" }}>
       <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
         <Line x1={0} y1={zeroY} x2={w} y2={zeroY} stroke={colors.border} strokeWidth={1} />
         <Polyline points={incPts} fill="none" stroke={colors.pos} strokeWidth={2.5} />
         <Polyline points={expPts} fill="none" stroke={colors.neg} strokeWidth={2.5} />
       </Svg>
       <View style={styles.lineLegend}>
-        <Text style={[styles.lineDate, { color: colors.mutedForeground }]}>{points[0].label}</Text>
+        <Text style={[styles.lineDate, { color: colors.mutedForeground }]}>{periodTickLabel(points[0])}</Text>
         <Text style={[styles.lineKey, { color: colors.mutedForeground }]}>
-          {formatCurrency(max, currency, { decimals: 0 })} max
+          {t("maxValue", { amount: formatCurrency(max, currency, { decimals: 0 }) })}
         </Text>
         <Text style={[styles.lineDate, { color: colors.mutedForeground }]}>
-          {points[points.length - 1].label}
+          {periodTickLabel(points[points.length - 1])}
         </Text>
       </View>
     </View>

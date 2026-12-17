@@ -26,6 +26,9 @@ import { formatCurrency, safeName, formatShortDate } from "../lib/format";
 import { findHoldingInOverview, holdingDescription } from "../lib/portfolio/holdings";
 import { formatPerShare, formatQty } from "../lib/portfolio/format";
 import { Icon } from "../components/icon";
+import { useT } from "../i18n";
+import { formatPercent } from "../i18n/format";
+import { ltrIsolate } from "../i18n/active";
 import type {
   EnrichedHolding,
   LotRow,
@@ -42,6 +45,7 @@ function gainTone(colors: ReturnType<typeof useTheme>["colors"], v: number) {
 
 export default function HoldingDetailScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("holdingDetail");
   const isFocused = useIsFocused();
   const [summary, setSummary] = useState<PortfolioHoldingSummary>(route.params.summary);
   const [members, setMembers] = useState<EnrichedHolding[]>(route.params.members);
@@ -156,7 +160,7 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Portfolio</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
           {desc ?? ticker}
@@ -175,7 +179,7 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
 
         {/* Market value card */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>Market value</Text>
+          <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>{t("marketValue")}</Text>
           <Text style={[styles.cardValue, { color: colors.foreground }]}>
             {formatCurrency(mv, displayCurrency, { decimals: 0 })}
           </Text>
@@ -183,26 +187,26 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
             {unreal >= 0 ? "+" : ""}
             {formatCurrency(unreal, displayCurrency, { decimals: 0 })}
             {summary.unrealizedGainPct != null
-              ? ` · ${summary.unrealizedGainPct >= 0 ? "+" : ""}${summary.unrealizedGainPct.toFixed(1)}%`
+              ? ` · ${formatPercent(summary.unrealizedGainPct, { decimals: 1, signed: true })}`
               : ""}
           </Text>
           <View style={styles.kvBlock}>
             <KV
-              k={`${formatQty(summary.totalQty)} units @ avg cost`}
+              k={t("unitsAtAvgCost", { qty: formatQty(summary.totalQty) })}
               v={summary.avgCostDisplay != null ? formatPerShare(summary.avgCostDisplay, displayCurrency) : "—"}
             />
-            <KV k="Cost basis" v={formatCurrency(summary.costBasisDisplay, displayCurrency, { decimals: 0 })} />
+            <KV k={t("costBasis")} v={formatCurrency(summary.costBasisDisplay, displayCurrency, { decimals: 0 })} />
             <KV
-              k="Realized G/L"
+              k={t("realizedGL")}
               v={`${summary.realizedGainDisplay >= 0 ? "+" : ""}${formatCurrency(summary.realizedGainDisplay, displayCurrency, { decimals: 0 })}`}
               tone={gainTone(colors, summary.realizedGainDisplay)}
             />
-            <KV k="Dividends" v={formatCurrency(summary.dividendsDisplay, displayCurrency, { decimals: 0 })} />
+            <KV k={t("dividends")} v={formatCurrency(summary.dividendsDisplay, displayCurrency, { decimals: 0 })} />
           </View>
         </View>
 
         {/* By account */}
-        <Text style={[styles.section, { color: colors.mutedForeground }]}>By account</Text>
+        <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("byAccount")}</Text>
         <View style={[styles.listCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           {members.map((m) => (
             <View key={m.id} style={[styles.listRow, { borderBottomColor: colors.border }]}>
@@ -211,8 +215,8 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
                   {safeName(m.accountName)} · {m.currency}
                 </Text>
                 <Text style={[styles.listSub, { color: colors.mutedForeground }]} numberOfLines={1}>
-                  {m.firstPurchaseDate ? `first buy ${m.firstPurchaseDate}` : "—"}
-                  {m.daysHeld != null ? ` · ${m.daysHeld}d held` : ""}
+                  {m.firstPurchaseDate ? t("firstBuy", { date: ltrIsolate(m.firstPurchaseDate) }) : "—"}
+                  {m.daysHeld != null ? ` · ${t("daysHeld", { days: m.daysHeld })}` : ""}
                 </Text>
               </View>
               <View style={styles.listRight}>
@@ -220,7 +224,7 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
                   {formatCurrency(m.marketValueDisplay ?? 0, displayCurrency, { decimals: 0 })}
                 </Text>
                 <Text style={[styles.listMeta, { color: colors.mutedForeground }]}>
-                  {formatQty(m.quantity)} units
+                  {t("units", { qty: formatQty(m.quantity) })}
                 </Text>
               </View>
             </View>
@@ -230,12 +234,12 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
         {/* Open lots */}
         {!isCash && (
           <>
-            <Text style={[styles.section, { color: colors.mutedForeground }]}>Open lots</Text>
+            <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("openLots")}</Text>
             <View style={[styles.listCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {loading ? (
                 <ActivityIndicator style={{ paddingVertical: 16 }} color={colors.primary} />
               ) : lots.length === 0 ? (
-                <Text style={[styles.emptyInline, { color: colors.mutedForeground }]}>No open lots</Text>
+                <Text style={[styles.emptyInline, { color: colors.mutedForeground }]}>{t("noOpenLots")}</Text>
               ) : (
                 lots.map((l) => (
                   <View key={l.lotId} style={[styles.listRow, { borderBottomColor: colors.border }]}>
@@ -244,7 +248,7 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
                         {formatShortDate(l.openDate)}
                       </Text>
                       <Text style={[styles.listSub, { color: colors.mutedForeground }]} numberOfLines={1}>
-                        {safeName(accountNameById.get(l.accountId), "—")} · {formatQty(l.qtyRemaining)} units
+                        {safeName(accountNameById.get(l.accountId), "—")} · {t("units", { qty: formatQty(l.qtyRemaining) })}
                       </Text>
                     </View>
                     <Text style={[styles.listAmt, { color: colors.foreground }]}>
@@ -260,13 +264,13 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
         {/* Sales and the lots they used: one row per account the position sits in. */}
         {!isCash && members.length > 0 && (
           <>
-            <Text style={[styles.section, { color: colors.mutedForeground }]}>Sales</Text>
+            <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("sales")}</Text>
             <View style={[styles.listCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {members.map((m) => (
                 <TouchableOpacity
                   key={m.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Sales and lots in ${safeName(m.accountName)}`}
+                  accessibilityLabel={t("salesA11y", { account: safeName(m.accountName) })}
                   activeOpacity={0.7}
                   style={[styles.listRow, { borderBottomColor: colors.border }]}
                   onPress={() =>
@@ -280,10 +284,10 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
                 >
                   <View style={styles.listMain}>
                     <Text style={[styles.listTitle, { color: colors.foreground }]} numberOfLines={1}>
-                      {members.length > 1 ? safeName(m.accountName) : "Sales and the lots they used"}
+                      {members.length > 1 ? safeName(m.accountName) : t("salesTitle")}
                     </Text>
                     <Text style={[styles.listSub, { color: colors.mutedForeground }]} numberOfLines={1}>
-                      See each sale, and change which purchases it was matched to
+                      {t("salesHint")}
                     </Text>
                   </View>
                   <Icon name="chevronRight" size={16} color={colors.mutedForeground} />
@@ -294,31 +298,31 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
         )}
 
         {/* Transactions */}
-        <Text style={[styles.section, { color: colors.mutedForeground }]}>Transactions</Text>
+        <Text style={[styles.section, { color: colors.mutedForeground }]}>{t("transactions")}</Text>
         <View style={[styles.listCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           {loading ? (
             <ActivityIndicator style={{ paddingVertical: 16 }} color={colors.primary} />
           ) : txns.length === 0 ? (
-            <Text style={[styles.emptyInline, { color: colors.mutedForeground }]}>No transactions</Text>
+            <Text style={[styles.emptyInline, { color: colors.mutedForeground }]}>{t("noTransactions")}</Text>
           ) : (
-            txns.slice(0, 25).map((t) => (
-              <View key={t.id} style={[styles.listRow, { borderBottomColor: colors.border }]}>
+            txns.slice(0, 25).map((tx) => (
+              <View key={tx.id} style={[styles.listRow, { borderBottomColor: colors.border }]}>
                 <View style={styles.listMain}>
                   <Text style={[styles.listTitle, { color: colors.foreground }]} numberOfLines={1}>
-                    {safeName(t.payee || t.note, "Transaction")}
+                    {safeName(tx.payee || tx.note, t("transactionFallback"))}
                   </Text>
                   <Text style={[styles.listSub, { color: colors.mutedForeground }]}>
-                    {formatShortDate(t.date)}
+                    {formatShortDate(tx.date)}
                   </Text>
                 </View>
                 <View style={styles.listRight}>
                   <Text style={[styles.listAmt, { color: colors.foreground }]}>
-                    {formatCurrency(t.amount, t.currency, { decimals: 0 })}
+                    {formatCurrency(tx.amount, tx.currency, { decimals: 0 })}
                   </Text>
-                  {t.quantity != null && t.quantity !== 0 && (
+                  {tx.quantity != null && tx.quantity !== 0 && (
                     <Text style={[styles.listMeta, { color: colors.mutedForeground }]}>
-                      {t.quantity > 0 ? "+" : ""}
-                      {formatQty(t.quantity)}u
+                      {tx.quantity > 0 ? "+" : ""}
+                      {t("qtyShort", { qty: formatQty(tx.quantity) })}
                     </Text>
                   )}
                 </View>
@@ -340,7 +344,7 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
                 })
               }
             >
-              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>+ Buy</Text>
+              <Text style={[styles.actionText, { color: colors.primaryForeground }]}>{t("buy")}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: colors.secondary }]}
@@ -352,7 +356,7 @@ export default function HoldingDetailScreen({ navigation, route }: Props) {
                 })
               }
             >
-              <Text style={[styles.actionText, { color: colors.foreground }]}>− Sell</Text>
+              <Text style={[styles.actionText, { color: colors.foreground }]}>{t("sell")}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -394,7 +398,7 @@ const styles = StyleSheet.create({
   cardSub: { fontSize: 14, fontWeight: "700", marginTop: 4, fontVariant: ["tabular-nums"] },
   kvBlock: { marginTop: 12 },
   kvRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5 },
-  kvKey: { fontSize: 13, flex: 1, marginRight: 12 },
+  kvKey: { fontSize: 13, flex: 1, marginEnd: 12 },
   kvVal: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
   section: { fontSize: 12, fontWeight: "700", textTransform: "uppercase", marginBottom: 6, marginTop: 4 },
   listCard: {
@@ -410,7 +414,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  listMain: { flex: 1, marginRight: 10 },
+  listMain: { flex: 1, marginEnd: 10 },
   listTitle: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
   listSub: { fontSize: 12, marginTop: 2 },
   listRight: { alignItems: "flex-end" },

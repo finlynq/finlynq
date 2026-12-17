@@ -1831,6 +1831,10 @@ export interface SimplefinSyncStatus {
   trigger: "auto" | "manual";
   at: string;
   message?: string;
+  /** What `message` says as a code + number (`serverMessages.simplefinSync.<code>`), so it can be shown translated. */
+  code?: "problems" | "rejected" | "invalid" | "timeout" | "httpError" | "notConnected" | "failed";
+  /** The problem count (`problems`) or HTTP status (`rejected`, `httpError`). */
+  count?: number;
 }
 
 export interface SimplefinStatus {

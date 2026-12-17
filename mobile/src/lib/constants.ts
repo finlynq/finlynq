@@ -6,13 +6,18 @@
 // Keep these in sync if the web lists change.
 
 import type { PickerOption } from "../components/picker-sheet";
+import { tr } from "../i18n";
+import { ENGLISH_CURRENCY_NAMES, currencyName } from "../i18n/currency-names";
 
-export const ACCOUNT_TYPES: { value: "A" | "L"; label: string }[] = [
-  { value: "A", label: "Asset" },
-  { value: "L", label: "Liability" },
+// Labels are getters, read in the active language each time a screen renders
+// them (never frozen at module load); `value` is what the API stores.
+export const ACCOUNT_TYPES: { value: "A" | "L"; readonly label: string }[] = [
+  { value: "A", get label() { return tr("constantsLib.accountType.asset"); } },
+  { value: "L", get label() { return tr("constantsLib.accountType.liability"); } },
 ];
 
 // Per-type account group options (dynamic: the picker swaps lists on type flip).
+// These are stored values (free-text `accounts.group`), so they stay English.
 export const ACCOUNT_GROUPS: Record<"A" | "L", string[]> = {
   A: ["Cash", "Checking", "Savings", "Investment", "Property", "Other"],
   L: ["Credit Card", "Loan", "Mortgage", "Other"],
@@ -20,23 +25,23 @@ export const ACCOUNT_GROUPS: Record<"A" | "L", string[]> = {
 
 // Category type labels mirror the web (settings/categorization page): R is
 // "Reconciliation", not "Transfer".
-export const CATEGORY_TYPES: { value: "E" | "I" | "R"; label: string }[] = [
-  { value: "E", label: "Expense" },
-  { value: "I", label: "Income" },
-  { value: "R", label: "Reconciliation" },
+export const CATEGORY_TYPES: { value: "E" | "I" | "R"; readonly label: string }[] = [
+  { value: "E", get label() { return tr("constantsLib.categoryType.expense"); } },
+  { value: "I", get label() { return tr("constantsLib.categoryType.income"); } },
+  { value: "R", get label() { return tr("constantsLib.categoryType.reconciliation"); } },
 ];
 
-export const GOAL_TYPES: { value: string; label: string }[] = [
-  { value: "savings", label: "Savings" },
-  { value: "debt_payoff", label: "Debt Payoff" },
-  { value: "investment", label: "Investment" },
-  { value: "emergency_fund", label: "Emergency Fund" },
+export const GOAL_TYPES: { value: string; readonly label: string }[] = [
+  { value: "savings", get label() { return tr("constantsLib.goalType.savings"); } },
+  { value: "debt_payoff", get label() { return tr("constantsLib.goalType.debtPayoff"); } },
+  { value: "investment", get label() { return tr("constantsLib.goalType.investment"); } },
+  { value: "emergency_fund", get label() { return tr("constantsLib.goalType.emergencyFund"); } },
 ];
 
-export const GOAL_PRIORITIES: { value: number; label: string }[] = [
-  { value: 1, label: "High" },
-  { value: 2, label: "Medium" },
-  { value: 3, label: "Low" },
+export const GOAL_PRIORITIES: { value: number; readonly label: string }[] = [
+  { value: 1, get label() { return tr("constantsLib.goalPriority.high"); } },
+  { value: 2, get label() { return tr("constantsLib.goalPriority.medium"); } },
+  { value: 3, get label() { return tr("constantsLib.goalPriority.low"); } },
 ];
 
 // Fallback currency chips, shown only until the user's own list (GET
@@ -55,45 +60,23 @@ export const DISPLAY_CURRENCY_FALLBACK = "USD";
 // supported-currencies.ts). Display currency is a 3-letter ISO code — the
 // PUT /api/settings/display-currency route enforces `^[A-Z]{3}$` + the
 // supported set, so we offer the fiat list only (no 4-letter crypto codes).
-export const DISPLAY_CURRENCIES: { code: string; label: string }[] = [
-  { code: "USD", label: "US Dollar" },
-  { code: "CAD", label: "Canadian Dollar" },
-  { code: "EUR", label: "Euro" },
-  { code: "GBP", label: "British Pound" },
-  { code: "JPY", label: "Japanese Yen" },
-  { code: "AUD", label: "Australian Dollar" },
-  { code: "CHF", label: "Swiss Franc" },
-  { code: "NZD", label: "New Zealand Dollar" },
-  { code: "CNY", label: "Chinese Yuan" },
-  { code: "HKD", label: "Hong Kong Dollar" },
-  { code: "SGD", label: "Singapore Dollar" },
-  { code: "SEK", label: "Swedish Krona" },
-  { code: "NOK", label: "Norwegian Krone" },
-  { code: "DKK", label: "Danish Krone" },
-  { code: "PLN", label: "Polish Złoty" },
-  { code: "CZK", label: "Czech Koruna" },
-  { code: "HUF", label: "Hungarian Forint" },
-  { code: "RON", label: "Romanian Leu" },
-  { code: "TRY", label: "Turkish Lira" },
-  { code: "ILS", label: "Israeli Shekel" },
-  { code: "ZAR", label: "South African Rand" },
-  { code: "INR", label: "Indian Rupee" },
-  { code: "KRW", label: "South Korean Won" },
-  { code: "THB", label: "Thai Baht" },
-  { code: "IDR", label: "Indonesian Rupiah" },
-  { code: "MYR", label: "Malaysian Ringgit" },
-  { code: "PHP", label: "Philippine Peso" },
-  { code: "MXN", label: "Mexican Peso" },
-  { code: "BRL", label: "Brazilian Real" },
-  { code: "ARS", label: "Argentine Peso" },
-  { code: "COP", label: "Colombian Peso" },
-  { code: "CLP", label: "Chilean Peso" },
-];
+// The English names live in src/i18n/currency-names.ts (other languages: the
+// generated table there); `label` is the name in the active language.
+export const DISPLAY_CURRENCIES: { code: string; readonly label: string }[] = Object.keys(
+  ENGLISH_CURRENCY_NAMES,
+).map((code) => ({
+  code,
+  get label() {
+    return currencyName(code);
+  },
+}));
 
 // DISPLAY_CURRENCIES as PickerSheet rows (display-currency picker in Settings,
 // "More…" on Add Account). PickerSheet keys on a numeric id, so each row's id is
 // its index in DISPLAY_CURRENCIES; map it back with DISPLAY_CURRENCIES[id].code.
 export const CURRENCY_PICKER_OPTIONS: PickerOption[] = DISPLAY_CURRENCIES.map((c, i) => ({
   id: i,
-  label: `${c.code} — ${c.label}`,
+  get label() {
+    return `${c.code} — ${c.label}`;
+  },
 }));

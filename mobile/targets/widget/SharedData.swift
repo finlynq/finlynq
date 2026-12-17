@@ -7,9 +7,18 @@ import Foundation
 struct WidgetSnapshot: Decodable {
   let version: Int
   let updatedAtMs: Double
+  let language: WidgetLanguage?
   let leftToSpend: LeftToSpendSection?
   let upcoming: UpcomingSection?
   let netWorth: NetWorthSection?
+}
+
+/** The app's language for the widgets: see WidgetText. Optional, so an older snapshot still decodes. */
+struct WidgetLanguage: Decodable {
+  let code: String
+  let rtl: Bool
+  let labels: [String: String]
+  let daysLeft: [String]
 }
 
 struct LeftToSpendSection: Decodable {
@@ -28,6 +37,9 @@ struct UpcomingItem: Decodable {
   let name: String
   let amountLabel: String
   let link: String
+  /** "Sat" and "Nov 12" in the app's language; absent in an older snapshot. */
+  var weekdayLabel: String? = nil
+  var dateLabel: String? = nil
 }
 
 struct UpcomingSection: Decodable {
@@ -68,6 +80,7 @@ enum SharedData {
       let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data),
       snapshot.version == snapshotVersion
     else { return nil }
+    WidgetLanguageBox.shared.value = snapshot.language
     return snapshot
   }
 
@@ -86,6 +99,7 @@ extension WidgetSnapshot {
     return WidgetSnapshot(
       version: SharedData.snapshotVersion,
       updatedAtMs: asOfMs,
+      language: nil,
       leftToSpend: LeftToSpendSection(
         asOfMs: asOfMs,
         month: String(WidgetDates.iso(now).prefix(7)),

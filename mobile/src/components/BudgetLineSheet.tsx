@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
+import { useT } from "../i18n";
 import { endpoints } from "../api/client";
 import { formatCurrency } from "../lib/format";
 import { Icon } from "./icon";
@@ -57,6 +58,8 @@ export function BudgetLineSheet({
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const t = useT("budgetLineSheet");
+  const tc = useT("common");
   const [text, setText] = useState("");
   const [adjText, setAdjText] = useState("");
   const [useOnly, setUseOnly] = useState(false);
@@ -92,13 +95,13 @@ export function BudgetLineSheet({
     try {
       const res = await work();
       if (!res.success) {
-        setError(res.error || "Couldn't save. Please try again.");
+        setError(res.error || t("saveFailed"));
         return;
       }
       await onChanged();
       if (closeAfter) onClose();
     } catch {
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setBusy(false);
     }
@@ -107,7 +110,7 @@ export function BudgetLineSheet({
   const save = () => {
     const amount = parseBudgetAmount(text);
     if (amount === "invalid") {
-      setError("Enter 0 or more, or leave it empty for no budget.");
+      setError(t("invalidAmount"));
       return;
     }
     void write(() => endpoints.setBudgetLine(target.key, month, amount), true);
@@ -130,14 +133,14 @@ export function BudgetLineSheet({
   const saveRuleMonth = () => {
     if (useOnly) {
       if (onlyParsed === "invalid" || onlyParsed == null) {
-        setError("Enter the amount to use this month.");
+        setError(t("enterOnlyAmount"));
         return;
       }
       void write(() => endpoints.adjustBudget(target.key, month, { override: onlyParsed }), true);
       return;
     }
     if (adjParsed === "invalid") {
-      setError("Enter an amount, with a minus sign to take off.");
+      setError(t("invalidAdjustment"));
       return;
     }
     void write(
@@ -157,8 +160,8 @@ export function BudgetLineSheet({
   };
 
   const facts = [
-    target.actual !== 0 ? `${income ? "Received" : "Spent"} ${fmt(target.actual)}` : null,
-    target.carriedIn ? `Carried in ${fmt(target.carriedIn)}` : null,
+    target.actual !== 0 ? t(income ? "factReceived" : "factSpent", { amount: fmt(target.actual) }) : null,
+    target.carriedIn ? t("factCarriedIn", { amount: fmt(target.carriedIn) }) : null,
   ].filter(Boolean);
 
   return (
@@ -172,7 +175,7 @@ export function BudgetLineSheet({
             <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>
               {target.name}
             </Text>
-            <TouchableOpacity onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close">
+            <TouchableOpacity onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={tc("close")}>
               <Icon name="close" size={20} color={colors.mutedForeground} />
             </TouchableOpacity>
           </View>
@@ -185,7 +188,7 @@ export function BudgetLineSheet({
               <>
                 <View style={styles.ruleRow}>
                   <Text style={[styles.ruleLabel, { color: colors.mutedForeground }]}>
-                    From rules{plan.ruleCount ? ` (${plan.ruleCount})` : ""}
+                    {plan.ruleCount ? t("fromRulesCount", { count: plan.ruleCount }) : t("fromRules")}
                   </Text>
                   <Text
                     style={[
@@ -193,14 +196,14 @@ export function BudgetLineSheet({
                       { color: useOnly ? colors.mutedForeground : colors.foreground, textDecorationLine: useOnly ? "line-through" : "none" },
                     ]}
                   >
-                    {plan.fromRules == null ? "none this month" : fmt(fromRules)}
+                    {plan.fromRules == null ? t("noneThisMonth") : fmt(fromRules)}
                   </Text>
                 </View>
                 {!useOnly ? (
                   <>
-                    <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>ADJUSTMENT (+ ADDS, − TAKES OFF)</Text>
+                    <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t("adjustmentLabel")}</Text>
                     <TextInput
-                      accessibilityLabel="Adjustment"
+                      accessibilityLabel={t("adjustment")}
                       style={[styles.input, styles.inputFull, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                       value={adjText}
                       onChangeText={setAdjText}
@@ -213,12 +216,12 @@ export function BudgetLineSheet({
                   </>
                 ) : null}
                 <View style={styles.switchRow}>
-                  <Text style={[styles.switchLabel, { color: colors.foreground }]}>Use only this amount this month (ignore the rules)</Text>
-                  <Switch accessibilityLabel="Use only this amount this month" value={useOnly} disabled={busy} onValueChange={setUseOnly} />
+                  <Text style={[styles.switchLabel, { color: colors.foreground }]}>{t("useOnlyLong")}</Text>
+                  <Switch accessibilityLabel={t("useOnly")} value={useOnly} disabled={busy} onValueChange={setUseOnly} />
                 </View>
                 {useOnly ? (
                   <TextInput
-                    accessibilityLabel="Amount for this month"
+                    accessibilityLabel={t("amountThisMonth")}
                     style={[styles.input, styles.inputFull, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                     value={text}
                     onChangeText={setText}
@@ -238,25 +241,25 @@ export function BudgetLineSheet({
                 </View>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel="Save"
+                  accessibilityLabel={tc("save")}
                   onPress={busy ? undefined : saveRuleMonth}
                   style={[styles.saveBtn, styles.saveWide, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
                 >
                   {busy ? (
                     <ActivityIndicator size="small" color={colors.primaryForeground} />
                   ) : (
-                    <Text style={[styles.saveText, { color: colors.primaryForeground }]}>Save</Text>
+                    <Text style={[styles.saveText, { color: colors.primaryForeground }]}>{tc("save")}</Text>
                   )}
                 </TouchableOpacity>
               </>
             ) : canBudget ? (
               <>
                 <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
-                  {income ? "EXPECTED" : "BUDGET"} FOR {formatMonthLabel(month).toUpperCase()} ({currency})
+                  {t("amountFieldLabel", { kind: income ? "income" : "spending", month: formatMonthLabel(month).toUpperCase(), currency })}
                 </Text>
                 <View style={styles.inputRow}>
                   <TextInput
-                    accessibilityLabel={income ? "Expected amount" : "Budget amount"}
+                    accessibilityLabel={income ? t("expectedAmount") : t("budgetAmount")}
                     style={[
                       styles.input,
                       { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border },
@@ -264,28 +267,28 @@ export function BudgetLineSheet({
                     value={text}
                     onChangeText={setText}
                     keyboardType="decimal-pad"
-                    placeholder="No budget"
+                    placeholder={t("noBudget")}
                     placeholderTextColor={colors.mutedForeground}
                     autoFocus
                     onSubmitEditing={save}
                   />
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel="Save budget"
+                    accessibilityLabel={t("saveBudget")}
                     onPress={busy ? undefined : save}
                     style={[styles.saveBtn, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
                   >
                     {busy ? (
                       <ActivityIndicator size="small" color={colors.primaryForeground} />
                     ) : (
-                      <Text style={[styles.saveText, { color: colors.primaryForeground }]}>Save</Text>
+                      <Text style={[styles.saveText, { color: colors.primaryForeground }]}>{tc("save")}</Text>
                     )}
                   </TouchableOpacity>
                 </View>
                 {target.average3 > 0 ? (
                   <TouchableOpacity accessibilityRole="button" onPress={() => setText(String(Math.round(target.average3)))} style={styles.link}>
                     <Text style={[styles.linkText, { color: colors.primary }]}>
-                      Use the 3-month average ({formatCurrency(Math.round(target.average3), currency, { decimals: 0 })})
+                      {t("useAverage", { amount: formatCurrency(Math.round(target.average3), currency, { decimals: 0 }) })}
                     </Text>
                   </TouchableOpacity>
                 ) : null}
@@ -295,13 +298,13 @@ export function BudgetLineSheet({
                     onPress={() => void write(() => endpoints.setBudgetLine(target.key, month, null), true)}
                     style={styles.link}
                   >
-                    <Text style={[styles.linkText, { color: colors.destructive }]}>Clear this month's budget</Text>
+                    <Text style={[styles.linkText, { color: colors.destructive }]}>{t("clearMonth")}</Text>
                   </TouchableOpacity>
                 ) : null}
               </>
             ) : (
               <Text style={[styles.note, { color: colors.mutedForeground }]}>
-                Its spending counts in its group's budget.
+                {t("inGroupNote")}
               </Text>
             )}
 
@@ -311,7 +314,7 @@ export function BudgetLineSheet({
               <View style={[styles.block, { borderTopColor: colors.border }]}>
                 <TouchableOpacity accessibilityRole="button" onPress={() => onOpenRules(target.key, target.name)} style={styles.link}>
                   <Text style={[styles.linkText, { color: colors.primary }]}>
-                    {plan?.ruleCount ? `Budget rules (${plan.ruleCount})` : "Add a budget rule for later months"}
+                    {plan?.ruleCount ? t("rulesCount", { count: plan.ruleCount }) : t("addRule")}
                   </Text>
                 </TouchableOpacity>
                 {rulesMake && target.budgeted != null ? (
@@ -320,7 +323,7 @@ export function BudgetLineSheet({
                     onPress={() => void write(() => endpoints.setBudgetLine(target.key, month, null), true)}
                     style={styles.link}
                   >
-                    <Text style={[styles.linkText, { color: colors.destructive }]}>Clear what is typed this month</Text>
+                    <Text style={[styles.linkText, { color: colors.destructive }]}>{t("clearTyped")}</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -329,9 +332,9 @@ export function BudgetLineSheet({
             {canRoll ? (
               <View style={[styles.block, { borderTopColor: colors.border }]}>
                 <View style={styles.switchRow}>
-                  <Text style={[styles.switchLabel, { color: colors.foreground }]}>Roll leftover into next month</Text>
+                  <Text style={[styles.switchLabel, { color: colors.foreground }]}>{t("rollover")}</Text>
                   <Switch
-                    accessibilityLabel="Roll leftover into next month"
+                    accessibilityLabel={t("rollover")}
                     value={target.rollover}
                     disabled={busy}
                     onValueChange={(rollover) => settings({ rollover })}
@@ -340,10 +343,10 @@ export function BudgetLineSheet({
                 {target.rollover ? (
                   <>
                     <View style={styles.switchRow}>
-                      <Text style={[styles.switchLabel, { color: colors.foreground }]}>Carry overspending too</Text>
+                      <Text style={[styles.switchLabel, { color: colors.foreground }]}>{t("carryOverspending")}</Text>
                       <Switch
-                        accessibilityLabel="Carry overspending too"
-                        value={target.rolloverNegative === "carry"}
+                        accessibilityLabel={t("carryOverspending")}
+                        value={/* i18n-ignore: setting value */ target.rolloverNegative === "carry"}
                         disabled={busy}
                         onValueChange={(on) => settings({ rolloverNegative: on ? "carry" : "reset" })}
                       />
@@ -353,7 +356,7 @@ export function BudgetLineSheet({
                       onPress={() => void write(() => endpoints.setBudgetCarryover(target.key, month, 0), false)}
                       style={styles.link}
                     >
-                      <Text style={[styles.linkText, { color: colors.primary }]}>Reset carryover to 0 from this month</Text>
+                      <Text style={[styles.linkText, { color: colors.primary }]}>{t("resetCarryover")}</Text>
                     </TouchableOpacity>
                   </>
                 ) : null}
@@ -368,7 +371,7 @@ export function BudgetLineSheet({
                   style={styles.link}
                 >
                   <Text style={[styles.linkText, { color: colors.primary }]}>
-                    {income ? "See this category's income" : "See this category's spending"}
+                    {income ? t("seeIncome") : t("seeSpending")}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -376,7 +379,7 @@ export function BudgetLineSheet({
                   onPress={() => settings({ excluded: true }, true)}
                   style={styles.link}
                 >
-                  <Text style={[styles.linkText, { color: colors.mutedForeground }]}>Leave out of the budget</Text>
+                  <Text style={[styles.linkText, { color: colors.mutedForeground }]}>{t("leaveOut")}</Text>
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -390,15 +393,15 @@ export function BudgetLineSheet({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-start" },
   sheet: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomStartRadius: 16,
+    borderBottomEndRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingBottom: 14,
     maxHeight: "85%",
   },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { flex: 1, fontSize: 17, fontWeight: "700", marginRight: 12 },
+  title: { flex: 1, fontSize: 17, fontWeight: "700", marginEnd: 12 },
   facts: { fontSize: 13, marginTop: 2, fontVariant: ["tabular-nums"] },
   body: { marginTop: 10 },
   fieldLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0.5, marginBottom: 6 },
@@ -411,12 +414,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    marginRight: 8,
+    marginEnd: 8,
   },
   saveBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 8, minWidth: 70, alignItems: "center" },
   saveText: { fontSize: 15, fontWeight: "700" },
   saveWide: { marginTop: 10, alignSelf: "stretch" },
-  inputFull: { marginRight: 0, marginBottom: 6 },
+  inputFull: { marginEnd: 0, marginBottom: 6 },
   ruleRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingVertical: 6 },
   ruleLabel: { fontSize: 14 },
   ruleValue: { fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
@@ -427,5 +430,5 @@ const styles = StyleSheet.create({
   error: { fontSize: 13, marginTop: 8 },
   block: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 8, paddingTop: 4 },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
-  switchLabel: { flex: 1, fontSize: 14, marginRight: 8 },
+  switchLabel: { flex: 1, fontSize: 14, marginEnd: 8 },
 });

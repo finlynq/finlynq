@@ -10,25 +10,33 @@
 // MTD/QTD/YTD came out with start > end.
 import { localDateISO } from "../subscriptions";
 import type { ReportPeriod } from "../../../../shared/types";
+import { tr } from "../../i18n";
+import { formatMonthYear } from "../../i18n/format";
 
 export type DateRange = { start: string; end: string };
 
 export interface PresetDef {
   key: string;
-  label: string;
+  /** Catalog key under `reportDateRangeLib.presets` (translate where it renders). */
+  labelKey: string;
+}
+
+/** A preset chip's label in the active language. */
+export function presetLabel(p: PresetDef): string {
+  return tr(`reportDateRangeLib.presets.${p.labelKey}`);
 }
 
 // Order shown as chips. "custom" is handled by the picker, not getPresetRange.
 export const RANGE_PRESETS: PresetDef[] = [
-  { key: "mtd", label: "MTD" },
-  { key: "qtd", label: "QTD" },
-  { key: "ytd", label: "YTD" },
-  { key: "last-month", label: "Last month" },
-  { key: "last-quarter", label: "Last quarter" },
-  { key: "last-year", label: "Last year" },
-  { key: "last-12", label: "12 mo" },
-  { key: "last-5-years", label: "5 years" },
-  { key: "all-time", label: "All time" },
+  { key: "mtd", labelKey: "mtd" },
+  { key: "qtd", labelKey: "qtd" },
+  { key: "ytd", labelKey: "ytd" },
+  { key: "last-month", labelKey: "lastMonth" },
+  { key: "last-quarter", labelKey: "lastQuarter" },
+  { key: "last-year", labelKey: "lastYear" },
+  { key: "last-12", labelKey: "last12" },
+  { key: "last-5-years", labelKey: "last5Years" },
+  { key: "all-time", labelKey: "allTime" },
 ];
 
 /** Start of the "All time" range. Mirrors the web's `ALL_TIME_START`. */
@@ -100,18 +108,13 @@ export interface MonthOption {
   label: string; // "Jun 2026"
 }
 
-const MONTH_NAMES = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
 /** Last `count` months as picker options, newest first. */
 export function recentMonths(count = 36, now: Date = new Date()): MonthOption[] {
   const out: MonthOption[] = [];
   let y = now.getFullYear();
   let m = now.getMonth();
   for (let i = 0; i < count; i++) {
-    out.push({ value: `${y}-${pad2(m + 1)}`, label: `${MONTH_NAMES[m]} ${y}` });
+    out.push({ value: `${y}-${pad2(m + 1)}`, label: formatMonthYear(y, m, "short") });
     m -= 1;
     if (m < 0) {
       m = 11;
@@ -145,11 +148,11 @@ export function defaultTrendPeriod(start: string, end: string): ReportPeriod {
 
 /** Human label for a concrete range, e.g. "Jan 2026 – Jun 2026". */
 export function formatRangeLabel(start: string, end: string): string {
-  if (start <= ALL_TIME_START) return "All time";
+  if (start <= ALL_TIME_START) return tr("reportDateRangeLib.allTime");
   const fmt = (d: string) => {
     const [y, m] = d.split("-");
     const mi = parseInt(m, 10) - 1;
-    return `${MONTH_NAMES[mi] ?? m} ${y}`;
+    return mi >= 0 && mi <= 11 ? formatMonthYear(parseInt(y, 10), mi, "short") : `${m} ${y}`;
   };
-  return `${fmt(start)} – ${fmt(end)}`;
+  return tr("reportDateRangeLib.range", { start: fmt(start), end: fmt(end) });
 }

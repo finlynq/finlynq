@@ -26,11 +26,14 @@ import { PickerSheet, type PickerOption } from "../components/picker-sheet";
 import { describeApproveResult } from "../lib/email-imports";
 import type { InboxAccount, StagedImportDetail, StagedImportRow } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
 
 type Row = { kind: "summary" } | { kind: "row"; row: StagedImportRow } | { kind: "error"; message: string };
 
 export default function StagedImportScreen() {
   const { colors } = useTheme();
+  const t = useT("stagedImport");
   const navigation = useNavigation<NativeStackNavigationProp<MoreStackParamList, "StagedImport">>();
   const { id, title } = useRoute<RouteProp<MoreStackParamList, "StagedImport">>().params;
   const [detail, setDetail] = useState<StagedImportDetail | null>(null);
@@ -48,11 +51,11 @@ export default function StagedImportScreen() {
       if (a.success) setAccounts(Array.isArray(a.data) ? a.data : []);
     } catch (e) {
       logger.error("staged-import", "load threw", { detail: String(e) });
-      setError("Cannot connect to server");
+      setError(t("networkError"));
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => {
     load();
@@ -88,25 +91,25 @@ export default function StagedImportScreen() {
       }
       const message = describeApproveResult(res.data);
       const accountId = boundId;
-      Alert.alert("Sent", `${message} Categorise them in Reconcile.`, [
-        { text: "Done", onPress: () => navigation.goBack() },
+      Alert.alert(t("sentTitle"), t("sentBody", { message }), [
+        { text: t("done"), onPress: () => navigation.goBack() },
         ...(accountId != null
-          ? [{ text: "Open Reconcile", onPress: () => navigation.replace("Inbox", { accountId }) }]
+          ? [{ text: t("openReconcile"), onPress: () => navigation.replace("Inbox", { accountId }) }]
           : []),
       ]);
     } catch (e) {
       logger.error("staged-import", "approve threw", { detail: String(e) });
-      setError("Cannot connect to server");
+      setError(t("networkError"));
     } finally {
       setBusy(false);
     }
   };
 
   const discard = () => {
-    Alert.alert("Discard this file?", "Its rows are removed and nothing is recorded.", [
-      { text: "Keep", style: "cancel" },
+    Alert.alert(t("discardTitle"), t("discardBody"), [
+      { text: t("keep"), style: "cancel" },
       {
-        text: "Discard",
+        text: t("discard"),
         style: "destructive",
         onPress: async () => {
           const res = await endpoints.rejectStagedImport(id);
@@ -137,21 +140,22 @@ export default function StagedImportScreen() {
 
   const summary = (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <Text style={[styles.label, { color: colors.mutedForeground }]}>ACCOUNT</Text>
+      <Text style={[styles.label, { color: colors.mutedForeground }]}>{t("accountLabel")}</Text>
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={bound ? `Account: ${safeAccountName(bound)}, change it` : "Choose the account"}
+        accessibilityLabel={bound ? t("accountA11y", { account: safeAccountName(bound) }) : t("chooseAccountA11y")}
         onPress={() => setPickAccount(true)}
         disabled={busy}
         style={[styles.select, { backgroundColor: colors.secondary, borderColor: colors.border }]}
       >
         <Text style={{ color: bound ? colors.foreground : colors.mutedForeground, fontSize: 15 }}>
-          {bound ? safeAccountName(bound) : "Which account is this file for?"}
+          {bound ? safeAccountName(bound) : t("whichAccount")}
         </Text>
       </TouchableOpacity>
       <Text style={[styles.counts, { color: colors.mutedForeground }]}>
-        {rows.length} {rows.length === 1 ? "row" : "rows"}
-        {duplicates > 0 ? ` · ${duplicates} already recorded, will be skipped` : ""}
+        {duplicates > 0
+          ? t("rowCountDupes", { count: rows.length, dupes: duplicates })
+          : t("rowCount", { count: rows.length })}
       </Text>
       <TouchableOpacity
         accessibilityRole="button"
@@ -164,15 +168,15 @@ export default function StagedImportScreen() {
         ) : (
           <Text style={{ color: boundId == null || toSend === 0 ? colors.mutedForeground : colors.primaryForeground, fontWeight: "700" }}>
             {boundId == null
-              ? "Choose the account first"
+              ? t("chooseAccountFirst")
               : toSend === 0
-                ? "Nothing new to send"
-                : `Send ${toSend} to ${safeAccountName(bound ?? { id: boundId })}`}
+                ? t("nothingToSend")
+                : t("sendTo", { count: toSend, account: safeAccountName(bound ?? { id: boundId }) })}
           </Text>
         )}
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" onPress={discard} style={styles.discard}>
-        <Text style={{ color: colors.destructive, fontWeight: "600" }}>Discard this file</Text>
+        <Text style={{ color: colors.destructive, fontWeight: "600" }}>{t("discardFile")}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -180,7 +184,7 @@ export default function StagedImportScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Back">
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel={t("back")}>
           <Icon name="back" size={22} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.header, { color: colors.foreground }]} numberOfLines={1}>
@@ -199,15 +203,14 @@ export default function StagedImportScreen() {
             <View style={[styles.row, { borderBottomColor: colors.border }]}>
               <View style={styles.line}>
                 <Text style={[styles.payee, { color: colors.foreground }]} numberOfLines={1}>
-                  {safeName(row.payee, "No payee")}
+                  {safeName(row.payee, t("noPayee"))}
                 </Text>
                 <Text style={[styles.amount, { color: row.amount < 0 ? colors.foreground : colors.pos }]}>
                   {formatCurrency(row.amount, row.currency || bound?.currency || "USD")}
                 </Text>
               </View>
               <Text style={[styles.meta, { color: colors.mutedForeground }]}>
-                {row.date}
-                {row.isDuplicate ? " · already recorded" : ""}
+                {row.isDuplicate ? t("dateDuplicate", { date: ltrIsolate(row.date) }) : ltrIsolate(row.date)}
               </Text>
             </View>
           );
@@ -215,7 +218,7 @@ export default function StagedImportScreen() {
       />
       <PickerSheet
         visible={pickAccount}
-        title="Account"
+        title={t("accountPicker")}
         options={accountOptions}
         selectedId={boundId}
         onSelect={(accountId) => bind(accountId)}
@@ -239,7 +242,7 @@ const styles = StyleSheet.create({
   discard: { alignItems: "center", paddingTop: 12 },
   row: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  payee: { flex: 1, fontSize: 14, fontWeight: "600", marginRight: 8 },
+  payee: { flex: 1, fontSize: 14, fontWeight: "600", marginEnd: 8 },
   amount: { fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
   meta: { fontSize: 12, marginTop: 2 },
   error: { fontSize: 14, marginBottom: 8 },

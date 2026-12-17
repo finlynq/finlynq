@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "updatedAtMs": 1762300800000,
+  "language": {
+    "code": "ar",
+    "rtl": true,
+    "labels": {
+      "leftToSpend": "المتبقي للإنفاق",
+      "upcoming": "الدفعات القادمة",
+      "netWorth": "صافي الثروة",
+      "quickAdd": "إضافة معاملة",
+      "add": "إضافة",
+      "openToUpdate": "افتح Finlynq للتحديث",
+      "nothingDue": "لا شيء مستحق قريبًا",
+      "updatedAgo": "حُدّث قبل {age}",
+      "ago": "قبل {age}",
+      "today": "اليوم",
+      "tomorrow": "غدًا",
+      "over": "تجاوز",
+      "overBudget": "تجاوز الميزانية",
+      "spentThisMonth": "أُنفق هذا الشهر",
+      "noBudget": "لا توجد ميزانية",
+      "ofBudget": "من {amount}",
+      "budgetWas": "الميزانية {amount}",
+      "assets": "الأصول",
+      "debts": "الديون",
+      "ageHours": "{n} س",
+      "ageDays": "{n} ي"
+    },
+    "daysLeft": [
+      "آخر يوم",
+      "تبقّى يوم واحد",
+      "تبقّى يومان",
+      "تبقّى 3 أيام",
+      "تبقّى 4 أيام",
+      "تبقّى 5 أيام",
+      "تبقّى 6 أيام",
+      "تبقّى 7 أيام",
+      "تبقّى 8 أيام",
+      "تبقّى 9 أيام",
+      "تبقّى 10 أيام",
+      "تبقّى 11 يومًا",
+      "تبقّى 12 يومًا",
+      "تبقّى 13 يومًا",
+      "تبقّى 14 يومًا",
+      "تبقّى 15 يومًا",
+      "تبقّى 16 يومًا",
+      "تبقّى 17 يومًا",
+      "تبقّى 18 يومًا",
+      "تبقّى 19 يومًا",
+      "تبقّى 20 يومًا",
+      "تبقّى 21 يومًا",
+      "تبقّى 22 يومًا",
+      "تبقّى 23 يومًا",
+      "تبقّى 24 يومًا",
+      "تبقّى 25 يومًا",
+      "تبقّى 26 يومًا",
+      "تبقّى 27 يومًا",
+      "تبقّى 28 يومًا",
+      "تبقّى 29 يومًا",
+      "تبقّى 30 يومًا"
+    ]
+  },
+  "leftToSpend": {
+    "asOfMs": 1762300800000,
+    "month": "2026-11",
+    "hasBudget": true,
+    "leftLabel": "⁦$1,284.50⁩",
+    "plannedLabel": "⁦$3,000.00⁩",
+    "spentLabel": "⁦$1,715.50⁩",
+    "usedFraction": 0.5718333333333333,
+    "tone": "ok"
+  },
+  "upcoming": {
+    "asOfMs": 1762300800000,
+    "items": [
+      {
+        "date": "2026-11-04",
+        "name": "Car loan",
+        "amountLabel": "⁦$412.40⁩",
+        "kind": "loan",
+        "link": "pf-mobile://loans",
+        "weekdayLabel": "الأربعاء",
+        "dateLabel": "4 نوفمبر"
+      },
+      {
+        "date": "2026-11-05",
+        "name": "Streaming",
+        "amountLabel": "⁦$15.99⁩",
+        "kind": "subscription",
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "الخميس",
+        "dateLabel": "5 نوفمبر"
+      },
+      {
+        "date": "2026-11-07",
+        "name": "Electricity",
+        "amountLabel": "⁦$148.22⁩",
+        "kind": "detected",
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "السبت",
+        "dateLabel": "7 نوفمبر"
+      },
+      {
+        "date": "2026-11-13",
+        "name": "Internet",
+        "amountLabel": "⁦$79.00⁩",
+        "kind": "subscription",
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "الجمعة",
+        "dateLabel": "13 نوفمبر"
+      },
+      {
+        "date": "2026-11-24",
+        "name": "Mortgage",
+        "amountLabel": "⁦$1,850.00⁩",
+        "kind": "loan",
+        "link": "pf-mobile://loans",
+        "weekdayLabel": "الثلاثاء",
+        "dateLabel": "24 نوفمبر"
+      },
+      {
+        "date": "2026-12-14",
+        "name": "Insurance",
+        "amountLabel": "⁦$88.00⁩",
+        "kind": "subscription",
+        "link": "pf-mobile://subscriptions",
+        "weekdayLabel": "الاثنين",
+        "dateLabel": "14 ديسمبر"
+      }
+    ]
+  },
+  "netWorth": {
+    "asOfMs": 1762300800000,
+    "netWorthLabel": "⁦$48,250.00⁩",
+    "assetsLabel": "⁦$71,400.00⁩",
+    "debtsLabel": "⁦$23,150.00⁩"
+  }
+}

@@ -20,11 +20,14 @@ import { CATEGORY_TYPES } from "../lib/constants";
 import { categoryFormFromCategory } from "../lib/edit-prefill";
 import type { Category } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
 
 type CategoryType = "E" | "I" | "R";
 
 export default function AddCategoryScreen() {
   const { colors } = useTheme();
+  const t = useT("addCategory");
+  const tc = useT("common");
   const navigation = useNavigation<{ goBack: () => void }>();
   const route = useRoute<RouteProp<MoreStackParamList, "AddCategory">>();
   const editCategory = route.params?.category ?? null;
@@ -75,11 +78,11 @@ export default function AddCategoryScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert("Error", "Please enter a category name");
+      Alert.alert(tc("error"), t("nameRequired"));
       return;
     }
     if (!group.trim()) {
-      Alert.alert("Error", "Please choose or enter a group (e.g. Food, Housing)");
+      Alert.alert(tc("error"), t("groupRequired"));
       return;
     }
     setSaving(true);
@@ -99,12 +102,12 @@ export default function AddCategoryScreen() {
         navigation.goBack();
       } else {
         logger.warn("add-category", "save rejected", { error: res.error });
-        Alert.alert("Error", "error" in res ? res.error : "Failed to save category");
+        Alert.alert(tc("error"), "error" in res ? res.error : t("saveFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("add-category", "save threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -112,10 +115,10 @@ export default function AddCategoryScreen() {
 
   const handleDelete = () => {
     if (!editCategory) return;
-    Alert.alert("Delete category?", "This can't be undone.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("deleteTitle"), t("deleteBody"), [
+      { text: tc("cancel"), style: "cancel" },
       {
-        text: "Delete",
+        text: tc("delete"),
         style: "destructive",
         onPress: async () => {
           setDeleting(true);
@@ -128,12 +131,12 @@ export default function AddCategoryScreen() {
               // 409 when transactions still reference it — surface the message
               // ("Cannot delete: N transactions reference this category").
               logger.warn("add-category", "delete rejected", { error: res.error });
-              Alert.alert("Can't delete category", res.error || "Reassign its transactions first (on the web app).");
+              Alert.alert(t("deleteFailedTitle"), res.error || t("deleteFailedBody"));
             }
           } catch (e) {
             const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
             logger.error("add-category", "delete threw", { detail });
-            Alert.alert("Error", "Cannot connect to server");
+            Alert.alert(tc("error"), t("cannotConnect"));
           } finally {
             setDeleting(false);
           }
@@ -146,20 +149,21 @@ export default function AddCategoryScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
+        // i18n-ignore: keyboard behavior value
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]}>
-            {isEdit ? "Edit Category" : "Add Category"}
+            {isEdit ? t("editTitle") : t("addTitle")}
           </Text>
           <TouchableOpacity onPress={handleSave} disabled={saving}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={[styles.saveBtn, { color: colors.primary }]}>Save</Text>
+              <Text style={[styles.saveBtn, { color: colors.primary }]}>{tc("save")}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -168,12 +172,12 @@ export default function AddCategoryScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {/* Name */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NAME</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("nameLabel")}</Text>
               <TextInput
                 style={[fieldStyles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                 value={name}
                 onChangeText={setName}
-                placeholder="e.g. Groceries"
+                placeholder={t("namePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 autoFocus={!isEdit}
               />
@@ -181,14 +185,14 @@ export default function AddCategoryScreen() {
 
             {/* Type */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TYPE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("typeLabel")}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fieldStyles.chipRow}>
-                {CATEGORY_TYPES.map((t) => {
-                  const active = t.value === type;
+                {CATEGORY_TYPES.map((opt) => {
+                  const active = opt.value === type;
                   return (
                     <TouchableOpacity
-                      key={t.value}
-                      onPress={() => setType(t.value)}
+                      key={opt.value}
+                      onPress={() => setType(opt.value)}
                       style={[
                         fieldStyles.chip,
                         {
@@ -203,7 +207,7 @@ export default function AddCategoryScreen() {
                           { color: active ? colors.primaryForeground : colors.foreground },
                         ]}
                       >
-                        {t.label}
+                        {opt.label}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -213,7 +217,7 @@ export default function AddCategoryScreen() {
 
             {/* Group — pick an existing group or create a new one (required) */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>GROUP</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("groupLabel")}</Text>
               <View style={fieldStyles.groupChips}>
                 {existingGroups.map((g) => {
                   const active = !customGroup && group === g;
@@ -262,7 +266,7 @@ export default function AddCategoryScreen() {
                       { color: customGroup ? colors.primaryForeground : colors.foreground },
                     ]}
                   >
-                    + New group
+                    {t("newGroup")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -274,7 +278,7 @@ export default function AddCategoryScreen() {
                   ]}
                   value={group}
                   onChangeText={setGroup}
-                  placeholder="e.g. Food, Housing, Transport"
+                  placeholder={t("groupPlaceholder")}
                   placeholderTextColor={colors.mutedForeground}
                 />
               )}
@@ -282,7 +286,7 @@ export default function AddCategoryScreen() {
 
             {/* Note (optional) */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NOTE (OPTIONAL)</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("noteLabel")}</Text>
               <TextInput
                 style={[
                   fieldStyles.input,
@@ -290,7 +294,7 @@ export default function AddCategoryScreen() {
                 ]}
                 value={note}
                 onChangeText={setNote}
-                placeholder="Optional note"
+                placeholder={t("notePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 multiline
               />
@@ -307,7 +311,7 @@ export default function AddCategoryScreen() {
                 <ActivityIndicator size="small" color={colors.destructive} />
               ) : (
                 <Text style={[styles.deleteText, { color: colors.destructive }]}>
-                  Delete category
+                  {t("deleteButton")}
                 </Text>
               )}
             </TouchableOpacity>
@@ -367,7 +371,7 @@ const fieldStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    marginRight: 8,
+    marginEnd: 8,
   },
   chipText: { fontSize: 13, fontWeight: "500" },
 });

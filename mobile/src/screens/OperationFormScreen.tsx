@@ -50,6 +50,8 @@ import type {
 } from "../../../shared/types";
 import type { PortfolioStackParamList } from "../navigation/PortfolioStack";
 import { DateField } from "../components/DateField";
+import { tr, useT } from "../i18n";
+import { flowArrow, ltrIsolate } from "../i18n/active";
 
 type Props = NativeStackScreenProps<PortfolioStackParamList, "OperationForm">;
 
@@ -57,6 +59,8 @@ type AccountKey = "accountId" | "sourceAccountId" | "destAccountId";
 
 export default function OperationFormScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("operationForm");
+  const tc = useT("common");
   const isFocused = useIsFocused();
   const { op, editId, preselectAccountId, preselectHoldingId } = route.params;
   const config = getOpConfig(op);
@@ -163,11 +167,11 @@ export default function OperationFormScreen({ navigation, route }: Props) {
         if (holdRes.success) setHoldings(holdRes.data);
         setServerSleeve(null);
       } else {
-        Alert.alert("Error", res.error?.error ?? "Failed to create cash sleeve");
+        Alert.alert(tc("error"), res.error?.error ?? t("createSleeveFailed"));
       }
     } catch (e) {
       logger.error("op-form", "create sleeve threw", { detail: String(e) });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setCreatingSleeve(false);
     }
@@ -177,7 +181,7 @@ export default function OperationFormScreen({ navigation, route }: Props) {
   const submit = async () => {
     const err = config.validate(form, ctx);
     if (err) {
-      Alert.alert("Check the form", err);
+      Alert.alert(t("checkForm"), err);
       return;
     }
     setBlockingTxIds([]);
@@ -196,11 +200,11 @@ export default function OperationFormScreen({ navigation, route }: Props) {
       } else if (e?.code === "portfolio_edit_blocked" && e.blockingClosureTxIds?.length) {
         setBlockingTxIds(e.blockingClosureTxIds);
       } else {
-        Alert.alert("Error", e?.error ?? "Failed to save");
+        Alert.alert(tc("error"), e?.error ?? t("saveFailed"));
       }
     } catch (e) {
       logger.error("op-form", "submit threw", { detail: String(e) });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -209,7 +213,7 @@ export default function OperationFormScreen({ navigation, route }: Props) {
   // --- lot picker ---
   const openLotPicker = async () => {
     if (form.holdingId == null) {
-      Alert.alert("Pick a holding first", "Choose the holding to sell before selecting lots.");
+      Alert.alert(t("pickHoldingFirstTitle"), t("pickHoldingFirstBody"));
       return;
     }
     const res = await endpoints.getPortfolioLots(form.holdingId, form.accountId ?? undefined);
@@ -250,20 +254,21 @@ export default function OperationFormScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
+      {/* i18n-ignore: platform keyboard behaviour value, not text */}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.cancel, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.cancel, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-            {editId != null ? `Edit ${config.title}` : config.title}
+            {editId != null ? t("editTitle", { title: config.title }) : config.title}
           </Text>
           <TouchableOpacity onPress={submit} disabled={saveDisabled}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
               <Text style={[styles.save, { color: saveDisabled ? colors.mutedForeground : colors.primary }]}>
-                Save
+                {tc("save")}
               </Text>
             )}
           </TouchableOpacity>
@@ -346,6 +351,7 @@ function FieldRenderer({
   openLotPicker: () => void;
 }) {
   const f = field;
+  const t = useT("operationForm");
 
   switch (f.kind) {
     case "amount":
@@ -359,7 +365,7 @@ function FieldRenderer({
             <TextInput
               style={[styles.amountInput, { color: colors.foreground }]}
               value={form.amount}
-              onChangeText={(t) => set({ amount: t })}
+              onChangeText={(v) => set({ amount: v })}
               keyboardType="decimal-pad"
               placeholder="0.00"
               placeholderTextColor={colors.mutedForeground}
@@ -374,7 +380,7 @@ function FieldRenderer({
         <FieldCard label={f.label} colors={colors}>
           <SelectField
             value={label}
-            placeholder="Select account"
+            placeholder={t("selectAccount")}
             colors={colors}
             onPress={() => setOpenPicker(f.key)}
           />
@@ -385,12 +391,12 @@ function FieldRenderer({
     case "holding": {
       const h = ctx.holdings.find((x) => x.id === form[f.key]);
       const accId = form[f.accountKey];
-      const shares = h ? `${h.currentShares} shares · ${h.currency}` : undefined;
+      const shares = h ? t("sharesSub", { shares: h.currentShares, currency: ltrIsolate(h.currency) }) : undefined;
       return (
         <FieldCard label={f.label} colors={colors}>
           <SelectField
             value={h ? safeName(h.symbol || h.name) : null}
-            placeholder={accId == null ? "Pick an account first" : "Select holding"}
+            placeholder={accId == null ? t("pickAccountFirst") : t("selectHolding")}
             sub={shares}
             colors={colors}
             onPress={() => accId != null && setOpenPicker(f.key)}
@@ -405,7 +411,7 @@ function FieldRenderer({
         <FieldCard label={f.label} colors={colors}>
           <SelectField
             value={h ? safeName(h.symbol || h.name) : null}
-            placeholder="None"
+            placeholder={t("none")}
             colors={colors}
             onPress={() => setOpenPicker("relatedHoldingId")}
           />
@@ -422,7 +428,7 @@ function FieldRenderer({
         <FieldCard label={f.label} colors={colors}>
           <SelectField
             value={c ? safeName(c.name) : null}
-            placeholder="None"
+            placeholder={t("none")}
             colors={colors}
             onPress={() => setOpenPicker("categoryId")}
           />
@@ -459,7 +465,7 @@ function FieldRenderer({
           <TextInput
             style={inputStyle(colors)}
             value={form[f.key]}
-            onChangeText={(t) => set({ [f.key]: t } as Partial<OpState>)}
+            onChangeText={(v) => set({ [f.key]: v } as Partial<OpState>)}
             keyboardType="decimal-pad"
             placeholder={f.placeholder ?? "0"}
             placeholderTextColor={colors.mutedForeground}
@@ -472,13 +478,13 @@ function FieldRenderer({
         <FieldCard label={f.label} colors={colors}>
           <View style={[styles.seg, { backgroundColor: colors.secondary }]}>
             {[
-              { v: false, label: "Income", bg: colors.pos },
-              { v: true, label: "Expense", bg: colors.neg },
+              { v: false, label: t("income"), bg: colors.pos },
+              { v: true, label: t("expense"), bg: colors.neg },
             ].map((opt) => {
               const active = form.isExpense === opt.v;
               return (
                 <TouchableOpacity
-                  key={opt.label}
+                  key={String(opt.v)}
                   style={[styles.segBtn, active && { backgroundColor: opt.bg }]}
                   onPress={() =>
                     set({
@@ -501,21 +507,23 @@ function FieldRenderer({
     case "incomeType": {
       const opts: Array<{ v: OpState["incomeType"]; label: string }> = form.isExpense
         ? [
-            { v: "fee", label: "Fee" },
-            { v: "other", label: "Other" },
+            { v: "fee", label: t("typeFee") },
+            { v: "other", label: t("typeOther") },
           ]
         : [
-            { v: "dividend", label: "Dividend" },
-            { v: "interest", label: "Interest" },
-            { v: "other", label: "Other" },
+            { v: "dividend", label: t("typeDividend") },
+            { v: "interest", label: t("typeInterest") },
+            { v: "other", label: t("typeOther") },
           ];
+      // The names of the categories the server creates (stored data, so they
+      // stay as the server writes them).
       const presetName =
         form.incomeType === "dividend"
-          ? "Dividends"
+          ? "Dividends" // i18n-ignore: server-created category name
           : form.incomeType === "interest"
-            ? "Interest"
+            ? "Interest" // i18n-ignore: server-created category name
             : form.incomeType === "fee"
-              ? "Investment Fees"
+              ? "Investment Fees" // i18n-ignore: server-created category name
               : null;
       return (
         <FieldCard label={f.label} colors={colors}>
@@ -537,7 +545,7 @@ function FieldRenderer({
           </View>
           {presetName && (
             <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 6 }}>
-              Auto-categorized as {presetName} (created if needed). Pick “Other” to choose a category manually.
+              {t("autoCategorized", { category: presetName })}
             </Text>
           )}
         </FieldCard>
@@ -546,9 +554,9 @@ function FieldRenderer({
 
     case "lotPicker":
       return (
-        <FieldCard label="Lots" colors={colors}>
+        <FieldCard label={f.label} colors={colors}>
           <View style={styles.lotToggleRow}>
-            <Text style={[styles.lotToggleLabel, { color: colors.foreground }]}>Pick specific lots</Text>
+            <Text style={[styles.lotToggleLabel, { color: colors.foreground }]}>{t("pickSpecificLots")}</Text>
             <TouchableOpacity
               onPress={() => {
                 const next = !form.useLots;
@@ -570,14 +578,17 @@ function FieldRenderer({
             >
               <Text style={[styles.lotBtnText, { color: colors.primary }]}>
                 {form.lotSelection.length > 0
-                  ? `${form.lotSelection.length} lot(s) · ${form.lotSelection.reduce((s, l) => s + l.qty, 0)} units`
-                  : "Select lots"}
+                  ? t("lotsSelected", {
+                      count: form.lotSelection.length,
+                      units: form.lotSelection.reduce((s, l) => s + l.qty, 0),
+                    })
+                  : t("selectLots")}
               </Text>
             </TouchableOpacity>
           )}
           {!form.useLots && (
             <Text style={[styles.lotHint, { color: colors.mutedForeground }]}>
-              Off → FIFO depletion. Selling beyond long inventory opens a short.
+              {t("lotHint", { arrow: flowArrow() })}
             </Text>
           )}
         </FieldCard>
@@ -596,7 +607,7 @@ function FieldRenderer({
           <TextInput
             style={[inputStyle(colors), f.multiline ? { minHeight: 56, textAlignVertical: "top" } : null]}
             value={form[f.key]}
-            onChangeText={(t) => set({ [f.key]: t } as Partial<OpState>)}
+            onChangeText={(v) => set({ [f.key]: v } as Partial<OpState>)}
             placeholder={f.placeholder ?? ""}
             placeholderTextColor={colors.mutedForeground}
             multiline={f.multiline}
@@ -632,8 +643,10 @@ function AccountPickers({
   // Archived accounts are offered only when EDITING (so an existing operation
   // still shows its own account); a new operation can't target one. ctx.accounts
   // itself stays unfiltered — labels + currency lookups must still resolve.
+  const t = useT("operationForm");
   const pickable = isEdit ? ctx.accounts : ctx.accounts.filter((a) => !a.archived);
   const invOpts = toAccountOptions(investmentAccounts(pickable));
+  const noneLabel = t("none");
   const bankOpts = toAccountOptions(nonInvestmentAccounts(pickable));
 
   // Render each account/holding/related/category field's PickerSheet; only the
@@ -645,7 +658,7 @@ function AccountPickers({
           const opts = f.scope === "investment" ? invOpts : bankOpts;
           return (
             <PickerSheet
-              key={`acc-${i}`}
+              key={`acc-${i}`} // i18n-ignore: React key / picker id, not text
               visible={openPicker === f.key}
               title={f.label}
               options={opts}
@@ -659,7 +672,7 @@ function AccountPickers({
           const opts = toHoldingOptions(accountHoldings(ctx.holdings, form[f.accountKey]));
           return (
             <PickerSheet
-              key={`hold-${i}`}
+              key={`hold-${i}`} // i18n-ignore: React key / picker id, not text
               visible={openPicker === f.key}
               title={f.label}
               options={opts}
@@ -671,13 +684,13 @@ function AccountPickers({
         }
         if (f.kind === "relatedHolding") {
           const opts: PickerOption[] = [
-            { id: -1, label: "None" },
+            { id: -1, label: noneLabel },
             ...toHoldingOptions(accountHoldings(ctx.holdings, form[f.accountKey])),
           ];
           return (
             <PickerSheet
-              key={`rel-${i}`}
-              visible={openPicker === "relatedHoldingId"}
+              key={`rel-${i}`} // i18n-ignore: React key / picker id, not text
+              visible={openPicker === "relatedHoldingId"} // i18n-ignore: React key / picker id, not text
               title={f.label}
               options={opts}
               selectedId={form.relatedHoldingId ?? -1}
@@ -688,13 +701,13 @@ function AccountPickers({
         }
         if (f.kind === "category") {
           const opts: PickerOption[] = [
-            { id: -1, label: "None" },
+            { id: -1, label: noneLabel },
             ...categories.map((c) => ({ id: c.id, label: safeName(c.name), sublabel: c.group || undefined })),
           ];
           return (
             <PickerSheet
-              key={`cat-${i}`}
-              visible={openPicker === "categoryId"}
+              key={`cat-${i}`} // i18n-ignore: React key / picker id, not text
+              visible={openPicker === "categoryId"} // i18n-ignore: React key / picker id, not text
               title={f.label}
               options={opts}
               selectedId={form.categoryId ?? -1}
@@ -797,7 +810,7 @@ function toHoldingOptions(hs: PortfolioHoldingRow[]): PickerOption[] {
   return hs.map((h) => ({
     id: h.id,
     label: safeName(h.symbol || h.name),
-    sublabel: `${h.currentShares} shares · ${h.currency}`,
+    sublabel: tr("operationForm.sharesSub", { shares: h.currentShares, currency: ltrIsolate(h.currency) }),
   }));
 }
 function inputStyle(colors: ThemeColors) {
@@ -844,7 +857,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   amountInputRow: { flexDirection: "row", alignItems: "center" },
-  amountPrefix: { fontSize: 30, fontWeight: "700", marginRight: 2 },
+  amountPrefix: { fontSize: 30, fontWeight: "700", marginEnd: 2 },
   amountInput: {
     fontSize: 34,
     fontWeight: "800",
@@ -863,7 +876,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  selectText: { fontSize: 15, flex: 1, marginRight: 8 },
+  selectText: { fontSize: 15, flex: 1, marginEnd: 8 },
   selectSub: { fontSize: 12, marginTop: 6 },
   chipRow: { gap: 8, paddingVertical: 2 },
   curChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },

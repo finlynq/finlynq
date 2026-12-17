@@ -12,6 +12,8 @@ import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme } from "../../theme";
 import { formatCurrency, safeName } from "../../lib/format";
 import { Icon } from "../icon";
+import { useT } from "../../i18n";
+import { formatPercent } from "../../i18n/format";
 
 export interface GroupedRow {
   name: string;
@@ -41,13 +43,14 @@ interface GroupBucket {
 
 export function GroupedCategoryTable({ rows, currency, tone, emptyText, onPressItem, flat }: Props) {
   const { colors } = useTheme();
+  const t = useT("groupedCategoryTable");
   const toneColor = tone === "pos" ? colors.pos : colors.neg;
 
   const { groups, sectionTotal } = useMemo(() => {
     const map = new Map<string, GroupBucket>();
     let total = 0;
     for (const r of rows) {
-      const g = r.group && r.group.trim().length > 0 ? r.group : "Other";
+      const g = r.group && r.group.trim().length > 0 ? r.group : t("other");
       if (!map.has(g)) map.set(g, { name: g, items: [], total: 0 });
       const bucket = map.get(g)!;
       bucket.items.push(r);
@@ -58,7 +61,7 @@ export function GroupedCategoryTable({ rows, currency, tone, emptyText, onPressI
       .map((b) => ({ ...b, items: [...b.items].sort((a, z) => z.total - a.total) }))
       .sort((a, z) => z.total - a.total);
     return { groups: sorted, sectionTotal: total };
-  }, [rows]);
+  }, [rows, t]);
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const toggle = (g: string) =>
@@ -72,7 +75,7 @@ export function GroupedCategoryTable({ rows, currency, tone, emptyText, onPressI
   if (rows.length === 0) {
     return (
       <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-        {emptyText ?? "No data for this range."}
+        {emptyText ?? t("empty")}
       </Text>
     );
   }
@@ -85,12 +88,13 @@ export function GroupedCategoryTable({ rows, currency, tone, emptyText, onPressI
         key={key}
         style={[
           styles.itemRow,
-          { borderTopColor: colors.border, paddingLeft: opts.indent ? 36 : 12 },
+          { borderTopColor: colors.border, paddingStart: opts.indent ? 36 : 12 },
           opts.first && { borderTopWidth: 0 },
         ]}
         disabled={!tappable}
         activeOpacity={0.7}
         onPress={() => onPressItem?.(item)}
+        // i18n-ignore: accessibility role
         accessibilityRole={tappable ? "button" : undefined}
       >
         <View style={styles.itemTextWrap}>
@@ -98,7 +102,7 @@ export function GroupedCategoryTable({ rows, currency, tone, emptyText, onPressI
             {safeName(item.name)}
           </Text>
           <Text style={[styles.itemMeta, { color: colors.mutedForeground }]}>
-            {item.count} txn{item.count === 1 ? "" : "s"} · {pct.toFixed(0)}%
+            {t("itemMeta", { count: item.count, pct: formatPercent(pct, { decimals: 0 }) })}
           </Text>
         </View>
         <Text style={[styles.itemAmount, { color: opts.indent ? colors.foreground : toneColor }]}>
@@ -111,7 +115,7 @@ export function GroupedCategoryTable({ rows, currency, tone, emptyText, onPressI
 
   const totalRow = (
     <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
-      <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>Total</Text>
+      <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>{t("total")}</Text>
       <Text style={[styles.totalValue, { color: toneColor }]}>
         {formatCurrency(sectionTotal, currency, { decimals: 0 })}
       </Text>
@@ -143,6 +147,7 @@ export function GroupedCategoryTable({ rows, currency, tone, emptyText, onPressI
               ]}
             >
               <Icon
+                // i18n-ignore: icon names
                 name={open ? "chevronDown" : "chevronRight"}
                 size={16}
                 color={colors.mutedForeground}
@@ -174,10 +179,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 10,
-    paddingRight: 12,
+    paddingEnd: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  itemTextWrap: { flex: 1, marginRight: 10 },
+  itemTextWrap: { flex: 1, marginEnd: 10 },
   itemName: { fontSize: 14, fontWeight: "500" },
   itemMeta: { fontSize: 11, marginTop: 2 },
   itemAmount: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },

@@ -14,6 +14,8 @@ import { useTheme } from "../theme";
 import { getServerUrl } from "../api/client";
 import { logger } from "../lib/logger";
 import { formatCurrency as formatCurrencyBase } from "../lib/format";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
 
 interface PreviewRow {
   date: string;
@@ -50,6 +52,8 @@ function formatCurrency(amount: number, currency = "USD"): string {
 export default function ImportScreen() {
   const theme = useTheme();
   const colors = theme.colors;
+  const t = useT("import");
+  const tc = useT("common");
 
   const [step, setStep] = useState<"pick" | "preview" | "result">("pick");
   const [loading, setLoading] = useState(false);
@@ -100,12 +104,12 @@ export default function ImportScreen() {
         setStep("preview");
       } else {
         logger.warn("import", "preview rejected", { status: res.status, error: data?.error });
-        Alert.alert("Preview Error", data?.error || "Failed to preview file");
+        Alert.alert(t("previewErrorTitle"), data?.error || t("previewFailed"));
       }
     } catch (err) {
       const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
       logger.error("import", "preview threw", { detail });
-      Alert.alert("Error", "Cannot connect to server or read file");
+      Alert.alert(tc("error"), t("previewNetworkError"));
     } finally {
       setLoading(false);
     }
@@ -121,7 +125,7 @@ export default function ImportScreen() {
     ];
 
     if (rows.length === 0) {
-      Alert.alert("No Rows", "There are no transactions to import.");
+      Alert.alert(t("noRowsTitle"), t("noRowsBody"));
       return;
     }
 
@@ -151,12 +155,12 @@ export default function ImportScreen() {
         setStep("result");
       } else {
         logger.warn("import", "execute rejected", { status: res.status, error: data?.error });
-        Alert.alert("Import Error", data?.error || "Failed to import");
+        Alert.alert(t("importErrorTitle"), data?.error || t("importFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("import", "execute threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("networkError"));
     } finally {
       setLoading(false);
     }
@@ -176,10 +180,10 @@ export default function ImportScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
-      <Text style={[styles.header, { color: colors.foreground }]}>Import</Text>
+      <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
 
       <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Step: Pick File */}
+        {/* Step: Pick File (i18n-ignore: step names, not text) */}
         {step === "pick" && (
           <View style={styles.pickContainer}>
             <View
@@ -190,10 +194,10 @@ export default function ImportScreen() {
             >
               <Text style={[styles.dropIcon, { color: colors.primary }]}>↓</Text>
               <Text style={[styles.dropTitle, { color: colors.foreground }]}>
-                Import Transactions
+                {t("pickTitle")}
               </Text>
               <Text style={[styles.dropSubtitle, { color: colors.mutedForeground }]}>
-                Supports CSV, Excel, OFX, and PDF files
+                {t("pickSubtitle")}
               </Text>
               <TouchableOpacity
                 style={[styles.pickBtn, { backgroundColor: colors.primary }]}
@@ -204,7 +208,7 @@ export default function ImportScreen() {
                   <ActivityIndicator color={colors.primaryForeground} />
                 ) : (
                   <Text style={[styles.pickBtnText, { color: colors.primaryForeground }]}>
-                    Choose File
+                    {t("chooseFile")}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -212,31 +216,31 @@ export default function ImportScreen() {
           </View>
         )}
 
-        {/* Step: Preview */}
+        {/* Step: Preview (i18n-ignore: step names, not text) */}
         {step === "preview" && preview && (
           <View>
             <View
               style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Preview</Text>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>{t("preview")}</Text>
               <Text style={[styles.fileName, { color: colors.mutedForeground }]}>{fileName}</Text>
 
               {/* Stats */}
               <View style={styles.statsRow}>
                 <View style={[styles.stat, { backgroundColor: colors.pos + "15" }]}>
                   <Text style={[styles.statNum, { color: colors.pos }]}>{validCount}</Text>
-                  <Text style={[styles.statLabel, { color: colors.pos }]}>Valid</Text>
+                  <Text style={[styles.statLabel, { color: colors.pos }]}>{t("valid")}</Text>
                 </View>
                 {dupCount > 0 && (
                   <View style={[styles.stat, { backgroundColor: colors.chart4 + "15" }]}>
                     <Text style={[styles.statNum, { color: colors.chart4 }]}>{dupCount}</Text>
-                    <Text style={[styles.statLabel, { color: colors.chart4 }]}>Duplicates</Text>
+                    <Text style={[styles.statLabel, { color: colors.chart4 }]}>{t("duplicates")}</Text>
                   </View>
                 )}
                 {errCount > 0 && (
                   <View style={[styles.stat, { backgroundColor: colors.destructive + "15" }]}>
                     <Text style={[styles.statNum, { color: colors.destructive }]}>{errCount}</Text>
-                    <Text style={[styles.statLabel, { color: colors.destructive }]}>Errors</Text>
+                    <Text style={[styles.statLabel, { color: colors.destructive }]}>{t("errors")}</Text>
                   </View>
                 )}
               </View>
@@ -247,7 +251,7 @@ export default function ImportScreen() {
               style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
               <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-                Transactions to Import
+                {t("toImport")}
               </Text>
               {(preview.valid || preview.transactions || []).slice(0, 10).map((row, i) => (
                 <View
@@ -259,7 +263,7 @@ export default function ImportScreen() {
                       {row.payee || "—"}
                     </Text>
                     <Text style={[styles.previewDate, { color: colors.mutedForeground }]}>
-                      {row.date} • {row.account || "—"}
+                      {ltrIsolate(row.date)} • {row.account || "—"}
                     </Text>
                   </View>
                   <Text
@@ -274,7 +278,7 @@ export default function ImportScreen() {
               ))}
               {validCount > 10 && (
                 <Text style={[styles.moreText, { color: colors.mutedForeground }]}>
-                  +{validCount - 10} more rows
+                  {t("moreRows", { count: validCount - 10 })}
                 </Text>
               )}
             </View>
@@ -292,8 +296,7 @@ export default function ImportScreen() {
                 onPress={() => setIncludeDuplicates(!includeDuplicates)}
               >
                 <Text style={[styles.dupToggleText, { color: colors.foreground }]}>
-                  {includeDuplicates ? "✓" : "○"} Include {dupCount} duplicate
-                  {dupCount > 1 ? "s" : ""}
+                  {includeDuplicates ? "✓" : "○"} {t("includeDuplicates", { count: dupCount })}
                 </Text>
               </TouchableOpacity>
             )}
@@ -306,10 +309,10 @@ export default function ImportScreen() {
                   { backgroundColor: colors.destructive + "10", borderColor: colors.destructive + "30" },
                 ]}
               >
-                <Text style={[styles.cardTitle, { color: colors.destructive }]}>Errors</Text>
+                <Text style={[styles.cardTitle, { color: colors.destructive }]}>{t("errors")}</Text>
                 {(preview.errors || []).slice(0, 5).map((err, i) => (
                   <Text key={i} style={[styles.errText, { color: colors.destructive }]}>
-                    Row {err.rowIndex + 1}: {err.message}
+                    {t("rowError", { row: err.rowIndex + 1, message: err.message })}
                   </Text>
                 ))}
               </View>
@@ -321,7 +324,7 @@ export default function ImportScreen() {
                 style={[styles.cancelBtn, { borderColor: colors.border }]}
                 onPress={reset}
               >
-                <Text style={[styles.cancelBtnText, { color: colors.foreground }]}>Cancel</Text>
+                <Text style={[styles.cancelBtnText, { color: colors.foreground }]}>{tc("cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.importBtn, { backgroundColor: colors.primary }]}
@@ -332,7 +335,7 @@ export default function ImportScreen() {
                   <ActivityIndicator color={colors.primaryForeground} />
                 ) : (
                   <Text style={[styles.importBtnText, { color: colors.primaryForeground }]}>
-                    Import {validCount + (includeDuplicates ? dupCount : 0)} Rows
+                    {t("importRows", { count: validCount + (includeDuplicates ? dupCount : 0) })}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -340,7 +343,7 @@ export default function ImportScreen() {
           </View>
         )}
 
-        {/* Step: Result */}
+        {/* Step: Result (i18n-ignore: step names, not text) */}
         {step === "result" && importResult && (
           <View>
             <View
@@ -348,19 +351,19 @@ export default function ImportScreen() {
             >
               <Text style={[styles.successIcon, { color: colors.pos }]}>✓</Text>
               <Text style={[styles.successTitle, { color: colors.foreground }]}>
-                Import Complete
+                {t("completeTitle")}
               </Text>
               <Text style={[styles.successSubtitle, { color: colors.mutedForeground }]}>
-                {importResult.imported} of {importResult.total} transactions imported
+                {t("importedOf", { imported: importResult.imported, total: importResult.total })}
               </Text>
               {importResult.skippedDuplicates > 0 && (
                 <Text style={[styles.resultDetail, { color: colors.chart4 }]}>
-                  {importResult.skippedDuplicates} duplicates skipped
+                  {t("duplicatesSkipped", { count: importResult.skippedDuplicates })}
                 </Text>
               )}
               {importResult.errors && importResult.errors.length > 0 && (
                 <Text style={[styles.resultDetail, { color: colors.destructive }]}>
-                  {importResult.errors.length} errors
+                  {t("errorCount", { count: importResult.errors.length })}
                 </Text>
               )}
             </View>
@@ -369,7 +372,7 @@ export default function ImportScreen() {
               onPress={reset}
             >
               <Text style={[styles.importBtnText, { color: colors.primaryForeground }]}>
-                Import Another File
+                {t("importAnother")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -432,7 +435,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  previewLeft: { flex: 1, marginRight: 12 },
+  previewLeft: { flex: 1, marginEnd: 12 },
   previewPayee: { fontSize: 14, fontWeight: "500" },
   previewDate: { fontSize: 12, marginTop: 2 },
   previewAmount: { fontSize: 14, fontWeight: "600" },

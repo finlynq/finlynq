@@ -22,9 +22,12 @@ import { GOAL_TYPES, GOAL_PRIORITIES, COMMON_CURRENCIES } from "../lib/constants
 import type { Account } from "../../../shared/types";
 import { DateField } from "../components/DateField";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
 
 export default function AddGoalScreen() {
   const { colors } = useTheme();
+  const t = useT("addGoal");
+  const tc = useT("common");
   const navigation = useNavigation<{ goBack: () => void }>();
   const route = useRoute<RouteProp<MoreStackParamList, "AddGoal">>();
   const editGoal = route.params?.goal ?? null;
@@ -109,12 +112,12 @@ export default function AddGoalScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert("Error", "Please enter a goal name");
+      Alert.alert(tc("error"), t("nameRequired"));
       return;
     }
     const parsedTarget = parseFloat(targetAmount);
     if (isNaN(parsedTarget) || parsedTarget <= 0) {
-      Alert.alert("Error", "Please enter a target amount greater than 0");
+      Alert.alert(tc("error"), t("targetRequired"));
       return;
     }
     setSaving(true);
@@ -141,12 +144,12 @@ export default function AddGoalScreen() {
         navigation.goBack();
       } else {
         logger.warn("add-goal", "save rejected", { error: res.error });
-        Alert.alert("Error", "error" in res ? res.error : "Failed to save goal");
+        Alert.alert(tc("error"), "error" in res ? res.error : t("saveFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("add-goal", "save threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -154,10 +157,10 @@ export default function AddGoalScreen() {
 
   const handleDelete = () => {
     if (!editGoal) return;
-    Alert.alert("Delete goal?", `Delete "${safeName(editGoal.name, "this goal")}"? This can't be undone.`, [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("deleteTitle"), t("deleteBody", { name: safeName(editGoal.name, t("thisGoal")) }), [
+      { text: tc("cancel"), style: "cancel" },
       {
-        text: "Delete",
+        text: tc("delete"),
         style: "destructive",
         onPress: async () => {
           setDeleting(true);
@@ -168,12 +171,12 @@ export default function AddGoalScreen() {
               navigation.goBack();
             } else {
               logger.warn("add-goal", "delete rejected", { error: res.error });
-              Alert.alert("Couldn't delete", res.error || "Please try again.");
+              Alert.alert(t("deleteFailed"), res.error || tc("tryAgain"));
             }
           } catch (e) {
             const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
             logger.error("add-goal", "delete threw", { detail });
-            Alert.alert("Error", "Cannot connect to server");
+            Alert.alert(tc("error"), t("cannotConnect"));
           } finally {
             setDeleting(false);
           }
@@ -231,20 +234,21 @@ export default function AddGoalScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
+        // i18n-ignore: keyboard behavior, not text
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.foreground }]}>
-            {isEdit ? "Edit Goal" : "Add Goal"}
+            {isEdit ? t("titleEdit") : t("titleAdd")}
           </Text>
           <TouchableOpacity onPress={handleSave} disabled={saving}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={[styles.saveBtn, { color: colors.primary }]}>Save</Text>
+              <Text style={[styles.saveBtn, { color: colors.primary }]}>{tc("save")}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -253,12 +257,12 @@ export default function AddGoalScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {/* Name */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NAME</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("nameLabel")}</Text>
               <TextInput
                 style={[fieldStyles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                 value={name}
                 onChangeText={setName}
-                placeholder="e.g. Emergency Fund"
+                placeholder={t("namePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 autoFocus={!isEdit}
               />
@@ -266,7 +270,7 @@ export default function AddGoalScreen() {
 
             {/* Target amount */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TARGET AMOUNT</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("targetLabel")}</Text>
               <TextInput
                 style={[fieldStyles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                 value={targetAmount}
@@ -279,31 +283,31 @@ export default function AddGoalScreen() {
 
             {/* Type */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TYPE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("typeLabel")}</Text>
               {renderChips(GOAL_TYPES, type, setType)}
             </View>
 
             {/* Currency */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>CURRENCY</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("currencyLabel")}</Text>
               {renderChips(currencyOptions, currency, pickCurrency)}
             </View>
 
             {/* Priority */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>PRIORITY</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("priorityLabel")}</Text>
               {renderChips(GOAL_PRIORITIES, priority, setPriority)}
             </View>
 
             {/* Deadline (optional) */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>DEADLINE (OPTIONAL)</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("deadlineLabel")}</Text>
               <DateField
-                title="Deadline"
+                title={t("deadlineTitle")}
                 value={deadline}
                 onChange={setDeadline}
                 allowClear
-                placeholder="No deadline"
+                placeholder={t("noDeadline")}
                 style={[fieldStyles.input, { backgroundColor: colors.secondary, borderColor: colors.border }]}
               />
             </View>
@@ -311,11 +315,11 @@ export default function AddGoalScreen() {
             {/* Linked accounts (optional multi-select) */}
             <View style={fieldStyles.container}>
               <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>
-                LINKED ACCOUNTS (OPTIONAL)
+                {t("linkedAccountsLabel")}
               </Text>
               {accounts.length === 0 ? (
                 <Text style={[styles.noAccounts, { color: colors.mutedForeground }]}>
-                  No accounts yet — the goal will be standalone.
+                  {t("noAccounts")}
                 </Text>
               ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fieldStyles.chipRow}>
@@ -351,7 +355,7 @@ export default function AddGoalScreen() {
 
             {/* Note (optional) */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>NOTE (OPTIONAL)</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("noteLabel")}</Text>
               <TextInput
                 style={[
                   fieldStyles.input,
@@ -359,7 +363,7 @@ export default function AddGoalScreen() {
                 ]}
                 value={note}
                 onChangeText={setNote}
-                placeholder="Optional note"
+                placeholder={t("notePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 multiline
               />
@@ -375,7 +379,7 @@ export default function AddGoalScreen() {
               {deleting ? (
                 <ActivityIndicator size="small" color={colors.destructive} />
               ) : (
-                <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete goal</Text>
+                <Text style={[styles.deleteText, { color: colors.destructive }]}>{t("deleteGoal")}</Text>
               )}
             </TouchableOpacity>
           )}
@@ -435,7 +439,7 @@ const fieldStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    marginRight: 8,
+    marginEnd: 8,
   },
   chipText: { fontSize: 13, fontWeight: "500" },
 });

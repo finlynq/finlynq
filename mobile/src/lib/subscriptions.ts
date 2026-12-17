@@ -9,6 +9,8 @@
 // Dates are ISO `YYYY-MM-DD` strings; all math runs in UTC, and month-based
 // cadences are computed from the anchor by index (Jan 31 → Feb 28 → Mar 31).
 
+import { tr } from "../i18n";
+
 export const SUBSCRIPTION_FREQUENCIES = [
   "weekly",
   "biweekly",
@@ -20,24 +22,20 @@ export const SUBSCRIPTION_FREQUENCIES = [
 
 export type SubscriptionFrequency = (typeof SUBSCRIPTION_FREQUENCIES)[number];
 
-export const FREQUENCY_LABELS: Record<SubscriptionFrequency, string> = {
-  weekly: "Weekly",
-  biweekly: "Every 2 weeks",
-  monthly: "Monthly",
-  quarterly: "Quarterly",
-  semiannual: "Semi-annual",
-  annual: "Annual",
-};
+// Labels are read at access time (getters) so they follow the app's language;
+// English is unchanged (catalog `subscriptionsLib.frequency.*` / `.suffix.*`).
+function labelTable(group: "frequency" | "suffix"): Record<SubscriptionFrequency, string> {
+  const table = {} as Record<SubscriptionFrequency, string>;
+  for (const f of SUBSCRIPTION_FREQUENCIES) {
+    Object.defineProperty(table, f, { enumerable: true, get: () => tr(`subscriptionsLib.${group}.${f}`) });
+  }
+  return table;
+}
+
+export const FREQUENCY_LABELS: Record<SubscriptionFrequency, string> = labelTable("frequency");
 
 /** Compact per-period suffix for amounts, e.g. `$9.99 / mo`. */
-export const FREQUENCY_SUFFIX: Record<SubscriptionFrequency, string> = {
-  weekly: "wk",
-  biweekly: "2 wks",
-  monthly: "mo",
-  quarterly: "qtr",
-  semiannual: "6 mo",
-  annual: "yr",
-};
+export const FREQUENCY_SUFFIX: Record<SubscriptionFrequency, string> = labelTable("suffix");
 
 const PERIODS_PER_YEAR: Record<SubscriptionFrequency, number> = {
   weekly: 52,
@@ -391,7 +389,7 @@ export function buildScheduleEvents(
     for (const date of occurrencesBetween(s.nextDate, frequency, start, end)) {
       events.push({
         date,
-        name: s.name ?? "Subscription",
+        name: s.name ?? tr("subscriptionsLib.fallbackName"),
         amount: Math.abs(s.amount),
         currency: s.currency,
         displayAmount: Math.abs(subDisplayAmount(s)),

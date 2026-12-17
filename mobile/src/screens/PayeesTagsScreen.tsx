@@ -24,17 +24,14 @@ import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import { Icon } from "../components/icon";
 import { clearNameOptionsCache } from "../hooks/useNameOptions";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
+import { formatNumberLocale } from "../i18n/format";
 import {
-  DUPLICATES_HINT,
-  NAMES_INTRO,
-  NAMES_LOAD_ERROR,
-  NAMES_LOCKED,
-  NO_DUPLICATES,
   affectedCount,
+  countValues,
   filterNames,
   mergedMessage,
-  noun,
-  plural,
   resolveGroups,
   tagNameError,
   type NameKind,
@@ -51,6 +48,9 @@ type Dialog =
 
 export default function PayeesTagsScreen() {
   const { colors } = useTheme();
+  const t = useT("payeesTags");
+  const tl = useT("namesCleanupLib");
+  const tc = useT("common");
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const [kind, setKind] = useState<NameKind>("payees");
@@ -84,15 +84,15 @@ export default function PayeesTagsScreen() {
         }));
       } else {
         logger.warn("names", "load failed", { which, error: res.error });
-        setError(NAMES_LOAD_ERROR);
+        setError(tl("loadError"));
       }
     } catch (e) {
       logger.warn("names", "load threw", { which, error: String(e) });
-      if (alive.current) setError(NAMES_LOAD_ERROR);
+      if (alive.current) setError(tl("loadError"));
     } finally {
       if (alive.current) setRefreshing(false);
     }
-  }, []);
+  }, [tl]);
 
   useEffect(() => {
     if (isFocused) load(kind);
@@ -109,15 +109,15 @@ export default function PayeesTagsScreen() {
     await load(kind);
   };
 
-  const run = async (label: string, call: () => Promise<{ success: boolean; data?: unknown; error?: string }>, ok: (d: never) => string) => {
+  const run = async (failTitle: string, call: () => Promise<{ success: boolean; data?: unknown; error?: string }>, ok: (d: never) => string) => {
     setBusy(true);
     try {
       const res = await call();
       if (!alive.current) return;
       if (res.success) await afterChange(ok(res.data as never));
-      else Alert.alert(`Couldn't ${label}`, res.error ?? "Please try again.");
+      else Alert.alert(failTitle, res.error ?? tc("tryAgain"));
     } catch (e) {
-      Alert.alert(`Couldn't ${label}`, String(e));
+      Alert.alert(failTitle, String(e));
     } finally {
       if (alive.current) setBusy(false);
     }
@@ -125,15 +125,15 @@ export default function PayeesTagsScreen() {
 
   const confirmMoveToNote = (item: NameUsage) =>
     Alert.alert(
-      "Move to note",
-      `Move "${item.name}" into the note of ${plural(item.count, "transaction", "transactions")} and leave the payee empty? A note they already have is kept after it. Bank statement rows are not changed.`,
+      t("moveTitle"),
+      t("moveBody", { name: item.name, ...countValues(item.count) }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Move",
+          text: t("move"),
           onPress: () =>
-            run("move it", () => endpoints.movePayeesToNote([item.key]), (d: { updated: number }) =>
-              `Moved the payee into the note on ${plural(d.updated, "transaction", "transactions")}.`,
+            run(t("couldntMove"), () => endpoints.movePayeesToNote([item.key]), (d: { updated: number }) =>
+              t("moved", countValues(d.updated)),
             ),
         },
       ],
@@ -142,27 +142,30 @@ export default function PayeesTagsScreen() {
   const confirmRemove = (item: NameUsage) =>
     kind === "tags"
       ? Alert.alert(
-          "Remove tag",
-          `Remove the tag "${item.name}" from ${plural(item.count, "transaction", "transactions")}? The transactions stay; only the tag goes.`,
+          t("removeTagTitle"),
+          t("removeTagBody", { name: item.name, ...countValues(item.count) }),
           [
-            { text: "Cancel", style: "cancel" },
+            { text: tc("cancel"), style: "cancel" },
             {
-              text: "Remove",
+              text: t("remove"),
               style: "destructive",
-              onPress: () => run("remove it", () => endpoints.replaceTags([item.key], null), () => `Removed the tag "${item.name}".`),
+              onPress: () =>
+                run(t("couldntRemove"), () => endpoints.replaceTags([item.key], null), () => t("removedTag", { name: item.name })),
             },
           ],
         )
       : Alert.alert(
-          "Stop suggesting payee",
-          `Take "${item.name}" out of the Payee suggestions? Transactions keep their payee. Using it again adds it back.`,
+          t("stopSuggestTitle"),
+          t("stopSuggestBody", { name: item.name }),
           [
-            { text: "Cancel", style: "cancel" },
+            { text: tc("cancel"), style: "cancel" },
             {
-              text: "Remove",
+              text: t("remove"),
               style: "destructive",
               onPress: () =>
-                run("remove it", () => endpoints.forgetPayee(item.suggestionId as number), () => `"${item.name}" is no longer suggested.`),
+                run(t("couldntRemove"), () => endpoints.forgetPayee(item.suggestionId as number), () =>
+                  t("noLongerSuggested", { name: item.name }),
+                ),
             },
           ],
         );
@@ -170,12 +173,12 @@ export default function PayeesTagsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back">
+        <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={t("back")}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-          Payees & tags
+          {t("title")}
         </Text>
         <View style={{ width: 70 }} />
       </View>
@@ -185,7 +188,7 @@ export default function PayeesTagsScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(kind, true)} />}
       >
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{NAMES_INTRO}</Text>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tl("intro")}</Text>
 
         <View style={[styles.tabs, { backgroundColor: colors.muted }]} accessibilityRole="tablist">
           {(["payees", "tags"] as const).map((k) => {
@@ -204,7 +207,7 @@ export default function PayeesTagsScreen() {
                 style={[styles.tab, on && { backgroundColor: colors.card }]}
               >
                 <Text style={[styles.tabText, { color: on ? colors.foreground : colors.mutedForeground }]}>
-                  {k === "payees" ? "Payees" : "Tags"}
+                  {k === "payees" ? t("tabPayees") : t("tabTags")}
                 </Text>
               </TouchableOpacity>
             );
@@ -214,7 +217,7 @@ export default function PayeesTagsScreen() {
         {notice ? (
           <View style={[styles.notice, { backgroundColor: colors.card, borderColor: colors.pos }]} accessibilityRole="alert">
             <Text style={[styles.body, { color: colors.foreground, flex: 1 }]}>{notice}</Text>
-            <TouchableOpacity onPress={() => setNotice(null)} accessibilityRole="button" accessibilityLabel="Dismiss" hitSlop={8}>
+            <TouchableOpacity onPress={() => setNotice(null)} accessibilityRole="button" accessibilityLabel={t("dismiss")} hitSlop={8}>
               <Icon name="close" size={14} color={colors.mutedForeground} />
             </TouchableOpacity>
           </View>
@@ -224,19 +227,19 @@ export default function PayeesTagsScreen() {
           <View accessibilityRole="alert">
             <Text style={[styles.body, { color: colors.destructive }]}>{error}</Text>
             <TouchableOpacity onPress={() => load(kind)} accessibilityRole="button" style={styles.retry}>
-              <Text style={[styles.link, { color: colors.primary }]}>Try again</Text>
+              <Text style={[styles.link, { color: colors.primary }]}>{t("tryAgain")}</Text>
             </TouchableOpacity>
           </View>
         ) : !list ? (
           <ActivityIndicator style={{ marginVertical: 32 }} size="large" color={colors.primary} />
         ) : list.locked ? (
-          <Text style={[styles.body, { color: colors.foreground }]}>{NAMES_LOCKED}</Text>
+          <Text style={[styles.body, { color: colors.foreground }]}>{tl("locked")}</Text>
         ) : (
           <>
-            <Text style={[styles.section, { color: colors.foreground }]}>Likely duplicates</Text>
-            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{DUPLICATES_HINT}</Text>
+            <Text style={[styles.section, { color: colors.foreground }]}>{t("duplicates")}</Text>
+            <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tl("duplicatesHint")}</Text>
             {groups.length === 0 ? (
-              <Text style={[styles.body, { color: colors.mutedForeground }]}>{NO_DUPLICATES}</Text>
+              <Text style={[styles.body, { color: colors.mutedForeground }]}>{tl("noDuplicates")}</Text>
             ) : (
               <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 {groups.slice(0, 30).map((g, gi) => (
@@ -256,11 +259,11 @@ export default function PayeesTagsScreen() {
                     </View>
                     <TouchableOpacity
                       accessibilityRole="button"
-                      accessibilityLabel={`Merge ${g.map((i) => i.name).join(", ")}`}
+                      accessibilityLabel={t("mergeA11y", { names: g.map((i) => i.name).join(", ") })}
                       onPress={() => setDialog({ mode: "merge", items: g })}
                       style={[styles.smallBtn, { backgroundColor: colors.primary }]}
                     >
-                      <Text style={[styles.smallBtnText, { color: colors.primaryForeground }]}>Merge</Text>
+                      <Text style={[styles.smallBtnText, { color: colors.primaryForeground }]}>{t("merge")}</Text>
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -268,20 +271,20 @@ export default function PayeesTagsScreen() {
             )}
 
             <Text style={[styles.section, { color: colors.foreground }]}>
-              All {noun(kind, true)} ({list.items.length.toLocaleString()})
+              {t("allHeading", { kind, n: formatNumberLocale(list.items.length, {}, (x) => x.toLocaleString()) })}
             </Text>
             <TextInput
-              accessibilityLabel={`Search ${noun(kind, true)}`}
+              accessibilityLabel={t("search", { kind })}
               value={query}
               onChangeText={setQuery}
-              placeholder={`Search ${noun(kind, true)}`}
+              placeholder={t("search", { kind })}
               placeholderTextColor={colors.mutedForeground}
               style={[styles.search, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
             />
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {shown.length === 0 ? (
                 <Text style={[styles.body, styles.empty, { color: colors.mutedForeground }]}>
-                  No {noun(kind, true)} {query ? "match your search" : "yet"}.
+                  {t("empty", { kind, search: query ? "yes" : "no" })}
                 </Text>
               ) : (
                 shown.slice(0, LIST_CAP).map((i, idx) => {
@@ -298,26 +301,31 @@ export default function PayeesTagsScreen() {
                         <View style={styles.rowMain}>
                           <Text style={[styles.rowTitle, { color: colors.foreground }]}>{i.name}</Text>
                           <Text style={[styles.rowSub, { color: colors.mutedForeground }]}>
-                            {plural(i.count, "transaction", "transactions")}
-                            {i.lastDate ? ` · last ${i.lastDate}` : ""}
-                            {kind === "payees" && i.suggestionId != null ? " · suggested" : ""}
+                            {[
+                              t("rowCount", countValues(i.count)),
+                              i.lastDate ? t("lastUsed", { date: ltrIsolate(i.lastDate) }) : null,
+                              kind === "payees" && i.suggestionId != null ? t("suggested") : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </Text>
                           {(i.variants?.length ?? 0) > 0 ? (
                             <Text style={[styles.rowSub, { color: colors.mutedForeground }]} numberOfLines={2}>
-                              also written {i.variants!.join(", ")}
+                              {t("alsoWritten", { names: i.variants!.join(", ") })}
                             </Text>
                           ) : null}
                         </View>
+                        {/* i18n-ignore: icon names, not text */}
                         <Icon name={open ? "chevronDown" : "chevronRight"} size={16} color={colors.mutedForeground} />
                       </TouchableOpacity>
                       {open ? (
                         <View style={styles.actions}>
-                          <ActionButton label="Rename" disabled={busy} onPress={() => setDialog({ mode: "rename", items: [i] })} />
+                          <ActionButton label={t("rename")} disabled={busy} onPress={() => setDialog({ mode: "rename", items: [i] })} />
                           {kind === "payees" && i.count > 0 ? (
-                            <ActionButton label="Move to note" disabled={busy} onPress={() => confirmMoveToNote(i)} />
+                            <ActionButton label={t("moveToNote")} disabled={busy} onPress={() => confirmMoveToNote(i)} />
                           ) : null}
                           {kind === "tags" || i.suggestionId != null ? (
-                            <ActionButton label="Remove" danger disabled={busy} onPress={() => confirmRemove(i)} />
+                            <ActionButton label={t("remove")} danger disabled={busy} onPress={() => confirmRemove(i)} />
                           ) : null}
                         </View>
                       ) : null}
@@ -328,7 +336,7 @@ export default function PayeesTagsScreen() {
             </View>
             {shown.length > LIST_CAP ? (
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                Showing {LIST_CAP} of {shown.length.toLocaleString()}. Search to find others.
+                {t("showingCap", { cap: LIST_CAP, n: formatNumberLocale(shown.length, {}, (x) => x.toLocaleString()) })}
               </Text>
             ) : null}
           </>
@@ -381,6 +389,8 @@ function NameDialog({
   onDone: (message: string) => Promise<void>;
 }) {
   const { colors } = useTheme();
+  const t = useT("payeesTags");
+  const tc = useT("common");
   const ordered = useMemo(() => [...dialog.items].sort((a, b) => b.count - a.count), [dialog.items]);
   const [included, setIncluded] = useState<Set<string>>(() => new Set(dialog.items.map((i) => i.key)));
   const [target, setTarget] = useState(ordered[0]?.name ?? "");
@@ -406,20 +416,20 @@ function NameDialog({
       if (kind === "payees") {
         const res = await endpoints.mergePayees(sources, trimmed, addRules);
         if (!res.success) {
-          setError(res.error ?? "Couldn't save the change.");
+          setError(res.error ?? t("saveFailed"));
           return;
         }
         await onDone(mergedMessage(res.data.updated, trimmed, res.data.rulesAdded));
       } else {
         const res = await endpoints.replaceTags(sources, trimmed);
         if (!res.success) {
-          setError(res.error ?? "Couldn't save the change.");
+          setError(res.error ?? t("saveFailed"));
           return;
         }
         await onDone(mergedMessage(res.data.updated, trimmed));
       }
     } catch {
-      setError("Couldn't save the change. Check your connection and try again.");
+      setError(t("saveFailedNetwork"));
     } finally {
       setSaving(false);
     }
@@ -431,10 +441,10 @@ function NameDialog({
         <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
             <Text style={[styles.sheetTitle, { color: colors.foreground }]}>
-              {rename ? `Rename ${noun(kind)}` : `Merge ${plural(dialog.items.length, noun(kind), noun(kind, true))}`}
+              {rename ? t("renameTitle", { kind }) : t("mergeTitle", { kind, ...countValues(dialog.items.length) })}
             </Text>
             <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-              Changes the {noun(kind)} on your transactions. Bank statement rows keep what the bank sent.
+              {t("changesHint", { kind })}
             </Text>
             {!rename ? (
               <View style={[styles.card, { borderColor: colors.border }]}>
@@ -448,7 +458,7 @@ function NameDialog({
                       <TouchableOpacity
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: on }}
-                        accessibilityLabel={`Include ${i.name}`}
+                        accessibilityLabel={t("includeA11y", { name: i.name })}
                         hitSlop={8}
                         onPress={() =>
                           setIncluded((s) => {
@@ -464,7 +474,7 @@ function NameDialog({
                       </TouchableOpacity>
                       <TouchableOpacity
                         accessibilityRole="button"
-                        accessibilityLabel={`Keep ${i.name}`}
+                        accessibilityLabel={t("keepA11y", { name: i.name })}
                         onPress={() => setTarget(i.name)}
                         style={styles.mergeName}
                       >
@@ -479,11 +489,11 @@ function NameDialog({
               </View>
             ) : null}
             {!rename ? (
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>Tap a name to keep it, or type a new one.</Text>
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>{t("tapToKeep")}</Text>
             ) : null}
-            <Text style={[styles.label, { color: colors.mutedForeground }]}>{rename ? "NEW NAME" : "KEEP AS"}</Text>
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>{rename ? t("newNameLabel") : t("keepAsLabel")}</Text>
             <TextInput
-              accessibilityLabel={rename ? "New name" : "Keep as"}
+              accessibilityLabel={rename ? t("newNameA11y") : t("keepAsA11y")}
               value={target}
               onChangeText={setTarget}
               autoCorrect={false}
@@ -491,23 +501,23 @@ function NameDialog({
             />
             {clash ? (
               <Text style={[styles.hint, { color: colors.destructive }]}>
-                You already have "{clash.name}". Renaming will put both under one name.
+                {t("clash", { name: clash.name })}
               </Text>
             ) : null}
             {nameError ? <Text style={[styles.hint, { color: colors.destructive }]}>{nameError}</Text> : null}
             {kind === "payees" ? (
               <View style={styles.switchRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.body, { color: colors.foreground }]}>Also rename these on future imports</Text>
+                  <Text style={[styles.body, { color: colors.foreground }]}>{t("alsoRename")}</Text>
                   <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                    Adds a rule for each old spelling. Rules apply to rows from bank feeds and statements.
+                    {t("alsoRenameHint")}
                   </Text>
                 </View>
-                <Switch value={addRules} onValueChange={setAddRules} accessibilityLabel="Also rename these on future imports" />
+                <Switch value={addRules} onValueChange={setAddRules} accessibilityLabel={t("alsoRename")} />
               </View>
             ) : null}
             <Text style={[styles.body, { color: colors.foreground }]}>
-              {plural(affectedCount(chosen), "transaction", "transactions")} will get the {noun(kind)} "{trimmed || "…"}".
+              {t("willGet", { ...countValues(affectedCount(chosen)), kind, name: trimmed || "…" })}
             </Text>
             {error ? (
               <Text style={[styles.body, { color: colors.destructive }]} accessibilityRole="alert">
@@ -520,17 +530,17 @@ function NameDialog({
                 onPress={saving ? undefined : onClose}
                 style={[styles.sheetBtn, { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth }]}
               >
-                <Text style={[styles.actionText, { color: colors.foreground }]}>Cancel</Text>
+                <Text style={[styles.actionText, { color: colors.foreground }]}>{tc("cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={rename ? "Confirm rename" : "Confirm merge"}
+                accessibilityLabel={rename ? t("confirmRename") : t("confirmMerge")}
                 accessibilityState={{ disabled: !canSave }}
                 onPress={canSave ? save : undefined}
                 style={[styles.sheetBtn, { backgroundColor: colors.primary, opacity: canSave ? 1 : 0.5 }]}
               >
                 <Text style={[styles.actionText, { color: colors.primaryForeground }]}>
-                  {saving ? "Saving…" : rename ? "Rename" : "Merge"}
+                  {saving ? tc("saving") : rename ? t("rename") : t("merge")}
                 </Text>
               </TouchableOpacity>
             </View>

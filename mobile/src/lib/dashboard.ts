@@ -3,6 +3,8 @@
 // they stay unit-testable.
 
 import type { HealthScoreData } from "../../../shared/types";
+import { tr } from "../i18n";
+import { formatMonthYear } from "../i18n/format";
 
 /** Default reporting currency when the server omits one. USD, never CAD (FINLYNQ-183). */
 export const DEFAULT_DISPLAY_CURRENCY = "USD";
@@ -55,28 +57,13 @@ export function pickReferenceMonth(
   return { month, income: entry.income, expenses: entry.expenses };
 }
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
 /** "2026-09" → "September 2026". Unparseable input is returned unchanged. */
 export function formatMonthLabel(month: string): string {
   const m = /^(\d{4})-(\d{2})$/.exec(month);
   if (!m) return month;
   const idx = Number(m[2]) - 1;
   if (idx < 0 || idx > 11) return month;
-  return `${MONTH_NAMES[idx]} ${m[1]}`;
+  return formatMonthYear(Number(m[1]), idx, "long");
 }
 
 export interface SavingsRateView {
@@ -100,12 +87,12 @@ export function resolveSavingsRate(
 ): SavingsRateView | null {
   if (health && health.savingsRatePct !== undefined) {
     if (health.savingsRatePct === null || !Number.isFinite(health.savingsRatePct)) return null;
-    return { pct: Math.round(health.savingsRatePct), period: "last 3 months" };
+    return { pct: Math.round(health.savingsRatePct), period: tr("dashboardLib.last3Months") };
   }
   if (fallback && fallback.monthlyIncome > 0 && Number.isFinite(fallback.savingsRate)) {
     return {
       pct: Math.round(fallback.savingsRate),
-      period: fallback.referenceMonth ? formatMonthLabel(fallback.referenceMonth) : "this month",
+      period: fallback.referenceMonth ? formatMonthLabel(fallback.referenceMonth) : tr("dashboardLib.thisMonth"),
     };
   }
   return null;

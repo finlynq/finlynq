@@ -10,6 +10,7 @@ import { AutoRuleBanner } from "./AutoRuleBanner";
 import { reconciledRows } from "../../lib/inbox";
 import { formatCurrency, formatShortDate, safeName } from "../../lib/format";
 import type { ReconcileSuggestions } from "../../../../shared/types";
+import { useT } from "../../i18n";
 
 export function ReconciledTab({
   snapshot,
@@ -21,6 +22,7 @@ export function ReconciledTab({
   showAutoRuleBanner?: boolean;
 }) {
   const { colors } = useTheme();
+  const t = useT("reconciledTab");
   const rows = reconciledRows(snapshot);
 
   return (
@@ -31,17 +33,16 @@ export function ReconciledTab({
         <View style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Icon name="inbox" size={32} color={colors.mutedForeground} />
           <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-            Nothing reconciled yet
+            {t("emptyTitle")}
           </Text>
           <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
-            Once you approve or categorize a row, it shows up here — in your bank ledger AND your
-            transaction history.
+            {t("emptyBody")}
           </Text>
         </View>
       ) : (
         <>
           <Text style={[styles.count, { color: colors.mutedForeground }]}>
-            {rows.length} reconciled link{rows.length === 1 ? "" : "s"}.
+            {t("count", { count: rows.length })}
           </Text>
           {rows.map(({ link, bank, tx }) => {
             const amountColor = bank.amount < 0 ? colors.neg : colors.pos;
@@ -55,18 +56,18 @@ export function ReconciledTab({
                 </Text>
                 <View style={styles.body}>
                   <Text style={[styles.payee, { color: colors.foreground }]} numberOfLines={1}>
-                    {safeName(bank.payee ?? tx.payee, "(no payee)")}
+                    {safeName(bank.payee ?? tx.payee, t("noPayee"))}
                   </Text>
                   {tx.categoryName ? (
                     <Text style={[styles.category, { color: colors.mutedForeground }]} numberOfLines={1}>
                       {tx.categoryName}
-                      {link.linkType === "extra" ? " · extra" : ""}
+                      {link.linkType === "extra" ? ` · ${t("extra")}` : ""}
                     </Text>
                   ) : link.linkType === "extra" ? (
-                    <Text style={[styles.category, { color: colors.mutedForeground }]}>extra</Text>
+                    <Text style={[styles.category, { color: colors.mutedForeground }]}>{t("extra")}</Text>
                   ) : null}
                 </View>
-                <View style={styles.right}>
+                <View style={styles.trailing}>
                   <Icon name="check" size={13} color={colors.pos} />
                   <Text style={[styles.amount, { color: amountColor }]}>
                     {formatCurrency(bank.amount, bank.currency || "CAD")}
@@ -106,6 +107,6 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   payee: { fontSize: 14, fontWeight: "500" },
   category: { fontSize: 11, marginTop: 2 },
-  right: { flexDirection: "row", alignItems: "center", gap: 5 },
+  trailing: { flexDirection: "row", alignItems: "center", gap: 5 },
   amount: { fontSize: 14, fontWeight: "600", fontVariant: ["tabular-nums"] },
 });

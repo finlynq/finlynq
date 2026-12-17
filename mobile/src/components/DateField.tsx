@@ -20,6 +20,8 @@ import { MonthCalendar } from "./MonthCalendar";
 import { isoDay, shiftYearMonth } from "../lib/month-calendar";
 import { dateFieldLabel, pickerStartMonth } from "../lib/date-field";
 import { localDateISO } from "../lib/subscriptions";
+import { useT } from "../i18n";
+import { backChevron, rowChevron } from "../i18n/active";
 
 export interface DateFieldProps {
   /** `YYYY-MM-DD`, or "" for no date (only meaningful with `allowClear`). */
@@ -39,13 +41,17 @@ export interface DateFieldProps {
 export function DateField({
   value,
   onChange,
-  title = "Pick a date",
-  placeholder = "Pick a date",
+  title: titleProp,
+  placeholder: placeholderProp,
   allowClear = false,
   style,
   accessibilityLabel,
 }: DateFieldProps) {
   const { colors } = useTheme();
+  const t = useT("dateField");
+  const tc = useT("common");
+  const title = titleProp ?? t("pickDate");
+  const placeholder = placeholderProp ?? t("pickDate");
   const [open, setOpen] = useState(false);
   const today = localDateISO();
   const [shown, setShown] = useState(() => pickerStartMonth(value, today));
@@ -68,7 +74,7 @@ export function DateField({
     <>
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel ?? `${title}: ${label ?? "none"}`}
+        accessibilityLabel={accessibilityLabel ?? t("fieldA11y", { title, value: label ?? t("none") })}
         onPress={openPicker}
         style={[styles.field, style]}
       >
@@ -86,7 +92,7 @@ export function DateField({
           >
             <View style={styles.headerRow}>
               <Text style={[styles.title, { color: colors.foreground }]}>{title}</Text>
-              <TouchableOpacity onPress={() => setOpen(false)} hitSlop={8} accessibilityLabel="Close">
+              <TouchableOpacity onPress={() => setOpen(false)} hitSlop={8} accessibilityLabel={tc("close")}>
                 <Icon name="close" size={20} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
@@ -103,18 +109,18 @@ export function DateField({
             />
             <View style={styles.footer}>
               <TouchableOpacity onPress={() => setShown((s) => shiftYearMonth(s.year, s.month, -12))} hitSlop={6}>
-                <Text style={[styles.footerLink, { color: colors.primary }]}>‹ Year</Text>
+                <Text style={[styles.footerLink, { color: colors.primary }]}>{t("prevYear", { chevron: backChevron() })}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => pick(today)} hitSlop={6}>
-                <Text style={[styles.footerLink, { color: colors.primary }]}>Today</Text>
+                <Text style={[styles.footerLink, { color: colors.primary }]}>{t("today")}</Text>
               </TouchableOpacity>
               {allowClear && (
                 <TouchableOpacity onPress={() => pick("")} hitSlop={6}>
-                  <Text style={[styles.footerLink, { color: colors.mutedForeground }]}>No date</Text>
+                  <Text style={[styles.footerLink, { color: colors.mutedForeground }]}>{t("noDate")}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity onPress={() => setShown((s) => shiftYearMonth(s.year, s.month, 12))} hitSlop={6}>
-                <Text style={[styles.footerLink, { color: colors.primary }]}>Year ›</Text>
+                <Text style={[styles.footerLink, { color: colors.primary }]}>{t("nextYear", { chevron: rowChevron() })}</Text>
               </TouchableOpacity>
             </View>
           </Pressable>

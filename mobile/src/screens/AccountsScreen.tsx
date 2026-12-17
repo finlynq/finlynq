@@ -24,6 +24,8 @@ import {
 } from "../lib/sort-helpers";
 import { accountDisplayName, buildAccountSections, sumNetWorth } from "../lib/account-sections";
 import { DEFAULT_DISPLAY_CURRENCY } from "../lib/dashboard";
+import { OTHER_GROUP } from "../lib/sort-helpers";
+import { useT } from "../i18n";
 import { Icon } from "../components/icon";
 import { AccountLogo, useAccountLogoVersions } from "../components/AccountLogo";
 import type { AccountBalance } from "../../../shared/types";
@@ -33,6 +35,8 @@ type Props = NativeStackScreenProps<AccountsStackParamList, "AccountsList">;
 
 export default function AccountsScreen({ navigation }: Props) {
   const { colors } = useTheme();
+  const t = useT("accounts");
+  const tc = useT("common");
   const isFocused = useIsFocused();
   const logoVersions = useAccountLogoVersions();
   // ALL balance rows, archived included: the net-worth total sums these; the
@@ -89,12 +93,12 @@ export default function AccountsScreen({ navigation }: Props) {
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("accounts", "fetch threw", { detail });
-      setError("Cannot connect to server");
+      setError(t("cannotConnect"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (isFocused) fetchAccounts();
@@ -116,18 +120,18 @@ export default function AccountsScreen({ navigation }: Props) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <View style={styles.headerRow}>
-        <Text style={[styles.header, { color: colors.foreground }]}>Accounts</Text>
+        <Text style={[styles.header, { color: colors.foreground }]}>{t("title")}</Text>
         <TouchableOpacity
           style={[styles.addSmallBtn, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate("AddAccount")}
         >
-          <Text style={[styles.addSmallBtnText, { color: colors.primaryForeground }]}>+ Add</Text>
+          <Text style={[styles.addSmallBtnText, { color: colors.primaryForeground }]}>{t("add")}</Text>
         </TouchableOpacity>
       </View>
 
       {/* Net worth hero */}
       <View style={[styles.hero, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>Net Worth</Text>
+        <Text style={[styles.heroLabel, { color: colors.mutedForeground }]}>{t("netWorth")}</Text>
         <Text
           style={[styles.heroValue, { color: colors.foreground }]}
           numberOfLines={1}
@@ -145,7 +149,7 @@ export default function AccountsScreen({ navigation }: Props) {
             style={[styles.retryBtn, { borderColor: colors.border }]}
             onPress={() => fetchAccounts()}
           >
-            <Text style={[styles.retryText, { color: colors.primary }]}>Retry</Text>
+            <Text style={[styles.retryText, { color: colors.primary }]}>{tc("retry")}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -165,7 +169,7 @@ export default function AccountsScreen({ navigation }: Props) {
                 </Text>
               )}
               <Text style={[styles.sectionHeader, { color: colors.mutedForeground }]}>
-                {section.title}
+                {section.title === OTHER_GROUP ? t("otherGroup") : section.title}
               </Text>
             </View>
           )}
@@ -198,6 +202,7 @@ export default function AccountsScreen({ navigation }: Props) {
                       fallback={
                         <View style={[styles.iconWrap, { backgroundColor: colors.secondary }]}>
                           <Icon
+                            // i18n-ignore: icon names, not text
                             name={item.isInvestment ? "portfolio" : item.accountType === "L" ? "bank" : "accounts"}
                             size={18}
                             color={colors.mutedForeground}
@@ -211,8 +216,7 @@ export default function AccountsScreen({ navigation }: Props) {
                       {accountDisplayName(item)}
                     </Text>
                     <Text style={[styles.accountMeta, { color: colors.mutedForeground }]}>
-                      {item.currency}
-                      {item.archived ? " · Archived" : ""}
+                      {item.archived ? t("metaArchived", { currency: item.currency }) : item.currency}
                     </Text>
                   </View>
                 </View>
@@ -234,7 +238,7 @@ export default function AccountsScreen({ navigation }: Props) {
           }}
           ListEmptyComponent={
             <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              {archivedCount > 0 ? "No active accounts" : "No accounts yet"}
+              {archivedCount > 0 ? t("emptyActive") : t("empty")}
             </Text>
           }
           ListFooterComponent={
@@ -245,7 +249,7 @@ export default function AccountsScreen({ navigation }: Props) {
                 accessibilityRole="button"
               >
                 <Text style={[styles.archivedToggleText, { color: colors.mutedForeground }]}>
-                  {showArchived ? "Hide archived" : `Show archived (${archivedCount})`}
+                  {showArchived ? t("hideArchived") : t("showArchived", { count: archivedCount })}
                 </Text>
               </TouchableOpacity>
             ) : null
@@ -299,8 +303,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rowArchived: { opacity: 0.6 },
-  rowLeft: { flexDirection: "row", alignItems: "center", flex: 1, marginRight: 12 },
-  logoSlot: { marginRight: 12 },
+  rowLeft: { flexDirection: "row", alignItems: "center", flex: 1, marginEnd: 12 },
+  logoSlot: { marginEnd: 12 },
   iconWrap: {
     width: 36,
     height: 36,

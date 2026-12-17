@@ -10,6 +10,11 @@
 // (visibleLinesFor, spendBar); keep them in sync.
 
 import { formatWholeMoney } from "./format";
+import { tr } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
+import { formatDateLocale, formatMonthYear, formatPercent, monthNames } from "../i18n/format";
+
+const t = (key: string, values?: Record<string, string | number>) => tr(`budgetsLib.${key}`, values);
 
 export type BudgetLineStatus = "unbudgeted" | "ok" | "warn" | "over" | "received" | "expected";
 export type DebtStatus = "paid" | "due" | "late" | "none";
@@ -204,7 +209,7 @@ export function treeNodeLine(n: BudgetTreeNode): BudgetLine {
     budgeted: n.budgeted,
     actual: n.actual,
     carriedIn: n.carriedIn,
-    left: n.left,
+    left: n.left, // rtl-ignore: data field, not a style
     rollover: n.rollover,
     rolloverNegative: n.rolloverNegative,
     average3: n.average3,
@@ -227,7 +232,7 @@ export function treeNodeGroup(n: BudgetTreeNode): BudgetGroup {
     budgeted: n.budgeted,
     actual: n.actual,
     carriedIn: n.carriedIn,
-    left: n.left,
+    left: n.left, // rtl-ignore: data field, not a style
     upcoming: n.upcoming,
     average3: n.average3,
     status: n.status,
@@ -282,7 +287,9 @@ export interface BudgetFillResult {
 
 export function formatMonthLabel(month: string): string {
   const [year, m] = month.split("-");
-  return new Date(Number(year), Number(m) - 1).toLocaleDateString("en-CA", { month: "long", year: "numeric" });
+  return formatDateLocale(new Date(Number(year), Number(m) - 1), { month: "long", year: "numeric" }, (d) =>
+    d.toLocaleDateString("en-CA", { month: "long", year: "numeric" }),
+  );
 }
 
 export interface MonthProgress {
@@ -366,11 +373,11 @@ export function budgetProgressLines(month: BudgetMonth): BudgetProgressLine[] {
 export const DEBT_TONE: Record<DebtStatus, BarTone | null> = { paid: "ok", late: "over", due: "warn", none: null };
 
 export function debtStatusLabel(d: Pick<DebtLine, "status" | "dueDates">, today: string): string {
-  if (d.status === "paid") return "Paid";
-  if (d.status === "late") return "Late";
-  if (d.status === "none") return "Nothing due";
+  if (d.status === "paid") return t("debtPaid");
+  if (d.status === "late") return t("debtLate");
+  if (d.status === "none") return t("debtNothingDue");
   const due = d.dueDates.find((x) => x >= today) ?? d.dueDates[d.dueDates.length - 1];
-  return due ? `Due ${due.slice(5)}` : "Due";
+  return due ? t("debtDueOn", { date: ltrIsolate(due.slice(5)) }) : t("debtDue");
 }
 
 export type BudgetFilter = "all" | "unbudgeted" | "over" | "upcoming";
@@ -461,13 +468,13 @@ function pushBlock(rows: BudgetRow[], block: NewBlockRow[]) {
 export function excludedTargets(month: BudgetMonth): ExcludedTarget[] {
   const groups = [...new Set(month.excluded.filter((e) => e.by === "group").map((e) => e.group))];
   return [
-    ...groups.map((g) => ({ key: `group:${g}`, label: g || "Other", note: "Whole group", target: { group: g } })),
+    ...groups.map((g) => ({ key: `group:${g}`, label: g || t("other"), note: t("wholeGroup"), target: { group: g } })),
     ...month.excluded
       .filter((e) => e.by === "category")
       .map((e) => ({
         key: e.key,
         label: e.name,
-        note: e.type === "I" ? "Income" : e.group || "Other",
+        note: e.type === "I" ? t("income") : e.group || t("other"),
         target: { categoryId: e.categoryId },
       })),
   ];
@@ -498,7 +505,7 @@ export function budgetRows(
   if (income.length > 0) {
     const closed = isCollapsed(sectionKey("income"));
     rows.push({
-      kind: "section", section: "income", title: "Income",
+      kind: "section", section: "income", title: t("income"),
       actual: summary.receivedIncome, planned: summary.plannedIncome, collapsed: closed, collapsible: all,
     });
     if (!closed) {
@@ -519,7 +526,7 @@ export function budgetRows(
   if (all && month.debt.length > 0) {
     const closed = isCollapsed(sectionKey("debt"));
     rows.push({
-      kind: "section", section: "debt", title: "Debt payments",
+      kind: "section", section: "debt", title: t("debtPayments"),
       actual: summary.paidDebt, planned: summary.plannedDebt, collapsed: closed, collapsible: true,
     });
     if (!closed) {
@@ -534,7 +541,7 @@ export function budgetRows(
   if (spending.length > 0) {
     const closed = isCollapsed(sectionKey("spending"));
     rows.push({
-      kind: "section", section: "spending", title: "Spending",
+      kind: "section", section: "spending", title: t("spending"),
       actual: summary.spent, planned: summary.plannedSpending, collapsed: closed, collapsible: all,
     });
     if (!closed) {
@@ -552,7 +559,7 @@ export function budgetRows(
   if (rows.length === 1) {
     rows.push({
       kind: "empty",
-      message: all ? "No income or expense categories yet." : "Nothing to show for this filter this month.",
+      message: all ? t("emptyNoCategories") : t("emptyFilter"),
     });
   }
 
@@ -604,8 +611,8 @@ function attributeRows(
     const closed = isCollapsed(sectionKey(key));
     rows.push(
       side === "income"
-        ? { kind: "section", section: "income", title: "Income", actual: summary.receivedIncome, planned: summary.plannedIncome, collapsed: closed, collapsible: all }
-        : { kind: "section", section: "spending", title: "Spending", actual: summary.spent, planned: summary.plannedSpending, collapsed: closed, collapsible: all },
+        ? { kind: "section", section: "income", title: t("income"), actual: summary.receivedIncome, planned: summary.plannedIncome, collapsed: closed, collapsible: all }
+        : { kind: "section", section: "spending", title: t("spending"), actual: summary.spent, planned: summary.plannedSpending, collapsed: closed, collapsible: all },
     );
     if (closed) return;
     for (const top of tops) {
@@ -619,7 +626,7 @@ function attributeRows(
   if (all && month.debt.length > 0) {
     const closed = isCollapsed(sectionKey("debt"));
     rows.push({
-      kind: "section", section: "debt", title: "Debt payments",
+      kind: "section", section: "debt", title: t("debtPayments"),
       actual: summary.paidDebt, planned: summary.plannedDebt, collapsed: closed, collapsible: true,
     });
     if (!closed) {
@@ -632,7 +639,7 @@ function attributeRows(
   if (rows.length === 1) {
     rows.push({
       kind: "empty",
-      message: all ? `No categories have a value in ${tree.attributeName} yet.` : "Nothing to show for this filter this month.",
+      message: all ? t("emptyNoAttributeValues", { attribute: tree.attributeName }) : t("emptyFilter"),
     });
   }
 
@@ -759,33 +766,33 @@ export interface LeftToPlanView {
 export function leftToPlanView(s: Pick<BudgetSummary, "plannedIncome" | "leftToPlan">): LeftToPlanView {
   if (s.plannedIncome <= 0.005) {
     return {
-      label: "Left to plan",
+      label: t("leftToPlan"),
       amount: null,
       tone: null,
-      sentence: () => "Set expected income to see how much of it is left to plan.",
+      sentence: () => t("leftToPlanNoIncome"),
     };
   }
   if (s.leftToPlan < -0.005) {
     return {
-      label: "Over-planned",
+      label: t("overPlanned"),
       amount: -s.leftToPlan,
       tone: "over",
-      sentence: (fmt) => `More planned than the ${fmt(s.plannedIncome)} you expect.`,
+      sentence: (fmt) => t("overPlannedSentence", { amount: fmt(s.plannedIncome) }),
     };
   }
   if (s.leftToPlan <= 0.005) {
     return {
-      label: "Left to plan",
+      label: t("leftToPlan"),
       amount: 0,
       tone: "ok",
-      sentence: (fmt) => `Every dollar of the ${fmt(s.plannedIncome)} you expect is planned.`,
+      sentence: (fmt) => t("allPlannedSentence", { amount: fmt(s.plannedIncome) }),
     };
   }
   return {
-    label: "Left to plan",
+    label: t("leftToPlan"),
     amount: s.leftToPlan,
     tone: "ok",
-    sentence: (fmt) => `Not planned yet, of the ${fmt(s.plannedIncome)} you expect.`,
+    sentence: (fmt) => t("notPlannedSentence", { amount: fmt(s.plannedIncome) }),
   };
 }
 
@@ -814,21 +821,21 @@ export function spendingLineView(
   currency: string,
 ): RowView {
   const fmt = (n: number) => formatWholeMoney(n, currency);
-  const carried = x.rollover && x.carriedIn ? `carried in ${fmt(x.carriedIn)}` : null;
-  const due = x.upcoming > 0 ? `${fmt(x.upcoming)} due later` : null;
+  const carried = x.rollover && x.carriedIn ? t("carriedIn", { amount: fmt(x.carriedIn) }) : null;
+  const due = x.upcoming > 0 ? t("dueLater", { amount: fmt(x.upcoming) }) : null;
   if (x.status === "unbudgeted" || x.left == null) {
-    const spent = x.actual !== 0 ? `${fmt(x.actual)} spent` : null;
-    const average = x.average3 > 0 ? `avg ${fmt(x.average3)}` : null;
-    return { right: null, tone: "muted", meta: joinBits([spent, average, due]), bar: null, state: "unbudgeted" };
+    const spent = x.actual !== 0 ? t("spent", { amount: fmt(x.actual) }) : null;
+    const average = x.average3 > 0 ? t("average", { amount: fmt(x.average3) }) : null;
+    return { right: null, tone: "muted", meta: joinBits([spent, average, due]), bar: null, state: "unbudgeted" }; // rtl-ignore: data field, not a style
   }
-  const amounts = x.budgeted != null ? `${fmt(x.actual)} of ${fmt(x.budgeted)}` : `${fmt(x.actual)} spent`;
+  const amounts = x.budgeted != null ? t("amountOf", { actual: fmt(x.actual), planned: fmt(x.budgeted) }) : t("spent", { amount: fmt(x.actual) });
   const over = x.left < -0.005;
   const bar = spendBar(x);
   const almost = !over && bar != null && bar.value / bar.target >= ALMOST_SPENT_AT;
   // The server's warn means bills still due are more than what is left.
   const tone: BarTone = over ? "over" : almost || x.status === "warn" ? "warn" : "ok";
   return {
-    right: over ? `${fmt(-x.left)} over` : `${fmt(x.left)} left`,
+    right: over ? t("over", { amount: fmt(-x.left) }) : t("left", { amount: fmt(x.left) }), // rtl-ignore: data field, not a style
     tone,
     meta: joinBits([amounts, carried, due]),
     bar: bar ? { ...bar, tone } : null,
@@ -839,35 +846,35 @@ export function spendingLineView(
 export function incomeLineView(x: Pick<BudgetLine, "budgeted" | "actual" | "left" | "status">, currency: string): RowView {
   const fmt = (n: number) => formatWholeMoney(n, currency);
   if (x.budgeted == null) {
-    return { right: null, tone: "muted", meta: x.actual !== 0 ? `${fmt(x.actual)} received` : null, bar: null, state: "unbudgeted" };
+    return { right: null, tone: "muted", meta: x.actual !== 0 ? t("received", { amount: fmt(x.actual) }) : null, bar: null, state: "unbudgeted" }; // rtl-ignore: data field, not a style
   }
   return {
-    right: x.status === "received" ? "Received" : `${fmt(Math.max(0, x.left ?? 0))} to come`,
+    right: x.status === "received" ? t("receivedDone") : t("toCome", { amount: fmt(Math.max(0, x.left ?? 0)) }), // rtl-ignore: data field, not a style
     tone: x.status === "received" ? "ok" : "muted",
-    meta: `${fmt(x.actual)} of ${fmt(x.budgeted)}`,
+    meta: t("amountOf", { actual: fmt(x.actual), planned: fmt(x.budgeted) }),
     bar: x.budgeted > 0 ? { value: x.actual, target: x.budgeted, tone: "ok" } : null,
   };
 }
 
 /** A category inside a one-line group: what it spent, and no budget of its own. */
 export function inGroupLineView(x: Pick<BudgetLine, "actual">, currency: string): RowView {
-  return { right: formatWholeMoney(x.actual, currency), tone: "muted", meta: null, bar: null };
+  return { right: formatWholeMoney(x.actual, currency), tone: "muted", meta: null, bar: null }; // rtl-ignore: data field, not a style
 }
 
 export function groupView(group: BudgetGroup, section: "income" | "spending", currency: string): RowView {
   if (group.byGroup) return section === "income" ? incomeLineView(group, currency) : spendingLineView(group, currency);
   const fmt = (n: number) => formatWholeMoney(n, currency);
   if (section === "income") {
-    const meta = group.budgeted != null ? `${fmt(group.actual)} of ${fmt(group.budgeted)}` : group.actual !== 0 ? `${fmt(group.actual)} received` : null;
-    return { right: null, tone: "muted", meta, bar: null };
+    const meta = group.budgeted != null ? t("amountOf", { actual: fmt(group.actual), planned: fmt(group.budgeted) }) : group.actual !== 0 ? t("received", { amount: fmt(group.actual) }) : null;
+    return { right: null, tone: "muted", meta, bar: null }; // rtl-ignore: data field, not a style
   }
   // Left only counts the lines with a budget, while spent counts them all, so
   // the two amounts are named rather than written as "x of y".
-  const spent = group.actual !== 0 ? `${fmt(group.actual)} spent` : null;
-  const budgeted = group.budgeted != null ? `${fmt(group.budgeted)} budgeted` : null;
+  const spent = group.actual !== 0 ? t("spent", { amount: fmt(group.actual) }) : null;
+  const budgeted = group.budgeted != null ? t("budgeted", { amount: fmt(group.budgeted) }) : null;
   const over = group.left != null && group.left < -0.005;
   return {
-    right: group.left == null ? null : over ? `${fmt(-group.left)} over` : `${fmt(group.left)} left`,
+    right: group.left == null ? null : over ? t("over", { amount: fmt(-group.left) }) : t("left", { amount: fmt(group.left) }), // rtl-ignore: data field, not a style
     tone: over ? "over" : "ok",
     meta: joinBits([spent, budgeted]),
     bar: spendBar(group),
@@ -877,11 +884,11 @@ export function groupView(group: BudgetGroup, section: "income" | "spending", cu
 export function debtView(d: DebtLine, today: string, currency: string): RowView {
   const fmt = (n: number) => formatWholeMoney(n, currency);
   const tone = DEBT_TONE[d.status];
-  const interest = d.source === "schedule" && d.planned > 0 ? `${fmt(d.interest)} interest` : null;
+  const interest = d.source === "schedule" && d.planned > 0 ? t("interest", { amount: fmt(d.interest) }) : null;
   return {
-    right: debtStatusLabel(d, today),
+    right: debtStatusLabel(d, today), // rtl-ignore: data field, not a style
     tone: tone ?? "muted",
-    meta: d.planned > 0 || d.paid !== 0 ? joinBits([`${fmt(d.paid)} of ${fmt(d.planned)}`, interest]) : "No payment scheduled this month",
+    meta: d.planned > 0 || d.paid !== 0 ? joinBits([t("amountOf", { actual: fmt(d.paid), planned: fmt(d.planned) }), interest]) : t("noPaymentScheduled"),
     bar: d.planned > 0 ? { value: d.paid, target: d.planned, tone: tone ?? "ok" } : null,
   };
 }
@@ -918,9 +925,9 @@ export function spendingPace(
   if (progress.state !== "current" || !(planned > 0.005) || progress.days <= 0) return null;
   const expected = (planned * progress.day) / progress.days;
   const ahead = spent - expected;
-  if (ahead <= 0.005) return { tone: "ok", label: `On track · ${fmt(Math.max(0, -ahead))} under pace` };
-  if (ahead <= expected * PACE_WARN_BAND) return { tone: "warn", label: `Close to pace · ${fmt(ahead)} over pace` };
-  return { tone: "over", label: `Spending fast · ${fmt(ahead)} over pace` };
+  if (ahead <= 0.005) return { tone: "ok", label: t("paceOnTrack", { amount: fmt(Math.max(0, -ahead)) }) };
+  if (ahead <= expected * PACE_WARN_BAND) return { tone: "warn", label: t("paceClose", { amount: fmt(ahead) }) };
+  return { tone: "over", label: t("paceFast", { amount: fmt(ahead) }) };
 }
 
 /**
@@ -936,8 +943,8 @@ export function hasAnyBudget(month: Pick<BudgetMonth, "summary" | "income" | "sp
 
 /** What a route-not-found looks like: `request()` reports a body-less 404 this way. */
 export const isMissingRoute = (error: string | undefined) => error === "HTTP 404";
-export const BUDGET_ROUTE_MISSING =
-  "Budgets need a newer Finlynq server. Update the server this app connects to, then try again.";
+/** Read at call time so it follows the language (was the BUDGET_ROUTE_MISSING constant). */
+export const budgetRouteMissing = () => t("routeMissing");
 
 // ─── Budget rules (web plan/budget-rules.md) ─────────────────────────────────
 // Mirrors pf-app `src/lib/budgets/rules.ts` (describeIncrease) and the web
@@ -984,26 +991,29 @@ export function ruleMade(plan: LinePlan | null | undefined): plan is LinePlan {
   return !!plan?.open && (plan.fromRules != null || plan.override);
 }
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const monthName = (n: number) => MONTH_NAMES[(((n - 1) % 12) + 12) % 12];
+export const monthName = (n: number) => monthNames("long")[(((n - 1) % 12) + 12) % 12];
 
 /** "+3% every January", "\u2212$25 every month", or "" for no increase. */
 export function describeIncrease(inc: RuleIncrease | null, formatAmount: (n: number) => string): string {
   if (!inc || !inc.value) return "";
   const sign = inc.value > 0 ? "+" : "\u2212";
-  const size = inc.mode === "percent" ? `${Math.abs(inc.value)}%` : formatAmount(Math.abs(inc.value));
-  const when = inc.every === "month" ? "every month" : `every ${monthName(inc.stepMonth ?? 1)}`;
-  return `${sign}${size} ${when}`;
+  const size = inc.mode === "percent" ? formatPercent(Math.abs(inc.value)) : formatAmount(Math.abs(inc.value));
+  const change = `${sign}${size}`;
+  return inc.every === "month"
+    ? t("increaseEveryMonth", { change })
+    : t("increaseEveryYear", { change, month: monthName(inc.stepMonth ?? 1) });
 }
 
 export function shortMonth(month: string): string {
   const [year, m] = month.split("-").map(Number);
-  return `${MONTH_NAMES[m - 1].slice(0, 3)} ${year}`;
+  return formatMonthYear(year, m - 1, "short");
 }
 
 /** "Oct 2026 to Jul 2027" or "from Oct 2026, no end". */
 export function ruleRange(startMonth: string, endMonth: string | null): string {
-  return endMonth ? `${shortMonth(startMonth)} to ${shortMonth(endMonth)}` : `from ${shortMonth(startMonth)}, no end`;
+  return endMonth
+    ? t("rangeTo", { start: shortMonth(startMonth), end: shortMonth(endMonth) })
+    : t("rangeOpen", { start: shortMonth(startMonth) });
 }
 
 /** `YYYY-MM` shifted by n months. */

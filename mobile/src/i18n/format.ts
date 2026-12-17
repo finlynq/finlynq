@@ -139,6 +139,7 @@ export function formatPercent(value: number, opts: FormatPercentOptions = {}): s
       style: "percent",
       minimumFractionDigits: opts.decimals ?? 0,
       maximumFractionDigits: opts.decimals ?? 20,
+      useGrouping: true, // like the web: grouped outside English ("1.234,5 %")
       signDisplay: plus ? "always" : "auto",
     }).format(rounded / 100);
     return ltrIsolate(latinDigits(text));

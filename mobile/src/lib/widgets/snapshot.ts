@@ -14,6 +14,9 @@ import { isLoanCompleted } from "../loans";
 import { addDays, effectiveNextDate, isTrackedPayee, rollForwardNextDate, type RecurringRow, type SubscriptionRow } from "../subscriptions";
 import { looksEncrypted } from "../transfer-pair";
 import { WIDGET_LINKS } from "./links";
+import { tr } from "../../i18n";
+import { activeLocale, isEnglish } from "../../i18n/active";
+import { formatDateLocale, monthNames, weekdayNames } from "../../i18n/format";
 
 export const WIDGET_SNAPSHOT_VERSION = 1;
 /** The widget holds this many rows at its largest. */
@@ -45,6 +48,9 @@ export interface UpcomingItem {
   amountLabel: string;
   kind: "loan" | "subscription" | "detected";
   link: string;
+  /** The date's weekday ("Sat") and day ("Nov 12") in the app's language; the widget picks one by today. */
+  weekdayLabel: string;
+  dateLabel: string;
 }
 
 export interface UpcomingSection {
@@ -59,9 +65,32 @@ export interface NetWorthSection {
   debtsLabel: string;
 }
 
+/** The widget's own words, in the language the app shows. */
+export const WIDGET_LABEL_KEYS = [
+  "leftToSpend", "upcoming", "netWorth", "quickAdd", "add", "openToUpdate", "nothingDue",
+  "updatedAgo", "ago", "today", "tomorrow", "over", "overBudget", "spentThisMonth", "noBudget",
+  "ofBudget", "budgetWas", "assets", "debts", "ageHours", "ageDays",
+] as const;
+export type WidgetLabelKey = (typeof WIDGET_LABEL_KEYS)[number];
+
+/**
+ * The app's language for the widgets, which draw without the app: the labels
+ * (`{amount}`, `{age}` and `{n}` are filled in by the widget), "N days left"
+ * for every count a month can have (index = days left, 0 = the last day),
+ * and the direction. The widgets fall back to their built-in English when a
+ * snapshot has none.
+ */
+export interface WidgetLanguage {
+  code: string;
+  rtl: boolean;
+  labels: Record<WidgetLabelKey, string>;
+  daysLeft: string[];
+}
+
 export interface WidgetSnapshot {
   version: number;
   updatedAtMs: number;
+  language: WidgetLanguage;
   leftToSpend: LeftToSpendSection | null;
   upcoming: UpcomingSection | null;
   netWorth: NetWorthSection | null;
@@ -146,6 +175,7 @@ export function upcomingSection(
       amountLabel: formatCurrency(Math.abs(s.amount), s.currency),
       kind: "subscription",
       link: WIDGET_LINKS.subscriptions,
+      ...dayLabels(date),
     });
   }
   for (const r of recurring) {
@@ -158,6 +188,7 @@ export function upcomingSection(
       amountLabel: formatCurrency(Math.abs(r.avgAmount), r.currency),
       kind: "detected",
       link: WIDGET_LINKS.subscriptions,
+      ...dayLabels(date),
     });
   }
 
@@ -170,11 +201,41 @@ export function upcomingSection(
       amountLabel: formatCurrency(next.payment, loan.currency),
       kind: "loan",
       link: WIDGET_LINKS.loans,
+      ...dayLabels(next.date),
     });
   }
 
   items.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
   return { asOfMs: nowMs, items: items.slice(0, MAX_UPCOMING_ITEMS) };
+}
+
+/** "Sat" and "Nov 12" for a YYYY-MM-DD date (English as the widgets always wrote it). */
+export function dayLabels(iso: string): Pick<UpcomingItem, "weekdayLabel" | "dateLabel"> {
+  const [y, m, d] = iso.split("-").map(Number);
+  const date = new Date(y, (m || 1) - 1, d || 1, 12);
+  return {
+    weekdayLabel: formatDateLocale(date, { weekday: "short" }, (x) => weekdayNames("short")[x.getDay()]),
+    dateLabel: formatDateLocale(date, { month: "short", day: "numeric" }, (x) => `${monthNames("short")[x.getMonth()]} ${x.getDate()}`),
+  };
+}
+
+const LABEL_VALUES: Partial<Record<WidgetLabelKey, Record<string, string>>> = {
+  updatedAgo: { age: "{age}" },
+  ago: { age: "{age}" },
+  ofBudget: { amount: "{amount}" },
+  budgetWas: { amount: "{amount}" },
+  ageHours: { n: "{n}" },
+  ageDays: { n: "{n}" },
+};
+
+export function widgetLanguage(): WidgetLanguage {
+  const labels = {} as Record<WidgetLabelKey, string>;
+  for (const key of WIDGET_LABEL_KEYS) labels[key] = tr(`widgetText.${key}`, LABEL_VALUES[key]);
+  const daysLeft = Array.from({ length: 31 }, (_, n) =>
+    n === 0 ? tr("widgetText.lastDay") : tr("widgetText.daysLeft", { count: n }),
+  );
+  const locale = activeLocale();
+  return { code: locale.code, rtl: !isEnglish() && locale.dir === "rtl", labels, daysLeft };
 }
 
 export function netWorthSection(
@@ -212,6 +273,7 @@ export function mergeSnapshot(
   return {
     version: WIDGET_SNAPSHOT_VERSION,
     updatedAtMs: nowMs,
+    language: widgetLanguage(),
     leftToSpend: next.leftToSpend ?? previous?.leftToSpend ?? null,
     upcoming: next.upcoming ?? previous?.upcoming ?? null,
     netWorth: next.netWorth ?? previous?.netWorth ?? null,

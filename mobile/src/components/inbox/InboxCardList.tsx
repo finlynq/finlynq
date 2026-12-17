@@ -12,6 +12,7 @@ import { Icon } from "../icon";
 import { RowCard } from "./RowCard";
 import type { CardSuggestion, CardDuplicate } from "../../lib/inbox";
 import type { AccountMode, ReconcileBankSnapshot } from "../../../../shared/types";
+import { useT } from "../../i18n";
 
 export function InboxCardList({
   lens,
@@ -46,6 +47,7 @@ export function InboxCardList({
   onApproveAll?: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT("inboxCardList");
   const duplicateCount = rows.reduce(
     (n, b) => n + (duplicateByBank.has(b.id) ? 1 : 0),
     0,
@@ -56,12 +58,10 @@ export function InboxCardList({
       <View style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Icon name="inbox" size={32} color={colors.mutedForeground} />
         <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-          {lens === "auto" ? "Auto-pilot is handling everything" : "Nothing waiting for approval"}
+          {lens === "auto" ? t("emptyAutoTitle") : t("emptyApproveTitle")}
         </Text>
         <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
-          {lens === "auto"
-            ? "Either every row was auto-categorized by a rule, or nothing new has come in. Upload a statement (on the web app) and rows with no rule match will appear here."
-            : "Upload a statement to this account (on the web app) and rows will appear here with one-tap approve."}
+          {lens === "auto" ? t("emptyAutoBody") : t("emptyApproveBody")}
         </Text>
       </View>
     );
@@ -71,12 +71,15 @@ export function InboxCardList({
     <View>
       <View style={styles.headerRow}>
         <Text style={[styles.count, { color: colors.mutedForeground }]}>
-          {rows.length} row{rows.length === 1 ? "" : "s"} waiting
-          {suggestedCount > 0 ? ` · ${suggestedCount} with a suggestion` : ""}
-          {duplicateCount > 0
-            ? ` · ${duplicateCount} possible duplicate${duplicateCount === 1 ? "" : "s"}`
-            : ""}
+          {[
+            t("waiting", { count: rows.length }),
+            suggestedCount > 0 ? t("withSuggestion", { count: suggestedCount }) : null,
+            duplicateCount > 0 ? t("possibleDuplicates", { count: duplicateCount }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
+        {/* i18n-ignore: a mode value, not text */}
         {lens === "approve" && suggestedCount > 0 && onApproveAll && (
           <TouchableOpacity
             style={[styles.bulkBtn, { backgroundColor: colors.primary }, bulkBusy && styles.disabled]}
@@ -85,7 +88,7 @@ export function InboxCardList({
           >
             <Icon name="check" size={14} color={colors.primaryForeground} />
             <Text style={[styles.bulkText, { color: colors.primaryForeground }]}>
-              Approve all ({suggestedCount})
+              {t("approveAll", { count: suggestedCount })}
             </Text>
           </TouchableOpacity>
         )}

@@ -24,51 +24,35 @@ import {
   setHideAmounts,
   type WidgetKindKey,
 } from "../../modules/finlynq-widgets";
+import { tr, useT } from "../i18n";
+import { formatDateLocale } from "../i18n/format";
 
-const WIDGETS: { kind: WidgetKindKey; title: string; description: string }[] = [
-  {
-    kind: "leftToSpend",
-    title: "Left to spend",
-    description: "What is left of this month's spending budget, as a ring that empties as you spend, and the days to go.",
-  },
-  {
-    kind: "upcoming",
-    title: "Upcoming payments",
-    description: "Your next bills, subscriptions and loan payments.",
-  },
-  {
-    kind: "netWorth",
-    title: "Net worth",
-    description: "Your net worth, with assets and debts.",
-  },
-  {
-    kind: "quickAdd",
-    title: "Add transaction",
-    description: "One tap to a new transaction.",
-  },
-];
+// Each kind's title and description: widgets.kinds.<kind>.title / .description.
+const WIDGETS: WidgetKindKey[] = ["leftToSpend", "upcoming", "netWorth", "quickAdd"];
 
-export const WIDGETS_HOW_TO_ADD =
-  Platform.OS === "ios"
-    ? "To add one, touch and hold your Home Screen, tap Edit or +, choose Add Widget, then find Finlynq. Left to spend and Upcoming payments also fit on the Lock Screen: touch and hold it, then tap Customize."
-    : "To add one, touch and hold your home screen, choose Widgets, then find Finlynq.";
-
-export const WIDGETS_REFRESH_NOTE =
-  "Widgets update when you open Finlynq and when you change something in it. They can't reach your data on their own, so once their figures are an hour old they say how old.";
+/** How to add a widget by hand on this platform, in the active language. */
+export function widgetsHowToAdd(): string {
+  return tr(Platform.OS === "ios" ? "widgets.howToAddIos" : "widgets.howToAddAndroid");
+}
 
 function updatedLabel(ms: number | null | undefined): string {
-  if (!ms) return "Not updated yet";
-  return `Updated ${new Date(ms).toLocaleString()}`;
+  if (!ms) return tr("widgets.notUpdated");
+  const when = formatDateLocale(
+    ms,
+    { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" },
+    (d) => d.toLocaleString(),
+  );
+  return tr("widgets.updated", { time: when });
 }
 
 function refreshMessage(result: WidgetSyncResult): string | null {
   switch (result) {
     case "no-widgets":
-      return "Add a widget first: there is nothing to update yet.";
+      return tr("widgets.refreshNoWidgets");
     case "locked":
-      return "Sign in again to update your widgets.";
+      return tr("widgets.refreshLocked");
     case "failed":
-      return "Could not reach the server. Widgets keep showing the last figures.";
+      return tr("widgets.refreshFailed");
     default:
       return null;
   }
@@ -76,6 +60,7 @@ function refreshMessage(result: WidgetSyncResult): string | null {
 
 export default function WidgetsScreen() {
   const { colors } = useTheme();
+  const t = useT("widgets");
   const navigation = useNavigation();
   const [hide, setHide] = useState(() => getHideAmounts());
   const [updatedAtMs, setUpdatedAtMs] = useState(() => parseSnapshot(readSnapshot())?.updatedAtMs ?? null);
@@ -96,7 +81,7 @@ export default function WidgetsScreen() {
   }, []);
 
   const pin = useCallback((kind: WidgetKindKey) => {
-    if (!pinWidget(kind)) setNote(WIDGETS_HOW_TO_ADD);
+    if (!pinWidget(kind)) setNote(widgetsHowToAdd());
   }, []);
 
   const refresh = useCallback(async () => {
@@ -121,46 +106,46 @@ export default function WidgetsScreen() {
           style={styles.back}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t("back")}
         >
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-          Widgets
+          {t("title")}
         </Text>
         <View style={{ width: 70 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
-        {WIDGETS.map((w) => (
-          <View key={w.kind} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>{w.title}</Text>
-            <Text style={[styles.body, { color: colors.mutedForeground }]}>{w.description}</Text>
+        {WIDGETS.map((kind) => (
+          <View key={kind} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>{t(`kinds.${kind}.title`)}</Text>
+            <Text style={[styles.body, { color: colors.mutedForeground }]}>{t(`kinds.${kind}.description`)}</Text>
             {canPin ? (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`Add ${w.title} to home screen`}
+                accessibilityLabel={t("addToHomeLabel", { widget: t(`kinds.${kind}.title`) })}
                 activeOpacity={0.7}
-                onPress={() => pin(w.kind)}
+                onPress={() => pin(kind)}
                 style={styles.linkBtn}
               >
-                <Text style={[styles.linkText, { color: colors.primary }]}>Add to home screen</Text>
+                <Text style={[styles.linkText, { color: colors.primary }]}>{t("addToHome")}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
         ))}
-        {!canPin ? <Text style={[styles.footer, { color: colors.mutedForeground }]}>{WIDGETS_HOW_TO_ADD}</Text> : null}
+        {!canPin ? <Text style={[styles.footer, { color: colors.mutedForeground }]}>{widgetsHowToAdd()}</Text> : null}
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.switchRow}>
             <View style={styles.switchText}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Hide amounts on widgets</Text>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>{t("hideAmounts")}</Text>
               <Text style={[styles.body, { color: colors.mutedForeground }]}>
-                Shows •••• instead of amounts, for anyone who can see your phone.
+                {t("hideAmountsHint")}
               </Text>
             </View>
-            <Switch accessibilityLabel="Hide amounts on widgets" value={hide} onValueChange={toggleHide} />
+            <Switch accessibilityLabel={t("hideAmounts")} value={hide} onValueChange={toggleHide} />
           </View>
         </View>
 
@@ -168,7 +153,7 @@ export default function WidgetsScreen() {
           <Text style={[styles.body, { color: colors.mutedForeground }]}>{updatedLabel(updatedAtMs)}</Text>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Refresh widgets"
+            accessibilityLabel={t("refreshLabel")}
             accessibilityState={{ disabled: refreshing, busy: refreshing }}
             disabled={refreshing}
             activeOpacity={0.7}
@@ -181,13 +166,13 @@ export default function WidgetsScreen() {
               <Icon name="refresh" size={16} color={colors.primaryForeground} />
             )}
             <Text style={[styles.refreshText, { color: colors.primaryForeground }]}>
-              {refreshing ? "Refreshing…" : "Refresh now"}
+              {refreshing ? t("refreshing") : t("refreshNow")}
             </Text>
           </TouchableOpacity>
           {note ? <Text style={[styles.note, { color: colors.destructive }]}>{note}</Text> : null}
         </View>
 
-        <Text style={[styles.footer, { color: colors.mutedForeground }]}>{WIDGETS_REFRESH_NOTE}</Text>
+        <Text style={[styles.footer, { color: colors.mutedForeground }]}>{t("refreshNote")}</Text>
       </ScrollView>
     </SafeAreaView>
   );

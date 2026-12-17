@@ -20,6 +20,8 @@ import { endpoints } from "../api/client";
 import { formatCurrency } from "../lib/format";
 import { formatSavingsRate } from "../lib/reports/savings-rate";
 import { useReportData } from "../lib/reports/use-report-data";
+import { formatRangeLabel } from "../lib/reports/date-range";
+import { useT } from "../i18n";
 import { Icon } from "../components/icon";
 import { GroupedCategoryTable, type GroupedRow } from "../components/reports/GroupedCategoryTable";
 import type { MoreStackParamList } from "../navigation/MoreStack";
@@ -32,7 +34,9 @@ const toRows = (rows: IncomeStatementRow[]): GroupedRow[] =>
 
 export default function IncomeStatementScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
-  const { startDate, endDate, isBusiness, displayCurrency, rangeLabel } = route.params;
+  const t = useT("incomeStatement");
+  const { startDate, endDate, isBusiness, displayCurrency } = route.params;
+  const rangeLabel = formatRangeLabel(startDate, endDate);
 
   // Tapping a category opens its month-by-month detail.
   const openCategory = (row: GroupedRow) => {
@@ -55,9 +59,9 @@ export default function IncomeStatementScreen({ navigation, route }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Reports</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Income statement</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 70 }} />
       </View>
 
@@ -66,8 +70,7 @@ export default function IncomeStatementScreen({ navigation, route }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
         <Text style={[styles.rangeLabel, { color: colors.mutedForeground }]}>
-          {rangeLabel}
-          {isBusiness ? " · Business only" : ""}
+          {isBusiness ? t("rangeBusiness", { range: rangeLabel }) : rangeLabel}
         </Text>
 
         {loading ? (
@@ -79,20 +82,20 @@ export default function IncomeStatementScreen({ navigation, route }: Props) {
             {/* Net savings summary */}
             <View style={[styles.summary, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>Income</Text>
+                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{t("income")}</Text>
                 <Text style={[styles.summaryVal, { color: colors.pos }]}>
                   {formatCurrency(data.totalIncome, ccy, { decimals: 0 })}
                 </Text>
               </View>
               <View style={styles.summaryRow}>
-                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>Expenses</Text>
+                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{t("expenses")}</Text>
                 <Text style={[styles.summaryVal, { color: colors.neg }]}>
                   {formatCurrency(data.totalExpenses, ccy, { decimals: 0 })}
                 </Text>
               </View>
               <View style={[styles.summaryRow, styles.summaryNet, { borderTopColor: colors.border }]}>
                 <Text style={[styles.summaryLabel, { color: colors.foreground, fontWeight: "700" }]}>
-                  Net savings
+                  {t("netSavings")}
                 </Text>
                 <View style={{ alignItems: "flex-end" }}>
                   <Text
@@ -104,30 +107,30 @@ export default function IncomeStatementScreen({ navigation, route }: Props) {
                     {formatCurrency(data.netSavings, ccy, { decimals: 0 })}
                   </Text>
                   <Text style={[styles.summaryRate, { color: colors.mutedForeground }]}>
-                    {rate?.text ?? "—"} savings rate
+                    {t("savingsRate", { rate: rate?.text ?? "—" })}
                   </Text>
                 </View>
               </View>
             </View>
 
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Income</Text>
-            <GroupedCategoryTable rows={toRows(data.income)} currency={ccy} tone="pos" emptyText="No income in this range." onPressItem={openCategory} />
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t("income")}</Text>
+            <GroupedCategoryTable rows={toRows(data.income)} currency={ccy} tone="pos" emptyText={t("noIncome")} onPressItem={openCategory} />
 
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>Expenses</Text>
-            <GroupedCategoryTable rows={toRows(data.expenses)} currency={ccy} tone="neg" emptyText="No expenses in this range." onPressItem={openCategory} />
+            <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>{t("expenses")}</Text>
+            <GroupedCategoryTable rows={toRows(data.expenses)} currency={ccy} tone="neg" emptyText={t("noExpenses")} onPressItem={openCategory} />
 
             {hasUnreal && unreal && (
               <>
                 <Text style={[styles.sectionTitle, { color: colors.foreground, marginTop: 20 }]}>
-                  Unrealized gains / losses
+                  {t("unrealizedTitle")}
                 </Text>
                 <Text style={[styles.unrealNote, { color: colors.mutedForeground }]}>
-                  Period change for investment accounts (end − start snapshot).
+                  {t("unrealizedNote")}
                 </Text>
                 <View style={[styles.unrealCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <UnrealRow label="Valuation" value={unreal.totals.valuationGL} ccy={ccy} />
-                  <UnrealRow label="FX" value={unreal.totals.fxGL} ccy={ccy} border />
-                  <UnrealRow label="Total" value={unreal.totals.totalGL} ccy={ccy} border bold />
+                  <UnrealRow label={t("valuation")} value={unreal.totals.valuationGL} ccy={ccy} />
+                  <UnrealRow label={t("fx")} value={unreal.totals.fxGL} ccy={ccy} border />
+                  <UnrealRow label={t("total")} value={unreal.totals.totalGL} ccy={ccy} border bold />
                 </View>
               </>
             )}

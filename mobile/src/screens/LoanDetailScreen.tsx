@@ -35,7 +35,6 @@ import { DISPLAY_CURRENCY_FALLBACK } from "../lib/constants";
 import { localDateISO } from "../lib/subscriptions";
 import { Icon } from "../components/icon";
 import {
-  LOAN_FREQUENCY_LABEL,
   isLoanCompleted,
   loanPaidPct,
   loanRateLabel,
@@ -49,6 +48,9 @@ import type {
   LoanSummary,
 } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
+import { formatPercent } from "../i18n/format";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "LoanDetail">;
 
@@ -60,12 +62,13 @@ type Row =
   | { kind: "payment"; row: LoanScheduleRow; past: boolean; next: boolean }
   | { kind: "note" };
 
-const NETWORK_ERROR = "Cannot connect to server";
 const amount = (s: string) => parseFloat(s.trim().replace(",", "."));
 const cents = (n: number) => Math.round(n * 100);
 
 export default function LoanDetailScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
+  const t = useT("loanDetail");
+  const tc = useT("common");
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   // The route param is only the seed: the loan is re-read every time the
@@ -108,13 +111,13 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
           setState(sched.data);
           setError(null);
         } else {
-          const message = sched.success ? "The schedule could not be read." : sched.error;
+          const message = sched.success ? t("scheduleUnreadable") : sched.error;
           logger.warn("loan-detail", "schedule failed", { error: message });
           setError(message);
         }
       } catch (e) {
         logger.error("loan-detail", "schedule threw", { detail: String(e) });
-        if (mine === seq.current) setError(NETWORK_ERROR);
+        if (mine === seq.current) setError(t("cannotConnect"));
       } finally {
         if (mine === seq.current) {
           setLoading(false);
@@ -122,7 +125,7 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
         }
       }
     },
-    [loanId],
+    [loanId, t],
   );
 
   useEffect(() => {
@@ -164,19 +167,19 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
           setState(res.data);
           return true;
         }
-        const message = res.success ? "The schedule could not be read." : res.error;
+        const message = res.success ? t("scheduleUnreadable") : res.error;
         logger.warn("loan-detail", "schedule change rejected", { error: message });
-        onError(message || "Please try again.");
+        onError(message || tc("tryAgain"));
         return false;
       } catch (e) {
         logger.error("loan-detail", "schedule change threw", { detail: String(e) });
-        onError(NETWORK_ERROR);
+        onError(t("cannotConnect"));
         return false;
       } finally {
         setBusy(false);
       }
     },
-    [busy, loanId],
+    [busy, loanId, t, tc],
   );
 
   const openEdit = (r: LoanScheduleRow) => {
@@ -194,18 +197,18 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
     if (!editRow) return;
     const interest = amount(editInterest);
     if (!Number.isFinite(interest) || interest < 0) {
-      setEditError("Enter the interest, 0 or more.");
+      setEditError(t("errInterest"));
       return;
     }
     let change: Omit<LoanScheduleChange, "loanId">;
     if (manual) {
       const payment = amount(editPayment);
       if (!Number.isFinite(payment) || payment <= 0) {
-        setEditError("Enter the payment, greater than 0.");
+        setEditError(t("errPaymentPositive"));
         return;
       }
       if (interest > payment) {
-        setEditError("The interest cannot be more than the payment.");
+        setEditError(t("errInterestOverPayment"));
         return;
       }
       // Lay this one row over the schedule; the others stay as they are.
@@ -218,7 +221,7 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
       if (paymentEditable) {
         const payment = amount(editPayment);
         if (!Number.isFinite(payment) || payment < 0) {
-          setEditError("Enter the payment, 0 or more (0 for a skipped payment).");
+          setEditError(t("errPaymentZeroOk"));
           return;
         }
         if (cents(payment) !== cents(editRow.payment)) change.paymentOverrides = { [editRow.date]: payment };
@@ -251,12 +254,12 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
   // Asks first: every edited payment goes back at once, and the end date moves.
   const resetAllPayments = () => {
     Alert.alert(
-      "Reset the edited payments?",
-      `${editedPaymentCount} edited ${editedPaymentCount === 1 ? "payment goes" : "payments go"} back to the loan's regular payment, and the interest, balances and end date are worked out again.`,
+      t("resetPaymentsTitle"),
+      t("resetPaymentsBody", { count: editedPaymentCount }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Reset",
+          text: t("reset"),
           style: "destructive",
           onPress: () => {
             setActionError(null);
@@ -269,12 +272,12 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
 
   const makeOwn = () => {
     Alert.alert(
-      "Make this schedule your own?",
-      "Every payment becomes a row you can change. The schedule then stops recalculating when you change the loan's rate or term.",
+      t("makeOwnTitle"),
+      t("makeOwnBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Make it mine",
+          text: t("makeOwnConfirm"),
           onPress: () => {
             setActionError(null);
             void applyChange(
@@ -289,12 +292,12 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
 
   const backToCalculated = () => {
     Alert.alert(
-      "Go back to the calculated schedule?",
-      "Your own rows are discarded and the schedule is worked out from the loan's terms again.",
+      t("backToCalcTitle"),
+      t("backToCalcBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: tc("cancel"), style: "cancel" },
         {
-          text: "Go back",
+          text: t("backToCalcConfirm"),
           style: "destructive",
           onPress: () => {
             setActionError(null);
@@ -308,8 +311,6 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
   const completed = isLoanCompleted(loan);
   const pct = loanPaidPct(loan);
   const payment = loan.paymentPerPeriod ?? loan.monthlyPayment;
-  // "every 2 weeks", "monthly"; nothing for a frequency this app has no name for.
-  const frequency = LOAN_FREQUENCY_LABEL[loan.paymentFrequency]?.toLowerCase();
   const totalInterest = state?.summary.totalInterest ?? loan.totalInterest;
   const payoffDate = state?.summary.payoffDate ?? loan.payoffDate;
 
@@ -317,7 +318,7 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
     <View>
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>
-          {completed ? "Paid off" : "Remaining"}
+          {completed ? t("paidOff") : t("remaining")}
         </Text>
         <Text style={[styles.cardValue, { color: completed ? colors.pos : colors.foreground }]}>
           {formatCurrency(loan.remainingBalance ?? 0, currency)}
@@ -328,23 +329,24 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
           />
         </View>
         <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
-          {pct.toFixed(0)}% paid of {formatCurrency(loan.principal, currency, { decimals: 0 })}
+          {t("paidOf", { pct: formatPercent(pct, { decimals: 0 }), principal: formatCurrency(loan.principal, currency, { decimals: 0 }) })}
         </Text>
         <View style={styles.kvBlock}>
+          {/* "· every 2 weeks", "· monthly"; nothing for a frequency this app has no name for. */}
           <KV
-            k="Payment"
-            v={`${formatCurrency(payment ?? 0, currency)}${frequency ? ` · ${frequency}` : ""}`}
+            k={t("kvPayment")}
+            v={t("paymentWithFreq", { amount: formatCurrency(payment ?? 0, currency), freq: loan.paymentFrequency ?? "" })}
           />
-          <KV k="Rate" v={loanRateLabel(loan)} />
-          {totalInterest != null ? <KV k="Total interest" v={formatCurrency(totalInterest, currency)} /> : null}
-          {payoffDate ? <KV k="Ends" v={payoffDate} /> : null}
-          {loan.accountName ? <KV k="Linked account" v={safeName(loan.accountName)} /> : null}
+          <KV k={t("kvRate")} v={loanRateLabel(loan)} />
+          {totalInterest != null ? <KV k={t("kvTotalInterest")} v={formatCurrency(totalInterest, currency)} /> : null}
+          {payoffDate ? <KV k={t("kvEnds")} v={payoffDate} /> : null}
+          {loan.accountName ? <KV k={t("kvLinkedAccount")} v={safeName(loan.accountName)} /> : null}
         </View>
       </View>
 
       {loan.balanceSource === "account" ? (
         <Text style={[styles.note, { color: colors.mutedForeground }]}>
-          The balance above comes from the linked account. The schedule below shows the loan as planned.
+          {t("balanceFromAccount")}
         </Text>
       ) : null}
 
@@ -355,16 +357,16 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
         style={[styles.linkRow, { backgroundColor: colors.card, borderColor: colors.border }]}
       >
         <View style={styles.linkText}>
-          <Text style={[styles.linkTitle, { color: colors.foreground }]}>Interest entries</Text>
+          <Text style={[styles.linkTitle, { color: colors.foreground }]}>{t("interestEntries")}</Text>
           <Text style={[styles.linkSub, { color: colors.mutedForeground }]}>
-            Book each payment&apos;s interest on the loan&apos;s account
+            {t("interestEntriesSub")}
           </Text>
         </View>
         <Icon name="chevronRight" size={16} color={colors.mutedForeground} />
       </TouchableOpacity>
 
       <Text style={[styles.section, { color: colors.mutedForeground }]}>
-        {manual ? "Payment schedule · your own" : "Payment schedule"}
+        {manual ? t("scheduleOwn") : t("schedule")}
       </Text>
       {loading ? <ActivityIndicator style={{ paddingVertical: 24 }} color={colors.primary} /> : null}
       {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
@@ -372,31 +374,27 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
       {!loading && !error && state ? (
         <>
           <Text style={[styles.note, { color: colors.mutedForeground }]}>
-            {manual
-              ? "These are your own rows. Tap a payment to change its amount or its interest."
-              : paymentEditable
-                ? "Worked out from the loan's terms. Tap a payment to change what you paid (more, less, or 0 for a skipped one) or the interest your lender really charged."
-                : "Worked out from the loan's terms. Tap a payment to set the interest your lender really charged."}
+            {manual ? t("noteManual") : paymentEditable ? t("notePaymentEditable") : t("noteInterestOnly")}
           </Text>
           <View style={styles.actions}>
             {!manual && editedPaymentCount > 0 ? (
               <ActionChip
-                label={`Reset ${editedPaymentCount} edited ${editedPaymentCount === 1 ? "payment" : "payments"}`}
+                label={t("resetPayments", { count: editedPaymentCount })}
                 onPress={resetAllPayments}
                 disabled={busy}
               />
             ) : null}
             {!manual && editedInterestCount > 0 ? (
               <ActionChip
-                label={`Reset edited interest on ${editedInterestCount} ${editedInterestCount === 1 ? "payment" : "payments"}`}
+                label={t("resetInterest", { count: editedInterestCount })}
                 onPress={resetAllInterest}
                 disabled={busy}
               />
             ) : null}
             {manual ? (
-              <ActionChip label="Back to the calculated schedule" onPress={backToCalculated} disabled={busy} />
+              <ActionChip label={t("backToCalc")} onPress={backToCalculated} disabled={busy} />
             ) : schedule.length > 0 ? (
-              <ActionChip label="Make this schedule my own" onPress={makeOwn} disabled={busy} />
+              <ActionChip label={t("makeOwn")} onPress={makeOwn} disabled={busy} />
             ) : null}
           </View>
           {actionError ? <Text style={[styles.error, { color: colors.destructive }]}>{actionError}</Text> : null}
@@ -404,10 +402,10 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
       ) : null}
 
       {!loading && !error && state && schedule.length === 0 ? (
-        <Text style={[styles.empty, { color: colors.mutedForeground }]}>This loan has no payments scheduled.</Text>
+        <Text style={[styles.empty, { color: colors.mutedForeground }]}>{t("emptySchedule")}</Text>
       ) : null}
       {!loading && !error && state && schedule.length > 0 && upcoming.length === 0 ? (
-        <Text style={[styles.empty, { color: colors.mutedForeground }]}>Every scheduled payment is in the past.</Text>
+        <Text style={[styles.empty, { color: colors.mutedForeground }]}>{t("allPast")}</Text>
       ) : null}
     </View>
   );
@@ -419,10 +417,10 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
           style={styles.back}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back to loans"
+          accessibilityLabel={t("backA11y")}
         >
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Loans</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
         <View style={styles.titleWrap}>
           <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
@@ -436,9 +434,9 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
           style={styles.edit}
           onPress={() => navigation.navigate("AddLoan", { loan })}
           accessibilityRole="button"
-          accessibilityLabel="Edit loan"
+          accessibilityLabel={t("editA11y")}
         >
-          <Text style={[styles.backText, { color: colors.primary }]}>Edit</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{tc("edit")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -452,7 +450,7 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
           if (item.kind === "note") {
             return (
               <Text style={[styles.note, { color: colors.mutedForeground, textAlign: "center", marginTop: 12 }]}>
-                To upload a whole schedule from a spreadsheet, use the web app.
+                {t("uploadNote")}
               </Text>
             );
           }
@@ -465,9 +463,7 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
                 style={[styles.toggle, { borderColor: colors.border }]}
               >
                 <Text style={[styles.toggleText, { color: colors.primary }]}>
-                  {showPast
-                    ? "Hide earlier payments"
-                    : `Show ${item.count} earlier ${item.count === 1 ? "payment" : "payments"}`}
+                  {showPast ? t("hideEarlier") : t("showEarlier", { count: item.count })}
                 </Text>
               </TouchableOpacity>
             );
@@ -476,7 +472,7 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
           return (
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={`Payment on ${r.date}`}
+              accessibilityLabel={t("paymentOn", { date: ltrIsolate(r.date) })}
               activeOpacity={0.7}
               onPress={() => openEdit(r)}
               style={[
@@ -489,24 +485,26 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
                 <Text style={[styles.payDate, { color: colors.foreground }]}>
                   {r.date}
                   <Text style={[styles.payMeta, { color: item.next ? colors.primary : colors.mutedForeground }]}>
-                    {`  #${r.period}${item.next ? " · next" : ""}`}
+                    {item.next ? t("periodNext", { period: String(r.period) }) : `  #${r.period}`}
                   </Text>
                 </Text>
                 <Text style={[styles.payAmount, { color: colors.foreground }]}>
                   {formatCurrency(r.payment, currency)}
                   {r.paymentOverridden ? (
                     <Text style={[styles.payMeta, { color: colors.mutedForeground }]}>
-                      {r.payment === 0 ? " (skipped)" : " (edited)"}
+                      {r.payment === 0 ? t("skippedSuffix") : t("editedSuffix")}
                     </Text>
                   ) : null}
                 </Text>
               </View>
               <Text style={[styles.payBreakdown, { color: colors.mutedForeground }]}>
-                Interest {formatCurrency(r.interest, currency)}
-                {r.interestOverridden ? " (edited)" : ""} · Principal {formatCurrency(r.principal, currency)}
+                {t(r.interestOverridden ? "breakdownEdited" : "breakdown", {
+                  interest: formatCurrency(r.interest, currency),
+                  principal: formatCurrency(r.principal, currency),
+                })}
               </Text>
               <Text style={[styles.payBreakdown, { color: colors.mutedForeground }]}>
-                Balance after {formatCurrency(r.balance, currency)}
+                {t("balanceAfter", { amount: formatCurrency(r.balance, currency) })}
               </Text>
             </TouchableOpacity>
           );
@@ -525,17 +523,17 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
             {editRow ? (
               <>
                 <View style={styles.sheetHeader}>
-                  <Text style={[styles.sheetTitle, { color: colors.foreground }]}>Payment on {editRow.date}</Text>
-                  <TouchableOpacity onPress={closeEdit} hitSlop={8} accessibilityLabel="Close">
+                  <Text style={[styles.sheetTitle, { color: colors.foreground }]}>{t("paymentOn", { date: ltrIsolate(editRow.date) })}</Text>
+                  <TouchableOpacity onPress={closeEdit} hitSlop={8} accessibilityLabel={tc("close")}>
                     <Icon name="close" size={20} color={colors.mutedForeground} />
                   </TouchableOpacity>
                 </View>
 
                 {paymentEditable ? (
                   <>
-                    <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>PAYMENT</Text>
+                    <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t("paymentLabel")}</Text>
                     <TextInput
-                      accessibilityLabel="Payment"
+                      accessibilityLabel={t("kvPayment")}
                       style={[styles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                       value={editPayment}
                       onChangeText={setEditPayment}
@@ -544,9 +542,9 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
                   </>
                 ) : null}
 
-                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>INTEREST</Text>
+                <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t("interestLabel")}</Text>
                 <TextInput
-                  accessibilityLabel="Interest"
+                  accessibilityLabel={t("interest")}
                   style={[styles.input, { color: colors.foreground, backgroundColor: colors.secondary, borderColor: colors.border }]}
                   value={editInterest}
                   onChangeText={setEditInterest}
@@ -555,10 +553,10 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
                 />
                 <Text style={[styles.note, { color: colors.mutedForeground, marginTop: 8 }]}>
                   {manual
-                    ? "What is left of the payment after interest comes off the balance."
+                    ? t("editNoteManual")
                     : paymentEditable
-                      ? "A different payment keeps its interest worked out from the balance. A different interest keeps the payment. Either way the rest comes off the balance, and later payments and the end date follow."
-                      : `The payment stays ${formatCurrency(editRow.payment, currency)}, so the rest comes off the balance and later payments follow.`}
+                      ? t("editNotePaymentEditable")
+                      : t("editNoteInterestOnly", { amount: formatCurrency(editRow.payment, currency) })}
                 </Text>
                 {editError ? <Text style={[styles.error, { color: colors.destructive }]}>{editError}</Text> : null}
 
@@ -569,7 +567,7 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
                       onPress={busy ? undefined : () => void resetEdit("payment")}
                       style={[styles.secondaryBtn, { borderColor: colors.border }]}
                     >
-                      <Text style={[styles.secondaryText, { color: colors.foreground }]}>Use the regular payment</Text>
+                      <Text style={[styles.secondaryText, { color: colors.foreground }]}>{t("useRegularPayment")}</Text>
                     </TouchableOpacity>
                   ) : null}
                   {!manual && editRow.interestOverridden ? (
@@ -578,19 +576,19 @@ export default function LoanDetailScreen({ navigation, route }: Props) {
                       onPress={busy ? undefined : () => void resetEdit("interest")}
                       style={[styles.secondaryBtn, { borderColor: colors.border }]}
                     >
-                      <Text style={[styles.secondaryText, { color: colors.foreground }]}>Use the calculated interest</Text>
+                      <Text style={[styles.secondaryText, { color: colors.foreground }]}>{t("useCalculatedInterest")}</Text>
                     </TouchableOpacity>
                   ) : null}
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel="Save payment"
+                    accessibilityLabel={t("savePayment")}
                     onPress={busy ? undefined : saveEdit}
                     style={[styles.primaryBtn, { backgroundColor: colors.primary, opacity: busy ? 0.6 : 1 }]}
                   >
                     {busy ? (
                       <ActivityIndicator size="small" color={colors.primaryForeground} />
                     ) : (
-                      <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>Save</Text>
+                      <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{tc("save")}</Text>
                     )}
                   </TouchableOpacity>
                 </View>
@@ -656,7 +654,7 @@ const styles = StyleSheet.create({
   fill: { height: 8, borderRadius: 4 },
   kvBlock: { marginTop: 12 },
   kvRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 5 },
-  kvKey: { fontSize: 13, flex: 1, marginRight: 12 },
+  kvKey: { fontSize: 13, flex: 1, marginEnd: 12 },
   kvVal: { fontSize: 13, fontWeight: "600", fontVariant: ["tabular-nums"] },
   note: { fontSize: 12, lineHeight: 18, marginBottom: 12 },
   linkRow: {
@@ -667,7 +665,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 16,
   },
-  linkText: { flex: 1, marginRight: 8 },
+  linkText: { flex: 1, marginEnd: 8 },
   linkTitle: { fontSize: 15, fontWeight: "600" },
   linkSub: { fontSize: 12, marginTop: 2 },
   section: { fontSize: 12, fontWeight: "700", textTransform: "uppercase", marginBottom: 8, marginTop: 4 },
@@ -677,7 +675,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    marginRight: 8,
+    marginEnd: 8,
     marginBottom: 8,
   },
   chipText: { fontSize: 13, fontWeight: "700" },
@@ -694,14 +692,14 @@ const styles = StyleSheet.create({
   payRow: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 12, marginBottom: 8 },
   payRowPast: { opacity: 0.7 },
   payTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 },
-  payDate: { fontSize: 14, fontWeight: "600", flex: 1, marginRight: 8 },
+  payDate: { fontSize: 14, fontWeight: "600", flex: 1, marginEnd: 8 },
   payMeta: { fontSize: 12, fontWeight: "600" },
   payAmount: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   payBreakdown: { fontSize: 12, fontVariant: ["tabular-nums"], marginTop: 1 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-start" },
   sheet: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomStartRadius: 16,
+    borderBottomEndRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingBottom: 16,
@@ -716,7 +714,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    marginRight: 8,
+    marginEnd: 8,
     marginBottom: 8,
   },
   secondaryText: { fontSize: 14, fontWeight: "600" },

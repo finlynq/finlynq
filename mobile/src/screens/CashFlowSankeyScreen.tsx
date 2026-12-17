@@ -25,6 +25,8 @@ import { Icon } from "../components/icon";
 import { SankeyChart } from "../components/reports/SankeyChart";
 import { capSankeyExpenses, type SankeyDatum } from "../lib/reports/sankey";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { formatRangeLabel } from "../lib/reports/date-range";
+import { tr, useT } from "../i18n";
 
 type Props = NativeStackScreenProps<MoreStackParamList, "CashFlowSankey">;
 
@@ -32,7 +34,9 @@ const EXPENSE_CAP = 10;
 
 export default function CashFlowSankeyScreen({ navigation, route }: Props) {
   const { colors } = useTheme();
-  const { startDate, endDate, isBusiness, displayCurrency, rangeLabel } = route.params;
+  const t = useT("cashFlowSankey");
+  const { startDate, endDate, isBusiness, displayCurrency } = route.params;
+  const rangeLabel = formatRangeLabel(startDate, endDate);
 
   const fetcher = useCallback(
     () => endpoints.getReportTrends({ startDate, endDate, isBusiness, period: "monthly", groupBy: "category" }),
@@ -56,7 +60,8 @@ export default function CashFlowSankeyScreen({ navigation, route }: Props) {
         (data?.expenses ?? []).map((r) => ({ name: safeName(r.name), value: r.total })),
         EXPENSE_CAP
       ),
-    [data]
+    // `t` changes with the language, which renames the folded "Other (n)" node.
+    [data, t]
   );
 
   return (
@@ -64,9 +69,9 @@ export default function CashFlowSankeyScreen({ navigation, route }: Props) {
       <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.back} onPress={() => navigation.goBack()}>
           <Icon name="back" size={20} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Reports</Text>
+          <Text style={[styles.backText, { color: colors.primary }]}>{t("back")}</Text>
         </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.foreground }]}>Cash flow</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
         <View style={{ width: 70 }} />
       </View>
 
@@ -75,8 +80,7 @@ export default function CashFlowSankeyScreen({ navigation, route }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
       >
         <Text style={[styles.rangeLabel, { color: colors.mutedForeground }]}>
-          {rangeLabel}
-          {isBusiness ? " · Business only" : ""}
+          {isBusiness ? t("rangeBusiness", { range: rangeLabel }) : rangeLabel}
         </Text>
 
         {loading ? (
@@ -87,23 +91,26 @@ export default function CashFlowSankeyScreen({ navigation, route }: Props) {
           <>
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.cardHint, { color: colors.mutedForeground }]}>
-                Swipe the diagram sideways to see all flows.
+                {t("swipeHint")}
               </Text>
               <SankeyChart incomeData={sankeyIncome} expenseData={sankeyExpenses} currency={ccy} />
             </View>
 
             {foldedCount > 0 && (
               <Text style={[styles.note, { color: colors.mutedForeground }]}>
-                Showing the top {EXPENSE_CAP} expense categories · the {foldedCount} smaller ones are
-                combined into “Other ({foldedCount})”.
+                {t("foldedNote", {
+                  cap: EXPENSE_CAP,
+                  count: foldedCount,
+                  other: tr("sankeyLib.other", { count: foldedCount }),
+                })}
               </Text>
             )}
 
             <View style={[styles.summary, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <SummaryRow label="Income" value={data.totalIncome} ccy={ccy} color={colors.pos} />
-              <SummaryRow label="Expenses" value={data.totalExpenses} ccy={ccy} color={colors.neg} border />
+              <SummaryRow label={t("income")} value={data.totalIncome} ccy={ccy} color={colors.pos} />
+              <SummaryRow label={t("expenses")} value={data.totalExpenses} ccy={ccy} color={colors.neg} border />
               <SummaryRow
-                label="Net savings"
+                label={t("netSavings")}
                 value={data.netSavings}
                 ccy={ccy}
                 color={data.netSavings >= 0 ? colors.pos : colors.neg}

@@ -15,6 +15,8 @@ import { getServerUrl } from "../api/client";
 import { FinlynqLogo } from "../components/FinlynqLogo";
 import type { RegisterPayload } from "../../../shared/types";
 import { canSubmitMfaCode } from "../lib/mfa";
+import { useT } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
 
 interface Props {
   onLogin: (
@@ -47,6 +49,7 @@ export default function LoginScreen({
 }: Props) {
   const theme = useTheme();
   const colors = theme.colors;
+  const t = useT("login");
   const [isRegisterMode, setIsRegisterMode] = useState(false);
 
   // Login uses a single identifier (username OR email); register splits them.
@@ -105,18 +108,16 @@ export default function LoginScreen({
     return (
       <KeyboardAvoidingView
         style={[styles.container, { backgroundColor: colors.background }]}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : "height"} // i18n-ignore: prop value, not text
       >
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.content}>
             <View style={[styles.logoBadge, { backgroundColor: colors.sidebar }]}>
               <FinlynqLogo size={38} color={colors.primary} />
             </View>
-            <Text style={[styles.title, { color: colors.foreground }]}>Two-factor code</Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>{t("mfaTitle")}</Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {mfaUseRecovery
-                ? "Enter one of your recovery codes. Each code works once."
-                : "Enter the 6-digit code from your authenticator app."}
+              {mfaUseRecovery ? t("mfaRecoveryHint") : t("mfaCodeHint")}
             </Text>
             <View style={styles.inputRow}>
               <TextInput
@@ -131,12 +132,12 @@ export default function LoginScreen({
                   },
                 ]}
                 value={mfaCode}
-                onChangeText={(t) => setMfaCode(mfaUseRecovery ? t : t.replace(/\D/g, "").slice(0, 6))}
-                placeholder={mfaUseRecovery ? "abcd-efgh-jkmn" : "000000"}
+                onChangeText={(v) => setMfaCode(mfaUseRecovery ? v : v.replace(/\D/g, "").slice(0, 6))}
+                placeholder={mfaUseRecovery ? "abcd-efgh-jkmn" : "000000"} // i18n-ignore: code format example
                 placeholderTextColor={colors.mutedForeground}
-                keyboardType={mfaUseRecovery ? "default" : "number-pad"}
-                textContentType={mfaUseRecovery ? "none" : "oneTimeCode"}
-                autoComplete={mfaUseRecovery ? "off" : "one-time-code"}
+                keyboardType={mfaUseRecovery ? "default" : "number-pad"} // i18n-ignore: prop value, not text
+                textContentType={mfaUseRecovery ? "none" : "oneTimeCode"} // i18n-ignore: prop value, not text
+                autoComplete={mfaUseRecovery ? "off" : "one-time-code"} // i18n-ignore: prop value, not text
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoFocus
@@ -157,7 +158,7 @@ export default function LoginScreen({
               {isLoading ? (
                 <ActivityIndicator color={colors.primaryForeground} />
               ) : (
-                <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Verify</Text>
+                <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>{t("verify")}</Text>
               )}
             </TouchableOpacity>
             <TouchableOpacity
@@ -168,7 +169,7 @@ export default function LoginScreen({
               }}
             >
               <Text style={[styles.switchText, { color: colors.primary }]}>
-                {mfaUseRecovery ? "Use an authenticator code" : "Use a recovery code instead"}
+                {mfaUseRecovery ? t("useAuthenticator") : t("useRecovery")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -179,7 +180,7 @@ export default function LoginScreen({
                 onCancelMfa?.();
               }}
             >
-              <Text style={[styles.switchText, { color: colors.mutedForeground }]}>Back to sign in</Text>
+              <Text style={[styles.switchText, { color: colors.mutedForeground }]}>{t("backToSignIn")}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -190,7 +191,7 @@ export default function LoginScreen({
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : "height"} // i18n-ignore: prop value, not text
     >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -203,12 +204,10 @@ export default function LoginScreen({
           </View>
 
           <Text style={[styles.title, { color: colors.foreground }]}>
-            {isRegisterMode ? "Create Account" : "Sign In"}
+            {isRegisterMode ? t("createAccount") : t("signIn")}
           </Text>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-            {isRegisterMode
-              ? "Create your Finlynq account"
-              : "Sign in to your Finlynq account"}
+            {isRegisterMode ? t("registerSubtitle") : t("signInSubtitle")}
           </Text>
 
           {/* Display Name (register only) */}
@@ -223,7 +222,7 @@ export default function LoginScreen({
                     borderColor: colors.border,
                   },
                 ]}
-                placeholder="Display name (optional)"
+                placeholder={t("displayNamePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 value={displayName}
                 onChangeText={setDisplayName}
@@ -245,7 +244,7 @@ export default function LoginScreen({
                     borderColor: error ? colors.destructive : colors.border,
                   },
                 ]}
-                placeholder="Username"
+                placeholder={t("usernamePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 value={username}
                 onChangeText={setUsername}
@@ -271,7 +270,7 @@ export default function LoginScreen({
                     borderColor: error ? colors.destructive : colors.border,
                   },
                 ]}
-                placeholder="Username or email"
+                placeholder={t("identifierPlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 value={identifier}
                 onChangeText={setIdentifier}
@@ -297,7 +296,7 @@ export default function LoginScreen({
                     borderColor: colors.border,
                   },
                 ]}
-                placeholder="Email (optional — for password reset)"
+                placeholder={t("emailPlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 value={email}
                 onChangeText={setEmail}
@@ -323,14 +322,14 @@ export default function LoginScreen({
                 },
               ]}
               placeholder={
-                isRegisterMode ? "Password (at least 12 characters)" : "Password"
+                isRegisterMode ? t("newPasswordPlaceholder") : t("passwordPlaceholder")
               }
               placeholderTextColor={colors.mutedForeground}
               secureTextEntry={!showPass}
               value={password}
               onChangeText={setPassword}
-              autoComplete={isRegisterMode ? "new-password" : "current-password"}
-              textContentType={isRegisterMode ? "newPassword" : "password"}
+              autoComplete={isRegisterMode ? "new-password" : "current-password"} // i18n-ignore: prop value, not text
+              textContentType={isRegisterMode ? "newPassword" : "password"} // i18n-ignore: prop value, not text
               importantForAutofill="yes"
               onSubmitEditing={handleSubmit}
               returnKeyType="go"
@@ -340,7 +339,7 @@ export default function LoginScreen({
               onPress={() => setShowPass(!showPass)}
             >
               <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>
-                {showPass ? "Hide" : "Show"}
+                {showPass ? t("hidePassword") : t("showPassword")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -371,8 +370,7 @@ export default function LoginScreen({
                 )}
               </View>
               <Text style={[styles.ackText, { color: colors.mutedForeground }]}>
-                Enable biometric sign-in — use Face ID / fingerprint next time
-                instead of typing your password.
+                {t("enableBiometric")}
               </Text>
             </TouchableOpacity>
           )}
@@ -407,8 +405,7 @@ export default function LoginScreen({
                 )}
               </View>
               <Text style={[styles.ackText, { color: colors.mutedForeground }]}>
-                I understand: with no email there's no way to recover a forgotten
-                password. Finlynq encrypts everything with my password.
+                {t("noRecoveryAck")}
               </Text>
             </TouchableOpacity>
           )}
@@ -432,7 +429,7 @@ export default function LoginScreen({
               <ActivityIndicator color={colors.primaryForeground} />
             ) : (
               <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>
-                {isRegisterMode ? "Create Account" : "Sign In"}
+                {isRegisterMode ? t("createAccount") : t("signIn")}
               </Text>
             )}
           </TouchableOpacity>
@@ -443,12 +440,10 @@ export default function LoginScreen({
             onPress={() => setIsRegisterMode(!isRegisterMode)}
           >
             <Text style={[styles.switchText, { color: colors.mutedForeground }]}>
-              {isRegisterMode
-                ? "Already have an account? "
-                : "Don't have an account? "}
+              {isRegisterMode ? t("haveAccount") : t("noAccount")}
             </Text>
             <Text style={[styles.switchLink, { color: colors.primary }]}>
-              {isRegisterMode ? "Sign In" : "Create Account"}
+              {isRegisterMode ? t("signIn") : t("createAccount")}
             </Text>
           </TouchableOpacity>
 
@@ -458,7 +453,7 @@ export default function LoginScreen({
             onPress={() => setShowServer((v) => !v)}
           >
             <Text style={[styles.serverToggleText, { color: colors.mutedForeground }]}>
-              {showServer ? "Hide server settings" : `Server: ${serverUrl}`}
+              {showServer ? t("hideServer") : t("serverLabel", { url: ltrIsolate(serverUrl) })}
             </Text>
           </TouchableOpacity>
 
@@ -471,10 +466,10 @@ export default function LoginScreen({
                     backgroundColor: colors.secondary,
                     color: colors.foreground,
                     borderColor: colors.border,
-                    paddingRight: 16,
+                    paddingEnd: 16,
                   },
                 ]}
-                placeholder="https://finlynq.com"
+                placeholder="https://finlynq.com" // i18n-ignore: URL example
                 placeholderTextColor={colors.mutedForeground}
                 value={serverUrl}
                 onChangeText={setServerUrl}
@@ -534,12 +529,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     paddingHorizontal: 16,
-    paddingRight: 60,
+    paddingEnd: 60,
     fontSize: 16,
   },
   toggleBtn: {
     position: "absolute",
-    right: 16,
+    end: 16,
     top: 14,
   },
   ackRow: {
@@ -562,12 +557,12 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   mfaInput: {
-    // GH #522: `input` reserves paddingRight 60 for the password show/hide
-    // button, which pushed the centered code left of center. This field has
-    // no button, so both sides get the same padding (explicit left AND right:
-    // a side value beats paddingHorizontal on iOS and Android alike).
-    paddingLeft: 16,
-    paddingRight: 16,
+    // GH #522: `input` reserves paddingEnd 60 for the password show/hide
+    // button, which pushed the centered code off center. This field has no
+    // button, so both sides get the same padding (explicit start AND end: an
+    // edge value beats paddingHorizontal on iOS and Android alike).
+    paddingStart: 16,
+    paddingEnd: 16,
     textAlign: "center",
     fontSize: 20,
     letterSpacing: 2,

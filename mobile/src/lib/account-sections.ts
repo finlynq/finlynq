@@ -9,6 +9,7 @@ import {
   type DropdownOrder,
 } from "./sort-helpers";
 import { safeAccountName } from "./format";
+import { tr } from "../i18n";
 import type { AccountBalance } from "../../../shared/types";
 
 export interface AccountSection {
@@ -22,9 +23,10 @@ export interface AccountSection {
   data: AccountBalance[];
 }
 
-const TYPE_ORDER: Array<{ type: "A" | "L"; label: string }> = [
-  { type: "A", label: "Assets" },
-  { type: "L", label: "Liabilities" },
+// Catalog keys, translated when the sections are built (never at module load).
+const TYPE_ORDER: Array<{ type: "A" | "L"; labelKey: string }> = [
+  { type: "A", labelKey: "accountSections.assets" },
+  { type: "L", labelKey: "accountSections.liabilities" },
 ];
 
 /** Display name for an account balance row (alias first, then name, then `Account #id`). */
@@ -58,7 +60,8 @@ export function buildAccountSections(
     accountDisplayName(a).localeCompare(accountDisplayName(z));
 
   const sections: AccountSection[] = [];
-  for (const { type, label } of TYPE_ORDER) {
+  for (const { type, labelKey } of TYPE_ORDER) {
+    const label = tr(labelKey);
     const groups = new Map<string, { title: string; rows: AccountBalance[] }>();
     for (const b of visible) {
       if ((b.accountType === "L" ? "L" : "A") !== type) continue;
@@ -105,8 +108,8 @@ export function accountMetaLine(parts: {
   return [
     parts.group?.trim() || null,
     parts.currency || null,
-    parts.type === "L" ? "Liability" : null,
-    parts.archived ? "Archived" : null,
+    parts.type === "L" ? tr("accountSections.liability") : null,
+    parts.archived ? tr("accountSections.archived") : null,
   ]
     .filter(Boolean)
     .join(" · ");

@@ -8,6 +8,22 @@ import type {
   LoanSummary,
 } from "../../../shared/types";
 import { isValidIsoDate } from "./subscriptions";
+import { tr } from "../i18n";
+import { formatPercent } from "../i18n/format";
+
+/**
+ * A word table whose values are read from the catalog when used (never at
+ * module load, which would freeze English). English values are unchanged.
+ */
+function lazyTable(prefix: string, keys: readonly string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of keys) {
+    Object.defineProperty(out, k, { enumerable: true, get: () => tr(`${prefix}.${k}`) });
+  }
+  return out;
+}
+
+const FREQUENCY_KEYS = ["weekly", "biweekly", "semi_monthly", "monthly", "quarterly", "annual"] as const;
 
 /**
  * Short "per period" suffix for a payment on a loan's row, written straight
@@ -15,23 +31,13 @@ import { isValidIsoDate } from "./subscriptions";
  * with a margin instead). Same set as the web's `PAYMENT_FREQUENCY_SHORT` in
  * pf-app `src/lib/loans/list-view.ts`; keep the two in sync.
  */
-export const PAYMENT_FREQUENCY_SHORT: Record<string, string> = {
-  weekly: "/wk",
-  biweekly: "/2 wk",
-  semi_monthly: " 2×/mo",
-  monthly: "/mo",
-  quarterly: "/qtr",
-  annual: "/yr",
-};
+// English: weekly "/wk", biweekly "/2 wk", semi_monthly " 2×/mo", monthly "/mo",
+// quarterly "/qtr", annual "/yr" (catalog `loansLib.freqShort.*`).
+export const PAYMENT_FREQUENCY_SHORT: Record<string, string> = lazyTable("loansLib.freqShort", FREQUENCY_KEYS);
 
-export const LOAN_FREQUENCY_LABEL: Record<string, string> = {
-  weekly: "Weekly",
-  biweekly: "Every 2 weeks",
-  semi_monthly: "Twice a month",
-  monthly: "Monthly",
-  quarterly: "Quarterly",
-  annual: "Yearly",
-};
+// English: Weekly, Every 2 weeks, Twice a month, Monthly, Quarterly, Yearly
+// (catalog `loansLib.freq.*`).
+export const LOAN_FREQUENCY_LABEL: Record<string, string> = lazyTable("loansLib.freq", FREQUENCY_KEYS);
 
 // GH #479: a loan's `type` is a free LABEL. Mirror of the web's
 // `normalizeLoanLabel` (src/lib/loans/loan-shape.ts): the old fixed keys read
@@ -92,11 +98,11 @@ export function splitLoans(loans: LoanSummary[]): { active: LoanSummary[]; compl
 export function loanRateLabel(
   loan: Pick<LoanSummary, "annualRate" | "interestMethod" | "effectiveAnnualRate" | "scheduleMode">,
 ): string {
-  if (loan.scheduleMode === "manual") return "Manual schedule";
+  if (loan.scheduleMode === "manual") return tr("loansLib.manualSchedule");
   if ((loan.interestMethod ?? "rate") !== "rate" && loan.effectiveAnnualRate != null) {
-    return `${loan.effectiveAnnualRate}% effective`;
+    return tr("loansLib.effectiveRate", { rate: formatPercent(loan.effectiveAnnualRate) });
   }
-  return `${loan.annualRate}%`;
+  return formatPercent(loan.annualRate);
 }
 
 /**
@@ -145,59 +151,54 @@ export const LOAN_LABEL_SUGGESTIONS = ["Mortgage", "Car loan", "Car lease", "Stu
 
 export type LoanRepayment = "standard" | "balloon";
 export const LOAN_REPAYMENT_OPTIONS: { value: LoanRepayment; label: string }[] = [
-  { value: "standard", label: "Standard" },
-  { value: "balloon", label: "Balloon" },
+  { value: "standard", get label() { return tr("loansLib.repayment.standard"); } },
+  { value: "balloon", get label() { return tr("loansLib.repayment.balloon"); } },
 ];
 
 export type LoanSetBy = "length" | "amount";
 export const LOAN_SET_BY_OPTIONS: { value: LoanSetBy; label: string }[] = [
-  { value: "length", label: "How long" },
-  { value: "amount", label: "Payment amount" },
+  { value: "length", get label() { return tr("loansLib.setBy.length"); } },
+  { value: "amount", get label() { return tr("loansLib.setBy.amount"); } },
 ];
 
 export type LoanLengthUnit = "years" | "months" | "payments";
 export const LOAN_LENGTH_UNIT_OPTIONS: { value: LoanLengthUnit; label: string }[] = [
-  { value: "years", label: "years" },
-  { value: "months", label: "months" },
-  { value: "payments", label: "payments" },
+  { value: "years", get label() { return tr("loansLib.lengthUnit.years"); } },
+  { value: "months", get label() { return tr("loansLib.lengthUnit.months"); } },
+  { value: "payments", get label() { return tr("loansLib.lengthUnit.payments"); } },
 ];
 
 const PERIODS_PER_YEAR: Record<string, number> = { weekly: 52, biweekly: 26, semi_monthly: 24, monthly: 12, quarterly: 4, annual: 1 };
 
-export const LOAN_FREQUENCY_OPTIONS: { value: string; label: string }[] = [
-  "weekly",
-  "biweekly",
-  "semi_monthly",
-  "monthly",
-  "quarterly",
-  "annual",
-].map((value) => ({ value, label: LOAN_FREQUENCY_LABEL[value] }));
+export const LOAN_FREQUENCY_OPTIONS: { value: string; readonly label: string }[] = FREQUENCY_KEYS.map((value) => ({
+  value,
+  get label() {
+    return LOAN_FREQUENCY_LABEL[value];
+  },
+}));
 
 /** How a loan's interest is worked out. Same three choices as the web form. */
 export const LOAN_INTEREST_OPTIONS: { value: LoanInterestMethod; label: string; field: string; hint: string }[] = [
-  {
-    value: "rate",
-    label: "Yearly rate",
-    field: "YEARLY RATE (%)",
-    hint: "Interest is charged on what is still owed, at this rate.",
-  },
-  {
-    value: "flat",
-    label: "Fixed amount each payment",
-    field: "INTEREST EACH PAYMENT",
-    hint:
-      "Every payment carries this same interest, the way such loans are advertised. Interest really accrues on " +
-      "what is still owed, so the loan also shows the yearly rate this works out to.",
-  },
-  {
-    value: "total",
-    label: "Total for the whole loan",
-    field: "TOTAL INTEREST",
-    hint:
-      "The whole loan's interest, spread the standard way: more in the early payments, less at the end. The " +
-      "loan also shows the yearly rate this works out to.",
-  },
+  interestOption("rate"),
+  interestOption("flat"),
+  interestOption("total"),
 ];
+
+/** One interest choice; its words come from `loansLib.interest.<method>.*` when read. */
+function interestOption(value: LoanInterestMethod): { value: LoanInterestMethod; label: string; field: string; hint: string } {
+  return {
+    value,
+    get label() {
+      return tr(`loansLib.interest.${value}.label`);
+    },
+    get field() {
+      return tr(`loansLib.interest.${value}.field`);
+    },
+    get hint() {
+      return tr(`loansLib.interest.${value}.hint`);
+    },
+  };
+}
 
 export interface LoanFormState {
   name: string;
@@ -286,21 +287,21 @@ export function buildLoanPayload(
   f: LoanFormState,
 ): { ok: true; body: LoanFormData } | { ok: false; error: string } {
   const name = f.name.trim();
-  if (!name) return { ok: false, error: "Please enter a name" };
+  if (!name) return { ok: false, error: tr("loansLib.errors.name") };
 
   const principal = num(f.principal);
   if (!Number.isFinite(principal) || principal <= 0) {
-    return { ok: false, error: "Please enter the amount borrowed, greater than 0" };
+    return { ok: false, error: tr("loansLib.errors.principal") };
   }
 
   const currency = f.currency.trim().toUpperCase();
-  if (!/^[A-Z]{3,4}$/.test(currency)) return { ok: false, error: "Please choose a currency" };
+  if (!/^[A-Z]{3,4}$/.test(currency)) return { ok: false, error: tr("loansLib.errors.currency") };
 
   let annualRate = num(f.annualRate);
   let interestAmount: number | null = null;
   if (f.interestMethod === "rate") {
     if (!Number.isFinite(annualRate) || annualRate < 0) {
-      return { ok: false, error: "Please enter the yearly rate, 0 or more" };
+      return { ok: false, error: tr("loansLib.errors.rate") };
     }
   } else {
     interestAmount = num(f.interestAmount);
@@ -309,8 +310,8 @@ export function buildLoanPayload(
         ok: false,
         error:
           f.interestMethod === "flat"
-            ? "Please enter the interest in each payment, 0 or more"
-            : "Please enter the loan's total interest, 0 or more",
+            ? tr("loansLib.errors.flatInterest")
+            : tr("loansLib.errors.totalInterest"),
       };
     }
     // The rate is not what produces the interest here; keep what was there, or 0.
@@ -324,7 +325,7 @@ export function buildLoanPayload(
   let paymentAmount: number | null = null;
   if (f.setBy === "length") {
     const L = num(f.length);
-    if (!Number.isFinite(L) || L <= 0) return { ok: false, error: "Enter how long the loan runs" };
+    if (!Number.isFinite(L) || L <= 0) return { ok: false, error: tr("loansLib.errors.length") };
     if (f.lengthUnit === "payments") {
       paymentCount = Math.round(L);
     } else {
@@ -335,18 +336,18 @@ export function buildLoanPayload(
   } else {
     paymentAmount = num(f.paymentAmount);
     if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
-      return { ok: false, error: "Enter the payment amount, greater than 0" };
+      return { ok: false, error: tr("loansLib.errors.paymentAmount") };
     }
   }
 
   const startDate = f.startDate.trim();
-  if (!isValidIsoDate(startDate)) return { ok: false, error: "The start date must be a date like 2026-10-15" };
+  if (!isValidIsoDate(startDate)) return { ok: false, error: tr("loansLib.errors.startDate") };
 
   let extraPayment = 0;
   if (f.extraPayment.trim()) {
     extraPayment = num(f.extraPayment);
     if (!Number.isFinite(extraPayment) || extraPayment < 0) {
-      return { ok: false, error: "The extra payment must be 0 or more" };
+      return { ok: false, error: tr("loansLib.errors.extraPayment") };
     }
   }
 
@@ -355,9 +356,9 @@ export function buildLoanPayload(
   if (f.repayment === "balloon") {
     residualValue = num(f.residualValue);
     if (!Number.isFinite(residualValue) || residualValue <= 0) {
-      return { ok: false, error: "Enter the end payment (buyout or residual)" };
+      return { ok: false, error: tr("loansLib.errors.endPayment") };
     }
-    if (residualValue >= principal) return { ok: false, error: "The end payment must be less than the amount borrowed" };
+    if (residualValue >= principal) return { ok: false, error: tr("loansLib.errors.endPaymentTooBig") };
   }
 
   return {

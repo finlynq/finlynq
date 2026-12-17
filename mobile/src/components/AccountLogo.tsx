@@ -43,6 +43,7 @@ export function AccountLogo({
   if (!source || failedFor === key) return <>{fallback}</>;
   return (
     <View
+      // i18n-ignore: test id
       testID={`account-logo-${accountId}`}
       style={[
         styles.tile,

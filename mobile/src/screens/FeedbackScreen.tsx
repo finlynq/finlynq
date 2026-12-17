@@ -19,16 +19,15 @@ import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
 import type { FeedbackType } from "../../../shared/types";
 import type { MoreStackParamList } from "../navigation/MoreStack";
+import { useT } from "../i18n";
+import { feedbackTypeLabel } from "../lib/feedback";
 
-const TYPES: { value: FeedbackType; label: string }[] = [
-  { value: "bug", label: "Bug" },
-  { value: "idea", label: "Idea" },
-  { value: "question", label: "Question" },
-  { value: "other", label: "Other" },
-];
+const TYPES: FeedbackType[] = ["bug", "idea", "question", "other"];
 
 export default function FeedbackScreen() {
   const { colors } = useTheme();
+  const t = useT("feedback");
+  const tc = useT("common");
   const navigation = useNavigation<NativeStackNavigationProp<MoreStackParamList, "Feedback">>();
 
   const [type, setType] = useState<FeedbackType>("bug");
@@ -37,7 +36,7 @@ export default function FeedbackScreen() {
 
   const handleSend = async () => {
     if (!message.trim()) {
-      Alert.alert("Error", "Please enter a message");
+      Alert.alert(tc("error"), t("enterMessage"));
       return;
     }
     setSaving(true);
@@ -45,17 +44,17 @@ export default function FeedbackScreen() {
       const res = await endpoints.submitFeedback({ type, message: message.trim() });
       if (res.success) {
         logger.info("feedback", "submitted", { type });
-        Alert.alert("Thanks!", "Your feedback has been sent.", [
-          { text: "OK", onPress: () => navigation.goBack() },
+        Alert.alert(t("thanks"), t("sent"), [
+          { text: tc("ok"), onPress: () => navigation.goBack() },
         ]);
       } else {
         logger.warn("feedback", "submit rejected", { error: res.error });
-        Alert.alert("Error", "error" in res ? res.error : "Failed to send feedback");
+        Alert.alert(tc("error"), "error" in res ? res.error : t("sendFailed"));
       }
     } catch (e) {
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       logger.error("feedback", "submit threw", { detail });
-      Alert.alert("Error", "Cannot connect to server");
+      Alert.alert(tc("error"), t("cannotConnect"));
     } finally {
       setSaving(false);
     }
@@ -65,18 +64,18 @@ export default function FeedbackScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={["top"]}>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined} // i18n-ignore: prop value, not text
       >
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={[styles.backBtn, { color: colors.primary }]}>Cancel</Text>
+            <Text style={[styles.backBtn, { color: colors.primary }]}>{tc("cancel")}</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: colors.foreground }]}>Send Feedback</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>{t("title")}</Text>
           <TouchableOpacity onPress={handleSend} disabled={saving}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <Text style={[styles.saveBtn, { color: colors.primary }]}>Send</Text>
+              <Text style={[styles.saveBtn, { color: colors.primary }]}>{t("send")}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -85,14 +84,14 @@ export default function FeedbackScreen() {
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
             {/* Type */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>TYPE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("typeLabel")}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fieldStyles.chipRow}>
-                {TYPES.map((t) => {
-                  const active = t.value === type;
+                {TYPES.map((value) => {
+                  const active = value === type;
                   return (
                     <TouchableOpacity
-                      key={t.value}
-                      onPress={() => setType(t.value)}
+                      key={value}
+                      onPress={() => setType(value)}
                       style={[
                         fieldStyles.chip,
                         {
@@ -107,7 +106,7 @@ export default function FeedbackScreen() {
                           { color: active ? colors.primaryForeground : colors.foreground },
                         ]}
                       >
-                        {t.label}
+                        {feedbackTypeLabel(value)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -117,7 +116,7 @@ export default function FeedbackScreen() {
 
             {/* Message */}
             <View style={fieldStyles.container}>
-              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>MESSAGE</Text>
+              <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("messageLabel")}</Text>
               <TextInput
                 style={[
                   fieldStyles.input,
@@ -131,7 +130,7 @@ export default function FeedbackScreen() {
                 ]}
                 value={message}
                 onChangeText={setMessage}
-                placeholder="What happened, or what would you like to see?"
+                placeholder={t("messagePlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 maxLength={4000}
                 multiline
@@ -140,7 +139,7 @@ export default function FeedbackScreen() {
             </View>
 
             <Text style={[fieldStyles.hint, { color: colors.mutedForeground }]}>
-              Please don&apos;t include sensitive financial details.
+              {t("sensitiveHint")}
             </Text>
           </View>
 
@@ -153,7 +152,7 @@ export default function FeedbackScreen() {
             style={styles.threadsLink}
           >
             <Text style={[styles.threadsLinkText, { color: colors.primary }]}>
-              See your feedback and replies
+              {t("seeThreads")}
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -203,7 +202,7 @@ const fieldStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    marginRight: 8,
+    marginEnd: 8,
   },
   chipText: { fontSize: 13, fontWeight: "500" },
   hint: { fontSize: 12, lineHeight: 16 },

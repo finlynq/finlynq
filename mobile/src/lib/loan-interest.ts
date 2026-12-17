@@ -11,6 +11,9 @@
 // the payment takes it off, and the balance falls by the principal.
 
 import { formatCurrency } from "./format";
+import { tr } from "../i18n";
+import { ltrIsolate } from "../i18n/active";
+import { formatNumberLocale, formatPercent } from "../i18n/format";
 
 /** The fields of a schedule row this module needs. */
 export type InterestScheduleRow = { period: number; date: string; interest: number };
@@ -188,40 +191,41 @@ export function interestVerdict(
   if (a.status === "insufficient") return null;
   const booked = formatCurrency(a.booked, currency);
   const calculated = formatCurrency(a.calculated, currency);
+  // The words come from the catalog (`loanInterestLib.*`); English is the
+  // web's wording, unchanged.
   if (a.status === "in_line") {
     return {
       tone: "ok",
-      title: `Your last ${a.periods} booked payments match this schedule.`,
-      lines: [`Booked ${booked}, calculated ${calculated}.`],
+      title: tr("loanInterestLib.inLineTitle", { count: a.periods }),
+      lines: [tr("loanInterestLib.inLineLine", { booked, calculated })],
     };
   }
+  const span = { count: a.periods, from: ltrIsolate(a.from), to: ltrIsolate(a.to), booked, calculated };
   const lines = [
-    `Over your last ${a.periods} booked payments (${a.from} to ${a.to}): booked ${booked}, calculated ${calculated}` +
-      (a.status === "inconsistent"
-        ? ". The gap is not steady from one payment to the next, so no single rate explains it."
-        : `, which is ${a.ratio.toFixed(2)} times the calculated interest.`),
+    a.status === "inconsistent"
+      ? tr("loanInterestLib.overLineInconsistent", span)
+      : tr("loanInterestLib.overLineRatio", {
+          ...span,
+          ratio: formatNumberLocale(a.ratio, { minimumFractionDigits: 2, maximumFractionDigits: 2 }, (n) => n.toFixed(2)),
+        }),
   ];
   if (a.fixedAmount != null) {
-    lines.push(
-      `Each of those payments was charged the same ${formatCurrency(a.fixedAmount, currency)}, which looks like a ` +
-        "fixed interest amount rather than a rate.",
-    );
+    lines.push(tr("loanInterestLib.fixedAmountLine", { amount: formatCurrency(a.fixedAmount, currency) }));
   }
   if (a.suggestedRate != null) {
     lines.push(
-      `A rate of about ${a.suggestedRate}% would produce what was charged. The loan is set to ${annualRate}%.`,
+      tr("loanInterestLib.suggestedRateLine", { suggested: formatPercent(a.suggestedRate), rate: formatPercent(annualRate) }),
     );
   }
-  lines.push(
-    `Only the ${ASSESSMENT_MAX_PERIODS} most recent booked payments from the last 12 months are compared. An extra ` +
-      "payment or a change to the loan shifts every later payment, so older ones can differ for good reason.",
-  );
+  lines.push(tr("loanInterestLib.windowLine", { max: ASSESSMENT_MAX_PERIODS }));
   return {
     tone: "attention",
     title:
       a.status === "inconsistent"
-        ? "Booked interest does not follow this schedule."
-        : `Your lender charged ${a.status === "over" ? "more" : "less"} than this schedule calculates.`,
+        ? tr("loanInterestLib.inconsistentTitle")
+        : a.status === "over"
+          ? tr("loanInterestLib.overTitle")
+          : tr("loanInterestLib.underTitle"),
     lines,
   };
 }

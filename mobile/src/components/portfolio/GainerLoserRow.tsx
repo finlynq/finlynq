@@ -14,6 +14,7 @@ import { safeName } from "../../lib/format";
 import { holdingDescription } from "../../lib/portfolio/holdings";
 import { signedMoney } from "../../lib/portfolio/format";
 import type { Mover } from "../../../../shared/types";
+import { formatPercent } from "../../i18n/format";
 
 export function GainerLoserRow({ mover, currency }: { mover: Mover; currency: string }) {
   const { colors } = useTheme();
@@ -33,6 +34,7 @@ export function GainerLoserRow({ mover, currency }: { mover: Mover; currency: st
           { backgroundColor: up ? colors.pos + "26" : colors.neg + "26" },
         ]}
       >
+        {/* i18n-ignore: icon names, not text */}
         <Icon name={up ? "inflow" : "outflow"} size={14} color={tone} />
       </View>
       <View style={styles.mid}>
@@ -45,15 +47,14 @@ export function GainerLoserRow({ mover, currency }: { mover: Mover; currency: st
           </Text>
         )}
       </View>
-      <View style={styles.right}>
+      <View style={styles.trailing}>
         <Text style={[styles.change, { color: tone }]}>
           {/* Cents for small moves so a real $0.42 move never reads "+$0". */}
           {signedMoney(dayChange, currency, Math.abs(dayChange) < 10 ? 2 : 0)}
         </Text>
         {pct != null && (
           <Text style={[styles.pct, { color: tone }]}>
-            {pct >= 0 ? "+" : ""}
-            {pct.toFixed(1)}%
+            {formatPercent(pct, { decimals: 1, signed: true })}
           </Text>
         )}
       </View>
@@ -74,12 +75,12 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 10,
+    marginEnd: 10,
   },
-  mid: { flex: 1, marginRight: 12 },
+  mid: { flex: 1, marginEnd: 12 },
   symbol: { fontSize: 14, fontWeight: "600" },
   name: { fontSize: 12, marginTop: 1 },
-  right: { alignItems: "flex-end" },
+  trailing: { alignItems: "flex-end" },
   change: { fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
   pct: { fontSize: 12, marginTop: 1, fontVariant: ["tabular-nums"] },
 });
