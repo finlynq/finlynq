@@ -265,4 +265,20 @@ describe("TransactionDetailScreen — portfolio-operation legs", () => {
     expect(getByText("Save")).toBeTruthy();
     expect(endpoints.loadPortfolioOperation).not.toHaveBeenCalled();
   });
+
+  it("shows the split count, not the parent's category, for a split transaction (feedback #37)", async () => {
+    (endpoints.getCategories as jest.Mock).mockResolvedValue({ success: true, data: [{ id: 5, name: "Shopping", type: "E" }] });
+    (endpoints.getSplits as jest.Mock).mockResolvedValue({
+      success: true,
+      data: [
+        { id: 1, transactionId: 801, categoryId: 6, amount: -20 },
+        { id: 2, transactionId: 801, categoryId: 7, amount: -80 },
+      ],
+    });
+    const plain: Transaction = { ...destLeg, id: 801, amount: -100, linkId: null, kind: null, portfolioHoldingId: null };
+    const { getAllByText, queryByText } = renderDetail(plain);
+    // The chip and the Category field both read "Split · 2".
+    await waitFor(() => expect(getAllByText("Split · 2").length).toBe(2));
+    expect(queryByText("Shopping")).toBeNull();
+  });
 });

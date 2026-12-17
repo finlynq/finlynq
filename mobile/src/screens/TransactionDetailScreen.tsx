@@ -471,7 +471,11 @@ export default function TransactionDetailScreen({ route, navigation }: Props) {
             {renderPickerField(t("account"), accountName, accounts, selectedAccountId, setSelectedAccountId)}
             {renderPickerField(
               t("category"),
-              categoryName,
+              // A split transaction's own category is not where its money
+              // went (feedback #37): show the split count, as the list does.
+              splitCount > 0 && !isPortfolioRow && !editing
+                ? t("splitCount", { count: splitCount })
+                : categoryName,
               categories,
               selectedCategoryId,
               setSelectedCategoryId
