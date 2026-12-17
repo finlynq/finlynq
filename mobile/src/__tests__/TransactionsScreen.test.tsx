@@ -130,6 +130,31 @@ describe("TransactionsScreen", () => {
     });
   });
 
+  it("shows Split (N) instead of the category for a split transaction (feedback #37)", async () => {
+    (endpoints.getTransactions as jest.Mock).mockResolvedValue({
+      success: true,
+      data: [
+        {
+          ...mockTransactions[0],
+          categoryName: "Bills - Energy",
+          splits: [
+            { categoryId: 7, categoryName: "Debt interest", amount: -20 },
+            { categoryId: 8, categoryName: "Energy", amount: -25.5 },
+          ],
+        },
+      ],
+    });
+
+    const { getByText, queryByText } = renderWithTheme(
+      <TransactionsScreen navigation={mockNavigation} route={{ params: {} } as any} />
+    );
+
+    await waitFor(() => {
+      expect(getByText(/Split \(2\)/)).toBeTruthy();
+    });
+    expect(queryByText(/Bills - Energy/)).toBeNull();
+  });
+
   it("shows empty state when no transactions", async () => {
     (endpoints.getTransactions as jest.Mock).mockResolvedValue({
       success: true,

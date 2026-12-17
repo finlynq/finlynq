@@ -459,6 +459,7 @@
   },
   "transactions": {
     "title": "Transactions",
+    "splitCount": "Split ({count})",
     "add": "+ Add",
     "viewList": "List",
     "viewCalendar": "Calendar",

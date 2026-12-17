@@ -318,8 +318,14 @@ export default function TransactionsScreen({ navigation, route }: Props) {
 
   const renderRow = (item: Transaction) => {
     const positive = item.amount >= 0;
-    const subtitle = item.categoryName
-      ? `${formatShortDate(item.date)} · ${item.categoryName}`
+    // A split transaction shows "Split (N)" instead of its own category,
+    // which only covers part of the money (feedback #37).
+    const categoryLabel =
+      item.splits && item.splits.length > 0
+        ? t("splitCount", { count: String(item.splits.length) })
+        : item.categoryName;
+    const subtitle = categoryLabel
+      ? `${formatShortDate(item.date)} · ${categoryLabel}`
       : formatShortDate(item.date);
     return (
       <TouchableOpacity

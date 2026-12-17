@@ -61,6 +61,10 @@ export interface Transaction {
    *  does NOT currently populate this — mobile fetches splits per-tx on the
    *  detail screen. Kept optional for forward-compat with a future list field. */
   hasSplits?: boolean;
+  /** Split rows (feedback #37). GET /api/transactions returns them on split
+   *  transactions, so the list shows "Split (N)" in place of the category.
+   *  Older servers leave this out. Amounts in the account currency. */
+  splits?: Array<{ categoryId: number | null; categoryName: string | null; amount: number }>;
   /** Shared by the two legs of a transfer (and other multi-leg imports).
    *  Server-generated; GET /api/transactions returns it on every row. */
   linkId?: string | null;
