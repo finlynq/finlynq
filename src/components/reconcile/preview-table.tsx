@@ -1,6 +1,8 @@
 "use client";
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Combobox } from "@/components/ui/combobox";
 import {
@@ -72,25 +74,26 @@ interface Props {
 }
 
 function StatusBadge({ status, match }: { status: ReconcileStatus; match?: ReconcileMatch }) {
+  const t = useTranslations("import.reconcile.previewTable");
   if (status === "new") {
     return (
       <Badge className="bg-emerald-600 text-white text-[10px]">
-        <Sparkles className="h-3 w-3 mr-1" /> New
+        <Sparkles className="h-3 w-3 me-1" /> {t("new")}
       </Badge>
     );
   }
   if (status === "existing") {
     return (
       <Badge variant="secondary" className="text-[10px] bg-slate-200 text-slate-700">
-        <CheckCircle2 className="h-3 w-3 mr-1" /> Existing
+        <CheckCircle2 className="h-3 w-3 me-1" /> {t("existing")}
       </Badge>
     );
   }
   return (
     <Badge variant="secondary" className="text-[10px] bg-amber-100 text-amber-800">
-      <AlertTriangle className="h-3 w-3 mr-1" />
-      Probable duplicate
-      {match && match.daysOff > 0 ? ` · ${match.daysOff}d off` : ""}
+      <AlertTriangle className="h-3 w-3 me-1" />
+      {t("probableDuplicate")}
+      {match && match.daysOff > 0 ? t("daysOff", { count: match.daysOff }) : ""}
     </Badge>
   );
 }
@@ -102,6 +105,7 @@ export function ReconcilePreviewTable({
   holdings,
   onChange,
 }: Props) {
+  const t = useTranslations("import.reconcile.previewTable");
   const accountItems = useMemo(
     () =>
       accounts.map((a) => ({
@@ -112,10 +116,10 @@ export function ReconcilePreviewTable({
   );
   const categoryItems = useMemo(
     () => [
-      { value: "", label: "— Uncategorized —" },
+      { value: "", label: t("uncategorizedOption") },
       ...categories.map((c) => ({ value: String(c.id), label: `${c.group} / ${c.name}` })),
     ],
-    [categories],
+    [categories, t],
   );
   const investmentAccountIds = useMemo(
     () => new Set(accounts.filter((a) => a.isInvestment).map((a) => a.id)),
@@ -137,13 +141,13 @@ export function ReconcilePreviewTable({
       <Table>
         <TableHeader className="bg-muted/50 sticky top-0 z-10">
           <TableRow>
-            <TableHead className="w-[7rem]">Status</TableHead>
-            <TableHead className="w-[6.5rem]">Date</TableHead>
-            <TableHead>Payee</TableHead>
-            <TableHead className="text-right w-[6rem]">Amount</TableHead>
-            <TableHead className="min-w-[12rem]">Account</TableHead>
-            <TableHead className="min-w-[12rem]">Category</TableHead>
-            <TableHead className="min-w-[10rem]">Holding</TableHead>
+            <TableHead className="w-[7rem]">{t("status")}</TableHead>
+            <TableHead className="w-[6.5rem]">{t("date")}</TableHead>
+            <TableHead>{t("payee")}</TableHead>
+            <TableHead className="text-end w-[6rem]">{t("amount")}</TableHead>
+            <TableHead className="min-w-[12rem]">{t("account")}</TableHead>
+            <TableHead className="min-w-[12rem]">{t("category")}</TableHead>
+            <TableHead className="min-w-[10rem]">{t("holding")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -155,7 +159,7 @@ export function ReconcilePreviewTable({
             const accountHoldings =
               row.accountId !== null ? holdingsByAccount.get(row.accountId) ?? [] : [];
             const holdingItems = [
-              { value: "", label: needsHolding ? "Pick a holding…" : "— None —" },
+              { value: "", label: needsHolding ? t("pickHolding") : t("noneOption") },
               ...accountHoldings.map((h) => ({
                 value: String(h.id),
                 label: h.symbol ? `${h.symbol} — ${h.name}` : h.name,
@@ -185,27 +189,28 @@ export function ReconcilePreviewTable({
                             onChange(row.rowIndex, { forceCommit: e.target.checked })
                           }
                         />
-                        Commit anyway
+                        {t("commitAnyway")}
                       </label>
                     )}
                     {row.match && (
                       <span className="text-[10px] text-muted-foreground">
-                        Matches #{row.match.transactionId} · {row.match.date}
+                        {t("matches", { id: row.match.transactionId, date: ltrIsolate(row.match.date) })}
                       </span>
                     )}
                   </div>
                 </TableCell>
                 <TableCell className="font-mono text-xs align-top pt-3">{row.date}</TableCell>
                 <TableCell className="text-xs align-top pt-3 max-w-[18rem]">
-                  <div className="truncate">{row.payee || "—"}</div>
+                  <div className="truncate"><bdi>{row.payee || "—"}</bdi></div>
                   {row.fitId && (
                     <div className="text-[10px] text-muted-foreground truncate">
+                      {/* i18n-ignore: OFX FITID, a technical identifier */}
                       fit:{row.fitId}
                     </div>
                   )}
                 </TableCell>
                 <TableCell
-                  className={`text-right font-mono text-xs align-top pt-3 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}
+                  className={`text-end font-mono text-xs align-top pt-3 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}
                 >
                   {row.amount.toFixed(2)}
                 </TableCell>
@@ -222,9 +227,9 @@ export function ReconcilePreviewTable({
                       })
                     }
                     items={accountItems}
-                    placeholder="Pick account…"
-                    searchPlaceholder="Search…"
-                    emptyMessage="No accounts"
+                    placeholder={t("pickAccount")}
+                    searchPlaceholder={t("search")}
+                    emptyMessage={t("noAccounts")}
                     className="h-7 text-xs w-full"
                   />
                 </TableCell>
@@ -236,9 +241,9 @@ export function ReconcilePreviewTable({
                       onChange(row.rowIndex, { categoryId: v ? Number(v) : null })
                     }
                     items={categoryItems}
-                    placeholder="Uncategorized"
-                    searchPlaceholder="Search…"
-                    emptyMessage="No categories"
+                    placeholder={t("uncategorized")}
+                    searchPlaceholder={t("search")}
+                    emptyMessage={t("noCategories")}
                     className="h-7 text-xs w-full"
                   />
                 </TableCell>
@@ -256,9 +261,9 @@ export function ReconcilePreviewTable({
                       })
                     }
                     items={holdingItems}
-                    placeholder={needsHolding ? "Required" : "—"}
-                    searchPlaceholder="Search…"
-                    emptyMessage="No holdings on this account"
+                    placeholder={needsHolding ? t("required") : "—"}
+                    searchPlaceholder={t("search")}
+                    emptyMessage={t("noHoldings")}
                     className={`h-7 text-xs w-full ${needsHolding && row.portfolioHoldingId == null ? "border-amber-400" : ""}`}
                     disabled={row.accountId === null}
                   />

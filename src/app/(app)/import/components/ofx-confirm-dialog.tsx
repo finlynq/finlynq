@@ -18,6 +18,7 @@
  * confirm flow; the per-account "apply automatically" choice is shared with it.
  */
 
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
@@ -90,6 +91,9 @@ export function OfxConfirmDialog({
   submitting,
   onConfirm,
 }: OfxConfirmDialogProps) {
+  const t = useTranslations("import.ofxConfirm");
+  const tp = useTranslations("import.prefs");
+  const tc = useTranslations("common");
   const [payeeSource, setPayeeSource] = useState<"name" | "memo">(
     initialPayeeSource,
   );
@@ -113,37 +117,38 @@ export function OfxConfirmDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-4xl max-h-[88vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Confirm import — {format.toUpperCase()} statement</DialogTitle>
+          <DialogTitle>{t("title", { format: format.toUpperCase() })}</DialogTitle>
           <DialogDescription>
-            Here&apos;s how{" "}
-            <span className="font-mono text-xs">{fileName}</span> will be added to{" "}
-            <span className="font-medium text-foreground">{account}</span>. Pick
-            which field becomes the Payee, then import.
+            {t.rich("description", {
+              fileName,
+              account,
+              file: (chunks) => <bdi className="font-mono text-xs">{chunks}</bdi>,
+              acct: (chunks) => <bdi className="font-medium text-foreground">{chunks}</bdi>,
+            })}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-auto flex-1 space-y-4 pr-1">
+        <div className="overflow-auto flex-1 space-y-4 pe-1">
           {/* Statement snapshot */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
             <span className="flex items-center gap-1.5 font-medium">
-              <FileText className="h-3.5 w-3.5" /> {rowCount} transaction
-              {rowCount === 1 ? "" : "s"}
+              <FileText className="h-3.5 w-3.5" /> {t("transactions", { count: rowCount })}
             </span>
             {statementBalance != null && (
               <span className="text-muted-foreground">
-                Statement balance:{" "}
+                {t("statementBalance")}{" "}
                 <span className="font-medium text-foreground">
                   {formatCurrency(statementBalance, currency)}
                 </span>
                 {statementBalanceDate ? ` · ${statementBalanceDate}` : ""}
               </span>
             )}
-            <span className="text-muted-foreground">Currency: {currency}</span>
+            <span className="text-muted-foreground">{t("currency", { currency })}</span>
           </div>
 
           {/* Payee source toggle — the one editable field. */}
           <div className="space-y-1.5 rounded-lg border bg-muted/20 p-3">
-            <div className="text-sm font-medium">Payee comes from</div>
+            <div className="text-sm font-medium">{t("payeeFrom")}</div>
             <div className="flex gap-4">
               {(["name", "memo"] as const).map((opt) => (
                 <label
@@ -157,34 +162,32 @@ export function OfxConfirmDialog({
                     checked={payeeSource === opt}
                     onChange={() => setPayeeSource(opt)}
                   />
-                  {opt === "name" ? "Name field" : "Memo field"}
+                  {opt === "name" ? tp("nameLabel") : tp("memoLabel")}
                 </label>
               ))}
             </div>
             <p className="text-[11px] text-muted-foreground">
-              The other field becomes the transaction Note. Some banks put the
-              real merchant in Memo and a generic label in Name — flip this if the
-              Payee column below looks generic.
+              {t("payeeHint")}
             </p>
           </div>
 
           {/* Preview table — how rows land in staging. */}
           <div className="space-y-1.5">
             <div className="text-sm font-medium">
-              Preview{" "}
+              {t("preview")}{" "}
               <span className="font-normal text-muted-foreground">
-                (first {Math.min(previewRows.length, 50)} of {rowCount})
+                {t("previewCount", { shown: Math.min(previewRows.length, 50), total: rowCount })}
               </span>
             </div>
             <div className="rounded-lg border overflow-auto max-h-[42vh]">
               <table className="w-full text-xs">
                 <thead className="bg-muted/50 sticky top-0">
                   <tr>
-                    <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Date</th>
-                    <th className="text-left px-2 py-1.5 font-medium">Payee</th>
-                    <th className="text-left px-2 py-1.5 font-medium">Note</th>
-                    <th className="text-left px-2 py-1.5 font-medium whitespace-nowrap">Type</th>
-                    <th className="text-right px-2 py-1.5 font-medium whitespace-nowrap">Amount</th>
+                    <th className="text-start px-2 py-1.5 font-medium whitespace-nowrap">{t("col.date")}</th>
+                    <th className="text-start px-2 py-1.5 font-medium">{t("col.payee")}</th>
+                    <th className="text-start px-2 py-1.5 font-medium">{t("col.note")}</th>
+                    <th className="text-start px-2 py-1.5 font-medium whitespace-nowrap">{t("col.type")}</th>
+                    <th className="text-end px-2 py-1.5 font-medium whitespace-nowrap">{t("col.amount")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -192,13 +195,13 @@ export function OfxConfirmDialog({
                     <tr key={r.fitId}>
                       <td className="px-2 py-1 font-mono whitespace-nowrap">{r.date}</td>
                       <td className="px-2 py-1 max-w-[260px] truncate" title={r.payee}>
-                        {r.payee || <span className="text-muted-foreground">—</span>}
+                        {r.payee ? <bdi>{r.payee}</bdi> : <span className="text-muted-foreground">—</span>}
                       </td>
                       <td className="px-2 py-1 max-w-[220px] truncate text-muted-foreground" title={r.note}>
-                        {r.note || "—"}
+                        {r.note ? <bdi>{r.note}</bdi> : "—"}
                       </td>
                       <td className="px-2 py-1 whitespace-nowrap text-muted-foreground">{r.type || "—"}</td>
-                      <td className="px-2 py-1 text-right font-mono whitespace-nowrap">
+                      <td className="px-2 py-1 text-end font-mono whitespace-nowrap">
                         {formatCurrency(r.amount, currency)}
                       </td>
                     </tr>
@@ -208,14 +211,14 @@ export function OfxConfirmDialog({
             </div>
             {rowCount > 50 && (
               <p className="text-[11px] text-muted-foreground">
-                Showing the first 50 rows — all {rowCount} will be imported.
+                {t("showingFirst", { count: rowCount })}
               </p>
             )}
           </div>
 
           {/* Auto-vs-ask choice (shared concept with the CSV dialog). */}
           <div className="space-y-1.5 rounded-lg border bg-muted/20 p-3">
-            <div className="text-sm font-medium">On future uploads to {account}</div>
+            <div className="text-sm font-medium">{t.rich("future", { account, acct: (chunks) => <bdi>{chunks}</bdi> })}</div>
             <div className="space-y-1.5">
               <label className="flex items-start gap-2 text-sm cursor-pointer">
                 <input
@@ -226,9 +229,9 @@ export function OfxConfirmDialog({
                   onChange={() => setFutureMode("ask")}
                 />
                 <span>
-                  <span className="font-medium">Ask me to confirm first</span>
+                  <span className="font-medium">{tp("confirmLabel")}</span>
                   <span className="block text-[11px] text-muted-foreground">
-                    Show this preview each time (recommended).
+                    {t("askHint")}
                   </span>
                 </span>
               </label>
@@ -241,10 +244,9 @@ export function OfxConfirmDialog({
                   onChange={() => setFutureMode("auto")}
                 />
                 <span>
-                  <span className="font-medium">Apply automatically</span>
+                  <span className="font-medium">{tp("autoLabel")}</span>
                   <span className="block text-[11px] text-muted-foreground">
-                    Import silently using this Payee source — don&apos;t ask again.
-                    Reset anytime on the account&apos;s page → Import preferences.
+                    {t("autoHint")}
                   </span>
                 </span>
               </label>
@@ -254,7 +256,7 @@ export function OfxConfirmDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancel
+            {tc("cancel")}
           </Button>
           <Button
             onClick={() =>
@@ -262,7 +264,7 @@ export function OfxConfirmDialog({
             }
             disabled={submitting}
           >
-            {submitting ? "Importing…" : "Import statement"}
+            {submitting ? t("importing") : t("import")}
           </Button>
         </DialogFooter>
       </DialogContent>

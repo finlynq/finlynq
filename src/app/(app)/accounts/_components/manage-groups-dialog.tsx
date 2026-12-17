@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -35,10 +36,10 @@ import {
 } from "@/lib/accounts/groups";
 import { ArrowDown, ArrowUp, Check, Pencil, Merge, X } from "lucide-react";
 
-const TYPE_LABELS: Record<AccountGroupType, string> = {
-  A: "Asset groups",
-  L: "Liability groups",
-};
+const TYPE_LABEL_KEYS = {
+  A: "assetGroups",
+  L: "liabilityGroups",
+} as const satisfies Record<AccountGroupType, string>;
 
 export function ManageGroupsDialog({
   open,
@@ -52,6 +53,7 @@ export function ManageGroupsDialog({
   groupsByType: Record<AccountGroupType, string[]>;
   onChanged: () => void;
 }) {
+  const t = useTranslations("accounts.manageGroups");
   const [savedOrder, setSavedOrder] = useState<AccountGroupOrder>({ A: [], L: [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -90,7 +92,7 @@ export function ManageGroupsDialog({
       });
     } catch {
       // Non-fatal — local order already applied; surface a soft error.
-      setError("Couldn't save the new order — it may not persist on reload.");
+      setError(t("orderSaveFailed"));
     }
   }
 
@@ -122,7 +124,7 @@ export function ManageGroupsDialog({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data?.error ?? "Failed to rename group");
+        setError(data?.error ?? t("renameFailed"));
         return;
       }
       // Carry the saved order entry over to the new name so order survives.
@@ -133,7 +135,7 @@ export function ManageGroupsDialog({
       setEditing(null);
       onChanged();
     } catch {
-      setError("Failed to rename group");
+      setError(t("renameFailed"));
     } finally {
       setBusy(false);
     }
@@ -150,7 +152,7 @@ export function ManageGroupsDialog({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data?.error ?? "Failed to merge group");
+        setError(data?.error ?? t("mergeFailed"));
         return;
       }
       const list = (savedOrder[type] ?? []).filter(
@@ -160,7 +162,7 @@ export function ManageGroupsDialog({
       setMergeTarget(null);
       onChanged();
     } catch {
-      setError("Failed to merge group");
+      setError(t("mergeFailed"));
     } finally {
       setBusy(false);
     }
@@ -172,10 +174,10 @@ export function ManageGroupsDialog({
     return (
       <div className="space-y-2">
         <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-          {TYPE_LABELS[type]}
+          {t(TYPE_LABEL_KEYS[type])}
         </Label>
         {list.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No groups in use yet.</p>
+          <p className="text-sm text-muted-foreground">{t("empty")}</p>
         ) : (
           <div className="space-y-1">
             {list.map((g) => {
@@ -211,8 +213,8 @@ export function ManageGroupsDialog({
                         variant="ghost"
                         className="h-7 w-7"
                         disabled={busy}
-                        title="Save"
-                        aria-label="Save group name"
+                        title={t("save")}
+                        aria-label={t("saveAria")}
                         onClick={() => void renameGroup(type, g, editValue)}
                       >
                         <Check className="h-3.5 w-3.5" />
@@ -222,8 +224,8 @@ export function ManageGroupsDialog({
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7"
-                        title="Cancel"
-                        aria-label="Cancel rename"
+                        title={t("cancel")}
+                        aria-label={t("cancelAria")}
                         onClick={() => setEditing(null)}
                       >
                         <X className="h-3.5 w-3.5" />
@@ -231,7 +233,7 @@ export function ManageGroupsDialog({
                     </>
                   ) : (
                     <>
-                      <span className="flex-1 truncate text-sm">{g}</span>
+                      <span className="flex-1 truncate text-sm">{isOther ? t("otherGroup") : <bdi>{g}</bdi>}</span>
                       {!isOther && (
                         <>
                           <Button
@@ -240,8 +242,8 @@ export function ManageGroupsDialog({
                             variant="ghost"
                             className="h-7 w-7"
                             disabled={busy || movableIndex <= 0}
-                            title="Move up"
-                            aria-label={`Move ${g} up`}
+                            title={t("moveUp")}
+                            aria-label={t("moveUpAria", { name: g })}
                             onClick={() => move(type, g, -1)}
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
@@ -252,8 +254,8 @@ export function ManageGroupsDialog({
                             variant="ghost"
                             className="h-7 w-7"
                             disabled={busy || movableIndex < 0 || movableIndex >= movable.length - 1}
-                            title="Move down"
-                            aria-label={`Move ${g} down`}
+                            title={t("moveDown")}
+                            aria-label={t("moveDownAria", { name: g })}
                             onClick={() => move(type, g, 1)}
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
@@ -264,8 +266,8 @@ export function ManageGroupsDialog({
                             variant="ghost"
                             className="h-7 w-7"
                             disabled={busy}
-                            title="Rename group"
-                            aria-label={`Rename ${g}`}
+                            title={t("rename")}
+                            aria-label={t("renameAria", { name: g })}
                             onClick={() => {
                               setEditing({ type, name: g });
                               setEditValue(g);
@@ -279,8 +281,8 @@ export function ManageGroupsDialog({
                             variant="ghost"
                             className="h-7 w-7 text-muted-foreground hover:text-destructive"
                             disabled={busy}
-                            title="Merge into Other"
-                            aria-label={`Merge ${g} into Other`}
+                            title={t("merge")}
+                            aria-label={t("mergeAria", { name: g })}
                             onClick={() => setMergeTarget({ type, name: g })}
                           >
                             <Merge className="h-3.5 w-3.5" />
@@ -303,12 +305,10 @@ export function ManageGroupsDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Manage account groups</DialogTitle>
+            <DialogTitle>{t("title")}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Rename a group across all its accounts, reorder how groups appear, or
-            merge a group into &quot;Other&quot;. Groups are kept separate for assets
-            and liabilities.
+            {t("description")}
           </p>
           <div className="space-y-4">
             {renderType("A")}
@@ -317,7 +317,7 @@ export function ManageGroupsDialog({
           {error && <p className="text-sm text-destructive">{error}</p>}
           <div className="flex justify-end pt-1">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Done
+              {t("done")}
             </Button>
           </div>
         </DialogContent>
@@ -328,14 +328,14 @@ export function ManageGroupsDialog({
         onOpenChange={(o) => {
           if (!o) setMergeTarget(null);
         }}
-        title="Merge into Other"
+        title={t("merge")}
         description={
           mergeTarget
-            ? `Move every account in "${mergeTarget.name}" into "Other"? This can't be undone automatically, but you can rename the accounts back later.`
+            ? t("mergeConfirm", { name: mergeTarget.name })
             : ""
         }
-        confirmLabel="Merge"
-        busyLabel="Merging…"
+        confirmLabel={t("mergeButton")}
+        busyLabel={t("merging")}
         busy={busy}
         onConfirm={() => {
           if (mergeTarget) void mergeIntoOther(mergeTarget.type, mergeTarget.name);

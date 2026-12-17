@@ -13,6 +13,8 @@
  * panes' rows align and more fit on screen.
  */
 
+import { useTranslations } from "next-intl";
+
 export type PaneMatchStatus = "matched" | "only_file" | "only_ledger";
 
 /**
@@ -35,19 +37,20 @@ export function matchRowClass(status: PaneMatchStatus | undefined): string {
 
 /** Inline legend for the two-pane toolbar so the row tints are self-explanatory. */
 export function MatchStatusLegend() {
+  const t = useTranslations("import.reconcile.legend");
   return (
     <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
       <span className="flex items-center gap-1">
         <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500/70" />
-        Matched
+        {t("matched")}
       </span>
       <span className="flex items-center gap-1">
         <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-500/70" />
-        Only in file
+        {t("onlyInFile")}
       </span>
       <span className="flex items-center gap-1">
         <span className="inline-block h-2.5 w-2.5 rounded-sm bg-slate-400/60" />
-        Only in ledger
+        {t("onlyInLedger")}
       </span>
     </div>
   );

@@ -17,7 +17,9 @@
  * behavior so the user knows where the rows will land.
  */
 
+import { ltrIsolate, flowArrow } from "@/lib/i18n/format-locale";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { X, CheckCircle2, AlertCircle } from "lucide-react";
 import { MODES, type Mode } from "./modes";
@@ -39,59 +41,24 @@ interface AfterUploadBullet {
   body: React.ReactNode;
 }
 
-function bulletsForPolicy(policy: Mode): AfterUploadBullet[] {
+type UploadDrawerT = ReturnType<typeof useTranslations<"import.uploadDrawer">>;
+
+function bulletsForPolicy(policy: Mode, t: UploadDrawerT): AfterUploadBullet[] {
+  const b = (chunks: React.ReactNode) => (
+    <span className="font-medium text-foreground">{chunks}</span>
+  );
   if (policy === "auto") {
     return [
-      {
-        body: (
-          <>
-            Matched rules →{" "}
-            <span className="font-medium text-foreground">Reconciled</span>
-          </>
-        ),
-      },
-      {
-        body: (
-          <>
-            Unmatched →{" "}
-            <span className="font-medium text-foreground">To categorize</span>
-          </>
-        ),
-      },
+      { body: t.rich("bullets.autoMatched", { b }) },
+      { body: t.rich("bullets.autoUnmatched", { b }) },
     ];
   }
   if (policy === "approve") {
-    return [
-      {
-        body: (
-          <>
-            Rows land in{" "}
-            <span className="font-medium text-foreground">To approve</span>{" "}
-            with suggestions
-          </>
-        ),
-      },
-    ];
+    return [{ body: t.rich("bullets.approve", { b }) }];
   }
   return [
-    {
-      body: (
-        <>
-          Rows land in{" "}
-          <span className="font-medium text-foreground">Staging</span>{" "}
-          two-pane for parse review
-        </>
-      ),
-    },
-    {
-      body: (
-        <>
-          Approved rows move to{" "}
-          <span className="font-medium text-foreground">Reconcile</span>{" "}
-          two-pane
-        </>
-      ),
-    },
+    { body: t.rich("bullets.manualStaging", { b }) },
+    { body: t.rich("bullets.manualReconcile", { b }) },
   ];
 }
 
@@ -191,8 +158,13 @@ export function UploadDrawer({
    *  parent decides when to close it (the "View rows" button calls this). */
   onUploaded: () => void;
 }) {
+  const t = useTranslations("import.uploadDrawer");
+  const tm = useTranslations("import.modes");
+  const tp = useTranslations("import.modePicker");
+  const tc = useTranslations("common");
   const cfg = MODES[policy];
-  const bullets = bulletsForPolicy(policy);
+  const modeLabel = tm(`${policy}.label`);
+  const bullets = bulletsForPolicy(policy, t);
 
   const [templates, setTemplates] = useState<ImportTemplate[]>([]);
   const [accountNames, setAccountNames] = useState<string[]>([]);
@@ -461,11 +433,11 @@ export function UploadDrawer({
         // stays open showing the result; the user clicks "View rows" to close.
         onUploaded();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Upload failed");
+        setError(err instanceof Error ? err.message : t("uploadFailed"));
         setUploadLoading(false);
       }
     },
-    [accountId, accountLabel, accountCurrency, onUploaded],
+    [accountId, accountLabel, accountCurrency, onUploaded, t],
   );
 
   // FINLYNQ-188 — when a file is carried in from the dashboard Quick Import
@@ -521,7 +493,7 @@ export function UploadDrawer({
   // file now parses canonically (preview returns no suggestion in that case).
   const handleReparse = useCallback(
     async (skipHeaderRows: number, skipFooterRows: number): Promise<ReparseResult> => {
-      if (!pendingFile) throw new Error("No file to re-read");
+      if (!pendingFile) throw new Error(t("noFileToReread"));
       const fd = new FormData();
       fd.append("file", pendingFile);
       fd.append("noTemplate", "1");
@@ -546,7 +518,7 @@ export function UploadDrawer({
         data.suggestedMapping ?? autoDetectColumnMapping(headers) ?? null;
       return { headers, sampleRows, suggestedMapping };
     },
-    [pendingFile],
+    [pendingFile, t],
   );
 
   const handleMappingConfirm = useCallback(
@@ -597,11 +569,11 @@ export function UploadDrawer({
         if (!tplRes.ok || !saved?.id) {
           throw new Error(
             (saved && typeof saved.error === "string" ? saved.error : null) ??
-              "Failed to save template",
+              t("saveTemplateFailed"),
           );
         }
         setTemplates((prev) =>
-          prev.find((t) => t.id === saved.id) ? prev : [...prev, saved],
+          prev.find((tpl) => tpl.id === saved.id) ? prev : [...prev, saved],
         );
 
         setMappingDialogOpen(false);
@@ -626,13 +598,13 @@ export function UploadDrawer({
           confirmedMapping: true,
         });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to save template");
+        setError(err instanceof Error ? err.message : t("saveTemplateFailed"));
         setMappingDialogOpen(false);
       } finally {
         setMappingSubmitting(false);
       }
     },
-    [pendingFile, pendingParams, submitUpload, patchImportPrefs],
+    [pendingFile, pendingParams, submitUpload, patchImportPrefs, t],
   );
 
   // §A — the user confirmed the OFX/QFX field-mapping preview. Persist the
@@ -698,13 +670,12 @@ export function UploadDrawer({
         className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
         onClick={() => onOpenChange(false)}
       />
-      <div className="fixed right-0 top-0 z-50 h-full w-full max-w-md border-l bg-background shadow-2xl flex flex-col">
+      <div className="fixed end-0 top-0 z-50 h-full w-full max-w-md border-s bg-background shadow-2xl flex flex-col">
         <div className="flex items-center justify-between border-b px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold">Upload to {accountLabel}</h2>
+            <h2 className="text-base font-semibold">{t.rich("title", { account: accountLabel, name: (chunks) => <bdi>{chunks}</bdi> })}</h2>
             <p className="text-xs text-muted-foreground">
-              Policy: {cfg.label} · {cfg.gates} gate
-              {cfg.gates !== 1 ? "s" : ""}
+              {t("policy", { mode: modeLabel, gates: tp("gates", { count: cfg.gates }) })}
             </p>
           </div>
           <Button
@@ -712,7 +683,7 @@ export function UploadDrawer({
             variant="ghost"
             className="h-8 w-8 p-0"
             onClick={() => onOpenChange(false)}
-            aria-label="Close upload drawer"
+            aria-label={t("close")}
           >
             <X className="h-4 w-4" />
           </Button>
@@ -723,24 +694,28 @@ export function UploadDrawer({
             <div className="space-y-4">
               <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 dark:bg-emerald-950/10 px-4 py-4 text-center">
                 <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-600" />
-                <p className="mt-2 text-sm font-medium">Upload complete</p>
+                <p className="mt-2 text-sm font-medium">{t("complete")}</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {newCount} row{newCount === 1 ? "" : "s"} from your{" "}
-                  {result.format.toUpperCase()} added to {accountLabel}
+                  {t.rich("added", {
+                    count: newCount,
+                    format: result.format.toUpperCase(),
+                    account: accountLabel,
+                    name: (chunks) => <bdi>{chunks}</bdi>,
+                  })}
                   {c?.skippedDuplicate
-                    ? ` · ${c.skippedDuplicate} duplicate${c.skippedDuplicate === 1 ? "" : "s"} skipped`
+                    ? ` · ${t("duplicatesSkipped", { count: c.skippedDuplicate })}`
                     : ""}
-                  {c?.errors ? ` · ${c.errors} error${c.errors === 1 ? "" : "s"}` : ""}
+                  {c?.errors ? ` · ${t("errors", { count: c.errors })}` : ""}
                 </p>
               </div>
               {result.statement && (
                 <div className="rounded-md border px-3 py-2.5 text-xs space-y-1">
-                  <p className="font-medium">Statement snapshot</p>
+                  <p className="font-medium">{t("snapshot")}</p>
                   <dl className="space-y-0.5 text-muted-foreground">
                     {result.statement.balance != null && (
                       <div className="flex justify-between gap-3">
-                        <dt>Statement balance</dt>
-                        <dd className="font-medium text-foreground text-right">
+                        <dt>{t("statementBalance")}</dt>
+                        <dd className="font-medium text-foreground text-end">
                           {formatCurrency(
                             result.statement.balance,
                             result.statement.currency ?? accountCurrency,
@@ -753,21 +728,21 @@ export function UploadDrawer({
                     )}
                     {result.statement.dateRange && (
                       <div className="flex justify-between gap-3">
-                        <dt>Date range</dt>
-                        <dd className="text-right">
-                          {result.statement.dateRange.start} →{" "}
+                        <dt>{t("dateRange")}</dt>
+                        <dd className="text-end">
+                          {ltrIsolate(result.statement.dateRange.start)} {flowArrow()}{" "}
                           {result.statement.dateRange.end}
                         </dd>
                       </div>
                     )}
                     <div className="flex justify-between gap-3">
-                      <dt>Rows parsed</dt>
-                      <dd className="text-right">{result.statement.rowCount}</dd>
+                      <dt>{t("rowsParsed")}</dt>
+                      <dd className="text-end">{result.statement.rowCount}</dd>
                     </div>
                     {result.statement.anchorCount > 0 && (
                       <div className="flex justify-between gap-3">
-                        <dt>Balance anchors</dt>
-                        <dd className="text-right">
+                        <dt>{t("anchors")}</dt>
+                        <dd className="text-end">
                           {result.statement.anchorCount}
                         </dd>
                       </div>
@@ -776,8 +751,8 @@ export function UploadDrawer({
                 </div>
               )}
               <div className={`rounded-md border px-3 py-2.5 text-xs ${cfg.tone}`}>
-                <p className="font-medium">Where they landed — {cfg.label}:</p>
-                <ul className="mt-1.5 space-y-0.5 text-muted-foreground list-disc pl-4">
+                <p className="font-medium">{t("landed", { mode: modeLabel })}</p>
+                <ul className="mt-1.5 space-y-0.5 text-muted-foreground list-disc ps-4">
                   {bullets.map((b, i) => (
                     <li key={i}>{b.body}</li>
                   ))}
@@ -789,11 +764,10 @@ export function UploadDrawer({
               {acctCsvMode === "auto" && (
                 <div className="rounded-md border border-amber-200 bg-amber-50/60 dark:bg-amber-950/10 px-3 py-2.5 text-xs">
                   <p className="font-medium text-amber-800 dark:text-amber-300">
-                    This account imports automatically
+                    {t("autoTitle")}
                   </p>
                   <p className="mt-0.5 text-muted-foreground">
-                    No field-mapping preview is shown — rows are staged silently
-                    using the detected mapping.
+                    {t("autoBody")}
                   </p>
                   <Button
                     size="sm"
@@ -804,7 +778,7 @@ export function UploadDrawer({
                       void patchImportPrefs({ csvMappingMode: "confirm" });
                     }}
                   >
-                    Switch to confirm-first
+                    {t("switchConfirm")}
                   </Button>
                 </div>
               )}
@@ -827,8 +801,8 @@ export function UploadDrawer({
                 </div>
               )}
               <div className={`rounded-md border px-3 py-2.5 text-xs ${cfg.tone}`}>
-                <p className="font-medium">After upload — {cfg.label}:</p>
-                <ul className="mt-1.5 space-y-0.5 text-muted-foreground list-disc pl-4">
+                <p className="font-medium">{t("after", { mode: modeLabel })}</p>
+                <ul className="mt-1.5 space-y-0.5 text-muted-foreground list-disc ps-4">
                   {bullets.map((b, i) => (
                     <li key={i}>{b.body}</li>
                   ))}
@@ -846,15 +820,15 @@ export function UploadDrawer({
                 size="sm"
                 onClick={() => setResult(null)}
               >
-                Upload another
+                {t("another")}
               </Button>
               <Button size="sm" onClick={() => onOpenChange(false)}>
-                View rows
+                {t("viewRows")}
               </Button>
             </>
           ) : (
             <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
-              Cancel
+              {tc("cancel")}
             </Button>
           )}
         </div>

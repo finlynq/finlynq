@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +24,7 @@ import {
 import { AlertCircle, AlertTriangle, ArrowLeft, BookTemplate, CheckCircle2, Copy } from "lucide-react";
 import type { RawTransaction } from "@/lib/import-pipeline";
 import { SaveTemplateDialog } from "./save-template-dialog";
+import { formatPercent } from "@/lib/currency";
 
 interface PreviewRow extends RawTransaction {
   hash: string;
@@ -94,6 +97,7 @@ export function ImportPreviewDialog({
   onChangeTemplate,
   onTemplateSaved,
 }: ImportPreviewDialogProps) {
+  const t = useTranslations("importFiles");
   const [includeDuplicates, setIncludeDuplicates] = useState<Set<number>>(new Set());
   const [skipProbable, setSkipProbable] = useState<Set<number>>(new Set());
   const [expandedProbable, setExpandedProbable] = useState<Set<number>>(new Set());
@@ -165,50 +169,50 @@ export function ImportPreviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Import Preview</DialogTitle>
+          <DialogTitle>{t("preview.title")}</DialogTitle>
           <DialogDescription>
-            Review the parsed transactions before importing.
+            {t("preview.description")}
           </DialogDescription>
         </DialogHeader>
 
         {/* Summary badges */}
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="default" className="bg-emerald-600">
-            <CheckCircle2 className="h-3 w-3 mr-1" />
-            {validRows.length} new
+            <CheckCircle2 className="h-3 w-3 me-1" />
+            {t("preview.newCount", { count: validRows.length })}
           </Badge>
           {duplicateRows.length > 0 && (
             <Badge variant="secondary" className="bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-              <Copy className="h-3 w-3 mr-1" />
-              {duplicateRows.length} duplicates
+              <Copy className="h-3 w-3 me-1" />
+              {t("preview.duplicatesCount", { count: duplicateRows.length })}
             </Badge>
           )}
           {probableDuplicates.length > 0 && (
             <Badge variant="secondary" className="bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-500/30">
-              <AlertTriangle className="h-3 w-3 mr-1" />
-              {probableDuplicates.length} probable duplicates
+              <AlertTriangle className="h-3 w-3 me-1" />
+              {t("preview.probableCount", { count: probableDuplicates.length })}
             </Badge>
           )}
           {errorRows.length > 0 && (
             <Badge variant="destructive">
-              <AlertCircle className="h-3 w-3 mr-1" />
-              {errorRows.length} errors
+              <AlertCircle className="h-3 w-3 me-1" />
+              {t("preview.errorsCount", { count: errorRows.length })}
             </Badge>
           )}
           {appliedTemplateId && (
             <Badge variant="outline" className="text-[10px] text-blue-700 dark:text-blue-300 border-blue-500/30 bg-blue-500/15">
-              Template applied
+              {t("preview.templateApplied")}
             </Badge>
           )}
           {csvHeaders.length > 0 && !appliedTemplateId && (
             <Button
               size="sm"
               variant="outline"
-              className="h-6 text-xs ml-auto"
+              className="h-6 text-xs ms-auto"
               onClick={() => setSaveTemplateOpen(true)}
             >
-              <BookTemplate className="h-3 w-3 mr-1" />
-              Save as Template
+              <BookTemplate className="h-3 w-3 me-1" />
+              {t("preview.saveAsTemplate")}
             </Button>
           )}
         </div>
@@ -221,9 +225,9 @@ export function ImportPreviewDialog({
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs">
             <AlertTriangle className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
             <span className="text-orange-700 dark:text-orange-300 font-medium">
-              {probableNotSkipped} of {probableDuplicates.length} probable duplicates will be imported
+              {t("preview.probableWillImport", { notSkipped: probableNotSkipped, count: probableDuplicates.length })}
             </span>
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ms-auto flex items-center gap-1">
               <Button
                 size="sm"
                 variant="outline"
@@ -231,7 +235,7 @@ export function ImportPreviewDialog({
                 onClick={skipAllProbable}
                 disabled={skipProbable.size === probableDuplicates.length}
               >
-                Skip all
+                {t("preview.skipAll")}
               </Button>
               <Button
                 size="sm"
@@ -240,7 +244,7 @@ export function ImportPreviewDialog({
                 onClick={commitAllProbable}
                 disabled={skipProbable.size === 0}
               >
-                Commit all
+                {t("preview.commitAll")}
               </Button>
             </div>
           </div>
@@ -252,12 +256,12 @@ export function ImportPreviewDialog({
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8"></TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Account</TableHead>
-                <TableHead>Payee</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("shared.cols.date")}</TableHead>
+                <TableHead>{t("shared.cols.account")}</TableHead>
+                <TableHead>{t("shared.cols.payee")}</TableHead>
+                <TableHead className="text-end">{t("shared.cols.amount")}</TableHead>
+                <TableHead>{t("shared.cols.category")}</TableHead>
+                <TableHead>{t("shared.cols.status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -287,7 +291,7 @@ export function ImportPreviewDialog({
                             checked={isForced}
                             onChange={() => toggleDuplicate(row.rowIndex)}
                             className="h-4 w-4 rounded border-gray-300"
-                            title="Force import this duplicate"
+                            title={t("preview.forceImportTitle")}
                           />
                         )}
                         {isProbable && (
@@ -296,17 +300,17 @@ export function ImportPreviewDialog({
                             checked={!isSkipped}
                             onChange={() => toggleSkipProbable(row.rowIndex)}
                             className="h-4 w-4 rounded border-orange-400"
-                            title="Uncheck to skip this probable duplicate"
+                            title={t("preview.uncheckSkipTitle")}
                           />
                         )}
                       </TableCell>
                       <TableCell className="font-mono text-xs">{row.date}</TableCell>
-                      <TableCell className="text-xs">{row.account}</TableCell>
-                      <TableCell className="text-xs max-w-[200px] truncate">{row.payee}</TableCell>
-                      <TableCell className={`text-right font-mono text-xs ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                      <TableCell className="text-xs"><bdi>{row.account}</bdi></TableCell>
+                      <TableCell className="text-xs max-w-[200px] truncate"><bdi>{row.payee}</bdi></TableCell>
+                      <TableCell className={`text-end font-mono text-xs ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}>
                         {row.amount.toFixed(2)}
                       </TableCell>
-                      <TableCell className="text-xs">{row.category || "—"}</TableCell>
+                      <TableCell className="text-xs"><bdi>{row.category || "—"}</bdi></TableCell>
                       <TableCell>
                         {isDuplicate ? (
                           dupMatch ? (
@@ -314,15 +318,15 @@ export function ImportPreviewDialog({
                               type="button"
                               onClick={() => toggleExpandDuplicate(row.rowIndex)}
                               className="inline-flex items-center gap-1"
-                              title="Click to view match details"
+                              title={t("preview.clickDetailsTitle")}
                             >
                               <Badge variant="secondary" className="text-[10px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 cursor-pointer hover:bg-amber-500/30">
-                                Duplicate
+                                {t("preview.statusDuplicate")}
                               </Badge>
                             </button>
                           ) : (
                             <Badge variant="secondary" className="text-[10px] bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                              Duplicate
+                              {t("preview.statusDuplicate")}
                             </Badge>
                           )
                         ) : isProbable ? (
@@ -330,66 +334,84 @@ export function ImportPreviewDialog({
                             type="button"
                             onClick={() => toggleExpandProbable(row.rowIndex)}
                             className="inline-flex items-center gap-1"
-                            title="Click to view match details"
+                            title={t("preview.clickDetailsTitle")}
                           >
                             <Badge variant="secondary" className="text-[10px] bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-500/30 cursor-pointer hover:bg-orange-500/30">
-                              <AlertTriangle className="h-3 w-3 mr-0.5" />
-                              Probable dup
+                              <AlertTriangle className="h-3 w-3 me-0.5" />
+                              {t("preview.statusProbable")}
                             </Badge>
                           </button>
                         ) : (
                           <Badge variant="secondary" className="text-[10px] bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                            New
+                            {t("preview.statusNew")}
                           </Badge>
                         )}
                       </TableCell>
                     </TableRow>
                     {isProbable && isExpanded && probable && (
-                      <TableRow key={`${row.rowIndex}-detail`} className="bg-orange-500/10 border-l-2 border-orange-500/50">
+                      <TableRow key={`${row.rowIndex}-detail`} className="bg-orange-500/10 border-s-2 border-orange-500/50">
                         <TableCell colSpan={7} className="text-xs text-foreground px-6 py-3">
                           <div className="space-y-1">
                             <div>
-                              Matches existing transaction <span className="font-mono text-orange-700 dark:text-orange-300">#{probable.matchedTx.id}</span>
-                              {probable.matchedTx.source && (
-                                <> (source: <span className="font-mono">{probable.matchedTx.source}</span>)</>
-                              )}
+                              {t.rich("preview.matchesExisting", {
+                                id: String(probable.matchedTx.id),
+                                ref: (c) => <span className="font-mono text-orange-700 dark:text-orange-300">{c}</span>,
+                              })}
+                              {probable.matchedTx.source &&
+                                t.rich("preview.sourceSuffix", {
+                                  source: probable.matchedTx.source,
+                                  mono: (c) => <bdi className="font-mono">{c}</bdi>,
+                                })}
                             </div>
                             <div className="text-muted-foreground">
-                              Existing: <span className="font-mono text-foreground">{probable.matchedTx.date}</span> <span className="font-mono text-foreground">${probable.matchedTx.amount.toFixed(2)}</span> —
-                              {" "}<span className="font-medium text-foreground">{probable.matchedTx.daysOff}d</span> off,
-                              {" "}delta <span className="font-mono text-foreground">${probable.matchedTx.amountDeltaAbs.toFixed(2)}</span> ({(probable.matchedTx.amountDeltaPct * 100).toFixed(2)}%)
+                              {t.rich("preview.existingProbable", {
+                                date: ltrIsolate(probable.matchedTx.date),
+                                amount: ltrIsolate(`$${probable.matchedTx.amount.toFixed(2)}`),
+                                days: probable.matchedTx.daysOff,
+                                delta: ltrIsolate(`$${probable.matchedTx.amountDeltaAbs.toFixed(2)}`),
+                                pct: formatPercent(probable.matchedTx.amountDeltaPct * 100, { decimals: 2 }),
+                                val: (c) => <span className="font-mono text-foreground">{c}</span>,
+                                b: (c) => <span className="font-medium text-foreground">{c}</span>,
+                              })}
                             </div>
                             <div className="text-orange-700 dark:text-orange-300 font-medium">
-                              Score {probable.matchScore.toFixed(2)} · {probable.matchReason}
+                              {t("preview.score", { score: probable.matchScore.toFixed(2), reason: probable.matchReason })}
                             </div>
                           </div>
                         </TableCell>
                       </TableRow>
                     )}
                     {isDuplicate && isDupExpanded && dupMatch && (
-                      <TableRow key={`${row.rowIndex}-dup-detail`} className="bg-amber-500/10 border-l-2 border-amber-500/50">
+                      <TableRow key={`${row.rowIndex}-dup-detail`} className="bg-amber-500/10 border-s-2 border-amber-500/50">
                         <TableCell colSpan={7} className="text-xs text-foreground px-6 py-3">
                           <div className="space-y-1">
                             <div>
                               {dupMatch.matchedTx.id != null ? (
-                                <>
-                                  Matches existing transaction <span className="font-mono text-amber-700 dark:text-amber-300">#{dupMatch.matchedTx.id}</span>
-                                </>
+                                t.rich("preview.matchesExisting", {
+                                  id: String(dupMatch.matchedTx.id),
+                                  ref: (c) => <span className="font-mono text-amber-700 dark:text-amber-300">{c}</span>,
+                                })
                               ) : (
-                                <span className="text-amber-700 dark:text-amber-300">Previously imported (no current transaction)</span>
+                                <span className="text-amber-700 dark:text-amber-300">{t("preview.previouslyImported")}</span>
                               )}
-                              {dupMatch.matchedTx.source && (
-                                <> (source: <span className="font-mono">{dupMatch.matchedTx.source}</span>)</>
-                              )}
+                              {dupMatch.matchedTx.source &&
+                                t.rich("preview.sourceSuffix", {
+                                  source: dupMatch.matchedTx.source,
+                                  mono: (c) => <bdi className="font-mono">{c}</bdi>,
+                                })}
                             </div>
                             <div className="text-muted-foreground">
-                              Existing: <span className="font-mono text-foreground">{dupMatch.matchedTx.date}</span> <span className="font-mono text-foreground">${dupMatch.matchedTx.amount.toFixed(2)}</span>
+                              {t.rich("preview.existingExact", {
+                                date: ltrIsolate(dupMatch.matchedTx.date),
+                                amount: ltrIsolate(`$${dupMatch.matchedTx.amount.toFixed(2)}`),
+                                val: (c) => <span className="font-mono text-foreground">{c}</span>,
+                              })}
                             </div>
                             <div className="text-amber-700 dark:text-amber-300 font-medium">
                               {dupMatch.matchBasis === "fit_id"
-                                ? "Exact match · bank-provided fitId"
-                                : "Exact match · date + account + amount + payee"}
-                              {!isForced && " · check the box above to import anyway"}
+                                ? t("preview.exactFitId")
+                                : t("preview.exactHash")}
+                              {!isForced && t("preview.checkToImport")}
                             </div>
                           </div>
                         </TableCell>
@@ -401,7 +423,7 @@ export function ImportPreviewDialog({
               {allRows.length > 100 && (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center text-xs text-muted-foreground py-4">
-                    Showing first 100 of {allRows.length} rows
+                    {t("preview.showingFirst", { count: allRows.length })}
                   </TableCell>
                 </TableRow>
               )}
@@ -412,10 +434,10 @@ export function ImportPreviewDialog({
         {/* Errors */}
         {errorRows.length > 0 && (
           <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 max-h-32 overflow-auto">
-            <p className="text-xs font-medium text-rose-700 dark:text-rose-300 mb-1">Errors ({errorRows.length})</p>
+            <p className="text-xs font-medium text-rose-700 dark:text-rose-300 mb-1">{t("preview.errorsTitle", { count: errorRows.length })}</p>
             {errorRows.slice(0, 10).map((err) => (
               <p key={err.rowIndex} className="text-xs text-rose-700 dark:text-rose-300/90">
-                Row {err.rowIndex + 1}: {err.message}
+                {t("preview.rowError", { row: String(err.rowIndex + 1), message: err.message })}
               </p>
             ))}
           </div>
@@ -430,22 +452,22 @@ export function ImportPreviewDialog({
                 disabled={isImporting}
                 className="text-xs"
               >
-                <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-                Change template
+                <ArrowLeft className="h-3.5 w-3.5 me-1" />
+                {t("preview.changeTemplate")}
               </Button>
             )}
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isImporting}>
-              Cancel
+              {t("shared.cancel")}
             </Button>
             <Button
               onClick={handleConfirm}
               disabled={isImporting || (importCount === 0)}
             >
               {isImporting
-                ? "Importing..."
-                : `Import ${importCount} transactions`}
+                ? t("preview.importing")
+                : t("preview.importCount", { count: importCount })}
             </Button>
           </div>
         </DialogFooter>
@@ -457,8 +479,8 @@ export function ImportPreviewDialog({
           onOpenChange={setSaveTemplateOpen}
           csvHeaders={csvHeaders}
           accounts={accounts}
-          onSaved={(t) => {
-            onTemplateSaved?.(t);
+          onSaved={(tpl) => {
+            onTemplateSaved?.(tpl);
             setSaveTemplateOpen(false);
           }}
         />

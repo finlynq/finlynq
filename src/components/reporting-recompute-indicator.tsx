@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Loader2, CheckCircle2 } from "lucide-react";
 
 type View = { running: boolean; target: string; done: number; total: number } | null;
@@ -27,6 +28,7 @@ const RUN_POLL_MS = 1500; // tighter cadence while a job is in flight / flashing
 
 export function ReportingRecomputeIndicator() {
   const [view, setView] = useState<View>(null);
+  const t = useTranslations("shell.recompute");
 
   useEffect(() => {
     let alive = true;
@@ -79,19 +81,24 @@ export function ReportingRecomputeIndicator() {
   if (!view) return null;
 
   return (
-    <div className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full bg-background px-3.5 py-2 text-xs text-muted-foreground shadow-lg ring-1 ring-foreground/10 md:bottom-4">
+    <div className="fixed bottom-20 end-4 z-50 flex items-center gap-2 rounded-full bg-background px-3.5 py-2 text-xs text-muted-foreground shadow-lg ring-1 ring-foreground/10 md:bottom-4">
       {view.running ? (
         <>
           <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />
           <span>
-            Recalculating reports{view.target ? ` in ${view.target}` : ""}
-            {view.total > 0 ? ` (${view.done}/${view.total})` : "…"}
+            {view.total > 0
+              ? view.target
+                ? t("runningInProgress", { currency: view.target, done: String(view.done), total: String(view.total) })
+                : t("runningProgress", { done: String(view.done), total: String(view.total) })
+              : view.target
+                ? t("runningIn", { currency: view.target })
+                : t("running")}
           </span>
         </>
       ) : (
         <>
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-          <span>Reports updated{view.target ? ` to ${view.target}` : ""}</span>
+          <span>{view.target ? t("updatedTo", { currency: view.target }) : t("updated")}</span>
         </>
       )}
     </div>

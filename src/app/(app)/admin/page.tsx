@@ -718,9 +718,9 @@ export default function AdminPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Prompt</TableHead>
-                    <TableHead className="text-right">Answered</TableHead>
-                    <TableHead className="text-right">Deferred</TableHead>
-                    <TableHead className="text-right">Dismissed</TableHead>
+                    <TableHead className="text-end">Answered</TableHead>
+                    <TableHead className="text-end">Deferred</TableHead>
+                    <TableHead className="text-end">Dismissed</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -728,11 +728,11 @@ export default function AdminPage() {
                     <TableRow key={`${p.promptId}:${p.version}`}>
                       <TableCell>
                         <span className="font-medium">{p.promptId}</span>
-                        <span className="ml-2 text-xs text-muted-foreground">v{p.version}</span>
+                        <span className="ms-2 text-xs text-muted-foreground">v{p.version}</span>
                       </TableCell>
-                      <TableCell className="text-right">{p.answered}</TableCell>
-                      <TableCell className="text-right">{p.deferred}</TableCell>
-                      <TableCell className="text-right">{p.dismissed}</TableCell>
+                      <TableCell className="text-end">{p.answered}</TableCell>
+                      <TableCell className="text-end">{p.deferred}</TableCell>
+                      <TableCell className="text-end">{p.dismissed}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -771,11 +771,11 @@ export default function AdminPage() {
         <Tabs defaultValue="users">
           <TabsList>
             <TabsTrigger value="users">
-              <Users className="h-4 w-4 mr-1.5" />
+              <Users className="h-4 w-4 me-1.5" />
               Users ({total})
             </TabsTrigger>
             <TabsTrigger value="activity">
-              <Activity className="h-4 w-4 mr-1.5" />
+              <Activity className="h-4 w-4 me-1.5" />
               Activity
             </TabsTrigger>
           </TabsList>
@@ -906,7 +906,7 @@ export default function AdminPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>User</TableHead>
-                      <TableHead className="text-right">Logins</TableHead>
+                      <TableHead className="text-end">Logins</TableHead>
                       <TableHead>Last login</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -923,7 +923,7 @@ export default function AdminPage() {
                             </p>
                           </div>
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {row.loginCount.toLocaleString()}
                         </TableCell>
                         <TableCell className="text-muted-foreground">
@@ -970,7 +970,7 @@ export default function AdminPage() {
                       <TableHead>Scope</TableHead>
                       <TableHead>Granted</TableHead>
                       <TableHead>Last used</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-end">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1034,7 +1034,7 @@ export default function AdminPage() {
                               )}
                             </span>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">
                             <button
                               className="text-xs px-2 py-1 rounded border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
                               disabled={revokingGrant === grant.id}

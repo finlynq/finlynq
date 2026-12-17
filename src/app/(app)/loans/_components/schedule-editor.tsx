@@ -18,7 +18,10 @@
  * resulting schedule. The parent re-fetches the schedule after every change.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedServerText } from "@/lib/i18n/server-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +67,10 @@ export function LoanScheduleEditor({
   /** Called after any saved change, so the page rebuilds the schedule. */
   onChanged: () => void;
 }) {
+  const t = useTranslations("loans.schedule");
+  const tc = useTranslations("common");
+  const tsm = useTranslations("serverMessages");
+  const english = useLocale() === "en";
   const fileRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -92,13 +99,13 @@ export function LoanScheduleEditor({
         body: JSON.stringify({ loanId: loan.id, ...change }),
       });
       if (!res.ok) {
-        setError(await parseSaveError(res, "Could not save the schedule."));
+        setError(await parseSaveError(res, t("errors.save")));
         return false;
       }
       onChanged();
       return true;
     } catch {
-      setError("Could not reach the server. Nothing was saved.");
+      setError(t("errors.network"));
       return false;
     } finally {
       setSaving(false);
@@ -123,7 +130,11 @@ export function LoanScheduleEditor({
     setError("");
     const parsed = parseScheduleCsv(await file.text());
     if (!parsed.ok) {
-      setProblems(parsed.errors);
+      setProblems(
+        parsed.errors.map((line, i) =>
+          localizedServerText(tsm, english, line, parsed.problems[i]?.key, parsed.problems[i]?.values),
+        ),
+      );
       return;
     }
     setProblems([]);
@@ -152,7 +163,7 @@ export function LoanScheduleEditor({
   async function saveOverride(field: Field, date: string, raw: string | null) {
     const amount = raw == null ? null : parseFloat(raw);
     if (amount != null && (!Number.isFinite(amount) || amount < 0)) {
-      setError(`${field === "payment" ? "Payment" : "Interest"} must be a number, 0 or more.`);
+      setError(field === "payment" ? t("errors.paymentNumber") : t("errors.interestNumber"));
       return;
     }
     const key = field === "payment" ? "paymentOverrides" : "interestOverrides";
@@ -172,7 +183,7 @@ export function LoanScheduleEditor({
             min="0"
             autoFocus
             className="h-8 w-28"
-            aria-label={`${field === "payment" ? "Payment" : "Interest"} for ${r.date}`}
+            aria-label={field === "payment" ? t("aria.paymentFor", { date: r.date }) : t("aria.interestFor", { date: r.date })}
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}
             onKeyDown={(e) => {
@@ -180,15 +191,15 @@ export function LoanScheduleEditor({
               if (e.key === "Escape") setEditing(null);
             }}
           />
-          <Button size="sm" onClick={() => void saveOverride(field, r.date, editValue)} disabled={saving}>Save</Button>
-          <Button size="sm" variant="ghost" onClick={() => setEditing(null)} disabled={saving}>Cancel</Button>
+          <Button size="sm" onClick={() => void saveOverride(field, r.date, editValue)} disabled={saving}>{tc("save")}</Button>
+          <Button size="sm" variant="ghost" onClick={() => setEditing(null)} disabled={saving}>{tc("cancel")}</Button>
         </span>
       );
     }
     return (
       <span className="flex items-center gap-2">
         {fmt(value)}
-        {edited && <Badge variant="outline" className="text-[10px]">edited</Badge>}
+        {edited && <Badge variant="outline" className="text-[10px]">{t("edited")}</Badge>}
         {mode === "calculated" && (
           <>
             <Button
@@ -196,9 +207,9 @@ export function LoanScheduleEditor({
               variant="ghost"
               className="h-6 px-2 text-xs text-muted-foreground"
               onClick={() => { setEditing({ date: r.date, field }); setEditValue(String(value)); setError(""); }}
-              aria-label={`Edit ${field} for ${r.date}`}
+              aria-label={field === "payment" ? t("aria.editPayment", { date: r.date }) : t("aria.editInterest", { date: r.date })}
             >
-              Edit
+              {tc("edit")}
             </Button>
             {edited && (
               <Button
@@ -207,9 +218,9 @@ export function LoanScheduleEditor({
                 className="h-6 px-2 text-xs text-muted-foreground"
                 onClick={() => void saveOverride(field, r.date, null)}
                 disabled={saving}
-                aria-label={`Reset ${field} for ${r.date}`}
+                aria-label={field === "payment" ? t("aria.resetPayment", { date: r.date }) : t("aria.resetInterest", { date: r.date })}
               >
-                Reset
+                {tc("reset")}
               </Button>
             )}
           </>
@@ -226,7 +237,7 @@ export function LoanScheduleEditor({
       interest: parseFloat(r.interest),
     }));
     if (rows.some((r) => !r.date || !Number.isFinite(r.payment) || !Number.isFinite(r.interest))) {
-      setError("Every row needs a date, a payment and an interest amount.");
+      setError(t("errors.rowIncomplete"));
       return;
     }
     if (await save({ manualSchedule: rows })) setDraft(null);
@@ -237,32 +248,37 @@ export function LoanScheduleEditor({
 
   const confirmCopy: Record<Pending["kind"], { title: string; body: string; label: string }> = {
     upload: {
-      title: "Replace this loan's schedule?",
+      title: t("confirm.upload.title"),
       body:
         pending?.kind === "upload"
-          ? `${pending.rows.length} payments from ${pending.file} (${pending.rows[0].date} to ${pending.rows[pending.rows.length - 1].date}) will replace every row of the current schedule. Transactions are not changed.`
+          ? t("confirm.upload.body", {
+              count: pending.rows.length,
+              file: pending.file,
+              from: ltrIsolate(pending.rows[0].date),
+              to: ltrIsolate(pending.rows[pending.rows.length - 1].date),
+            })
           : "",
-      label: "Replace schedule",
+      label: t("confirm.upload.label"),
     },
     "to-manual": {
-      title: "Switch to a manual schedule?",
-      body: "The current rows are kept as your starting point and stop being recalculated. Changing the loan's rate or term will no longer change them. You can go back to the calculated schedule at any time.",
-      label: "Switch to manual",
+      title: t("confirm.toManual.title"),
+      body: t("confirm.toManual.body"),
+      label: t("switchToManual"),
     },
     "to-calculated": {
-      title: "Go back to the calculated schedule?",
-      body: "Your own rows are discarded and the schedule is worked out again from the loan's amount, rate and term or payment. Transactions are not changed.",
-      label: "Use calculated",
+      title: t("confirm.toCalculated.title"),
+      body: t("confirm.toCalculated.body"),
+      label: t("confirm.toCalculated.label"),
     },
     "reset-interest": {
-      title: "Reset the edited interest?",
-      body: `${overridden} edited payment${overridden === 1 ? "" : "s"} will go back to the calculated interest.`,
-      label: "Reset",
+      title: t("confirm.resetInterest.title"),
+      body: t("confirm.resetInterest.body", { count: overridden }),
+      label: tc("reset"),
     },
     "reset-payments": {
-      title: "Reset the edited payments?",
-      body: `${editedPayments} edited payment${editedPayments === 1 ? "" : "s"} will go back to the loan's regular payment, and the interest and balances are worked out again.`,
-      label: "Reset",
+      title: t("confirm.resetPayments.title"),
+      body: t("confirm.resetPayments.body", { count: editedPayments }),
+      label: tc("reset"),
     },
   };
 
@@ -270,49 +286,49 @@ export function LoanScheduleEditor({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={mode === "manual" ? "default" : "secondary"}>
-          {mode === "manual" ? "Manual schedule" : "Calculated schedule"}
+          {mode === "manual" ? t("manualSchedule") : t("calculatedSchedule")}
         </Badge>
         {mode === "calculated" && editedPayments > 0 && (
           <span className="text-xs text-muted-foreground">
-            {editedPayments} edited payment{editedPayments === 1 ? "" : "s"}
+            {t("editedPayments", { count: editedPayments })}
           </span>
         )}
         {mode === "calculated" && overridden > 0 && (
           <span className="text-xs text-muted-foreground">
-            {overridden} payment{overridden === 1 ? "" : "s"} with edited interest
+            {t("editedInterest", { count: overridden })}
           </span>
         )}
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ms-auto flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={downloadTemplate} disabled={schedule.length === 0}>
-            Download template
+            {t("downloadTemplate")}
           </Button>
           <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={saving}>
-            Upload schedule
+            {t("uploadSchedule")}
           </Button>
-          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={onFile} aria-label="Upload a schedule CSV" />
+          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={onFile} aria-label={t("uploadAria")} />
           {mode === "calculated" ? (
             <>
               {editedPayments > 0 && (
                 <Button size="sm" variant="outline" onClick={() => setPending({ kind: "reset-payments" })} disabled={saving}>
-                  Reset edited payments
+                  {t("resetEditedPayments")}
                 </Button>
               )}
               {overridden > 0 && (
                 <Button size="sm" variant="outline" onClick={() => setPending({ kind: "reset-interest" })} disabled={saving}>
-                  Reset edited interest
+                  {t("resetEditedInterest")}
                 </Button>
               )}
               <Button size="sm" variant="outline" onClick={() => setPending({ kind: "to-manual" })} disabled={saving}>
-                Switch to manual
+                {t("switchToManual")}
               </Button>
             </>
           ) : draft ? (
             <>
               <Button size="sm" variant="outline" onClick={() => { setDraft(null); setError(""); }} disabled={saving}>
-                Discard changes
+                {t("discardChanges")}
               </Button>
               <Button size="sm" onClick={() => void saveDraft()} disabled={saving}>
-                {saving ? "Saving…" : "Save schedule"}
+                {saving ? tc("saving") : t("saveSchedule")}
               </Button>
             </>
           ) : (
@@ -325,10 +341,10 @@ export function LoanScheduleEditor({
                 }
                 disabled={saving}
               >
-                Edit rows
+                {t("editRows")}
               </Button>
               <Button size="sm" variant="outline" onClick={() => setPending({ kind: "to-calculated" })} disabled={saving}>
-                Back to calculated
+                {t("backToCalculated")}
               </Button>
             </>
           )}
@@ -336,25 +352,25 @@ export function LoanScheduleEditor({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {mode === "manual"
-          ? "These are your own rows. Principal and balance are worked out from each payment and its interest."
-          : "Worked out from the loan's amount, rate and term or payment. Edit a payment when you paid a different amount (more, less, or 0 for a skipped one): its interest is still worked out from the balance, and later rows and the payoff date follow. Edit the interest when your lender charged something different, or switch to manual to set every row yourself."}{" "}
-        To work in a spreadsheet, download the template, change it, and upload it back as CSV. Keep its first line; only date, payment and interest are read.
+        {mode === "manual" ? t("hint.manual") : t("hint.calculated")}{" "}
+        {t("hint.spreadsheet")}
       </p>
 
       {mode === "manual" && !draft && schedule.length > 0 && schedule[schedule.length - 1].balance > 0.5 && (
         <p className="rounded-lg border border-amber-500/40 p-3 text-sm">
-          These rows stop on {schedule[schedule.length - 1].date} with{" "}
-          <span className="font-mono">{fmt(schedule[schedule.length - 1].balance)}</span> still owed. Add the
-          remaining payments, or leave it if that amount is paid another way.
+          {t.rich("stopsEarly", {
+            date: schedule[schedule.length - 1].date,
+            amount: fmt(schedule[schedule.length - 1].balance),
+            mono: (c) => <bdi className="font-mono">{c}</bdi>,
+          })}
         </p>
       )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
       {problems.length > 0 && (
         <div className="rounded-lg border border-destructive/40 p-3 text-sm">
-          <p className="font-medium text-destructive">The file was not uploaded. Fix these and try again:</p>
-          <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+          <p className="font-medium text-destructive">{t("uploadProblems")}</p>
+          <ul className="mt-1 list-disc ps-5 text-muted-foreground">
             {problems.map((p) => <li key={p}>{p}</li>)}
           </ul>
         </div>
@@ -365,11 +381,11 @@ export function LoanScheduleEditor({
           <TableHeader>
             <TableRow>
               <TableHead>#</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Payment</TableHead>
-              {!draft && <TableHead>Principal</TableHead>}
-              <TableHead>Interest</TableHead>
-              {!draft && <TableHead>Balance</TableHead>}
+              <TableHead>{t("columns.date")}</TableHead>
+              <TableHead>{t("columns.payment")}</TableHead>
+              {!draft && <TableHead>{t("columns.principal")}</TableHead>}
+              <TableHead>{t("columns.interest")}</TableHead>
+              {!draft && <TableHead>{t("columns.balance")}</TableHead>}
               {draft && <TableHead />}
             </TableRow>
           </TableHeader>
@@ -379,17 +395,17 @@ export function LoanScheduleEditor({
                   <TableRow key={i}>
                     <TableCell>{i + 1}</TableCell>
                     <TableCell>
-                      <Input type="date" className="h-8 w-40" aria-label={`Row ${i + 1} date`} value={r.date} onChange={(e) => setDraftCell(i, "date", e.target.value)} />
+                      <Input type="date" className="h-8 w-40" aria-label={t("aria.rowDate", { row: i + 1 })} value={r.date} onChange={(e) => setDraftCell(i, "date", e.target.value)} />
                     </TableCell>
                     <TableCell>
-                      <Input type="number" step="0.01" min="0" className="h-8 w-28" aria-label={`Row ${i + 1} payment`} value={r.payment} onChange={(e) => setDraftCell(i, "payment", e.target.value)} />
+                      <Input type="number" step="0.01" min="0" className="h-8 w-28" aria-label={t("aria.rowPayment", { row: i + 1 })} value={r.payment} onChange={(e) => setDraftCell(i, "payment", e.target.value)} />
                     </TableCell>
                     <TableCell>
-                      <Input type="number" step="0.01" min="0" className="h-8 w-28" aria-label={`Row ${i + 1} interest`} value={r.interest} onChange={(e) => setDraftCell(i, "interest", e.target.value)} />
+                      <Input type="number" step="0.01" min="0" className="h-8 w-28" aria-label={t("aria.rowInterest", { row: i + 1 })} value={r.interest} onChange={(e) => setDraftCell(i, "interest", e.target.value)} />
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" onClick={() => setDraft((cur) => (cur ? cur.filter((_, j) => j !== i) : cur))} aria-label={`Remove row ${i + 1}`}>
-                        Remove
+                    <TableCell className="text-end">
+                      <Button size="sm" variant="ghost" onClick={() => setDraft((cur) => (cur ? cur.filter((_, j) => j !== i) : cur))} aria-label={t("aria.removeRow", { row: i + 1 })}>
+                        {t("remove")}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -414,7 +430,7 @@ export function LoanScheduleEditor({
           variant="outline"
           onClick={() => setDraft((cur) => (cur ? [...cur, { date: "", payment: cur[cur.length - 1]?.payment ?? "", interest: "" }] : cur))}
         >
-          Add a row
+          {t("addRow")}
         </Button>
       )}
 
@@ -423,9 +439,9 @@ export function LoanScheduleEditor({
         onOpenChange={(open) => { if (!open) setPending(null); }}
         title={pending ? confirmCopy[pending.kind].title : ""}
         description={pending ? confirmCopy[pending.kind].body : ""}
-        confirmLabel={pending ? confirmCopy[pending.kind].label : "Confirm"}
+        confirmLabel={pending ? confirmCopy[pending.kind].label : tc("confirm")}
         busy={saving}
-        busyLabel="Saving…"
+        busyLabel={tc("saving")}
         onConfirm={() => void confirmPending()}
       />
     </div>

@@ -31,6 +31,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +47,7 @@ import { formatCurrency } from "@/lib/currency";
 import { saleLotChoices, shortOpenedBySale } from "@/lib/portfolio/lots/sale-lot-choices";
 import { SHORT_LOT_ID } from "@/lib/portfolio/lots/allocate";
 import { coveredShortMessage } from "@/lib/portfolio/lots/reassign-errors";
+import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 
 interface LotRow {
   id: number;
@@ -111,6 +113,7 @@ export function LotInspectorDialog({
   holdingName?: string;
   accountName?: string;
 }) {
+  const t = useTranslations("portfolio");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lots, setLots] = useState<LotRow[]>([]);
@@ -144,7 +147,7 @@ export function LotInspectorDialog({
       .then(async (res) => {
         if (!res.ok) {
           const d = await res.json().catch(() => ({}));
-          throw new Error(d?.error ?? `Failed to load lots (${res.status})`);
+          throw new Error(d?.error ?? t("inspector.loadFailedStatus", { status: res.status }));
         }
         return res.json();
       })
@@ -154,7 +157,7 @@ export function LotInspectorDialog({
         setClosures(data.closures ?? []);
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load lots");
+        if (!cancelled) setError(e instanceof Error ? e.message : t("inspector.loadFailed"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -162,6 +165,7 @@ export function LotInspectorDialog({
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is only read for an error fallback
   }, [open, holdingId, accountId, reloadKey]);
 
   // Reset the editor whenever the dialog (re)opens or the holding changes.
@@ -278,10 +282,10 @@ export function LotInspectorDialog({
         body: JSON.stringify({ closeTxId: editTxId, perLotQty: buildPerLotQty(), preview: true }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error ?? `Preview failed (${res.status})`);
+      if (!res.ok) throw new Error(data?.error ?? t("inspector.previewFailedStatus", { status: res.status }));
       setPreview(data.preview as ReassignPreview);
     } catch (e: unknown) {
-      setReassignError(e instanceof Error ? e.message : "Preview failed");
+      setReassignError(e instanceof Error ? e.message : t("inspector.previewFailed"));
     } finally {
       setPreviewBusy(false);
     }
@@ -298,12 +302,12 @@ export function LotInspectorDialog({
         body: JSON.stringify({ closeTxId: editTxId, perLotQty: buildPerLotQty(), preview: false }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error ?? `Reassignment failed (${res.status})`);
+      if (!res.ok) throw new Error(data?.error ?? t("inspector.reassignFailedStatus", { status: res.status }));
       // Reload the inspector to reflect the new allocation.
       cancelEdit();
       setReloadKey((k) => k + 1);
     } catch (e: unknown) {
-      setReassignError(e instanceof Error ? e.message : "Reassignment failed");
+      setReassignError(e instanceof Error ? e.message : t("inspector.reassignFailed"));
     } finally {
       setReassignBusy(false);
     }
@@ -328,7 +332,7 @@ export function LotInspectorDialog({
         body: JSON.stringify({}),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error ?? `Rebuild failed (${res.status})`);
+      if (!res.ok) throw new Error(data?.error ?? t("inspector.rebuildFailedStatus", { status: res.status }));
       setRebuildResult({
         lotsWritten: data.lotsWritten ?? 0,
         closuresWritten: data.closuresWritten ?? 0,
@@ -340,7 +344,7 @@ export function LotInspectorDialog({
       cancelEdit();
       setReloadKey((k) => k + 1);
     } catch (e: unknown) {
-      setRebuildError(e instanceof Error ? e.message : "Rebuild failed");
+      setRebuildError(e instanceof Error ? e.message : t("rebuild.failed"));
     } finally {
       setRebuildBusy(false);
     }
@@ -352,19 +356,19 @@ export function LotInspectorDialog({
       <DialogContent className={showMatrix ? "sm:max-w-[97vw] w-[97vw] h-[95vh] max-h-[95vh] flex flex-col overflow-hidden overflow-y-hidden" : "sm:max-w-2xl"}>
         <DialogHeader>
           <DialogTitle className="text-base">
-            Lot inspector
-            {holdingName ? <span className="text-muted-foreground font-normal"> — {holdingName}</span> : null}
-            {accountName ? <span className="text-muted-foreground font-normal text-sm"> ({accountName})</span> : null}
+            {t("inspector.title")}
+            {holdingName ? <span className="text-muted-foreground font-normal"> — <bdi>{holdingName}</bdi></span> : null}
+            {accountName ? <span className="text-muted-foreground font-normal text-sm"> (<bdi>{accountName}</bdi>)</span> : null}
           </DialogTitle>
         </DialogHeader>
 
-        {loading && <p className="text-sm text-muted-foreground">Loading lots…</p>}
+        {loading && <p className="text-sm text-muted-foreground">{t("inspector.loadingLots")}</p>}
         {error && !loading && (
           <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
         )}
         {!loading && !error && lots.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            No lots tracked for this holding yet.
+            {t("inspector.noLots")}
           </p>
         )}
 
@@ -388,12 +392,11 @@ export function LotInspectorDialog({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
-                Rebuild replays this ticker&apos;s transactions in date order to
-                fix lots. It changes lots only, never your transactions.
+                {t("inspector.rebuildIntro")}
               </p>
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" onClick={() => setShowMatrix(true)}>
-                  Edit all allocations
+                  {t("matrix.title")}
                 </Button>
                 <Button
                   variant="outline"
@@ -405,16 +408,13 @@ export function LotInspectorDialog({
                   }}
                   disabled={rebuildBusy}
                 >
-                  {rebuildBusy ? "Rebuilding…" : "Rebuild lots"}
+                  {rebuildBusy ? t("rebuild.rebuilding") : t("inspector.rebuildLots")}
                 </Button>
               </div>
             </div>
             {hasTemporalWarning && (
               <div className="rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-                Some closures below consume a lot that opened{" "}
-                <strong>after</strong> the close date (marked ⚠). This usually
-                means a sell was imported before its buy, opening a phantom
-                short. Rebuilding this ticker re-orders them.
+                {t.rich("inspector.temporalWarning", { strong: (chunks) => <strong>{chunks}</strong> })}
               </div>
             )}
             {rebuildError && (
@@ -423,15 +423,14 @@ export function LotInspectorDialog({
             {rebuildResult && (
               <div className="rounded-md border border-emerald-300 dark:border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/30 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300 space-y-1">
                 <p>
-                  Rebuilt {rebuildResult.lotsWritten} lot
-                  {rebuildResult.lotsWritten === 1 ? "" : "s"} and{" "}
-                  {rebuildResult.closuresWritten} closure
-                  {rebuildResult.closuresWritten === 1 ? "" : "s"} from{" "}
-                  {rebuildResult.txProcessed} transaction
-                  {rebuildResult.txProcessed === 1 ? "" : "s"}.
+                  {t("inspector.rebuildResult", {
+                    lots: rebuildResult.lotsWritten,
+                    closures: rebuildResult.closuresWritten,
+                    txs: rebuildResult.txProcessed,
+                  })}
                 </p>
                 {rebuildResult.warnings.length > 0 && (
-                  <ul className="list-disc pl-4 text-amber-700 dark:text-amber-400">
+                  <ul className="list-disc ps-4 text-amber-700 dark:text-amber-400">
                     {rebuildResult.warnings.map((w, i) => (
                       <li key={i}>{w}</li>
                     ))}
@@ -447,22 +446,19 @@ export function LotInspectorDialog({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium">
-                Reassign sell tx #{editTxId}
+                {t("inspector.reassignTitle", { id: editTxId })}
                 {editCloseDate ? (
-                  <span className="text-muted-foreground font-normal"> · sold {editCloseDate}</span>
+                  <span className="text-muted-foreground font-normal"> · {t("inspector.soldOn", { date: ltrIsolate(editCloseDate) })}</span>
                 ) : null}
               </h3>
               <span
                 className={`text-xs font-mono ${sumMatches ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}
               >
-                {allocTotal.toLocaleString()} / {saleTotalForEdit.toLocaleString()} sh
+                {t("inspector.allocOfTotal", { alloc: allocTotal.toLocaleString(intlTag(null)), total: saleTotalForEdit.toLocaleString(intlTag(null)) })}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Choose how many shares to close from each lot. The total must
-              equal {saleTotalForEdit.toLocaleString()} shares. Only lots
-              bought on or before the sale date are offered. Requesting more
-              than a lot holds opens a short for the overflow.
+              {t("inspector.reassignIntro", { total: saleTotalForEdit.toLocaleString(intlTag(null)) })}
             </p>
 
             {shortCovered && (
@@ -475,8 +471,7 @@ export function LotInspectorDialog({
             <div className="space-y-1.5 max-h-[40vh] overflow-y-auto">
               {editChoices.length === 0 && editShort.qty <= EPS && (
                 <p className="text-xs text-muted-foreground">
-                  No lots bought on or before this sale hold shares, so the
-                  closure will open a short.
+                  {t("inspector.noChoices")}
                 </p>
               )}
               {editChoices.map(({ lot, current, available, boughtAfterSale }) => (
@@ -487,11 +482,14 @@ export function LotInspectorDialog({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="font-medium">Lot #{lot.id}</span>
+                      <span className="font-medium">{t("matrix.lotNumber", { id: lot.id })}</span>
                       <span className="text-muted-foreground">
-                        bought {lot.openDate} · up to {available.toLocaleString()} sh @{" "}
-                        {formatCurrency(lot.costPerShare, lot.currency)}
-                        {current > EPS ? ` · this sale takes ${current.toLocaleString()} now` : ""}
+                        {t("inspector.choiceDetail", {
+                          date: ltrIsolate(lot.openDate),
+                          available: available.toLocaleString(intlTag(null)),
+                          price: formatCurrency(lot.costPerShare, lot.currency),
+                        })}
+                        {current > EPS ? t("inspector.choiceCurrent", { qty: current.toLocaleString(intlTag(null)) }) : ""}
                       </span>
                     </span>
                     <Input
@@ -499,8 +497,8 @@ export function LotInspectorDialog({
                       min={0}
                       max={boughtAfterSale ? available : undefined}
                       step="any"
-                      aria-label={`Shares from lot #${lot.id}`}
-                      className="h-7 w-24 shrink-0 text-right"
+                      aria-label={t("inspector.sharesFromLot", { id: lot.id })}
+                      className="h-7 w-24 shrink-0 text-end"
                       value={alloc[lot.id] ?? ""}
                       onChange={(e) => {
                         const v = e.target.value;
@@ -511,9 +509,7 @@ export function LotInspectorDialog({
                   </div>
                   {boughtAfterSale && (
                     <p className="text-amber-700 dark:text-amber-400">
-                      ⚠ Bought after this sale (trades entered out of date order).
-                      It can keep up to {available.toLocaleString()} sh but cannot
-                      take more; move the rest to an earlier lot or rebuild the lots.
+                      ⚠ {t("inspector.boughtAfter", { available: available.toLocaleString(intlTag(null)) })}
                     </p>
                   )}
                 </div>
@@ -524,17 +520,17 @@ export function LotInspectorDialog({
                   className="flex items-center justify-between gap-3 rounded-md border border-rose-300/70 dark:border-rose-800/70 px-3 py-1.5 text-xs"
                 >
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="font-medium text-rose-700 dark:text-rose-400">Sold short</span>
+                    <span className="font-medium text-rose-700 dark:text-rose-400">{t("inspector.soldShort")}</span>
                     <span className="text-muted-foreground">
-                      beyond the shares held · this sale sold {editShort.qty.toLocaleString()} sh short now
+                      {t("inspector.soldShortDetail", { qty: editShort.qty.toLocaleString(intlTag(null)) })}
                     </span>
                   </span>
                   <Input
                     type="number"
                     min={0}
                     step="any"
-                    aria-label="Shares sold short"
-                    className="h-7 w-24 shrink-0 text-right"
+                    aria-label={t("inspector.sharesSoldShort")}
+                    className="h-7 w-24 shrink-0 text-end"
                     value={alloc[SHORT_LOT_ID] ?? ""}
                     onChange={(e) => {
                       const v = e.target.value;
@@ -553,32 +549,34 @@ export function LotInspectorDialog({
 
             {preview && (
               <div className="rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/30 px-3 py-2 text-xs space-y-1">
-                <p className="font-medium text-amber-800 dark:text-amber-300">Preview</p>
+                <p className="font-medium text-amber-800 dark:text-amber-300">{t("inspector.preview")}</p>
                 {preview.openedShortLots.length > 0 ? (
                   <p>
-                    Opens {preview.openedShortLots.length} short lot
-                    {preview.openedShortLots.length > 1 ? "s" : ""} (
-                    {preview.openedShortLots.map((s) => s.qty.toLocaleString()).join(", ")} sh).
+                    {t("inspector.opensShorts", {
+                      count: preview.openedShortLots.length,
+                      qtys: preview.openedShortLots.map((s) => s.qty.toLocaleString(intlTag(null))).join(", "),
+                    })}
                   </p>
                 ) : (
-                  <p>No short lots opened.</p>
+                  <p>{t("inspector.noShorts")}</p>
                 )}
                 {Object.keys(preview.realizedGainDeltaByYear).length > 0 ? (
                   <p>
-                    Restates realized gain:{" "}
-                    {Object.entries(preview.realizedGainDeltaByYear)
-                      .map(([y, d]) => `${y}: ${d >= 0 ? "+" : ""}${d.toLocaleString()}`)
-                      .join(", ")}
+                    {t("inspector.restates", {
+                      years: Object.entries(preview.realizedGainDeltaByYear)
+                        .map(([y, d]) => ltrIsolate(`${y}: ${d >= 0 ? "+" : ""}${d.toLocaleString(intlTag(null))}`))
+                        .join(", "),
+                    })}
                   </p>
                 ) : (
-                  <p>Realized gain unchanged.</p>
+                  <p>{t("inspector.unchanged")}</p>
                 )}
               </div>
             )}
 
             <div className="flex items-center justify-end gap-2 pt-1">
               <Button variant="outline" size="sm" onClick={cancelEdit} disabled={reassignBusy}>
-                Cancel
+                {t("matrix.cancel")}
               </Button>
               <Button
                 variant="outline"
@@ -586,14 +584,14 @@ export function LotInspectorDialog({
                 onClick={fetchPreview}
                 disabled={!sumMatches || laterLotOverLimit || shortCovered || previewBusy || reassignBusy}
               >
-                {previewBusy ? "Previewing…" : "Preview"}
+                {previewBusy ? t("inspector.previewing") : t("inspector.preview")}
               </Button>
               <Button
                 size="sm"
                 onClick={commitReassign}
                 disabled={!sumMatches || laterLotOverLimit || shortCovered || reassignBusy}
               >
-                {reassignBusy ? "Saving…" : "Reassign"}
+                {reassignBusy ? t("costBasis.saving") : t("inspector.reassign")}
               </Button>
             </div>
           </div>
@@ -610,9 +608,9 @@ export function LotInspectorDialog({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 px-3 py-2">
                     <div className="flex items-center gap-2 text-sm">
-                      <span className="font-medium">Lot #{lot.id}</span>
+                      <span className="font-medium">{t("matrix.lotNumber", { id: lot.id })}</span>
                       <Badge variant="outline" className="text-[10px]">
-                        {lot.side}
+                        {t(`inspector.side.${lot.side}`)}
                       </Badge>
                       <Badge variant="secondary" className="text-[10px]">
                         {lot.origin}
@@ -624,11 +622,11 @@ export function LotInspectorDialog({
                         {lot.status}
                       </Badge>
                       <span className="text-xs text-muted-foreground">
-                        opened {lot.openDate}
+                        {t("inspector.openedOn", { date: ltrIsolate(lot.openDate) })}
                       </span>
                     </div>
                     <div className="text-xs font-mono text-muted-foreground">
-                      {lot.qtyRemaining.toLocaleString()} / {lot.qtyOriginal.toLocaleString()} sh
+                      {t("inspector.allocOfTotal", { alloc: lot.qtyRemaining.toLocaleString(intlTag(null)), total: lot.qtyOriginal.toLocaleString(intlTag(null)) })}
                       {" @ "}
                       {formatCurrency(lot.costPerShare, lot.currency)}
                     </div>
@@ -644,15 +642,15 @@ export function LotInspectorDialog({
                             {c.openAfterClose && (
                               <span
                                 className="text-amber-600 dark:text-amber-400"
-                                title={`This closure (${c.closeDate}) consumes a lot that opened later — likely a sell imported before its buy. Rebuild this ticker to fix.`}
+                                title={t("inspector.closureLaterTitle", { date: ltrIsolate(c.closeDate) })}
                               >
                                 ⚠
                               </span>
                             )}
-                            {c.closeKind} · tx #{c.closeTxId} · {c.closeDate}
+                            {c.closeKind} · {t("inspector.txNumber", { id: c.closeTxId })} · {c.closeDate}
                           </span>
                           <span className="flex items-center gap-3 font-mono">
-                            <span>{c.qtyClosed.toLocaleString()} sh</span>
+                            <span>{t("inspector.shares", { qty: c.qtyClosed.toLocaleString(intlTag(null)) })}</span>
                             <span className="text-muted-foreground">
                               @ {formatCurrency(c.proceedsPerShare, c.currency)}
                             </span>
@@ -672,7 +670,7 @@ export function LotInspectorDialog({
                                 className="text-[11px] text-primary underline-offset-2 hover:underline"
                                 onClick={() => startEdit(c.closeTxId)}
                               >
-                                Edit allocation
+                                {t("inspector.editAllocation")}
                               </button>
                             )}
                           </span>
@@ -681,7 +679,7 @@ export function LotInspectorDialog({
                     </ul>
                   ) : (
                     <p className="px-3 py-1.5 text-xs text-muted-foreground">
-                      No closures — fully open.
+                      {t("inspector.noClosures")}
                     </p>
                   )}
                 </div>
@@ -695,15 +693,14 @@ export function LotInspectorDialog({
     <ConfirmDialog
       open={rebuildConfirmOpen}
       onOpenChange={setRebuildConfirmOpen}
-      title="Rebuild lots for this ticker?"
+      title={t("inspector.rebuildConfirmTitle")}
       description={
-        `This wipes and recreates the lot history for ${holdingName ?? "this holding"}` +
-        `${accountName ? ` in ${accountName}` : ""} by replaying its transactions in date ` +
-        `order. It changes lot allocation and realized-gain figures, but never ` +
-        `touches your transactions — you can run it again. Continue?`
+        accountName
+          ? t("inspector.rebuildConfirmInAccount", { holding: holdingName ?? t("inspector.thisHolding"), account: accountName })
+          : t("inspector.rebuildConfirm", { holding: holdingName ?? t("inspector.thisHolding") })
       }
-      confirmLabel="Rebuild lots"
-      busyLabel="Rebuilding…"
+      confirmLabel={t("inspector.rebuildLots")}
+      busyLabel={t("rebuild.rebuilding")}
       busy={rebuildBusy}
       onConfirm={runRebuild}
     />

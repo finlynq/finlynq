@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,6 +45,8 @@ const DEFAULTS: Readonly<Thresholds> = {
 };
 
 export default function ReconciliationSettingsPage() {
+  const t = useTranslations("settingsTools.reconciliation");
+  const tc = useTranslations("common");
   const [thresholds, setThresholds] = useState<Thresholds>(DEFAULTS);
   const [isDefault, setIsDefault] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
@@ -111,36 +114,34 @@ export default function ReconciliationSettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Reconciliation</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Tune how the{" "}
-          <Link
-            href="/reconcile"
-            className="underline underline-offset-2 inline-flex items-center gap-1"
-          >
-            <Link2Icon className="h-3 w-3" />
-            /reconcile
-            <ExternalLink className="h-3 w-3" />
-          </Link>{" "}
-          page surfaces fuzzy matches between bank-ledger rows and
-          transactions.
+          {t.rich("intro", {
+            link: (c) => (
+              <Link
+                href="/reconcile"
+                className="underline underline-offset-2 inline-flex items-center gap-1"
+              >
+                <Link2Icon className="h-3 w-3" />
+                {c}
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            ),
+          })}
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Fuzzy-match thresholds</CardTitle>
+          <CardTitle className="text-base">{t("thresholds.title")}</CardTitle>
           <CardDescription>
-            The engine flags a (transaction, bank row) pair as a fuzzy match
-            when their amount + date are within the windows below AND the
-            combined score exceeds the threshold. Exact-hash matches always
-            surface regardless of these settings.
+            {t("thresholds.description")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <NumberKnob
-            label="Date tolerance (days)"
-            description="Maximum |Δdate| between a tx and a bank row. Most posting/settlement lag fits inside 3–7 days."
+            label={t("knobs.dateTolerance.label")}
+            description={t("knobs.dateTolerance.description")}
             value={thresholds.dateToleranceDays}
             min={0}
             max={30}
@@ -151,8 +152,8 @@ export default function ReconciliationSettingsPage() {
             }
           />
           <NumberKnob
-            label="Amount tolerance (%)"
-            description="Maximum percentage delta between tx and bank amounts. Catches FX-spread + rounding drift on cross-currency moves. 0 = exact-cent match."
+            label={t("knobs.amountPct.label")}
+            description={t("knobs.amountPct.description")}
             value={thresholds.amountTolerancePct * 100}
             min={0}
             max={100}
@@ -166,8 +167,8 @@ export default function ReconciliationSettingsPage() {
             }
           />
           <NumberKnob
-            label="Amount tolerance floor"
-            description="Absolute amount floor in the tx's currency. The window used is max(amount × pct, floor) so small amounts still get a sensible window."
+            label={t("knobs.amountFloor.label")}
+            description={t("knobs.amountFloor.description")}
             value={thresholds.amountToleranceFloor}
             min={0}
             max={10000}
@@ -178,8 +179,8 @@ export default function ReconciliationSettingsPage() {
             }
           />
           <NumberKnob
-            label="Score threshold"
-            description="Pairs scoring below this value are filtered out. Tighter = fewer suggestions, higher precision. 0.7+ is a strict starting point; 0.6 is the engine default."
+            label={t("knobs.score.label")}
+            description={t("knobs.score.description")}
             value={thresholds.scoreThreshold}
             min={0}
             max={1}
@@ -198,18 +199,18 @@ export default function ReconciliationSettingsPage() {
 
           <div className="flex items-center gap-2 pt-2">
             <Button onClick={onSave} disabled={saving || loading}>
-              {saving ? "Saving…" : "Save"}
+              {saving ? tc("saving") : tc("save")}
             </Button>
             <Button variant="outline" onClick={onReset} disabled={saving || loading}>
-              Reset to defaults
+              {t("resetDefaults")}
             </Button>
             {isDefault && !loading && (
               <span className="text-xs text-muted-foreground">
-                Using built-in defaults.
+                {t("usingDefaults")}
               </span>
             )}
             {savedAt && (
-              <span className="text-xs text-emerald-700">Saved.</span>
+              <span className="text-xs text-emerald-700">{t("saved")}</span>
             )}
           </div>
         </CardContent>
@@ -253,7 +254,7 @@ function NumberKnob({
           max={max}
           step={step}
           disabled={disabled}
-          className="w-28 text-right font-mono text-xs"
+          className="w-28 text-end font-mono text-xs"
         />
       </div>
       <p className="text-xs text-muted-foreground">{description}</p>

@@ -14,6 +14,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useReturnTo } from "@/lib/hooks/useReturnTo";
 import Link from "next/link";
 import {
@@ -42,11 +43,14 @@ import { useAccountHoldingSelection } from "@/lib/hooks/useAccountHoldingSelecti
 import { useSeedAccountFromParam } from "@/lib/hooks/useSeedAccountFromParam";
 import { useBankRowPrefill } from "@/lib/hooks/useBankRowPrefill";
 import { amountInputValue } from "@/lib/currency";
+import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 
 type Direction = "income" | "expense";
 
 export default function IncomeExpenseForm() {
   const router = useRouter();
+  const t = useTranslations("portfolioForms");
+  const tc = useTranslations("common");
   // GH #512 — Cancel / Save go back to the list this was opened from.
   const returnTo = useReturnTo();
   const { editId, isEdit } = useEditId();
@@ -207,16 +211,19 @@ export default function IncomeExpenseForm() {
   );
   // Direction and entry-type enum→label maps (value differs from displayed text).
   const directionLabels: Record<string, string> = {
-    income: "Income (+)",
-    expense: "Expense (−)",
+    income: t("incomeExpense.income"),
+    expense: t("incomeExpense.expense"),
   };
   // incomeType labels depend on direction context; cover the full set to
   // handle both directions without re-computing on direction change.
   const incomeTypeLabels: Record<string, string> = {
-    dividend: "Dividend",
-    interest: "Interest",
-    fee: "Fee",
-    other: direction === "income" ? "Other income" : "Other expense",
+    dividend: t("incomeExpense.dividend"),
+    interest: t("incomeExpense.interest"),
+    fee: t("incomeExpense.fee"),
+    other:
+      direction === "income"
+        ? t("incomeExpense.otherIncome")
+        : t("incomeExpense.otherExpense"),
   };
 
   // Income-as-shares is income-only. Offered when creating an income entry,
@@ -237,20 +244,20 @@ export default function IncomeExpenseForm() {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!accountId) e.accountId = "Pick an account";
+    if (!accountId) e.accountId = t("validation.pickAccount");
     const amt = parseFloat(amount);
     if (!amount || Number.isNaN(amt) || amt <= 0)
-      e.amount = sharesMode ? "Value must be > 0" : "Amount must be > 0";
+      e.amount = sharesMode ? t("incomeExpense.valuePositive") : t("validation.amountPositive");
     if (sharesMode) {
       if (!relatedHoldingId)
-        e.relatedHoldingId = "Pick a holding to receive shares";
+        e.relatedHoldingId = t("incomeExpense.pickHoldingReceive");
       const q = parseFloat(quantity);
       if (!quantity || Number.isNaN(q) || q <= 0)
-        e.quantity = "Quantity must be > 0";
+        e.quantity = t("validation.quantityPositive");
     } else {
-      if (!currency) e.currency = "Pick a currency / cash sleeve";
+      if (!currency) e.currency = t("incomeExpense.pickCurrencySleeve");
     }
-    if (!date) e.date = "Pick a date";
+    if (!date) e.date = t("validation.pickDate");
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -309,7 +316,7 @@ export default function IncomeExpenseForm() {
         } = await res.json().catch(() => ({}));
         if (data.code === "cash_sleeve_not_found") {
           setSubmitError(
-            `No ${data.currency ?? currency} cash sleeve exists in this account. Create one via the account's Cash sleeves panel first.`,
+            t("errors.noCashSleeveCreate", { currency: ltrIsolate(data.currency ?? currency) }),
           );
         } else if (data.code === "portfolio_edit_blocked") {
           setBlockingClosureTxIds(
@@ -320,17 +327,17 @@ export default function IncomeExpenseForm() {
               : [],
           );
           setSubmitError(
-            data.error ?? "Edit blocked — dependent transactions exist",
+            data.error ?? t("errors.editBlocked"),
           );
         } else {
-          setSubmitError(data.error ?? `Save failed (${res.status})`);
+          setSubmitError(data.error ?? t("errors.saveFailedStatus", { status: res.status }));
         }
         return;
       }
       // GH #488: opened from a bank row → link the new entry to it and go back.
       router.push(await bankRow.finish(res));
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error ? err.message : "Save failed");
+      setSubmitError(err instanceof Error ? err.message : t("errors.saveFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -340,7 +347,7 @@ export default function IncomeExpenseForm() {
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground">
-          Loading…
+          {tc("loading")}
         </CardContent>
       </Card>
     );
@@ -358,14 +365,14 @@ export default function IncomeExpenseForm() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>No investment accounts</CardTitle>
+          <CardTitle>{t("common.noInvestmentAccounts")}</CardTitle>
           <CardDescription>
-            Portfolio income/expense requires an investment account.
+            {t("incomeExpense.noAccountsDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Link href="/accounts" className="text-sm text-primary underline">
-            Go to Accounts →
+            {t("common.goToAccounts")} <span className="inline-block rtl-mirror">→</span>
           </Link>
         </CardContent>
       </Card>
@@ -377,22 +384,19 @@ export default function IncomeExpenseForm() {
       <CardHeader>
         <CardTitle>
           {isEdit
-            ? "Edit Income / expense"
-            : "Portfolio income / expense"}
+            ? t("incomeExpense.editTitle")
+            : t("incomeExpense.title")}
         </CardTitle>
         <CardDescription>
-          Dividends and interest land as income on the matching cash sleeve;
-          custodial fees land as expenses. Pick a related holding to attribute
-          income to a specific position for reporting. For income received as
-          shares (a DRIP), switch &ldquo;Settle into&rdquo; to{" "}
-          <span className="font-medium">Holding (shares)</span> to book it in a
-          single entry.
+          {t.rich("incomeExpense.description", {
+            b: (chunks) => <span className="font-medium">{chunks}</span>,
+          })}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Account</Label>
+            <Label>{t("fields.account")}</Label>
             <Select
               items={accountLabelById}
               value={accountId}
@@ -402,12 +406,12 @@ export default function IncomeExpenseForm() {
               }}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Pick an investment account" />
+                <SelectValue placeholder={t("placeholders.pickInvestmentAccount")} />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} side="bottom">
                 {investmentAccounts.map((a) => (
                   <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name ?? `#${a.id}`} ({a.currency})
+                    <bdi>{a.name ?? `#${a.id}`}</bdi> ({a.currency})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -419,7 +423,7 @@ export default function IncomeExpenseForm() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Direction</Label>
+              <Label>{t("incomeExpense.direction")}</Label>
               <Select
                 items={directionLabels}
                 value={direction}
@@ -438,21 +442,21 @@ export default function IncomeExpenseForm() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
-                  <SelectItem value="income">Income (+)</SelectItem>
-                  <SelectItem value="expense">Expense (−)</SelectItem>
+                  <SelectItem value="income">{t("incomeExpense.income")}</SelectItem>
+                  <SelectItem value="expense">{t("incomeExpense.expense")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {sharesMode ? (
               <div className="space-y-1.5">
-                <Label>Quantity (shares)</Label>
+                <Label>{t("incomeExpense.quantityShares")}</Label>
                 <Input
                   type="number"
                   step="any"
                   inputMode="decimal"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
-                  placeholder="e.g. 1.2345"
+                  placeholder={t("incomeExpense.quantityPlaceholder")}
                 />
                 {errors.quantity && (
                   <p className="text-xs text-destructive">{errors.quantity}</p>
@@ -460,7 +464,7 @@ export default function IncomeExpenseForm() {
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label>Currency / cash sleeve</Label>
+                <Label>{t("incomeExpense.currencySleeve")}</Label>
                 <Select
                   value={currency}
                   onValueChange={(v) => setCurrency(v ?? "")}
@@ -470,8 +474,8 @@ export default function IncomeExpenseForm() {
                     <SelectValue
                       placeholder={
                         selectedAccount && cashSleeves.length === 0
-                          ? "No cash sleeves on this account"
-                          : "Pick a sleeve"
+                          ? t("incomeExpense.noCashSleeves")
+                          : t("incomeExpense.pickSleeve")
                       }
                     />
                   </SelectTrigger>
@@ -492,11 +496,11 @@ export default function IncomeExpenseForm() {
 
           {sharesAllowed && (
             <div className="space-y-1.5">
-              <Label>Settle into</Label>
+              <Label>{t("incomeExpense.settleInto")}</Label>
               <Select
                 items={{
-                  cash: "Cash sleeve",
-                  shares: "Holding (shares)",
+                  cash: t("incomeExpense.settleCash"),
+                  shares: t("incomeExpense.settleShares"),
                 }}
                 value={settleAs}
                 onValueChange={(v) =>
@@ -507,20 +511,20 @@ export default function IncomeExpenseForm() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
-                  <SelectItem value="cash">Cash sleeve</SelectItem>
-                  <SelectItem value="shares">Holding (shares)</SelectItem>
+                  <SelectItem value="cash">{t("incomeExpense.settleCash")}</SelectItem>
+                  <SelectItem value="shares">{t("incomeExpense.settleShares")}</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
                 {settleAs === "shares"
-                  ? "Dividend/income received AS SHARES — books one entry that adds shares to a holding (cost basis = value ÷ quantity). No cash sleeve is touched."
-                  : "Income lands as cash on the matching cash sleeve."}
+                  ? t("incomeExpense.settleSharesHint")
+                  : t("incomeExpense.settleCashHint")}
               </p>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <Label>Entry type</Label>
+            <Label>{t("incomeExpense.entryType")}</Label>
             <Select
               items={incomeTypeLabels}
               value={incomeType}
@@ -536,31 +540,32 @@ export default function IncomeExpenseForm() {
               <SelectContent alignItemWithTrigger={false} side="bottom">
                 {direction === "income" ? (
                   <>
-                    <SelectItem value="dividend">Dividend</SelectItem>
-                    <SelectItem value="interest">Interest</SelectItem>
-                    <SelectItem value="other">Other income</SelectItem>
+                    <SelectItem value="dividend">{t("incomeExpense.dividend")}</SelectItem>
+                    <SelectItem value="interest">{t("incomeExpense.interest")}</SelectItem>
+                    <SelectItem value="other">{t("incomeExpense.otherIncome")}</SelectItem>
                   </>
                 ) : (
                   <>
-                    <SelectItem value="fee">Fee</SelectItem>
-                    <SelectItem value="other">Other expense</SelectItem>
+                    <SelectItem value="fee">{t("incomeExpense.fee")}</SelectItem>
+                    <SelectItem value="other">{t("incomeExpense.otherExpense")}</SelectItem>
                   </>
                 )}
               </SelectContent>
             </Select>
             {incomeType !== "other" && (
               <p className="text-xs text-muted-foreground">
-                Auto-categorized as{" "}
-                <span className="font-medium">
-                  {incomeType === "dividend"
-                    ? "Dividends"
-                    : incomeType === "interest"
-                      ? "Interest"
-                      : "Investment Fees"}
-                </span>{" "}
-                so it shows in the right report (the category is created if you
-                don&apos;t have it yet). Choose &ldquo;Other&rdquo; to pick a
-                category manually.
+                {t.rich("incomeExpense.autoCategorized", {
+                  // Stored category names (created server-side), not UI text.
+                  category:
+                    incomeType === "dividend"
+                      ? "Dividends" // i18n-ignore
+                      : incomeType === "interest"
+                        ? "Interest" // i18n-ignore
+                        : "Investment Fees", // i18n-ignore
+                  b: (chunks) => (
+                    <bdi className="font-medium">{chunks}</bdi>
+                  ),
+                })}
               </p>
             )}
           </div>
@@ -568,9 +573,11 @@ export default function IncomeExpenseForm() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>
-                {sharesMode ? "Dollar value" : "Amount"}{" "}
+                {sharesMode
+                  ? t("incomeExpense.dollarValue")
+                  : t("fields.amount")}{" "}
                 <span className="text-muted-foreground text-xs">
-                  (positive)
+                  {t("incomeExpense.positive")}
                 </span>
               </Label>
               <Input
@@ -586,7 +593,7 @@ export default function IncomeExpenseForm() {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Date</Label>
+              <Label>{t("fields.date")}</Label>
               <Input
                 type="date"
                 value={date}
@@ -601,13 +608,11 @@ export default function IncomeExpenseForm() {
           <div className="space-y-1.5">
             <Label>
               {sharesMode ? (
-                "Holding to receive shares"
+                t("incomeExpense.holdingToReceive")
               ) : (
                 <>
-                  Related holding{" "}
-                  <span className="text-muted-foreground text-xs">
-                    (optional)
-                  </span>
+                  {t("incomeExpense.relatedHolding")}{" "}
+                  <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
                 </>
               )}
             </Label>
@@ -622,11 +627,11 @@ export default function IncomeExpenseForm() {
                   placeholder={
                     selectedAccount
                       ? accountHoldings.length === 0
-                        ? "No non-cash holdings"
+                        ? t("incomeExpense.noNonCashHoldings")
                         : sharesMode
-                          ? "Pick the holding the shares land on"
-                          : "Pick a holding for attribution"
-                      : "Pick an account first"
+                          ? t("incomeExpense.pickHoldingShares")
+                          : t("incomeExpense.pickHoldingAttribution")
+                      : t("placeholders.pickAccountFirst")
                   }
                 />
               </SelectTrigger>
@@ -634,7 +639,7 @@ export default function IncomeExpenseForm() {
                 {accountHoldings.map((h) => (
                   <SelectItem key={h.id} value={String(h.id)}>
                     {h.symbol ? `${h.symbol} — ` : ""}
-                    {h.name ?? `#${h.id}`}
+                    <bdi>{h.name ?? `#${h.id}`}</bdi>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -646,10 +651,11 @@ export default function IncomeExpenseForm() {
             )}
             {sharesMode && impliedPricePerShare != null && (
               <p className="text-xs text-muted-foreground">
-                ≈ {impliedPricePerShare.toLocaleString(undefined, {
-                  maximumFractionDigits: 6,
-                })}{" "}
-                per share
+                {t("incomeExpense.perShare", {
+                  price: impliedPricePerShare.toLocaleString(intlTag(null), {
+                    maximumFractionDigits: 6,
+                  }),
+                })}
               </p>
             )}
           </div>
@@ -657,8 +663,8 @@ export default function IncomeExpenseForm() {
           {incomeType === "other" && (
             <div className="space-y-1.5">
               <Label>
-                Category{" "}
-                <span className="text-muted-foreground text-xs">(optional)</span>
+                {t("fields.category")}{" "}
+                <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
               </Label>
               <Select
                 items={categoryLabelById}
@@ -670,15 +676,15 @@ export default function IncomeExpenseForm() {
                   <SelectValue
                     placeholder={
                       categories.length === 0
-                        ? "No categories available"
-                        : "Pick a category (e.g. Dividends)"
+                        ? t("incomeExpense.noCategories")
+                        : t("incomeExpense.pickCategory")
                     }
                   />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
                   {categories.map((c) => (
                     <SelectItem key={c.id} value={String(c.id)}>
-                      {c.name ?? `#${c.id}`}
+                      <bdi>{c.name ?? `#${c.id}`}</bdi>
                       {c.group ? ` (${c.group})` : ""}
                     </SelectItem>
                   ))}
@@ -689,20 +695,20 @@ export default function IncomeExpenseForm() {
 
           <div className="space-y-1.5">
             <Label>
-              Payee{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.payee")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input
               value={payee}
               onChange={(e) => setPayee(e.target.value)}
-              placeholder="e.g. Quarterly dividend"
+              placeholder={t("incomeExpense.payeePlaceholder")}
             />
           </div>
 
           <div className="space-y-1.5">
             <Label>
-              Note{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.note")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input
               value={note}
@@ -713,13 +719,13 @@ export default function IncomeExpenseForm() {
 
           <div className="space-y-1.5">
             <Label>
-              Tags{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.tags")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <TagInput
               value={tags}
               onValueChange={setTags}
-              placeholder="tag1, tag2"
+              placeholder={t("placeholders.tags")}
             />
           </div>
 
@@ -730,7 +736,7 @@ export default function IncomeExpenseForm() {
           {blockingClosureTxIds.length > 0 && (
             <div className="rounded-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800/60 p-3 text-xs">
               <p className="font-medium text-amber-900 dark:text-amber-200 mb-1.5">
-                Delete these dependent transactions first:
+                {t("common.deleteDependentFirst")}
               </p>
               <ul className="space-y-1">
                 {blockingClosureTxIds.map((id) => (
@@ -739,7 +745,7 @@ export default function IncomeExpenseForm() {
                       href={buildTxDrillUrl({ id: String(id) })}
                       className="text-amber-700 dark:text-amber-300 underline hover:no-underline"
                     >
-                      Transaction #{id}
+                      {t("common.transactionNumber", { id })}
                     </Link>
                   </li>
                 ))}
@@ -755,7 +761,7 @@ export default function IncomeExpenseForm() {
               onClick={() => router.push(returnTo ?? "/portfolio/new")}
               disabled={submitting}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button
               type="submit"
@@ -764,15 +770,15 @@ export default function IncomeExpenseForm() {
             >
               {submitting
                 ? isEdit
-                  ? "Saving…"
-                  : "Recording…"
+                  ? tc("saving")
+                  : t("common.recording")
                 : isEdit
-                  ? "Save edit"
+                  ? t("common.saveEdit")
                   : sharesMode
-                    ? "Record income (shares)"
+                    ? t("incomeExpense.recordIncomeShares")
                     : direction === "income"
-                      ? "Record income"
-                      : "Record expense"}
+                      ? t("incomeExpense.recordIncome")
+                      : t("incomeExpense.recordExpense")}
             </Button>
           </div>
         </form>

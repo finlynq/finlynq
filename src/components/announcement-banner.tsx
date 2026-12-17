@@ -9,12 +9,14 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Megaphone, AlertTriangle, X } from "lucide-react";
 import type { Announcement } from "@shared/types";
 
 export function AnnouncementBanner() {
   const [item, setItem] = useState<Announcement | null>(null);
+  const t = useTranslations("shell.announcement");
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +47,7 @@ export function AnnouncementBanner() {
   const warning = item.severity === "warning";
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 max-w-sm rounded-xl border border-border/50 bg-card p-4 shadow-lg">
+    <div className="fixed bottom-4 start-4 z-50 max-w-sm rounded-xl border border-border/50 bg-card p-4 shadow-lg">
       <div className="flex items-start gap-3">
         {warning ? (
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -63,19 +65,19 @@ export function AnnouncementBanner() {
               onClick={dismiss}
               className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
             >
-              What&apos;s new
+              {t("whatsNew")}
             </Link>
             <button
               onClick={dismiss}
               className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
             >
-              Dismiss
+              {t("dismiss")}
             </button>
           </div>
         </div>
         <button
           onClick={dismiss}
-          aria-label="Dismiss announcement"
+          aria-label={t("dismissAria")}
           className="text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" />

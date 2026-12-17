@@ -98,8 +98,18 @@ describe("self-hosted fonts", () => {
     const read = new Set([...appCss.matchAll(/var\((--font-[\w-]+)\)/g)].map((m) => m[1]));
     read.delete("--font-sans"); // the picker's runtime variable, set in globals.css
     read.delete("--font-mono");
+    read.delete("--font-locale"); // set on <html> from the locale registry's `font` (layout.tsx)
     expect(read.size).toBeGreaterThan(0);
     for (const v of read) expect(joined.has(v), v).toBe(true);
+  });
+
+  it("every font in the picker registry is a joined variable here (or the device font)", async () => {
+    const { FONTS } = await import("@/lib/fonts/registry");
+    for (const f of FONTS) {
+      if (f.covers === "device") continue;
+      const v = f.family.match(/^var\((--font-[\w-]+)\)$/)?.[1];
+      expect(v && joined.has(v), f.key).toBe(true);
+    }
   });
 
   it("every font folder carries its OFL licence", () => {
@@ -121,5 +131,17 @@ describe("self-hosted fonts", () => {
     expect(preloaded.sort()).toEqual(
       ["--font-geist-mono-latin", "--font-geist-sans-latin", "--font-instrument-serif-latin"].sort(),
     );
+  });
+
+  it("the Arabic default font is self-hosted and named by the locale and font registries", async () => {
+    const { LOCALES } = await import("@/lib/i18n/locales");
+    const { getFontDef } = await import("@/lib/fonts/registry");
+    const ar = LOCALES.find((l) => l.code === "ar")!;
+    expect(ar.defaultFont).toBe("ibm-plex-sans-arabic");
+    expect(getFontDef(ar.defaultFont).family).toBe("var(--font-ibm-plex-sans-arabic)");
+    expect(joined.get("--font-ibm-plex-sans-arabic")).toContain("--font-ibm-plex-sans-arabic-arabic");
+    for (const w of ["400", "500", "600", "700"]) {
+      expect(existsSync(path.join(FONTS_DIR, "ibm-plex-sans-arabic", `ibm-plex-sans-arabic-arabic-${w}.woff2`))).toBe(true);
+    }
   });
 });

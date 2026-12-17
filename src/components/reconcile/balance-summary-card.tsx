@@ -17,6 +17,7 @@
  * hint encouraging the user to upload a statement balance.
  */
 
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
@@ -49,13 +50,14 @@ export function BalanceSummaryCard({
   summary,
   loading,
 }: BalanceSummaryCardProps) {
+  const t = useTranslations("import.reconcile.balanceSummary");
   if (!summary && !loading) return null;
 
   if (loading || !summary) {
     return (
       <Card className="border-muted">
         <CardContent className="py-3 text-sm text-muted-foreground">
-          Loading balance summary…
+          {t("loading")}
         </CardContent>
       </Card>
     );
@@ -111,12 +113,12 @@ export function BalanceSummaryCard({
             <div>
               <div className={`text-xs ${labelTone}`}>
                 {latestAnchor ? (
-                  <>
-                    Bank says (as of{" "}
-                    <span className="font-mono">{latestAnchor.date}</span>)
-                  </>
+                  t.rich("bankSaysAsOf", {
+                    date: latestAnchor.date,
+                    mono: (chunks) => <bdi className="font-mono">{chunks}</bdi>,
+                  })
                 ) : (
-                  <>Bank says (no anchor yet)</>
+                  t("bankSaysNoAnchor")
                 )}
               </div>
               <div className={`font-mono font-medium ${valueTone}`}>
@@ -124,17 +126,17 @@ export function BalanceSummaryCard({
               </div>
             </div>
             <div>
-              <div className={`text-xs ${labelTone}`}>Finlynq has</div>
+              <div className={`text-xs ${labelTone}`}>{t("finlynqHas")}</div>
               <div className={`font-mono font-medium ${valueTone}`}>
                 {fmt(systemSideLatest, currency)}
               </div>
             </div>
             <div>
               <div className={`text-xs ${labelTone}`}>
-                {status === "no_anchor" ? "Status" : "Delta"}
+                {status === "no_anchor" ? t("status") : t("delta")}
               </div>
               {status === "balanced" && (
-                <div className="font-medium text-emerald-700">✓ Balanced</div>
+                <div className="font-medium text-emerald-700">{t("balanced")}</div>
               )}
               {status === "mismatch" && delta !== null && (
                 <div className="font-mono font-medium text-rose-700">
@@ -144,7 +146,7 @@ export function BalanceSummaryCard({
               )}
               {status === "no_anchor" && (
                 <div className="text-xs text-sky-800">
-                  Upload a statement balance to enable validation
+                  {t("uploadHint")}
                 </div>
               )}
             </div>

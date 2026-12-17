@@ -19,6 +19,10 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Announcement } from "@shared/types";
 import { SEEN_RELEASE_KEY, type LatestRelease, type WhatsNewRelease } from "@/lib/releases/whats-new";
+import { intlTag } from "@/lib/i18n/format-locale";
+import { useTranslations } from "next-intl";
+
+const ANNOUNCEMENT_CATEGORIES = ["news", "update", "maintenance"] as const;
 
 type ReleasesResponse =
   | { selfHosted: false }
@@ -30,12 +34,13 @@ function fmtDate(iso: string | null): string {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    : d.toLocaleDateString(intlTag(null), { year: "numeric", month: "short", day: "numeric" });
 }
 
 export default function WhatsNewPage() {
+  const t = useTranslations("whatsNew");
   const [items, setItems] = useState<Announcement[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [releases, setReleases] = useState<ReleasesResponse | null>(null);
   // The running release shows "New" until this browser has seen it once.
   const [unseenRelease, setUnseenRelease] = useState<string | null>(null);
@@ -59,7 +64,7 @@ export default function WhatsNewPage() {
         }
       })
       .catch(() => {
-        if (!cancelled) setError("Failed to load announcements.");
+        if (!cancelled) setError(true);
       });
     // Release notes: a failure just means no Releases section.
     fetch("/api/whats-new/releases")
@@ -93,17 +98,17 @@ export default function WhatsNewPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">What&apos;s New</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Product news, updates, and announcements.
+          {t("subtitle")}
         </p>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive">{t("loadError")}</p>}
 
       {showEmpty && (
         <Card className="p-8 text-center text-sm text-muted-foreground">
-          No announcements yet. Check back soon.
+          {t("empty")}
         </Card>
       )}
 
@@ -120,19 +125,21 @@ export default function WhatsNewPage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-foreground">{a.title}</span>
+                    <span className="font-medium text-foreground"><bdi>{a.title}</bdi></span>
                     {!a.read && (
-                      <Badge className="bg-primary/15 text-primary">New</Badge>
+                      <Badge className="bg-primary/15 text-primary">{t("new")}</Badge>
                     )}
                     <Badge variant="outline" className="capitalize">
-                      {a.category}
+                      {(ANNOUNCEMENT_CATEGORIES as readonly string[]).includes(a.category)
+                        ? t(`categories.${a.category as (typeof ANNOUNCEMENT_CATEGORIES)[number]}`)
+                        : a.category}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
                       {fmtDate(a.publishedAt ?? a.createdAt)}
                     </span>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
-                    {a.body}
+                    <bdi>{a.body}</bdi>
                   </p>
                 </div>
               </div>
@@ -144,8 +151,8 @@ export default function WhatsNewPage() {
       {self && self.releases.length > 0 && (
         <section className="mt-8 space-y-3" aria-labelledby="releases-heading">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="releases-heading" className="text-lg font-semibold tracking-tight">Releases</h2>
-            {self.running && <span className="text-sm text-muted-foreground">You&apos;re on v{self.running}</span>}
+            <h2 id="releases-heading" className="text-lg font-semibold tracking-tight">{t("releases.title")}</h2>
+            {self.running && <span className="text-sm text-muted-foreground">{t("releases.running", { version: self.running })}</span>}
           </div>
 
           {self.latest && (
@@ -153,12 +160,15 @@ export default function WhatsNewPage() {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
                 <Rocket className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <span className="flex-1">
-                  <span className="font-medium">v{self.latest.version} is available</span>
-                  {self.latest.publishedAt ? ` (released ${fmtDate(self.latest.publishedAt)})` : ""}. Update with{" "}
-                  <code className="rounded bg-muted px-1 py-0.5 text-xs">docker compose pull</code> and restart.
+                  {t.rich(self.latest.publishedAt ? "releases.availableOn" : "releases.available", {
+                    version: self.latest.version,
+                    date: fmtDate(self.latest.publishedAt),
+                    b: (chunks) => <span className="font-medium">{chunks}</span>,
+                    code: (chunks) => <code className="rounded bg-muted px-1 py-0.5 text-xs">{chunks}</code>,
+                  })}
                 </span>
                 <a href={self.latest.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs underline">
-                  What&apos;s in it <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  {t("releases.whatsInIt")} <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               </div>
             </Card>
@@ -169,21 +179,21 @@ export default function WhatsNewPage() {
             return (
               <Card key={r.slug} className="p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-foreground">{r.name}</span>
-                  {running && <Badge variant="outline">Running</Badge>}
-                  {running && unseenRelease === r.version && <Badge className="bg-primary/15 text-primary">New</Badge>}
+                  <span className="font-medium text-foreground"><bdi>{r.name}</bdi></span>
+                  {running && <Badge variant="outline">{t("releases.runningBadge")}</Badge>}
+                  {running && unseenRelease === r.version && <Badge className="bg-primary/15 text-primary">{t("new")}</Badge>}
                   <span className="text-xs text-muted-foreground">{fmtDate(r.date)}</span>
                 </div>
-                <p className="mt-2 text-sm text-muted-foreground">{r.tagline}</p>
+                <p className="mt-2 text-sm text-muted-foreground"><bdi>{r.tagline}</bdi></p>
                 <details className="mt-2 text-sm" open={running}>
-                  <summary className="cursor-pointer text-xs font-medium text-primary">Highlights</summary>
+                  <summary className="cursor-pointer text-xs font-medium text-primary">{t("releases.highlights")}</summary>
                   <div className="mt-2 space-y-3">
                     {r.sections.map((s) => (
                       <div key={s.heading}>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.heading}</p>
-                        <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"><bdi>{s.heading}</bdi></p>
+                        <ul className="mt-1 list-disc space-y-1 ps-5 text-muted-foreground">
                           {s.items.map((item, i) => (
-                            <li key={i}>{item}</li>
+                            <li key={i}><bdi>{item}</bdi></li>
                           ))}
                         </ul>
                       </div>
@@ -191,14 +201,14 @@ export default function WhatsNewPage() {
                   </div>
                 </details>
                 <a href={r.githubUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs underline">
-                  Release on GitHub <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  {t("releases.onGithub")} <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               </Card>
             );
           })}
 
           {self.updateCheck === "off" && (
-            <p className="text-xs text-muted-foreground">Checking GitHub for newer releases is turned off on this server (PF_UPDATE_CHECK).</p>
+            <p className="text-xs text-muted-foreground">{t("releases.updateCheckOff")}</p>
           )}
         </section>
       )}

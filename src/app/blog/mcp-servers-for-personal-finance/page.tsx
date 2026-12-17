@@ -161,21 +161,21 @@ export default function McpServersForPersonalFinancePage() {
           <div className="not-prose overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="border-b border-border text-left">
-                  <th className="py-2 pr-4 font-semibold">App</th>
-                  <th className="py-2 pr-4 font-semibold">First-party MCP?</th>
-                  <th className="py-2 pr-4 font-semibold">Official API?</th>
+                <tr className="border-b border-border text-start">
+                  <th className="py-2 pe-4 font-semibold">App</th>
+                  <th className="py-2 pe-4 font-semibold">First-party MCP?</th>
+                  <th className="py-2 pe-4 font-semibold">Official API?</th>
                   <th className="py-2 font-semibold">How AI connects</th>
                 </tr>
               </thead>
               <tbody>
                 {LANDSCAPE.map((row) => (
                   <tr key={row.app} className="border-b border-border/60 align-top">
-                    <td className="py-2.5 pr-4 font-medium whitespace-nowrap">
+                    <td className="py-2.5 pe-4 font-medium whitespace-nowrap">
                       {row.app}
                     </td>
-                    <td className="py-2.5 pr-4">{row.firstParty}</td>
-                    <td className="py-2.5 pr-4">{row.api}</td>
+                    <td className="py-2.5 pe-4">{row.firstParty}</td>
+                    <td className="py-2.5 pe-4">{row.api}</td>
                     <td className="py-2.5">{row.connects}</td>
                   </tr>
                 ))}
@@ -202,7 +202,7 @@ export default function McpServersForPersonalFinancePage() {
             ways:
           </p>
 
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>What you hand over.</strong> The best case is a scoped
               OAuth grant or a revocable API token. The worst case is your
@@ -228,7 +228,7 @@ export default function McpServersForPersonalFinancePage() {
             A quick checklist before you connect any AI to your finances
           </h2>
 
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               Prefer OAuth or a revocable token. Never paste your banking or
               app password into an MCP config if there is any alternative.

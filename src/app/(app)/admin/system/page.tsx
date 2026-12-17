@@ -413,7 +413,7 @@ export default function AdminSystemPage() {
             <Server className="h-5 w-5 text-primary" />
             <h1 className="text-2xl font-bold tracking-tight">Server Health</h1>
             {data?.env && (
-              <Badge variant="outline" className="ml-1 uppercase">
+              <Badge variant="outline" className="ms-1 uppercase">
                 {data.env}
               </Badge>
             )}
@@ -436,7 +436,7 @@ export default function AdminSystemPage() {
             Auto-refresh
           </label>
           <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`me-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
         </div>
@@ -458,7 +458,7 @@ export default function AdminSystemPage() {
                 <Badge variant="outline" className="text-[10px] font-normal">
                   whole VPS
                 </Badge>
-                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                <span className="ms-1 text-xs font-normal text-muted-foreground">
                   {sys.hostname} · {sys.cores} cores · node {sys.nodeVersion} · up{" "}
                   {fmtUptime(sys.osUptimeS)}
                 </span>
@@ -545,7 +545,7 @@ export default function AdminSystemPage() {
                 <Badge variant="outline" className="text-[10px] font-normal">
                   this env
                 </Badge>
-                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                <span className="ms-1 text-xs font-normal text-muted-foreground">
                   what consumed time — routes, rebuilds, jobs (ranked by total wall-clock)
                 </span>
               </CardTitle>
@@ -574,7 +574,7 @@ export default function AdminSystemPage() {
                 <Badge variant="outline" className="text-[10px] font-normal">
                   this env
                 </Badge>
-                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                <span className="ms-1 text-xs font-normal text-muted-foreground">
                   {data?.db.activeQueries.length ?? 0} active
                   {data?.db.connCounts.length
                     ? ` · ${data.db.connCounts.map((c) => `${c.count} ${c.state}`).join(", ")}`
@@ -604,7 +604,7 @@ export default function AdminSystemPage() {
                 <Badge variant="outline" className="text-[10px] font-normal">
                   this env
                 </Badge>
-                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                <span className="ms-1 text-xs font-normal text-muted-foreground">
                   {data?.snapshots.total.toLocaleString() ?? 0} rows (
                   {data?.snapshots.cash.toLocaleString() ?? 0} cash ·{" "}
                   {data?.snapshots.inv.toLocaleString() ?? 0} investment)
@@ -731,7 +731,7 @@ export default function AdminSystemPage() {
               </div>
               <Link
                 href="/admin/api-log"
-                className="ml-auto inline-flex items-center gap-1.5 text-primary hover:underline"
+                className="ms-auto inline-flex items-center gap-1.5 text-primary hover:underline"
               >
                 Full API log <ExternalLink className="h-3.5 w-3.5" />
               </Link>

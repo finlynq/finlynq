@@ -7,8 +7,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/currency";
-import type { HealthData } from "./types";
+import { formatCurrency, formatPercent } from "@/lib/currency";
+import type { HealthData, HealthText } from "./types";
+import { useLocale, useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 
 interface HealthInfoDialogProps {
   data: HealthData;
@@ -16,41 +18,57 @@ interface HealthInfoDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const COMPONENT_BLURBS: Record<
-  string,
-  { what: string; formula: string; note?: string }
-> = {
-  "Savings Rate": {
-    what: "Income minus expenses, divided by income, over the last 3 months.",
-    formula: "score = (savingsRate × 500), clamped to 0-100",
-    note: "20% savings rate maps to a perfect 100. Categories with type 'I' (income) and 'E' (expense) are counted; transfers and true-ups are excluded.",
-  },
-  "Debt-to-Income": {
-    what: "Trailing-12-month debt payments divided by trailing-12-month income.",
-    formula: "score = (1 - DTI) × 100, clamped to 0-100",
-    note: "Debt payments = sum of negative amounts on liability accounts. Annualizing a 3-month window distorts in months with skewed payment timing, so this uses the full 12 months on both sides.",
-  },
-  "Emergency Fund": {
-    what: "Liquid cash divided by average monthly expenses.",
-    formula: "score = (monthsCovered / 6) × 100, clamped to 0-100",
-    note: "Liquid assets exclude investment accounts (uses accounts.is_investment) and any asset group outside Banks / Cash Accounts / Cash / Savings / Chequing / Checking. 6 months of expenses = perfect 100.",
-  },
-  "Net Worth Trend": {
-    what: "Change in total net worth over the last 90 days.",
-    formula: "score = 50 + (magnitudePct × 5), clamped to 0-100",
-    note: "−10% magnitude scores 0; flat scores 50; +10% scores 100. The component is EXCLUDED (not penalized at 50) when your transaction history is shorter than 60 days.",
-  },
-  "Budget Adherence": {
-    what: "Number of current-month budgets where spending is under the cap, out of total budgets.",
-    formula: "score = (onTrack / totalBudgets) × 100",
-    note: "Excluded entirely when no budgets are set — the remaining components renormalize across what's left.",
-  },
-  "Age of Money": {
-    what: "Average number of days between when a dollar entered as income and when it left as an expense (FIFO matched).",
-    formula: "score = (ageInDays / 30) × 100, clamped to 0-100",
-    note: "30+ days of cash buffer = perfect 100. Excluded when there's not enough income/expense history to match.",
-  },
-};
+/**
+ * The server names each component in English (financial-health.ts); those
+ * names are the lookup keys here and are translated at display time.
+ */
+export const HEALTH_COMPONENT_KEYS = {
+  "Savings Rate": "savingsRate",
+  "Debt-to-Income": "debtToIncome",
+  "Emergency Fund": "emergencyFund",
+  "Net Worth Trend": "netWorthTrend",
+  "Budget Adherence": "budgetAdherence",
+  "Age of Money": "ageOfMoney",
+} as const;
+type ComponentKey = (typeof HEALTH_COMPONENT_KEYS)[keyof typeof HEALTH_COMPONENT_KEYS];
+
+export function componentKey(name: string): ComponentKey | null {
+  return (HEALTH_COMPONENT_KEYS as Record<string, ComponentKey>)[name] ?? null;
+}
+
+/** The grade is one of a fixed set of English words from the server. */
+export const HEALTH_GRADE_KEYS = {
+  Excellent: "excellent",
+  Good: "good",
+  Fair: "fair",
+  "Needs Work": "needsWork",
+} as const;
+type GradeKey = (typeof HEALTH_GRADE_KEYS)[keyof typeof HEALTH_GRADE_KEYS];
+
+export function gradeKey(grade: string): GradeKey | null {
+  return (HEALTH_GRADE_KEYS as Record<string, GradeKey>)[grade] ?? null;
+}
+
+/**
+ * The server writes each component's detail and the net-worth note in
+ * English and also sends them as `serverText.health` message keys. English
+ * shows the server's own sentence; any other language renders the key.
+ */
+export function useHealthText(): (english: string, text: HealthText | undefined) => string {
+  const th = useTranslations("serverText.health");
+  const english = useLocale() === "en";
+  return (sentence, text) => {
+    if (english || !text || !th.has(text.key as never)) return sentence;
+    const values: Record<string, string | number> = {};
+    for (const [k, v] of Object.entries(text.values ?? {})) {
+      // Percentages and signed day counts read left to right inside the sentence.
+      values[k] = k === "pct" ? formatPercent(Number(v), { minDecimals: String(v).split(".")[1]?.length ?? 0 }) : k === "trend" ? ltrIsolate(String(v)) : v;
+    }
+    const detail = th(text.key as never, values as never);
+    if (!text.caveat || !th.has(text.caveat as never)) return detail;
+    return th(text.caveat as never, { detail } as never);
+  };
+}
 
 function fmtMoney(amount: number, currency: string): string {
   return formatCurrency(amount, currency, { decimals: 0 });
@@ -69,27 +87,35 @@ function ComponentBlock({
   detail: string;
   excluded?: boolean;
 }) {
-  const blurb = COMPONENT_BLURBS[name];
+  const t = useTranslations("dashboard.healthInfo");
+  const key = componentKey(name);
+  const blurb = key
+    ? {
+        what: t(`blurbs.${key}.what`),
+        formula: t(`blurbs.${key}.formula`),
+        note: t(`blurbs.${key}.note`),
+      }
+    : null;
   const weightPct = weight != null ? Math.round(weight * 100) : null;
   return (
     <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-sm font-semibold">{name}</h4>
+        <h4 className="text-sm font-semibold">{key ? t(`components.${key}`) : name}</h4>
         {excluded ? (
           <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Excluded
+            {t("excluded")}
           </span>
         ) : (
           <div className="text-xs tabular-nums text-muted-foreground">
             <span className="font-semibold text-foreground">{score}</span>
             <span className="opacity-50"> / 100</span>
             {weightPct != null ? (
-              <span className="ml-2 opacity-70">weight {weightPct}%</span>
+              <span className="ms-2 opacity-70">{t("weight", { pct: formatPercent(weightPct) })}</span>
             ) : null}
           </div>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">Your data: {detail}</p>
+      <p className="text-xs text-muted-foreground">{t("yourData", { detail })}</p>
       {blurb ? (
         <>
           <p className="text-xs text-muted-foreground">{blurb.what}</p>
@@ -106,6 +132,14 @@ function ComponentBlock({
 }
 
 export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogProps) {
+  const t = useTranslations("dashboard.healthInfo");
+  const tg = useTranslations("dashboard.healthGrade");
+  const healthText = useHealthText();
+  const componentName = (name: string) => {
+    const key = componentKey(name);
+    return key ? t(`components.${key}`) : name;
+  };
+  const grade = gradeKey(data.grade);
   const reporting = data.reportingCurrency ?? "CAD";
   const totals = data.totals;
   const excluded = data.excludedComponents ?? [];
@@ -124,41 +158,40 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
 
   const byName = new Map<string, { score?: number; weight?: number; detail: string; excluded: boolean }>();
   for (const c of data.components) {
-    byName.set(c.name, { score: c.score, weight: c.weight, detail: c.detail, excluded: false });
+    byName.set(c.name, { score: c.score, weight: c.weight, detail: healthText(c.detail, c.detailText), excluded: false });
   }
   for (const e of excluded) {
-    byName.set(e.name, { detail: e.detail, excluded: true });
+    byName.set(e.name, { detail: healthText(e.detail, e.detailText), excluded: true });
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
-          <DialogTitle>How is the Financial Health score calculated?</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            Six components, each scored 0-100 and weighted to produce your overall score.
-            Components without enough data are excluded — the remaining weights renormalize so
-            you&apos;re never penalized for a gap.
+            {t("description")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto pe-1 space-y-3">
           <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
             <div className="flex items-baseline justify-between">
-              <h4 className="text-sm font-semibold">Overall Score</h4>
+              <h4 className="text-sm font-semibold">{t("overallScore")}</h4>
               <div className="text-xs tabular-nums">
                 <span className="text-base font-bold">{data.score}</span>
-                <span className="text-muted-foreground"> / 100 — {data.grade}</span>
+                <span className="text-muted-foreground"> / 100 — {grade ? tg(grade) : data.grade}</span>
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Weighted average of the six component scores (sub-scores summed un-rounded, the final
-              score is rounded once at the end to avoid off-by-one drift). All money totals below
-              are in <span className="font-mono">{reporting}</span>.
+              {t.rich("overallExplain", {
+                code: (c) => <span className="font-mono">{c}</span>,
+                currency: reporting,
+              })}
             </p>
             {excluded.length > 0 ? (
               <p className="text-[11px] text-muted-foreground/80">
-                Renormalized after excluding: {excluded.map((e) => e.name).join(", ")}.
+                {t("renormalized", { names: excluded.map((e) => componentName(e.name)).join(", ") })}
               </p>
             ) : null}
           </div>
@@ -180,11 +213,11 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
 
           {totals ? (
             <div className="rounded-lg border bg-muted/30 p-3 space-y-1.5">
-              <h4 className="text-sm font-semibold">Your inputs</h4>
+              <h4 className="text-sm font-semibold">{t("yourInputs")}</h4>
               <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
                 {totals.totalIncome3m ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Income (3m)</dt>
+                    <dt className="text-muted-foreground">{t("income3m")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(totals.totalIncome3m.amount, totals.totalIncome3m.currency)}
                     </dd>
@@ -192,7 +225,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.totalExpenses3m ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Expenses (3m)</dt>
+                    <dt className="text-muted-foreground">{t("expenses3m")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(totals.totalExpenses3m.amount, totals.totalExpenses3m.currency)}
                     </dd>
@@ -200,7 +233,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.avgMonthlyExpenses3m ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Avg monthly expenses</dt>
+                    <dt className="text-muted-foreground">{t("avgMonthlyExpenses")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(
                         totals.avgMonthlyExpenses3m.amount,
@@ -211,7 +244,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.totalIncome12m ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Income (12m)</dt>
+                    <dt className="text-muted-foreground">{t("income12m")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(totals.totalIncome12m.amount, totals.totalIncome12m.currency)}
                     </dd>
@@ -219,7 +252,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.totalDebtPayments12m ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Debt payments (12m)</dt>
+                    <dt className="text-muted-foreground">{t("debtPayments12m")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(
                         totals.totalDebtPayments12m.amount,
@@ -230,7 +263,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.totalLiabilities ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Total liabilities</dt>
+                    <dt className="text-muted-foreground">{t("totalLiabilities")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(
                         totals.totalLiabilities.amount,
@@ -241,7 +274,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.liquidAssets ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Liquid assets</dt>
+                    <dt className="text-muted-foreground">{t("liquidAssets")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(totals.liquidAssets.amount, totals.liquidAssets.currency)}
                     </dd>
@@ -249,7 +282,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.netWorthToday ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Net worth (today)</dt>
+                    <dt className="text-muted-foreground">{t("netWorthToday")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(totals.netWorthToday.amount, totals.netWorthToday.currency)}
                     </dd>
@@ -257,7 +290,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.netWorth90DaysAgo ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Net worth (90d ago)</dt>
+                    <dt className="text-muted-foreground">{t("netWorth90d")}</dt>
                     <dd className="tabular-nums">
                       {fmtMoney(
                         totals.netWorth90DaysAgo.amount,
@@ -268,11 +301,11 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                 ) : null}
                 {totals.ageOfMoneyDays != null && totals.ageOfMoneyDays > 0 ? (
                   <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Age of money</dt>
+                    <dt className="text-muted-foreground">{t("ageOfMoney")}</dt>
                     <dd className="tabular-nums">
-                      {totals.ageOfMoneyDays}d
+                      {t("days", { days: String(totals.ageOfMoneyDays) })}
                       {totals.ageOfMoneyTrendDays != null && totals.ageOfMoneyTrendDays !== 0
-                        ? ` (${totals.ageOfMoneyTrendDays > 0 ? "+" : ""}${totals.ageOfMoneyTrendDays}d trend)`
+                        ? t("trend", { days: ltrIsolate(`${totals.ageOfMoneyTrendDays > 0 ? "+" : ""}${totals.ageOfMoneyTrendDays}`) })
                         : ""}
                     </dd>
                   </div>
@@ -285,7 +318,7 @@ export function HealthInfoDialog({ data, open, onOpenChange }: HealthInfoDialogP
                   price holdings; say so rather than let a smaller number look
                   like a disagreement between two screens. */}
               {data.netWorthBasis === "ledger" && data.netWorthNote ? (
-                <p className="text-xs text-muted-foreground">{data.netWorthNote}</p>
+                <p className="text-xs text-muted-foreground">{healthText(data.netWorthNote, data.netWorthNoteText)}</p>
               ) : null}
             </div>
           ) : null}

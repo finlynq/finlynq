@@ -14,6 +14,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useReturnTo } from "@/lib/hooks/useReturnTo";
 import Link from "next/link";
 import {
@@ -45,6 +47,8 @@ export default function SwapForm() {
 
 function SwapCreateForm() {
   const router = useRouter();
+  const t = useTranslations("portfolioForms");
+  const tc = useTranslations("common");
   // GH #512 — Cancel / Save go back to the list this was opened from.
   const returnTo = useReturnTo();
   const { editId, isEdit } = useEditId();
@@ -53,9 +57,7 @@ function SwapCreateForm() {
     usePortfolioFormData({
       editId,
       opType: "swap",
-      opMismatchMessage: () =>
-        "This swap was created before the swap-edit migration and can't be loaded as a unit. " +
-        "Delete the sell + buy legs separately from the transactions list, then re-record the swap.",
+      opMismatchMessage: () => t("swap.opMismatch"),
     });
 
   const [accountId, setAccountId] = useState<string>("");
@@ -156,25 +158,25 @@ function SwapCreateForm() {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!accountId) e.accountId = "Pick an account";
-    if (!sourceHoldingId) e.sourceHoldingId = "Pick a source holding";
-    if (!destHoldingId) e.destHoldingId = "Pick a destination holding";
+    if (!accountId) e.accountId = t("validation.pickAccount");
+    if (!sourceHoldingId) e.sourceHoldingId = t("swap.pickSourceHolding");
+    if (!destHoldingId) e.destHoldingId = t("swap.pickDestHolding");
     if (sourceHoldingId && destHoldingId && sourceHoldingId === destHoldingId) {
-      e.destHoldingId = "Source and destination must differ";
+      e.destHoldingId = t("validation.sourceDestDiffer");
     }
     const sQty = parseFloat(sourceQty);
     if (!sourceQty || Number.isNaN(sQty) || sQty <= 0)
-      e.sourceQty = "Source qty must be > 0";
+      e.sourceQty = t("swap.sourceQtyPositive");
     const sProceeds = parseFloat(sourceProceeds);
     if (!sourceProceeds || Number.isNaN(sProceeds) || sProceeds <= 0)
-      e.sourceProceeds = "Source proceeds must be > 0";
+      e.sourceProceeds = t("swap.sourceProceedsPositive");
     const dQty = parseFloat(destQty);
     if (!destQty || Number.isNaN(dQty) || dQty <= 0)
-      e.destQty = "Destination qty must be > 0";
+      e.destQty = t("swap.destQtyPositive");
     const dCost = parseFloat(destCost);
     if (!destCost || Number.isNaN(dCost) || dCost <= 0)
-      e.destCost = "Destination cost must be > 0";
-    if (!date) e.date = "Pick a date";
+      e.destCost = t("swap.destCostPositive");
+    if (!date) e.date = t("validation.pickDate");
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -209,16 +211,16 @@ function SwapCreateForm() {
           .catch(() => ({}));
         if (data.code === "cash_sleeve_not_found") {
           setSubmitError(
-            `No ${data.currency ?? ""} cash sleeve exists in this account. Create one via the account's Cash sleeves panel first.`,
+            t("errors.noCashSleeveCreate", { currency: ltrIsolate(data.currency ?? "") }),
           );
         } else {
-          setSubmitError(data.error ?? `Save failed (${res.status})`);
+          setSubmitError(data.error ?? t("errors.saveFailedStatus", { status: res.status }));
         }
         return;
       }
       router.push(returnTo ?? "/transactions");
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error ? err.message : "Save failed");
+      setSubmitError(err instanceof Error ? err.message : t("errors.saveFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -228,7 +230,7 @@ function SwapCreateForm() {
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground">
-          Loading…
+          {tc("loading")}
         </CardContent>
       </Card>
     );
@@ -246,14 +248,14 @@ function SwapCreateForm() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>No investment accounts</CardTitle>
+          <CardTitle>{t("common.noInvestmentAccounts")}</CardTitle>
           <CardDescription>
-            Swaps require an investment account.
+            {t("swap.noAccountsDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Link href="/accounts" className="text-sm text-primary underline">
-            Go to Accounts →
+            {t("common.goToAccounts")} <span className="inline-block rtl-mirror">→</span>
           </Link>
         </CardContent>
       </Card>
@@ -268,16 +270,15 @@ function SwapCreateForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{isEdit ? "Edit Swap" : "Swap"}</CardTitle>
+        <CardTitle>{isEdit ? t("swap.editTitle") : t("swap.title")}</CardTitle>
         <CardDescription>
-          Sell one holding and buy another in the same account on the same date.
-          Both legs use the same cash sleeve.
+          {t("swap.description")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Account</Label>
+            <Label>{t("fields.account")}</Label>
             <Select
               items={accountLabelById}
               value={accountId}
@@ -288,12 +289,12 @@ function SwapCreateForm() {
               }}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Pick an investment account" />
+                <SelectValue placeholder={t("placeholders.pickInvestmentAccount")} />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} side="bottom">
                 {investmentAccounts.map((a) => (
                   <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name ?? `#${a.id}`} ({a.currency})
+                    <bdi>{a.name ?? `#${a.id}`}</bdi> ({a.currency})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -305,7 +306,7 @@ function SwapCreateForm() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Source holding (sell)</Label>
+              <Label>{t("swap.sourceHolding")}</Label>
               <Select
                 items={sourceHoldingLabelById}
                 value={sourceHoldingId}
@@ -316,13 +317,13 @@ function SwapCreateForm() {
                 disabled={!selectedAccount}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pick a holding" />
+                  <SelectValue placeholder={t("placeholders.pickHolding")} />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
                   {accountHoldings.map((h) => (
                     <SelectItem key={h.id} value={String(h.id)}>
                       {h.symbol ? `${h.symbol} — ` : ""}
-                      {h.name ?? `#${h.id}`} ({h.currency})
+                      <bdi>{h.name ?? `#${h.id}`}</bdi> ({h.currency})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -334,7 +335,7 @@ function SwapCreateForm() {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Destination holding (buy)</Label>
+              <Label>{t("swap.destHolding")}</Label>
               <Select
                 items={destHoldingLabelById}
                 value={destHoldingId}
@@ -342,13 +343,13 @@ function SwapCreateForm() {
                 disabled={!selectedAccount || !sourceHoldingId}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pick a holding" />
+                  <SelectValue placeholder={t("placeholders.pickHolding")} />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
                   {destHoldings.map((h) => (
                     <SelectItem key={h.id} value={String(h.id)}>
                       {h.symbol ? `${h.symbol} — ` : ""}
-                      {h.name ?? `#${h.id}`} ({h.currency})
+                      <bdi>{h.name ?? `#${h.id}`}</bdi> ({h.currency})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -363,19 +364,20 @@ function SwapCreateForm() {
 
           {currencyMismatch && (
             <div className="rounded-md border border-amber-500/50 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-              Source ({sourceHolding?.currency}) and destination (
-              {destHolding?.currency}) currencies differ. The server will reject
-              this — FX-convert first, then swap inside the new currency.
+              {t("swap.currencyMismatch", {
+                from: ltrIsolate(sourceHolding?.currency ?? ""),
+                to: ltrIsolate(destHolding?.currency ?? ""),
+              })}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>
-                Source qty{" "}
+                {t("swap.sourceQty")}{" "}
                 {sourceHolding ? (
                   <span className="text-muted-foreground text-xs">
-                    ({sourceHolding.symbol ?? sourceHolding.name ?? ""})
+                    (<bdi>{sourceHolding.symbol ?? sourceHolding.name ?? ""}</bdi>)
                   </span>
                 ) : null}
               </Label>
@@ -393,7 +395,7 @@ function SwapCreateForm() {
             </div>
             <div className="space-y-1.5">
               <Label>
-                Source proceeds{" "}
+                {t("swap.sourceProceeds")}{" "}
                 {sourceHolding ? (
                   <span className="text-muted-foreground text-xs">
                     ({sourceHolding.currency})
@@ -419,10 +421,10 @@ function SwapCreateForm() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>
-                Destination qty{" "}
+                {t("swap.destQty")}{" "}
                 {destHolding ? (
                   <span className="text-muted-foreground text-xs">
-                    ({destHolding.symbol ?? destHolding.name ?? ""})
+                    (<bdi>{destHolding.symbol ?? destHolding.name ?? ""}</bdi>)
                   </span>
                 ) : null}
               </Label>
@@ -440,7 +442,7 @@ function SwapCreateForm() {
             </div>
             <div className="space-y-1.5">
               <Label>
-                Destination cost{" "}
+                {t("swap.destCost")}{" "}
                 {destHolding ? (
                   <span className="text-muted-foreground text-xs">
                     ({destHolding.currency})
@@ -462,7 +464,7 @@ function SwapCreateForm() {
           </div>
 
           <div className="space-y-1.5">
-            <Label>Date</Label>
+            <Label>{t("fields.date")}</Label>
             <Input
               type="date"
               value={date}
@@ -475,20 +477,20 @@ function SwapCreateForm() {
 
           <div className="space-y-1.5">
             <Label>
-              Payee{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.payee")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input
               value={payee}
               onChange={(e) => setPayee(e.target.value)}
-              placeholder="Broker name"
+              placeholder={t("placeholders.brokerName")}
             />
           </div>
 
           <div className="space-y-1.5">
             <Label>
-              Note{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.note")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input
               value={note}
@@ -509,10 +511,10 @@ function SwapCreateForm() {
               onClick={() => router.push(returnTo ?? "/portfolio/new")}
               disabled={submitting}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button type="submit" className="flex-1" disabled={submitting}>
-              {submitting ? "Saving…" : isEdit ? "Save edit" : "Record swap"}
+              {submitting ? tc("saving") : isEdit ? t("common.saveEdit") : t("swap.submit")}
             </Button>
           </div>
         </form>

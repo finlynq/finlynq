@@ -48,7 +48,7 @@ export default function AccountDeletionPage() {
             You delete your account from the Finlynq web app. It applies to your
             whole account, whether or not you also use the Android app.
           </p>
-          <ol className="list-decimal pl-6 space-y-1.5">
+          <ol className="list-decimal ps-6 space-y-1.5">
             <li>
               Open <a className="underline underline-offset-2 hover:text-primary" href="https://finlynq.com">finlynq.com</a>{" "}
               in a browser and sign in with your username (or email) and password.
@@ -101,7 +101,7 @@ export default function AccountDeletionPage() {
             Deleting your account removes <strong>every record scoped to your
             account</strong>, in a single database transaction. This includes:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>Your account identity: username, email, and password hash.</li>
             <li>
               All financial data you entered or imported: accounts, transactions,
@@ -116,7 +116,7 @@ export default function AccountDeletionPage() {
           <h2 className="text-xl font-semibold mt-12 mb-3">
             What is briefly retained, and for how long
           </h2>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>Operational logs</strong> (IP address, user agent, URL path,
               status code) are retained for <strong>30 days</strong> for abuse

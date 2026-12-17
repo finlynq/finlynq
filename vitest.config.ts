@@ -64,6 +64,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    // next-intl hooks render the real English catalog (docs/localization.md).
+    setupFiles: ["tests/setup/intl.ts"],
     // FINLYNQ-271 — run test FILES sequentially (not in parallel workers). The
     // DB-gated suites (readonly-contract, upload-statement-idempotency,
     // reconcile-flow-eval) share ONE `finlynq_test` database and each calls

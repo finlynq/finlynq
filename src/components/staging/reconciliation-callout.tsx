@@ -33,6 +33,8 @@
  * numerically. Cross-currency FX of the bank-ledger figure is out of scope.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { useTranslations } from "next-intl";
 import { CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/currency";
@@ -60,6 +62,7 @@ export interface ReconciliationCalloutProps {
 const MATCH_TOLERANCE = 0.01;
 
 export function ReconciliationCallout(props: ReconciliationCalloutProps) {
+  const t = useTranslations("import.staging.callout");
   const {
     statementBalance,
     statementBalanceDate,
@@ -84,7 +87,7 @@ export function ReconciliationCallout(props: ReconciliationCalloutProps) {
         <CardContent className="py-3 px-4 flex items-center gap-2 text-sm text-muted-foreground">
           <Info className="h-4 w-4 shrink-0" />
           <span>
-            No account linked — statement balance not reconcilable.
+            {t("noAccount")}
           </span>
         </CardContent>
       </Card>
@@ -102,12 +105,11 @@ export function ReconciliationCallout(props: ReconciliationCalloutProps) {
         <CardContent className="py-3 px-4 flex items-center gap-2 text-sm text-muted-foreground">
           <Info className="h-4 w-4 shrink-0" />
           <span>
-            Statement says{" "}
-            <span className="font-mono">
-              {formatCurrency(statementBalance, ccy)}
-            </span>
-            {statementBalanceDate ? ` as of ${statementBalanceDate}` : ""} — the
-            bank ledger has no balance yet to compare against.
+            {t.rich(statementBalanceDate ? "noLedgerBalanceAsOf" : "noLedgerBalance", {
+              amount: formatCurrency(statementBalance, ccy),
+              date: statementBalanceDate ?? "",
+              mono: (chunks) => <bdi className="font-mono">{chunks}</bdi>,
+            })}
           </span>
         </CardContent>
       </Card>
@@ -136,20 +138,20 @@ export function ReconciliationCallout(props: ReconciliationCalloutProps) {
           >
             <div>
               <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                Statement says
+                {t("statementSays")}
               </p>
               <p className="text-lg font-mono font-semibold mt-1">
                 {formatCurrency(statementBalance, ccy)}
               </p>
               {statementBalanceDate && (
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  as of {statementBalanceDate}
+                  {t("asOf", { date: ltrIsolate(statementBalanceDate) })}
                 </p>
               )}
             </div>
             <div>
               <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                Bank ledger has
+                {t("bankLedgerHas")}
               </p>
               <p
                 className={`text-lg font-mono font-semibold mt-1 ${hasPending ? "" : resultCls}`}
@@ -160,7 +162,7 @@ export function ReconciliationCallout(props: ReconciliationCalloutProps) {
             {hasPending && (
               <div>
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                  After sending {sendCount} {sendCount === 1 ? "row" : "rows"}
+                  {t("afterSending", { count: sendCount })}
                 </p>
                 <p
                   className={`text-lg font-mono font-semibold mt-1 ${resultCls}`}
@@ -174,23 +176,22 @@ export function ReconciliationCallout(props: ReconciliationCalloutProps) {
             {isMatch ? (
               <CheckCircle2
                 className="h-6 w-6 text-emerald-600 dark:text-emerald-400"
-                aria-label="Reconciled — bank ledger matches statement"
+                aria-label={t("reconciledAria")}
               />
             ) : (
               <AlertTriangle
                 className="h-6 w-6 text-amber-600 dark:text-amber-400"
-                aria-label="Mismatch — bank ledger does not match statement"
+                aria-label={t("mismatchAria")}
               />
             )}
           </div>
         </div>
         {!isMatch && (
           <p className="text-xs text-muted-foreground mt-3">
-            Difference of{" "}
-            <span className="font-mono">
-              {formatCurrency(Math.abs(result - statementBalance), ccy)}
-            </span>
-            . Statements often lag — pending transactions may not have cleared.
+            {t.rich("difference", {
+              amount: formatCurrency(Math.abs(result - statementBalance), ccy),
+              mono: (chunks) => <bdi className="font-mono">{chunks}</bdi>,
+            })}
           </p>
         )}
       </CardContent>

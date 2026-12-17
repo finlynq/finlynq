@@ -19,6 +19,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
@@ -96,8 +97,9 @@ interface Props {
 // Hoisted to module scope so it isn't re-created on every StagedRowEditor
 // render (react-hooks/static-components, FINLYNQ-119). Depends only on `shown`.
 function Spinner({ shown }: { shown: boolean }) {
+  const t = useTranslations("import.staging.editor");
   return shown ? (
-    <span className="text-[10px] text-muted-foreground ml-1">saving…</span>
+    <span className="text-[10px] text-muted-foreground ms-1">{t("saving")}</span>
   ) : null;
 }
 
@@ -109,6 +111,7 @@ export function StagedRowEditor({
   holdings,
   onUpdated,
 }: Props) {
+  const t = useTranslations("import.staging.editor");
   const [local, setLocal] = useState<StagedEditableRow>(row);
   const [savingField, setSavingField] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -143,19 +146,19 @@ export function StagedRowEditor({
   // value→label maps so base-ui Select triggers show names, not ids (FINLYNQ-197).
   // target account: exclude self-account; include a "none" sentinel label.
   const targetAccountLabelById = useMemo(() => {
-    const m: Record<string, string> = { __none__: "— none —" };
+    const m: Record<string, string> = { __none__: t("noneOption") };
     for (const a of accounts) {
       if (a.id !== acct?.id) m[String(a.id)] = `${a.name} (${a.currency})`;
     }
     return m;
-  }, [accounts, acct]);
+  }, [accounts, acct, t]);
   const holdingLabelById = useMemo(() => {
-    const m: Record<string, string> = { __none__: "— Cash (auto) —" };
+    const m: Record<string, string> = { __none__: t("cashAuto") };
     for (const h of accountHoldings) {
       m[String(h.id)] = `${h.name}${h.symbol ? ` · ${h.symbol}` : ""}`;
     }
     return m;
-  }, [accountHoldings]);
+  }, [accountHoldings, t]);
 
   const save = useCallback(
     async (field: string, body: Record<string, unknown>) => {
@@ -171,18 +174,18 @@ export function StagedRowEditor({
           },
         );
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Save failed");
+        if (!res.ok) throw new Error(data.error || t("saveFailed"));
         if (data.row) {
           setLocal(data.row);
           onUpdated(data.row);
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Save failed");
+        setError(e instanceof Error ? e.message : t("saveFailed"));
       } finally {
         setSavingField(null);
       }
     },
-    [stagedImportId, local.id, onUpdated],
+    [stagedImportId, local.id, onUpdated, t],
   );
 
   return (
@@ -197,23 +200,23 @@ export function StagedRowEditor({
         {/* Type */}
         <div className="space-y-1">
           <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Type <Spinner shown={savingField === "txType"} />
+            {t("type")} <Spinner shown={savingField === "txType"} />
           </Label>
           <Select
             value={local.txType}
             onValueChange={(v) => {
-              const t = (v ?? "E") as "E" | "I" | "R";
-              setLocal({ ...local, txType: t });
-              void save("txType", { txType: t });
+              const next = (v ?? "E") as "E" | "I" | "R";
+              setLocal({ ...local, txType: next });
+              void save("txType", { txType: next });
             }}
           >
             <SelectTrigger className="h-8">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="E">Expense</SelectItem>
-              <SelectItem value="I">Income</SelectItem>
-              <SelectItem value="R">Transfer</SelectItem>
+              <SelectItem value="E">{t("expense")}</SelectItem>
+              <SelectItem value="I">{t("income")}</SelectItem>
+              <SelectItem value="R">{t("transfer")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -222,7 +225,7 @@ export function StagedRowEditor({
             but staging keeps it simple. */}
         <div className="space-y-1">
           <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Category <Spinner shown={savingField === "category"} />
+            {t("category")} <Spinner shown={savingField === "category"} />
           </Label>
           <Input
             value={local.category ?? ""}
@@ -233,14 +236,14 @@ export function StagedRowEditor({
               }
             }}
             className="h-8"
-            placeholder="e.g. Groceries"
+            placeholder={t("categoryPlaceholder")}
           />
         </div>
 
         {/* Payee */}
         <div className="space-y-1 col-span-2">
           <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Payee <Spinner shown={savingField === "payee"} />
+            {t("payee")} <Spinner shown={savingField === "payee"} />
           </Label>
           <Input
             value={local.payee ?? ""}
@@ -251,7 +254,7 @@ export function StagedRowEditor({
               }
             }}
             className="h-8"
-            placeholder="Merchant or counterparty"
+            placeholder={t("payeePlaceholder")}
           />
         </div>
       </div>
@@ -260,13 +263,13 @@ export function StagedRowEditor({
       {local.txType === "R" && (
         <div className="space-y-2 p-2 border rounded-md bg-background">
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Transfer pairing <Badge variant="outline" className="ml-1 text-[9px]">choose one</Badge>
+            {t("transferPairing")} <Badge variant="outline" className="ms-1 text-[9px]">{t("chooseOne")}</Badge>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {/* Peer staged row */}
             <div className="space-y-1">
               <Label className="text-[10px] text-muted-foreground">
-                Pair with sibling row <Spinner shown={savingField === "peerStagedId"} />
+                {t("pairSibling")} <Spinner shown={savingField === "peerStagedId"} />
               </Label>
               <Select
                 value={local.peerStagedId ?? "__none__"}
@@ -287,19 +290,19 @@ export function StagedRowEditor({
                 disabled={local.targetAccountId != null}
               >
                 <SelectTrigger className="h-8">
-                  <SelectValue placeholder={local.targetAccountId != null ? "(target account set)" : "Pick sibling row"} />
+                  <SelectValue placeholder={local.targetAccountId != null ? t("targetSet") : t("pickSibling")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">— none —</SelectItem>
+                  <SelectItem value="__none__">{t("noneOption")}</SelectItem>
                   {peerCandidates.length === 0 ? (
                     <SelectItem value="__nope__" disabled>
-                      No additive-inverse siblings
+                      {t("noSiblings")}
                     </SelectItem>
                   ) : (
                     peerCandidates.map((s) => (
                       <SelectItem key={s.id} value={s.id}>
-                        Row {s.rowIndex + 1}: {s.date} · {formatCurrency(s.amount, s.currency || "CAD")} ·{" "}
-                        {s.accountName || "(unknown account)"}
+                        {t("siblingRow", { index: s.rowIndex + 1 })} {s.date} · {formatCurrency(s.amount, s.currency || "CAD")} ·{" "}
+                        {s.accountName ? <bdi>{s.accountName}</bdi> : t("unknownAccount")}
                       </SelectItem>
                     ))
                   )}
@@ -310,7 +313,7 @@ export function StagedRowEditor({
             {/* Target account */}
             <div className="space-y-1">
               <Label className="text-[10px] text-muted-foreground">
-                Or target account <Spinner shown={savingField === "targetAccountId"} />
+                {t("orTarget")} <Spinner shown={savingField === "targetAccountId"} />
               </Label>
               <Select
                 items={targetAccountLabelById}
@@ -331,15 +334,15 @@ export function StagedRowEditor({
                 disabled={local.peerStagedId != null}
               >
                 <SelectTrigger className="h-8">
-                  <SelectValue placeholder={local.peerStagedId != null ? "(peer set)" : "Pick destination"} />
+                  <SelectValue placeholder={local.peerStagedId != null ? t("peerSet") : t("pickDestination")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">— none —</SelectItem>
+                  <SelectItem value="__none__">{t("noneOption")}</SelectItem>
                   {accounts
                     .filter((a) => a.id !== acct?.id)
                     .map((a) => (
                       <SelectItem key={a.id} value={String(a.id)}>
-                        {a.name} ({a.currency})
+                        <bdi>{a.name}</bdi> ({a.currency})
                       </SelectItem>
                     ))}
                 </SelectContent>
@@ -356,7 +359,7 @@ export function StagedRowEditor({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Holding <Spinner shown={savingField === "portfolioHoldingId"} />
+              {t("holding")} <Spinner shown={savingField === "portfolioHoldingId"} />
             </Label>
             <Select
               items={holdingLabelById}
@@ -372,13 +375,13 @@ export function StagedRowEditor({
               }}
             >
               <SelectTrigger className="h-8">
-                <SelectValue placeholder="Pick holding (Cash sleeve auto if blank)" />
+                <SelectValue placeholder={t("pickHolding")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="__none__">— Cash (auto) —</SelectItem>
+                <SelectItem value="__none__">{t("cashAuto")}</SelectItem>
                 {accountHoldings.map((h) => (
                   <SelectItem key={h.id} value={String(h.id)}>
-                    {h.name}
+                    <bdi>{h.name}</bdi>
                     {h.symbol && <span className="text-muted-foreground"> · {h.symbol}</span>}
                   </SelectItem>
                 ))}
@@ -387,7 +390,7 @@ export function StagedRowEditor({
           </div>
           <div className="space-y-1">
             <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              Quantity <Spinner shown={savingField === "quantity"} />
+              {t("quantity")} <Spinner shown={savingField === "quantity"} />
             </Label>
             <Input
               type="number"
@@ -403,7 +406,7 @@ export function StagedRowEditor({
                 }
               }}
               className="h-8"
-              placeholder="Shares (signed)"
+              placeholder={t("quantityPlaceholder")}
             />
           </div>
         </div>
@@ -413,7 +416,7 @@ export function StagedRowEditor({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Entered amount <Spinner shown={savingField === "enteredAmount"} />
+            {t("enteredAmount")} <Spinner shown={savingField === "enteredAmount"} />
           </Label>
           <Input
             type="number"
@@ -429,12 +432,12 @@ export function StagedRowEditor({
               }
             }}
             className="h-8"
-            placeholder="Override only when row currency differs"
+            placeholder={t("enteredAmountPlaceholder")}
           />
         </div>
         <div className="space-y-1">
           <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Entered currency <Spinner shown={savingField === "enteredCurrency"} />
+            {t("enteredCurrency")} <Spinner shown={savingField === "enteredCurrency"} />
           </Label>
           <Input
             value={local.enteredCurrency ?? ""}
@@ -449,7 +452,7 @@ export function StagedRowEditor({
               }
             }}
             className="h-8"
-            placeholder="ISO 4217 (USD, EUR…)"
+            placeholder={t("currencyPlaceholder")}
             maxLength={4}
           />
         </div>
@@ -457,7 +460,7 @@ export function StagedRowEditor({
 
       <div className="space-y-1">
         <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-          Tags <Spinner shown={savingField === "tags"} />
+          {t("tags")} <Spinner shown={savingField === "tags"} />
         </Label>
         <TagInput
           value={local.tags ?? ""}
@@ -467,13 +470,13 @@ export function StagedRowEditor({
               void save("tags", { tags: local.tags ?? "" });
             }
           }}
-          placeholder="comma-separated"
+          placeholder={t("tagsPlaceholder")}
         />
       </div>
 
       <div className="space-y-1">
         <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
-          Note <Spinner shown={savingField === "note"} />
+          {t("note")} <Spinner shown={savingField === "note"} />
         </Label>
         <textarea
           value={local.note ?? ""}
@@ -484,7 +487,7 @@ export function StagedRowEditor({
             }
           }}
           className="w-full text-xs px-2 py-1.5 border rounded-md bg-background min-h-[60px] resize-y"
-          placeholder="Free-form notes (max 2000 chars)"
+          placeholder={t("notePlaceholder")}
           maxLength={2000}
         />
       </div>

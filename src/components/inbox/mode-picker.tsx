@@ -15,6 +15,7 @@
  */
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check } from "lucide-react";
@@ -29,6 +30,9 @@ export function ModePicker({
   initialMode: Mode;
   onSaved?: (mode: Mode) => void;
 }) {
+  const t = useTranslations("import.modePicker");
+  const tm = useTranslations("import.modes");
+  const tc = useTranslations("common");
   const [selected, setSelected] = useState<Mode>(initialMode);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +69,7 @@ export function ModePicker({
 
   return (
     <div className="space-y-3">
-      <div role="radiogroup" aria-label="Reconciliation mode" className="space-y-2">
+      <div role="radiogroup" aria-label={t("aria")} className="space-y-2">
         {MODE_ORDER.map((m) => {
           const cfg = MODES[m];
           const Icon = cfg.icon;
@@ -78,7 +82,7 @@ export function ModePicker({
               role="radio"
               aria-checked={isSelected}
               onClick={() => setSelected(m)}
-              className={`w-full text-left rounded-lg border p-3 transition-colors ${
+              className={`w-full text-start rounded-lg border p-3 transition-colors ${
                 isSelected
                   ? "border-foreground/40 bg-muted/40"
                   : "hover:bg-muted/30"
@@ -97,24 +101,24 @@ export function ModePicker({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Icon className={`h-4 w-4 ${cfg.tone.split(" ")[0]}`} />
-                    <span className="text-sm font-medium">{cfg.label}</span>
+                    <span className="text-sm font-medium">{tm(`${m}.label`)}</span>
                     <Badge
                       variant="outline"
                       className="text-[10px] font-mono"
                     >
-                      {cfg.gates} {cfg.gates === 1 ? "gate" : "gates"}
+                      {t("gates", { count: cfg.gates })}
                     </Badge>
                     {isCurrent && (
                       <Badge
                         variant="outline"
-                        className="text-[10px] font-mono uppercase tracking-wider ml-auto"
+                        className="text-[10px] font-mono uppercase tracking-wider ms-auto"
                       >
-                        current
+                        {t("current")}
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 ml-6">
-                    {cfg.subLabel}
+                  <p className="text-xs text-muted-foreground mt-1 ms-6">
+                    {tm(`${m}.subLabel`)}
                   </p>
                 </div>
               </div>
@@ -133,12 +137,12 @@ export function ModePicker({
           onClick={() => void onSave()}
           disabled={!dirty || saving}
         >
-          {saving ? "Saving…" : "Save mode"}
+          {saving ? tc("saving") : t("save")}
         </Button>
         {!dirty && savedMode === selected && !saving && (
           <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
             <Check className="h-3.5 w-3.5" />
-            Saved
+            {t("saved")}
           </span>
         )}
       </div>

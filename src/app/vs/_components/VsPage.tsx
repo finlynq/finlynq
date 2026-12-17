@@ -154,7 +154,7 @@ export function VsPage({ content }: { content: VsPageContent }) {
               </>
             )}
           </p>
-          <ul className="list-disc pl-6 space-y-2">
+          <ul className="list-disc ps-6 space-y-2">
             {whenCompetitor.map((bullet, i) => (
               <li key={i}>{bullet}</li>
             ))}
@@ -165,7 +165,7 @@ export function VsPage({ content }: { content: VsPageContent }) {
             When to choose Finlynq
           </h2>
           <p>Finlynq is the one to pick if any of these matter to you:</p>
-          <ul className="list-disc pl-6 space-y-2">
+          <ul className="list-disc ps-6 space-y-2">
             {whenFinlynq.map((bullet, i) => (
               <li key={i}>{bullet}</li>
             ))}
@@ -174,7 +174,7 @@ export function VsPage({ content }: { content: VsPageContent }) {
           {/* Side-by-side comparison */}
           <h2 className="text-xl font-semibold mt-12 mb-3">Side-by-side</h2>
           <div className="not-prose overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-start text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/30">
                   <th className="px-4 py-3 text-xs font-mono uppercase tracking-wider text-muted-foreground">
@@ -219,7 +219,7 @@ export function VsPage({ content }: { content: VsPageContent }) {
               <h2 className="text-xl font-semibold mt-12 mb-3">
                 Migrating from {competitorName}
               </h2>
-              <ol className="list-decimal pl-6 space-y-2">
+              <ol className="list-decimal ps-6 space-y-2">
                 {migrationSteps.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
@@ -250,7 +250,7 @@ export function VsPage({ content }: { content: VsPageContent }) {
 
           {/* Sources */}
           <h2 className="text-xl font-semibold mt-12 mb-3">Sources</h2>
-          <ul className="list-disc pl-6 space-y-1.5 text-sm text-muted-foreground">
+          <ul className="list-disc ps-6 space-y-1.5 text-sm text-muted-foreground">
             {sources.map((source, i) => (
               <li key={i}>
                 <a
@@ -266,7 +266,7 @@ export function VsPage({ content }: { content: VsPageContent }) {
                   {source.label}
                 </a>
                 {source.note ? (
-                  <span className="ml-1 text-muted-foreground/80">
+                  <span className="ms-1 text-muted-foreground/80">
                     ({source.note})
                   </span>
                 ) : null}

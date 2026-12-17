@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Card,
   CardContent,
@@ -58,6 +59,7 @@ import type { ImportTemplate } from "@/lib/import-templates";
 type ImportProvider = "wealthposition" | "moneypro" | "generic-csv";
 
 export default function ImportSettingsPage() {
+  const t = useTranslations("settingsTools.import");
   const [accountNames, setAccountNames] = useState<string[]>([]);
   const [templates, setTemplates] = useState<ImportTemplate[]>([]);
   // "Migrate from another app" tab — which provider's flow is open.
@@ -229,14 +231,15 @@ export default function ImportSettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Import</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Manage CSV templates and your email-import address, or migrate your
-          full history from another app. To upload a bank statement, use the{" "}
-          <a href="/import" className="underline hover:text-foreground">
-            Import page
-          </a>
-          .
+          {t.rich("intro", {
+            link: (c) => (
+              <a href="/import" className="underline hover:text-foreground">
+                {c}
+              </a>
+            ),
+          })}
         </p>
       </div>
 
@@ -253,12 +256,10 @@ export default function ImportSettingsPage() {
             </div>
             <div>
               <CardTitle className="text-base">
-                Confirm field mapping before importing
+                {t("confirmMapping.title")}
               </CardTitle>
               <CardDescription>
-                When on, CSV uploads show the auto-detected column mapping and
-                OFX/QFX uploads show a field-mapping preview (Name vs Memo) for
-                your review before any rows are staged.
+                {t("confirmMapping.description")}
               </CardDescription>
             </div>
           </div>
@@ -268,13 +269,13 @@ export default function ImportSettingsPage() {
             <div>
               <p className="text-sm font-medium">
                 {confirmCsvMapping
-                  ? "Confirmation is ON"
-                  : "Confirmation is OFF"}
+                  ? t("confirmMapping.on")
+                  : t("confirmMapping.off")}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {confirmCsvMapping
-                  ? "Accounts ask you to confirm before staging. Per-account overrides (the “Ask me first / Apply automatically” choice in the import preview) still apply."
-                  : "Accounts import silently using the detected mapping. Pick “Ask me to confirm first” in an account’s import preview to turn confirmation back on for it."}
+                  ? t("confirmMapping.onHelp")
+                  : t("confirmMapping.offHelp")}
               </p>
             </div>
             <Button
@@ -284,11 +285,11 @@ export default function ImportSettingsPage() {
               disabled={confirmCsvLoading}
             >
               {confirmCsvMapping ? (
-                <ToggleRight className="h-4 w-4 mr-1.5" />
+                <ToggleRight className="h-4 w-4 me-1.5" />
               ) : (
-                <ToggleLeft className="h-4 w-4 mr-1.5" />
+                <ToggleLeft className="h-4 w-4 me-1.5" />
               )}
-              {confirmCsvMapping ? "Disable" : "Enable"}
+              {confirmCsvMapping ? t("disable") : t("enable")}
             </Button>
           </div>
         </CardContent>
@@ -303,13 +304,15 @@ export default function ImportSettingsPage() {
               <EyeOff className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Reconcile dropdown visibility</CardTitle>
+              <CardTitle className="text-base">{t("visibility.title")}</CardTitle>
               <CardDescription>
-                Choose which accounts appear in the account picker on the{" "}
-                <Link href="/import" className="underline hover:text-foreground">
-                  Import
-                </Link>{" "}
-                page. Hidden accounts stay fully accessible via direct links.
+                {t.rich("visibility.description", {
+                  link: (c) => (
+                    <Link href="/import" className="underline hover:text-foreground">
+                      {c}
+                    </Link>
+                  ),
+                })}
               </CardDescription>
             </div>
           </div>
@@ -320,13 +323,13 @@ export default function ImportSettingsPage() {
             className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground transition-colors"
           >
             <EyeOff className="h-4 w-4 text-muted-foreground" />
-            Manage account visibility
+            {t("visibility.manage")}
             {hiddenAccountCount !== null && hiddenAccountCount > 0 && (
-              <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                {hiddenAccountCount} hidden
+              <span className="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                {t("visibility.hiddenCount", { count: hiddenAccountCount })}
               </span>
             )}
-            <ChevronRight className="h-4 w-4 text-muted-foreground ml-auto" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground ms-auto" />
           </Link>
         </CardContent>
       </Card>
@@ -334,25 +337,25 @@ export default function ImportSettingsPage() {
       <Tabs value={tab} onValueChange={(v) => setTab(v ?? "templates")}>
         <TabsList>
           <TabsTrigger value="templates">
-            <BookTemplate className="h-4 w-4 mr-1.5" />
-            Templates
+            <BookTemplate className="h-4 w-4 me-1.5" />
+            {t("tabs.templates")}
             {templates.length > 0 && (
-              <span className="ml-1.5 text-[10px] bg-muted rounded-full px-1.5 py-0.5 font-mono">
+              <span className="ms-1.5 text-[10px] bg-muted rounded-full px-1.5 py-0.5 font-mono">
                 {templates.length}
               </span>
             )}
           </TabsTrigger>
           <TabsTrigger value="email">
-            <Mail className="h-4 w-4 mr-1.5" />
-            Email Import
+            <Mail className="h-4 w-4 me-1.5" />
+            {t("tabs.email")}
           </TabsTrigger>
           <TabsTrigger value="migrate">
-            <LinkIcon className="h-4 w-4 mr-1.5" />
-            Migrate from another app
+            <LinkIcon className="h-4 w-4 me-1.5" />
+            {t("tabs.migrate")}
           </TabsTrigger>
           <TabsTrigger value="statements">
-            <Landmark className="h-4 w-4 mr-1.5" />
-            Investment statements
+            <Landmark className="h-4 w-4 me-1.5" />
+            {t("tabs.statements")}
           </TabsTrigger>
         </TabsList>
 
@@ -360,10 +363,9 @@ export default function ImportSettingsPage() {
         <TabsContent value="templates">
           <div className="space-y-4 mt-4" id="templates">
             <p className="text-sm text-muted-foreground">
-              Templates save your CSV column mappings so future uploads from the
-              same bank are automatically recognized. Upload a CSV and click{" "}
-              <span className="font-medium">Save as Template</span> in the
-              preview dialog to create one.
+              {t.rich("templates.help", {
+                b: (c) => <span className="font-medium">{c}</span>,
+              })}
             </p>
             <TemplateManager
               templates={templates}
@@ -399,11 +401,10 @@ export default function ImportSettingsPage() {
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
                   <Mail className="h-5 w-5 text-blue-600" />
-                  Import via Email
+                  {t("email.title")}
                 </CardTitle>
                 <CardDescription>
-                  Forward bank statements and transaction files to your unique
-                  import email address.
+                  {t("email.description")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -414,8 +415,8 @@ export default function ImportSettingsPage() {
                         {importEmail}
                       </div>
                       <Button variant="outline" size="sm" onClick={copyEmail}>
-                        <Copy className="h-4 w-4 mr-1" />
-                        {copied ? "Copied!" : "Copy"}
+                        <Copy className="h-4 w-4 me-1" />
+                        {copied ? t("email.copied") : t("email.copy")}
                       </Button>
                     </div>
                     <Button
@@ -425,52 +426,45 @@ export default function ImportSettingsPage() {
                       disabled={emailLoading}
                     >
                       <RefreshCw
-                        className={`h-3.5 w-3.5 mr-1.5 ${emailLoading ? "animate-spin" : ""}`}
+                        className={`h-3.5 w-3.5 me-1.5 ${emailLoading ? "animate-spin" : ""}`}
                       />
-                      Regenerate Address
+                      {t("email.regenerate")}
                     </Button>
                   </>
                 ) : (
                   <Button onClick={generateEmail} disabled={emailLoading}>
-                    <Mail className="h-4 w-4 mr-2" />
+                    <Mail className="h-4 w-4 me-2" />
                     {emailLoading
-                      ? "Generating..."
-                      : "Generate Import Email Address"}
+                      ? t("email.generating")
+                      : t("email.generate")}
                   </Button>
                 )}
 
                 <div className="rounded-lg border bg-muted/30 p-4 space-y-2">
-                  <p className="text-sm font-medium">How it works</p>
+                  <p className="text-sm font-medium">{t("email.howItWorks")}</p>
                   <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                    <li>{t("email.step1")}</li>
+                    <li>{t("email.step2")}</li>
                     <li>
-                      Forward your bank statement email (or attach a CSV file) to
-                      the address above.
+                      {t.rich("email.step3", {
+                        b: (c) => <span className="font-medium">{c}</span>,
+                        link: (c) => (
+                          <a href="/import?tab=email" className="underline hover:no-underline">
+                            {c}
+                          </a>
+                        ),
+                      })}
                     </li>
                     <li>
-                      CSV attachments are matched against your saved import
-                      templates automatically.
+                      {t.rich("email.step4", {
+                        b: (c) => <span className="font-medium">{c}</span>,
+                      })}
                     </li>
+                    <li>{t("email.step5")}</li>
                     <li>
-                      A transaction in the email <span className="font-medium">body</span>{" "}
-                      (a bank &quot;you spent $X&quot; alert) is parsed too and
-                      shows up in the{" "}
-                      <a href="/import?tab=email" className="underline hover:no-underline">
-                        Email tab
-                      </a>{" "}
-                      of Import.
-                    </li>
-                    <li>
-                      Set up an <span className="font-medium">email rule</span>{" "}
-                      below to auto-record body emails from a known sender.
-                    </li>
-                    <li>
-                      Duplicate transactions are flagged and skipped on approve.
-                    </li>
-                    <li>
-                      Pending parsed imports auto-expire after 14 days. The raw
-                      forwarded emails are kept for your{" "}
-                      <span className="font-medium">retention window</span>{" "}
-                      (below), then permanently deleted.
+                      {t.rich("email.step6", {
+                        b: (c) => <span className="font-medium">{c}</span>,
+                      })}
                     </li>
                   </ol>
                 </div>
@@ -481,22 +475,18 @@ export default function ImportSettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  Imported-email retention
+                  {t("retention.title")}
                 </CardTitle>
                 <CardDescription>
-                  How long Finlynq keeps the raw emails you forward to your
-                  import address before permanently deleting them. The cleanup
-                  sweep applies this to all existing imported emails the next
-                  time it runs.
+                  {t("retention.description")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm font-medium">Keep raw emails for</p>
+                    <p className="text-sm font-medium">{t("retention.keepFor")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Parsed transactions you&apos;ve recorded are unaffected —
-                      only the original email content is deleted.
+                      {t("retention.keepForHelp")}
                     </p>
                   </div>
                   <Select
@@ -507,12 +497,12 @@ export default function ImportSettingsPage() {
                     disabled={retentionLoading}
                   >
                     <SelectTrigger className="w-[140px] h-9">
-                      <SelectValue>{retentionDays} days</SelectValue>
+                      <SelectValue>{t("retention.days", { count: retentionDays })}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {retentionOptions.map((d) => (
                         <SelectItem key={d} value={String(d)}>
-                          {d} days
+                          {t("retention.days", { count: d })}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -531,19 +521,19 @@ export default function ImportSettingsPage() {
             {provider === null ? (
               <>
                 <p className="text-sm text-muted-foreground">
-                  Migrate your full history from another personal-finance app.
-                  This is a one-time bulk move of your whole ledger — to import a
-                  bank statement instead, use the{" "}
-                  <a href="/import" className="underline hover:text-foreground">
-                    Import page
-                  </a>
-                  . Pick an app to start.
+                  {t.rich("migrate.intro", {
+                    link: (c) => (
+                      <a href="/import" className="underline hover:text-foreground">
+                        {c}
+                      </a>
+                    ),
+                  })}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setProvider("wealthposition")}
-                    className="flex items-start gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/40"
+                    className="flex items-start gap-3 rounded-lg border p-4 text-start transition-colors hover:bg-muted/40"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
                       <LinkIcon className="h-5 w-5" />
@@ -551,15 +541,14 @@ export default function ImportSettingsPage() {
                     <div>
                       <div className="text-sm font-medium">WealthPosition</div>
                       <div className="mt-0.5 text-xs text-muted-foreground">
-                        Import a WealthPosition export ZIP, with optional balance
-                        reconciliation.
+                        {t("migrate.wealthPosition")}
                       </div>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setProvider("moneypro")}
-                    className="flex items-start gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/40"
+                    className="flex items-start gap-3 rounded-lg border p-4 text-start transition-colors hover:bg-muted/40"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
                       <FileSpreadsheet className="h-5 w-5" />
@@ -567,23 +556,22 @@ export default function ImportSettingsPage() {
                     <div>
                       <div className="text-sm font-medium">Money Pro</div>
                       <div className="mt-0.5 text-xs text-muted-foreground">
-                        Import a Money Pro Transactions report exported as CSV.
+                        {t("migrate.moneyPro")}
                       </div>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setProvider("generic-csv")}
-                    className="flex items-start gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/40"
+                    className="flex items-start gap-3 rounded-lg border p-4 text-start transition-colors hover:bg-muted/40"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
                       <FileSpreadsheet className="h-5 w-5" />
                     </div>
                     <div>
-                      <div className="text-sm font-medium">Generic CSV (full ledger)</div>
+                      <div className="text-sm font-medium">{t("migrate.genericCsvTitle")}</div>
                       <div className="mt-0.5 text-xs text-muted-foreground">
-                        Import any multi-account CSV (date, amount, account, plus
-                        optional currency, category and transfers).
+                        {t("migrate.genericCsv")}
                       </div>
                     </div>
                   </button>
@@ -596,7 +584,7 @@ export default function ImportSettingsPage() {
                   size="sm"
                   onClick={() => setProvider(null)}
                 >
-                  ← Back to providers
+                  {t("migrate.back")}
                 </Button>
                 {provider === "wealthposition" ? (
                   <ConnectorTab />

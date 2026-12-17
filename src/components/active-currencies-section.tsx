@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { formatFxRate } from "@/lib/fx/rate-view";
 import { useFxRatesInverted } from "@/components/currency-provider";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Globe, Plus, X, Check, AlertTriangle, Loader2 } from "lucide-react";
-import { currencyLabel, isSupportedCurrency } from "@/lib/fx/supported-currencies";
+import { isSupportedCurrency } from "@/lib/fx/supported-currencies";
+import { currencyDisplayName } from "@/lib/i18n/currency-name";
 
 /**
  * Active currencies — which codes appear in the app's dropdowns (transaction
@@ -40,19 +42,23 @@ type Lookup =
   | { status: "custom"; code: string }
   | { status: "error"; code: string };
 
-function sourceLabel(source: string): string {
+type SourceMsg = (key: "sourceStale" | "sourceOverride" | "sourceAnchor") => string;
+
+function sourceLabel(source: string, msg: SourceMsg): string {
   switch (source) {
     case "yahoo": return "Yahoo Finance";
-    case "stale": return "Yahoo (cached)";
+    case "stale": return msg("sourceStale");
     case "coingecko": return "CoinGecko";
     case "stooq": return "Stooq";
-    case "override": return "your custom rate";
-    case "anchor": return "anchor currency";
+    case "override": return msg("sourceOverride");
+    case "anchor": return msg("sourceAnchor");
     default: return source;
   }
 }
 
 export function ActiveCurrenciesSection() {
+  const t = useTranslations("settings.activeCurrencies");
+  const tc = useTranslations("common");
   const { inverted: fxRatesInverted } = useFxRatesInverted();
   const [active, setActive] = useState<string[]>([]);
   const [source, setSource] = useState<"derived" | "saved">("derived");
@@ -96,7 +102,7 @@ export function ActiveCurrenciesSection() {
       setActive(next);
       setSource("saved");
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to save");
+      setError(e instanceof Error ? e.message : t("saveFailed"));
       await load(); // reload the canonical list back
     } finally {
       setSaving(false);
@@ -156,12 +162,11 @@ export function ActiveCurrenciesSection() {
             <Globe className="h-5 w-5" />
           </div>
           <div>
-            <CardTitle className="text-base">Currencies you use</CardTitle>
+            <CardTitle className="text-base">{t("title")}</CardTitle>
             <CardDescription>
-              These are the only currencies offered in the app&apos;s dropdowns
-              (transaction form, account form, FX rates). {source === "derived" ? (
+              {t("description")}{" "}{source === "derived" ? (
                 <span className="block mt-1 text-amber-600 dark:text-amber-400 text-xs">
-                  This list was derived from your existing data — add or remove a currency to lock it in.
+                  {t("derivedNote")}
                 </span>
               ) : null}
             </CardDescription>
@@ -172,13 +177,13 @@ export function ActiveCurrenciesSection() {
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
         {loading ? (
-          <p className="text-xs text-muted-foreground">Loading…</p>
+          <p className="text-xs text-muted-foreground">{tc("loading")}</p>
         ) : (
           <>
             {/* Active chips */}
             <div className="flex flex-wrap gap-1.5">
               {active.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No currencies selected.</p>
+                <p className="text-xs text-muted-foreground">{t("noneSelected")}</p>
               ) : null}
               {active.map((c) => (
                 <button
@@ -186,10 +191,10 @@ export function ActiveCurrenciesSection() {
                   onClick={() => removeCode(c)}
                   disabled={saving}
                   className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 text-xs hover:border-destructive/50 hover:bg-destructive/10 transition-colors"
-                  title={`${currencyLabel(c)}${isSupportedCurrency(c) ? "" : " (custom — needs a custom rate)"}`}
+                  title={isSupportedCurrency(c) ? currencyDisplayName(c) : t("customChipTitle", { label: currencyDisplayName(c) })}
                 >
                   <span className="font-mono font-semibold">{c}</span>
-                  <span className="text-muted-foreground">{currencyLabel(c)}</span>
+                  <span className="text-muted-foreground">{currencyDisplayName(c)}</span>
                   <X className="h-3 w-3 opacity-50 group-hover:opacity-100" />
                 </button>
               ))}
@@ -199,13 +204,12 @@ export function ActiveCurrenciesSection() {
             {showPicker ? (
               <div className="rounded-md border border-border/50 p-3 space-y-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium">Add a currency</label>
+                  <label className="text-xs font-medium">{t("addLabel")}</label>
                   <p className="text-xs text-muted-foreground">
-                    Type any 3-4 letter code. We&apos;ll check whether it has a live
-                    market rate (Yahoo / CoinGecko / metals) or needs a custom rate.
+                    {t("addHelp")}
                   </p>
                   <Input
-                    placeholder="e.g. EUR, AED, JPY, BTC, XAU…"
+                    placeholder={t("addPlaceholder")}
                     value={query}
                     onChange={(e) => setQuery(e.target.value.toUpperCase())}
                     className="h-9 font-mono"
@@ -220,55 +224,55 @@ export function ActiveCurrenciesSection() {
 
                 {/* Live lookup result */}
                 {lookup.status === "invalid" ? (
-                  <p className="text-xs text-muted-foreground">Enter a 3-4 letter currency code.</p>
+                  <p className="text-xs text-muted-foreground">{t("invalid")}</p>
                 ) : lookup.status === "already" ? (
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-mono font-semibold">{lookup.code}</span> is already in your list.
+                    {t.rich("already", { code: lookup.code, c: (chunks) => <span className="font-mono font-semibold">{chunks}</span> })}
                   </p>
                 ) : lookup.status === "loading" ? (
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking <span className="font-mono font-semibold">{lookup.code}</span>…
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t.rich("checking", { code: lookup.code, c: (chunks) => <span className="font-mono font-semibold">{chunks}</span> })}
                   </p>
                 ) : lookup.status === "supported" ? (
                   <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-2">
                     <div className="min-w-0 text-xs">
                       <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
-                        <Check className="h-3.5 w-3.5" /> Supported
+                        <Check className="h-3.5 w-3.5" /> {t("supported")}
                       </span>
-                      <span className="ml-2 font-mono font-semibold">{lookup.code}</span>
-                      <span className="ml-1 text-muted-foreground">{currencyLabel(lookup.code)}</span>
+                      <span className="ms-2 font-mono font-semibold">{lookup.code}</span>
+                      <span className="ms-1 text-muted-foreground">{currencyDisplayName(lookup.code)}</span>
                       <span className="block text-muted-foreground mt-0.5">
                         {lookup.code === "USD"
-                          ? "Anchor currency."
-                          : `${formatFxRate(lookup.rate, lookup.code, "USD", fxRatesInverted)} · ${sourceLabel(lookup.source)}`}
+                          ? t("anchorCurrency")
+                          : `${formatFxRate(lookup.rate, lookup.code, "USD", fxRatesInverted)} · ${sourceLabel(lookup.source, (k) => t(k))}`}
                       </span>
                     </div>
-                    <Button size="sm" onClick={() => addCode(lookup.code)} disabled={saving}>Add</Button>
+                    <Button size="sm" onClick={() => addCode(lookup.code)} disabled={saving}>{tc("add")}</Button>
                   </div>
                 ) : lookup.status === "custom" ? (
                   <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2">
                     <div className="min-w-0 text-xs">
                       <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
-                        <AlertTriangle className="h-3.5 w-3.5" /> Custom currency
+                        <AlertTriangle className="h-3.5 w-3.5" /> {t("customCurrency")}
                       </span>
-                      <span className="ml-2 font-mono font-semibold">{lookup.code}</span>
+                      <span className="ms-2 font-mono font-semibold">{lookup.code}</span>
                       <span className="block text-muted-foreground mt-0.5">
-                        No market rate found. You can add it, then set a custom exchange rate below for it to convert.
+                        {t("noMarketRate")}
                       </span>
                     </div>
-                    <Button size="sm" variant="outline" onClick={() => addCode(lookup.code)} disabled={saving}>Add anyway</Button>
+                    <Button size="sm" variant="outline" onClick={() => addCode(lookup.code)} disabled={saving}>{t("addAnyway")}</Button>
                   </div>
                 ) : lookup.status === "error" ? (
                   <p className="text-xs text-muted-foreground">
-                    Couldn&apos;t check <span className="font-mono font-semibold">{lookup.code}</span> right now — you can still add it as a custom currency.
-                    <Button size="sm" variant="ghost" className="ml-1 h-6 px-2 text-xs" onClick={() => addCode(lookup.code)} disabled={saving}>Add anyway</Button>
+                    {t.rich("checkFailed", { code: lookup.code, c: (chunks) => <span className="font-mono font-semibold">{chunks}</span> })}
+                    <Button size="sm" variant="ghost" className="ms-1 h-6 px-2 text-xs" onClick={() => addCode(lookup.code)} disabled={saving}>{t("addAnyway")}</Button>
                   </p>
                 ) : null}
 
                 {/* Common quick-picks */}
                 {commonQuickPicks.length > 0 ? (
                   <div className="border-t border-border/50 pt-3 space-y-1.5">
-                    <label className="text-xs font-medium block">Common</label>
+                    <label className="text-xs font-medium block">{t("common")}</label>
                     <div className="flex flex-wrap gap-1.5">
                       {commonQuickPicks.map((c) => (
                         <button
@@ -278,7 +282,7 @@ export function ActiveCurrenciesSection() {
                           className="inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-background px-2.5 py-1 text-xs hover:border-primary/60 hover:bg-primary/5 transition-colors"
                         >
                           <span className="font-mono font-semibold">{c}</span>
-                          <span className="text-muted-foreground">{currencyLabel(c)}</span>
+                          <span className="text-muted-foreground">{currencyDisplayName(c)}</span>
                         </button>
                       ))}
                     </div>
@@ -287,14 +291,14 @@ export function ActiveCurrenciesSection() {
 
                 <div className="flex justify-end pt-1">
                   <Button size="sm" variant="ghost" onClick={() => { setShowPicker(false); setQuery(""); setLookup({ status: "idle" }); }}>
-                    Done
+                    {tc("done")}
                   </Button>
                 </div>
               </div>
             ) : (
               <Button size="sm" variant="outline" onClick={() => setShowPicker(true)}>
-                <Plus className="h-3.5 w-3.5 mr-1.5" />
-                Add currency
+                <Plus className="h-3.5 w-3.5 me-1.5" />
+                {t("addCurrency")}
               </Button>
             )}
           </>

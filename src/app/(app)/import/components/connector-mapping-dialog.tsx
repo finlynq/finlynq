@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -54,7 +55,12 @@ interface ConnectorMappingDialogProps {
   onConfirm: (state: MappingDialogState) => void;
 }
 
+// Stored category names the connector auto-creates (data, not UI copy).
+const TRANSFERS_NAME = "Transfers"; // i18n-ignore
+const OPENING_BALANCE_NAME = "Opening Balance"; // i18n-ignore
+
 export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onConfirm }: ConnectorMappingDialogProps) {
+  const t = useTranslations("importFiles");
   const [s, setS] = useState<MappingDialogState>(state);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
@@ -71,15 +77,15 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
 
   const renderAccountValue = (raw: unknown): React.ReactNode => {
     const v = typeof raw === "string" ? raw : "";
-    if (v === "__auto") return "Auto-create";
-    if (v === "__skip") return "Skip";
+    if (v === "__auto") return t("connectorMapping.autoCreate");
+    if (v === "__skip") return t("shared.fields.skip");
     const n = Number(v);
     return accountLabelById.get(n) ?? v;
   };
   const renderCategoryValue = (raw: unknown): React.ReactNode => {
     const v = typeof raw === "string" ? raw : "";
-    if (v === "__auto") return "Auto-create";
-    if (v === "__none") return "Leave uncategorized";
+    if (v === "__auto") return t("connectorMapping.autoCreate");
+    if (v === "__none") return t("connectorMapping.leaveUncategorized");
     const n = Number(v);
     return categoryLabelById.get(n) ?? v;
   };
@@ -88,19 +94,18 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
         <DialogHeader>
-          <DialogTitle>Map WealthPosition to Finlynq</DialogTitle>
+          <DialogTitle>{t("connectorMapping.title")}</DialogTitle>
           <DialogDescription>
-            Every WealthPosition account and category needs a Finlynq counterpart. By default,
-            missing ones will be auto-created for you — you can override any mapping below.
+            {t("connectorMapping.description")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 overflow-y-auto flex-1 pr-1">
+        <div className="space-y-4 overflow-y-auto flex-1 pe-1">
           {/* Defaults */}
           <div className="space-y-3 rounded-md border p-3 bg-muted/30">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="accts-auto" className="text-sm">
-                Auto-create missing accounts ({probe.external.accounts.length} total)
+                {t("connectorMapping.autoCreateAccounts", { count: probe.external.accounts.length })}
               </Label>
               <input
                 id="accts-auto"
@@ -111,7 +116,7 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
             </div>
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="cats-auto" className="text-sm">
-                Auto-create missing categories ({probe.external.categories.length} total)
+                {t("connectorMapping.autoCreateCategories", { count: probe.external.categories.length })}
               </Label>
               <input
                 id="cats-auto"
@@ -125,7 +130,7 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
           {/* System categories */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Transfer category (for 2-account transfers)</Label>
+              <Label className="text-xs">{t("connectorMapping.transferCategory")}</Label>
               <Select
                 value={s.transferCategoryId === null ? "__auto" : String(s.transferCategoryId)}
                 onValueChange={(v) => {
@@ -134,10 +139,10 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
                 }}
               >
                 <SelectTrigger className="h-9 text-sm">
-                  <SelectValue>{(v: unknown) => (v === "__auto" ? "Auto-create \u201cTransfers\u201d" : renderCategoryValue(v))}</SelectValue>
+                  <SelectValue>{(v: unknown) => (v === "__auto" ? t("connectorMapping.autoCreateNamed", { name: TRANSFERS_NAME }) : renderCategoryValue(v))}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__auto">Auto-create &ldquo;Transfers&rdquo;</SelectItem>
+                  <SelectItem value="__auto">{t("connectorMapping.autoCreateNamed", { name: TRANSFERS_NAME })}</SelectItem>
                   {finlynqCategoryOptions.map((c) => (
                     <SelectItem key={c.id} value={String(c.id)}>
                       {c.label}
@@ -147,7 +152,7 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Opening-balance category (for reconciliation adjustments)</Label>
+              <Label className="text-xs">{t("connectorMapping.openingCategory")}</Label>
               <Select
                 value={s.openingBalanceCategoryId === null ? "__auto" : String(s.openingBalanceCategoryId)}
                 onValueChange={(v) => {
@@ -156,10 +161,10 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
                 }}
               >
                 <SelectTrigger className="h-9 text-sm">
-                  <SelectValue>{(v: unknown) => (v === "__auto" ? "Auto-create \u201cOpening Balance\u201d" : renderCategoryValue(v))}</SelectValue>
+                  <SelectValue>{(v: unknown) => (v === "__auto" ? t("connectorMapping.autoCreateNamed", { name: OPENING_BALANCE_NAME }) : renderCategoryValue(v))}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__auto">Auto-create &ldquo;Opening Balance&rdquo;</SelectItem>
+                  <SelectItem value="__auto">{t("connectorMapping.autoCreateNamed", { name: OPENING_BALANCE_NAME })}</SelectItem>
                   {finlynqCategoryOptions.map((c) => (
                     <SelectItem key={c.id} value={String(c.id)}>
                       {c.label}
@@ -171,7 +176,7 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Start date (optional — leave blank to pull everything)</Label>
+            <Label className="text-xs">{t("connectorMapping.startDate")}</Label>
             <Input
               type="date"
               value={s.startDate}
@@ -187,19 +192,19 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
               className="text-xs text-muted-foreground underline"
               onClick={() => setShowAdvanced((v) => !v)}
             >
-              {showAdvanced ? "Hide" : "Show"} per-entity mapping overrides
+              {showAdvanced ? t("connectorMapping.hideOverrides") : t("connectorMapping.showOverrides")}
             </button>
           </div>
 
           {showAdvanced && (
             <div className="space-y-4">
               <div>
-                <h3 className="text-sm font-medium mb-2">Accounts</h3>
+                <h3 className="text-sm font-medium mb-2">{t("connectorMapping.accounts")}</h3>
                 <div className="space-y-1 max-h-64 overflow-y-auto rounded-md border p-2">
                   {probe.external.accounts.map((a) => (
                     <div key={a.id} className="flex items-center gap-2 text-xs">
                       <div className="w-1/2 truncate" title={a.name}>
-                        {a.name}{" "}
+                        <bdi>{a.name}</bdi>{" "}
                         <span className="text-muted-foreground">
                           ({a.type}/{a.currency})
                         </span>
@@ -226,7 +231,7 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
                           <SelectValue>{renderAccountValue}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="__auto">Auto-create</SelectItem>
+                          <SelectItem value="__auto">{t("connectorMapping.autoCreate")}</SelectItem>
                           {finlynqAccountOptions.map((o) => (
                             <SelectItem key={o.id} value={String(o.id)}>
                               {o.label}
@@ -239,12 +244,12 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
                 </div>
               </div>
               <div>
-                <h3 className="text-sm font-medium mb-2">Categories</h3>
+                <h3 className="text-sm font-medium mb-2">{t("connectorMapping.categories")}</h3>
                 <div className="space-y-1 max-h-64 overflow-y-auto rounded-md border p-2">
                   {probe.external.categories.map((c) => (
                     <div key={c.id} className="flex items-center gap-2 text-xs">
                       <div className="w-1/2 truncate" title={c.name}>
-                        {c.name}{" "}
+                        <bdi>{c.name}</bdi>{" "}
                         <span className="text-muted-foreground">({c.type})</span>
                       </div>
                       <Select
@@ -269,8 +274,8 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
                           <SelectValue>{renderCategoryValue}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="__auto">Auto-create</SelectItem>
-                          <SelectItem value="__none">Leave uncategorized</SelectItem>
+                          <SelectItem value="__auto">{t("connectorMapping.autoCreate")}</SelectItem>
+                          <SelectItem value="__none">{t("connectorMapping.leaveUncategorized")}</SelectItem>
                           {finlynqCategoryOptions.map((o) => (
                             <SelectItem key={o.id} value={String(o.id)}>
                               {o.label}
@@ -288,9 +293,9 @@ export function ConnectorMappingDialog({ open, onOpenChange, probe, state, onCon
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("shared.cancel")}
           </Button>
-          <Button onClick={() => onConfirm(s)}>Preview sync</Button>
+          <Button onClick={() => onConfirm(s)}>{t("connectorMapping.previewSync")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

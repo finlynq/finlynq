@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ import type { RawTransaction } from "@/lib/import-pipeline";
 import { ImportPreviewDialog } from "./import-preview-dialog";
 import { ConnectorMappingDialog, type MappingDialogState } from "./connector-mapping-dialog";
 import { ConnectorReconciliationDialog } from "./connector-reconciliation-dialog";
+import { intlTag, ltrIsolate } from "@/lib/i18n/format-locale";
 
 interface PreviewRow extends RawTransaction {
   hash: string;
@@ -76,7 +78,12 @@ interface ZipPreviewResponse {
 
 type ZipStage = "idle" | "probing" | "mapping" | "previewing" | "preview-ready" | "executing" | "executed";
 
+// WealthPosition's own menu paths (English product UI) — shown as data.
+const WP_EXPORT_PATH = "wealthposition.com → Profile → Export"; // i18n-ignore
+const WP_API_KEY_PATH = "wealthposition.com → Profile → Security → Developer API"; // i18n-ignore
+
 export function ConnectorTab() {
+  const t = useTranslations("importFiles");
   // ---------- ZIP flow state ----------
   const [zipFile, setZipFile] = useState<File | null>(null);
   const [zipStage, setZipStage] = useState<ZipStage>("idle");
@@ -168,20 +175,21 @@ export function ConnectorTab() {
           data.mapping.transferCategoryId !== null && liveCategoryIds.has(data.mapping.transferCategoryId)
             ? data.mapping.transferCategoryId
             : null,
-        transferAutoCreateName: "Transfers",
+        transferAutoCreateName: "Transfers", // i18n-ignore (stored category name)
         openingBalanceCategoryId:
           data.mapping.openingBalanceCategoryId !== null && liveCategoryIds.has(data.mapping.openingBalanceCategoryId)
             ? data.mapping.openingBalanceCategoryId
             : null,
-        openingBalanceAutoCreateName: "Opening Balance",
+        openingBalanceAutoCreateName: "Opening Balance", // i18n-ignore (stored category name)
         startDate: "",
       });
       setZipMappingOpen(true);
       setZipStage("mapping");
     } catch (err) {
-      setZipError(err instanceof Error ? err.message : "Probe failed");
+      setZipError(err instanceof Error ? err.message : t("connector.errors.probeFailed"));
       setZipStage("idle");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
   }, [zipFile]);
 
   const buildMappingBody = useCallback((state: MappingDialogState, probe: ZipProbeResponse) => {
@@ -248,10 +256,11 @@ export function ConnectorTab() {
         setZipPreviewOpen(true);
         setZipStage("preview-ready");
       } catch (err) {
-        setZipError(err instanceof Error ? err.message : "Preview failed");
+        setZipError(err instanceof Error ? err.message : t("connector.errors.previewFailed"));
         setZipStage("idle");
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
     [zipFile, zipProbe, buildMappingBody],
   );
 
@@ -303,11 +312,12 @@ export function ConnectorTab() {
         });
         setZipStage("executed");
       } catch (err) {
-        setZipError(err instanceof Error ? err.message : "Sync failed");
+        setZipError(err instanceof Error ? err.message : t("connector.errors.syncFailed"));
         setZipStage("preview-ready");
         setZipPreviewOpen(true);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
     [zipFile, zipMapping, zipPreview, zipProbe, buildMappingBody],
   );
 
@@ -331,10 +341,11 @@ export function ConnectorTab() {
       setCredsPresent(true);
       setApiKey("");
     } catch (err) {
-      setCredsError(err instanceof Error ? err.message : "Failed to save key");
+      setCredsError(err instanceof Error ? err.message : t("connector.errors.saveKeyFailed"));
     } finally {
       setCredsBusy(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
   }, [apiKey]);
 
   const deleteApiKey = useCallback(async () => {
@@ -352,12 +363,11 @@ export function ConnectorTab() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <LinkIcon className="h-4 w-4" />
+            {/* i18n-ignore */}
             WealthPosition
           </CardTitle>
           <CardDescription>
-            Migrate your WealthPosition data to Finlynq. Upload your export ZIP
-            to import transactions, then (optionally) save an API key for
-            balance reconciliation.
+            {t("connector.description")}
           </CardDescription>
         </CardHeader>
 
@@ -366,13 +376,13 @@ export function ConnectorTab() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <FileArchive className="h-4 w-4" />
-              <h3 className="text-sm font-medium">1. Import your transactions</h3>
+              <h3 className="text-sm font-medium">{t("connector.step1Title")}</h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              Download your export from{" "}
-              <span className="font-mono">wealthposition.com → Profile → Export</span>{" "}
-              and upload the ZIP here. Every transaction is imported with its
-              holding / quantity preserved — no rate limits, no API key needed.
+              {t.rich("connector.step1Help", {
+                path: WP_EXPORT_PATH,
+                mono: (c) => <bdi className="font-mono">{c}</bdi>,
+              })}
             </p>
 
             {zipError && (
@@ -391,23 +401,23 @@ export function ConnectorTab() {
                 onChange={(e) => onFileChosen(e.target.files?.[0] ?? null)}
               />
               <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="h-3.5 w-3.5 mr-1.5" />
-                {zipFile ? "Choose a different file" : "Choose ZIP file"}
+                <Upload className="h-3.5 w-3.5 me-1.5" />
+                {zipFile ? t("connector.chooseDifferentFile") : t("connector.chooseZip")}
               </Button>
               {zipFile && (
                 <>
                   <Badge variant="secondary" className="font-mono text-xs">
-                    {zipFile.name} ({Math.round(zipFile.size / 1024)} KB)
+                    {t("connector.fileSize", { name: zipFile.name, size: String(Math.round(zipFile.size / 1024)) })}
                   </Badge>
                   <Button
                     size="sm"
                     onClick={runZipProbe}
                     disabled={zipStage === "probing" || zipStage === "previewing" || zipStage === "executing"}
                   >
-                    {zipStage === "probing" && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-                    {zipStage === "previewing" && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-                    {zipStage === "executing" && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-                    {zipStage === "executed" ? "Re-import" : "Preview import"}
+                    {zipStage === "probing" && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
+                    {zipStage === "previewing" && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
+                    {zipStage === "executing" && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
+                    {zipStage === "executed" ? t("connector.reimport") : t("connector.previewImport")}
                   </Button>
                 </>
               )}
@@ -415,8 +425,15 @@ export function ConnectorTab() {
 
             {zipProbe && (
               <div className="rounded-md border bg-muted/30 p-3 text-xs space-y-1 font-mono">
-                <div>{zipProbe.external.accounts.length} accounts · {zipProbe.external.categories.length} categories · {zipProbe.external.portfolio.length} portfolio holdings</div>
-                <div>{zipProbe.external.transactionsTotal.toLocaleString()} transactions</div>
+                <div>
+                  {t("connector.probeAccounts", { count: zipProbe.external.accounts.length })} · {t("connector.probeCategories", { count: zipProbe.external.categories.length })} · {t("connector.probeHoldings", { count: zipProbe.external.portfolio.length })}
+                </div>
+                <div>
+                  {t("connector.probeTransactions", {
+                    count: zipProbe.external.transactionsTotal,
+                    formatted: zipProbe.external.transactionsTotal.toLocaleString(intlTag(null)),
+                  })}
+                </div>
               </div>
             )}
 
@@ -425,19 +442,19 @@ export function ConnectorTab() {
                 <div>
                   <div className="font-medium flex items-center gap-1.5">
                     <CheckCircle2 className="h-4 w-4 text-green-600" />
-                    Import complete
+                    {t("connector.importComplete")}
                   </div>
                   <div className="text-xs text-muted-foreground space-y-0.5 font-mono mt-1">
-                    <div>Imported: {zipSummary.imported}</div>
-                    <div>Skipped duplicates: {zipSummary.skipped}</div>
-                    <div>Splits inserted: {zipSummary.splitsInserted}</div>
-                    <div>Portfolio holdings added: {zipSummary.portfolioHoldingsInserted}</div>
+                    <div>{t("connector.summaryImported", { n: String(zipSummary.imported) })}</div>
+                    <div>{t("connector.summarySkipped", { n: String(zipSummary.skipped) })}</div>
+                    <div>{t("connector.summarySplits", { n: String(zipSummary.splitsInserted) })}</div>
+                    <div>{t("connector.summaryHoldings", { n: String(zipSummary.portfolioHoldingsInserted) })}</div>
                     {zipSummary.splitInsertErrors.length > 0 && (
-                      <div className="text-destructive">Split insert errors: {zipSummary.splitInsertErrors.length}</div>
+                      <div className="text-destructive">{t("connector.summarySplitErrors", { n: String(zipSummary.splitInsertErrors.length) })}</div>
                     )}
                     {zipSummary.transformErrors.length > 0 && (
                       <div className="text-amber-600 dark:text-amber-400">
-                        Transform warnings: {zipSummary.transformErrors.length}
+                        {t("connector.summaryTransformWarnings", { n: String(zipSummary.transformErrors.length) })}
                       </div>
                     )}
                   </div>
@@ -445,24 +462,26 @@ export function ConnectorTab() {
 
                 {zipSummary.reconciliation && (
                   <div className="pt-2 border-t border-green-500/20 space-y-2">
-                    <div className="text-xs font-medium">Balance reconciliation (as of {zipSummary.reconciliation.date})</div>
+                    <div className="text-xs font-medium">{t("connector.reconAsOf", { date: ltrIsolate(zipSummary.reconciliation.date) })}</div>
                     <div className="max-h-56 overflow-y-auto">
                       <table className="w-full text-xs font-mono">
-                        <thead className="text-muted-foreground text-left">
+                        <thead className="text-muted-foreground text-start">
                           <tr>
-                            <th className="pb-1">Account</th>
-                            <th className="pb-1 text-right">WP</th>
-                            <th className="pb-1 text-right">Finlynq</th>
-                            <th className="pb-1 text-right">Diff</th>
+                            <th className="pb-1">{t("shared.cols.account")}</th>
+                            {/* i18n-ignore */}
+                            <th className="pb-1 text-end">WP</th>
+                            {/* i18n-ignore */}
+                            <th className="pb-1 text-end">Finlynq</th>
+                            <th className="pb-1 text-end">{t("shared.cols.diff")}</th>
                           </tr>
                         </thead>
                         <tbody>
                           {zipSummary.reconciliation.rows.map((r) => (
                             <tr key={r.finlynqAccountId} className={r.matches ? "" : "text-amber-700 dark:text-amber-400"}>
-                              <td className="py-0.5 pr-2">{r.accountName} <span className="text-muted-foreground">{r.currency}</span></td>
-                              <td className="py-0.5 text-right">{r.wpBalance.toFixed(2)}</td>
-                              <td className="py-0.5 text-right">{r.pfBalance.toFixed(2)}</td>
-                              <td className="py-0.5 text-right">{r.matches ? "✓" : r.diff.toFixed(2)}</td>
+                              <td className="py-0.5 pe-2"><bdi>{r.accountName}</bdi> <span className="text-muted-foreground">{r.currency}</span></td>
+                              <td className="py-0.5 text-end">{r.wpBalance.toFixed(2)}</td>
+                              <td className="py-0.5 text-end">{r.pfBalance.toFixed(2)}</td>
+                              <td className="py-0.5 text-end">{r.matches ? "✓" : r.diff.toFixed(2)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -470,19 +489,19 @@ export function ConnectorTab() {
                     </div>
                     <div className="pt-1">
                       <Button size="sm" variant="outline" onClick={() => setReconcileOpen(true)}>
-                        Open reconciliation dialog (adjust opening balances)
+                        {t("connector.openReconDialog")}
                       </Button>
                     </div>
                   </div>
                 )}
                 {!zipSummary.reconciliation && !zipSummary.reconciliationError && (
                   <div className="pt-2 border-t border-green-500/20 text-xs text-muted-foreground">
-                    Save your API key below to reconcile balances against WealthPosition&rsquo;s live data.
+                    {t("connector.saveKeyHint")}
                   </div>
                 )}
                 {zipSummary.reconciliationError && (
                   <div className="pt-2 border-t border-green-500/20 text-xs text-amber-700 dark:text-amber-400">
-                    Reconciliation failed: {zipSummary.reconciliationError}
+                    {t("connector.reconFailed", { error: zipSummary.reconciliationError })}
                   </div>
                 )}
               </div>
@@ -493,12 +512,10 @@ export function ConnectorTab() {
           <div className="space-y-3 pt-2 border-t">
             <div className="flex items-center gap-2">
               <KeyRound className="h-4 w-4" />
-              <h3 className="text-sm font-medium">2. Save API key for balance reconciliation (optional)</h3>
+              <h3 className="text-sm font-medium">{t("connector.step2Title")}</h3>
             </div>
             <p className="text-xs text-muted-foreground">
-              The export ZIP doesn&rsquo;t include opening balances. After
-              importing, save your WealthPosition API key to reconcile each
-              account&rsquo;s Finlynq sum against WP&rsquo;s live balance.
+              {t("connector.step2Help")}
             </p>
 
             {credsError && (
@@ -511,33 +528,33 @@ export function ConnectorTab() {
             {credsPresent ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">
-                  <CheckCircle2 className="h-3 w-3 mr-1" />
-                  API key on file
+                  <CheckCircle2 className="h-3 w-3 me-1" />
+                  {t("connector.keyOnFile")}
                 </Badge>
                 <Button size="sm" variant="outline" onClick={() => setReconcileOpen(true)} disabled={!zipSummary}>
-                  Reconcile balances
+                  {t("connector.reconcileBalances")}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={deleteApiKey}>
-                  Remove key
+                  {t("connector.removeKey")}
                 </Button>
                 {!zipSummary && (
-                  <span className="text-xs text-muted-foreground">Import transactions first.</span>
+                  <span className="text-xs text-muted-foreground">{t("connector.importFirst")}</span>
                 )}
               </div>
             ) : (
               <div className="space-y-2">
-                <Label htmlFor="wp-api-key" className="text-xs">API key</Label>
+                <Label htmlFor="wp-api-key" className="text-xs">{t("connector.apiKey")}</Label>
                 <Input
                   id="wp-api-key"
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="Paste your key from wealthposition.com → Profile → Security → Developer API"
+                  placeholder={t("connector.apiKeyPlaceholder", { path: WP_API_KEY_PATH })}
                   disabled={credsBusy}
                 />
                 <Button onClick={saveApiKey} disabled={credsBusy || !apiKey.trim()} size="sm">
-                  {credsBusy && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-                  Save key
+                  {credsBusy && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
+                  {t("connector.saveKey")}
                 </Button>
               </div>
             )}
@@ -574,7 +591,7 @@ export function ConnectorTab() {
             ...(zipPreview.transformErrors.length > 50
               ? [{
                   rowIndex: 0,
-                  message: `…and ${zipPreview.transformErrors.length - 50} more transform errors (showing first 50).`,
+                  message: t("connector.moreTransformErrors", { count: zipPreview.transformErrors.length - 50 }),
                 }]
               : []),
           ]}

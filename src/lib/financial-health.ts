@@ -111,6 +111,22 @@ export type NetWorthTrendDetail = {
   descriptor: string;
 };
 
+/**
+ * A server-built sentence as a message key under `serverText.health`
+ * (messages/en.json), so a non-English UI can render it translated (the Action
+ * Center pattern, docs/localization.md "Text the server writes"). `values` are
+ * plain ICU arguments; a `pct` value is a bare number the client shows as a
+ * percentage. `caveat` is a second key the sentence is wrapped in
+ * (`{detail}` argument). The English `detail` / `netWorthNote` strings stay
+ * as they are. Only sent when the caller asks (`withText`), so the MCP tool's
+ * output is unchanged.
+ */
+export type HealthText = {
+  key: string;
+  values?: Record<string, string | number>;
+  caveat?: string;
+};
+
 export type HealthComponent = {
   name: string;
   score: number;
@@ -119,12 +135,16 @@ export type HealthComponent = {
   detail: string;
   /** Structured detail (only Net Worth Trend today). MCP-surface field. */
   detailRich?: NetWorthTrendDetail;
+  /** `detail` as a message key (web UI only, `withText`). */
+  detailText?: HealthText;
 };
 
 export type HealthExclusion = {
   name: string;
   reason: string;
   detail: string;
+  /** `detail` as a message key (web UI only, `withText`). */
+  detailText?: HealthText;
 };
 
 export type HealthTotals = {
@@ -183,6 +203,8 @@ export type HealthPayload = {
    */
   netWorthBasis: "market" | "ledger";
   netWorthNote?: string;
+  /** `netWorthNote` as a message key (web UI only, `withText`). */
+  netWorthNoteText?: HealthText;
   /**
    * GH #477: every asset account with whether it counts toward the emergency
    * fund, so the dashboard picker can show and change it. No names (they are
@@ -204,6 +226,12 @@ export type CalculateFinancialHealthArgs = {
    */
   dek: Buffer | null;
   reportingCurrency: string;
+  /**
+   * Also return each English sentence as a message key (`detailText`,
+   * `netWorthNoteText`) for the translated web UI. Off by default so the MCP
+   * tool, which returns the whole payload, is unchanged.
+   */
+  withText?: boolean;
 };
 
 function gradeFor(score: number): HealthPayload["grade"] {
@@ -223,7 +251,7 @@ function gradeFor(score: number): HealthPayload["grade"] {
 export async function calculateFinancialHealth(
   args: CalculateFinancialHealthArgs,
 ): Promise<HealthPayload> {
-  const { db, userId, dek, reportingCurrency } = args;
+  const { db, userId, dek, reportingCurrency, withText = false } = args;
   const reporting = reportingCurrency.toUpperCase();
 
   const now = new Date();
@@ -274,6 +302,10 @@ export async function calculateFinancialHealth(
     totalIncome > 0
       ? `${Math.round(((totalIncome - totalExpenses) / totalIncome) * 100)}% savings rate`
       : "No income data";
+  const savingsRateText: HealthText =
+    totalIncome > 0
+      ? { key: "savingsRate", values: { pct: Math.round(((totalIncome - totalExpenses) / totalIncome) * 100) } }
+      : { key: "noIncome" };
 
   // ── 2. Debt-to-Income (trailing 12 months) ─────────────────────────────
   // Issue #235: annualizing 3-month income distorts in months with skewed
@@ -488,6 +520,12 @@ export async function calculateFinancialHealth(
       : debtPayments12m === 0
         ? "No debt payments (12m)"
         : "No income data (12m)";
+  const dtiText: HealthText =
+    dtiRatio !== null
+      ? { key: "debtToIncome", values: { pct: Math.round(dtiRatio * 100) } }
+      : debtPayments12m === 0
+        ? { key: "noDebtPayments12m" }
+        : { key: "noIncome12m" };
 
   // ── 3. Emergency Fund + 4. Net Worth Trend (account-balance roll-up) ──
   //
@@ -588,6 +626,10 @@ export async function calculateFinancialHealth(
     avgMonthlyExpenses > 0
       ? `${(liquidAssets / avgMonthlyExpenses).toFixed(1)} months covered`
       : "No expense data";
+  const emergencyText: HealthText =
+    avgMonthlyExpenses > 0
+      ? { key: "monthsCovered", values: { months: (liquidAssets / avgMonthlyExpenses).toFixed(1) } }
+      : { key: "noExpenseData" };
 
   // ── 4. Net Worth Trend (3-month delta) ─────────────────────────────────
   const ninetyDaysAgo = new Date(now.getTime() - 90 * 86400000);
@@ -656,6 +698,11 @@ export async function calculateFinancialHealth(
     : nwDirection === "flat"
       ? "Flat over the last 3 months"
       : `${nwDirection === "up" ? "Up" : "Down"} ${Math.abs(nwMagnitudePct).toFixed(1)}% over the last 3 months`;
+  const nwText: HealthText = insufficientHistory
+    ? { key: "notEnoughHistory" }
+    : nwDirection === "flat"
+      ? { key: "flat3m" }
+      : { key: nwDirection === "up" ? "up3m" : "down3m", values: { pct: Math.abs(nwMagnitudePct).toFixed(1) } };
   // Score: -10% magnitude → 0, +10% → 100, flat → 50.
   const nwScore = insufficientHistory ? 0 : Math.min(100, Math.max(0, 50 + nwMagnitudePct * 5));
 
@@ -668,11 +715,14 @@ export async function calculateFinancialHealth(
   const budgetOnTrackCount = units.filter((u) => u.left >= -0.005).length;
   const budgetScore = units.length > 0 ? (budgetOnTrackCount / units.length) * 100 : 0;
   const budgetDetail = units.length > 0 ? `${budgetOnTrackCount}/${units.length} on track` : "No budgets set";
+  const budgetText: HealthText =
+    units.length > 0 ? { key: "onTrack", values: { onTrack: budgetOnTrackCount, total: units.length } } : { key: "noBudgets" };
   const budgetsData = units;
 
   // ── 6. Age of Money (FIFO income-to-expense matching) ──────────────────
   let aomScore = 50;
   let aomDetail = "Insufficient data";
+  let aomText: HealthText = { key: "insufficientData" };
   let aomAgeDays = 0;
   let aomTrend = 0;
   try {
@@ -684,6 +734,10 @@ export async function calculateFinancialHealth(
       aomDetail = `${aom.ageInDays} days`;
       if (aom.trend > 0) aomDetail += ` (+${aom.trend}d trend)`;
       else if (aom.trend < 0) aomDetail += ` (${aom.trend}d trend)`;
+      aomText =
+        aom.trend !== 0
+          ? { key: "daysWithTrend", values: { days: aom.ageInDays, trend: aom.trend > 0 ? `+${aom.trend}` : String(aom.trend) } }
+          : { key: "days", values: { days: aom.ageInDays } };
     }
   } catch {
     // Keep defaults (50/insufficient) on calculator failure.
@@ -697,6 +751,7 @@ export async function calculateFinancialHealth(
     weightCanonical: number;
     detail: string;
     detailRich?: NetWorthTrendDetail;
+    detailText: HealthText;
     excluded: boolean;
     excludeReason?: string;
   };
@@ -707,6 +762,7 @@ export async function calculateFinancialHealth(
       scoreRaw: savingsRateScore,
       weightCanonical: HEALTH_WEIGHTS.savingsRate,
       detail: savingsRateDetail,
+      detailText: savingsRateText,
       excluded: false,
     },
     {
@@ -716,6 +772,7 @@ export async function calculateFinancialHealth(
       detail: !dtiReliable
         ? `${dtiDetail} — card payments above the balance carried are counted as spending, not debt service`
         : dtiDetail,
+      detailText: !dtiReliable ? { ...dtiText, caveat: "dtiCaveat" } : dtiText,
       excluded: false,
       excludeReason: undefined,
     },
@@ -724,6 +781,7 @@ export async function calculateFinancialHealth(
       scoreRaw: emergencyScore,
       weightCanonical: HEALTH_WEIGHTS.emergencyFund,
       detail: emergencyDetail,
+      detailText: emergencyText,
       excluded: false,
     },
     {
@@ -732,6 +790,7 @@ export async function calculateFinancialHealth(
       weightCanonical: HEALTH_WEIGHTS.netWorthTrend,
       detail: nwDescriptor,
       detailRich: { direction: nwDirection, magnitudePct: nwMagnitudePct, descriptor: nwDescriptor },
+      detailText: nwText,
       excluded: insufficientHistory,
       excludeReason: insufficientHistory ? "insufficient_history" : undefined,
     },
@@ -740,6 +799,7 @@ export async function calculateFinancialHealth(
       scoreRaw: budgetScore,
       weightCanonical: HEALTH_WEIGHTS.budgetAdherence,
       detail: budgetDetail,
+      detailText: budgetText,
       excluded: budgetsData.length === 0,
       excludeReason: budgetsData.length === 0 ? "no_budgets" : undefined,
     },
@@ -748,6 +808,7 @@ export async function calculateFinancialHealth(
       scoreRaw: aomScore,
       weightCanonical: HEALTH_WEIGHTS.ageOfMoney,
       detail: aomDetail,
+      detailText: aomText,
       excluded: aomExcluded,
       excludeReason: aomExcluded ? "insufficient_data" : undefined,
     },
@@ -772,6 +833,7 @@ export async function calculateFinancialHealth(
         weightedRaw,
       };
       if (c.detailRich) out.detailRich = c.detailRich;
+      if (withText) out.detailText = c.detailText;
       return out;
     });
 
@@ -784,6 +846,7 @@ export async function calculateFinancialHealth(
       name: c.name,
       reason: c.excludeReason ?? "excluded",
       detail: c.detail,
+      ...(withText ? { detailText: c.detailText } : {}),
     }));
 
   const components: HealthComponent[] = kept.map(({ weightedRaw: _wr, ...rest }) => rest);
@@ -809,6 +872,9 @@ export async function calculateFinancialHealth(
     dti: { pct: dtiPct, reliable: dtiReliable },
     netWorthBasis,
     netWorthNote: marked.note,
+    ...(withText && marked.note
+      ? { netWorthNoteText: { key: marked.decryptionFailed ? "noteDecryptFailed" : "noteNoKey" } }
+      : {}),
     emergencyFund: { accounts: emergencyFundAccounts, monthlyExpenses: Math.round(avgMonthlyExpenses * 100) / 100 },
     totals: {
       totalIncome3m: tagAmount(totalIncome, reporting, "reporting"),

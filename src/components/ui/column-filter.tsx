@@ -18,6 +18,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,6 +62,8 @@ export function ColumnFilterPopover({
   options = [],
   allowExclude = false,
 }: ColumnFilterPopoverProps) {
+  const t = useTranslations("ui.columnFilter");
+  const tc = useTranslations("common");
   const isActive = !!activeFilter;
   // Local draft so the user can type without firing one request per keystroke.
   // Committed on Apply.
@@ -94,8 +97,8 @@ export function ColumnFilterPopover({
           <button
             type="button"
             className={`p-0.5 rounded hover:bg-muted transition-colors ${isActive ? "text-primary" : "text-muted-foreground/60"}`}
-            title={isActive ? "Filter active — click to edit" : "Filter column"}
-            aria-label={isActive ? "Edit column filter" : "Filter column"}
+            title={isActive ? t("filterActive") : t("filterColumn")}
+            aria-label={isActive ? t("editFilter") : t("filterColumn")}
             onClick={(e) => e.stopPropagation()}
           />
         }
@@ -105,7 +108,7 @@ export function ColumnFilterPopover({
       <DropdownMenuContent align="end" className="min-w-64 p-3 space-y-2">
         {filterType === "date" && (
           <>
-            <Label className="text-xs">From</Label>
+            <Label className="text-xs">{t("from")}</Label>
             <Input
               type="date"
               className="h-8 text-xs"
@@ -117,7 +120,7 @@ export function ColumnFilterPopover({
               }}
               onKeyDown={swallowMenuKeys}
             />
-            <Label className="text-xs">To</Label>
+            <Label className="text-xs">{t("to")}</Label>
             <Input
               type="date"
               className="h-8 text-xs"
@@ -133,10 +136,10 @@ export function ColumnFilterPopover({
         )}
         {filterType === "text" && (
           <>
-            <Label className="text-xs">Contains</Label>
+            <Label className="text-xs">{t("contains")}</Label>
             <Input
               className="h-8 text-xs"
-              placeholder="Substring…"
+              placeholder={t("substring")}
               value={(draft as { value?: string } | null)?.value ?? ""}
               onChange={(e) =>
                 setDraft({ type: "text", columnId, value: e.target.value })
@@ -147,7 +150,7 @@ export function ColumnFilterPopover({
         )}
         {filterType === "numeric" && (
           <>
-            <Label className="text-xs">Operator</Label>
+            <Label className="text-xs">{t("operator")}</Label>
             <Select
               value={(draft as { op?: string } | null)?.op ?? "eq"}
               onValueChange={(v) => {
@@ -164,12 +167,14 @@ export function ColumnFilterPopover({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="eq">=</SelectItem>
+                {/* i18n-ignore */}
                 <SelectItem value="gt">&gt;</SelectItem>
+                {/* i18n-ignore */}
                 <SelectItem value="lt">&lt;</SelectItem>
-                <SelectItem value="between">Between</SelectItem>
+                <SelectItem value="between">{t("between")}</SelectItem>
               </SelectContent>
             </Select>
-            <Label className="text-xs">Value</Label>
+            <Label className="text-xs">{t("value")}</Label>
             <Input
               type="number"
               className="h-8 text-xs"
@@ -192,7 +197,7 @@ export function ColumnFilterPopover({
             />
             {draft?.type === "numeric" && draft.op === "between" && (
               <>
-                <Label className="text-xs">Upper bound</Label>
+                <Label className="text-xs">{t("upperBound")}</Label>
                 <Input
                   type="number"
                   className="h-8 text-xs"
@@ -212,7 +217,7 @@ export function ColumnFilterPopover({
         {filterType === "enum" && (
           <>
             {allowExclude && (
-              <div className="flex gap-1" role="group" aria-label="Filter mode">
+              <div className="flex gap-1" role="group" aria-label={t("filterMode")}>
                 {([false, true] as const).map((ex) => {
                   const on = (draft?.type === "enum" && draft.exclude === true) === ex;
                   return (
@@ -231,18 +236,18 @@ export function ColumnFilterPopover({
                         setDraft({ ...cur, exclude: ex ? true : undefined });
                       }}
                     >
-                      {ex ? "Is not" : "Is"}
+                      {ex ? t("isNot") : t("is")}
                     </Button>
                   );
                 })}
               </div>
             )}
             <Label className="text-xs">
-              {draft?.type === "enum" && draft.exclude ? "Hide any of" : "Match any of"}
+              {draft?.type === "enum" && draft.exclude ? t("hideAnyOf") : t("matchAnyOf")}
             </Label>
             <div className="max-h-48 overflow-y-auto space-y-1 border rounded p-2">
               {options.length === 0 && (
-                <p className="text-xs text-muted-foreground">No options.</p>
+                <p className="text-xs text-muted-foreground">{t("noOptions")}</p>
               )}
               {options.map((opt) => {
                 const checked =
@@ -266,7 +271,7 @@ export function ColumnFilterPopover({
                         setDraft({ ...cur, values });
                       }}
                     />
-                    {opt.label}
+                    <bdi>{opt.label}</bdi>
                   </label>
                 );
               })}
@@ -283,7 +288,7 @@ export function ColumnFilterPopover({
               className="h-7 text-xs"
               onClick={() => onChange(null)}
             >
-              Clear
+              {tc("clear")}
             </Button>
           )}
           <Button
@@ -292,7 +297,7 @@ export function ColumnFilterPopover({
             className="h-7 text-xs"
             onClick={() => onChange(isEmptyFilter(draft) ? null : draft)}
           >
-            Apply
+            {tc("apply")}
           </Button>
         </div>
       </DropdownMenuContent>

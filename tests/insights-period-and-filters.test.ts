@@ -12,7 +12,7 @@ import { NO_CATEGORY_FILTER_VALUE, parseCategoryFilter } from "@/lib/transaction
 import { buildTransactionQuery } from "@/lib/transactions/build-query";
 import { transactionsViewConfigSchema } from "@/lib/saved-views/config";
 import { comparePeriods, merchantSpending } from "@/lib/spending-insights";
-import { isInsightPeriod, rangeLabel, resolveInsightPeriod } from "@/lib/insights/period";
+import { INSIGHT_PERIODS, isInsightPeriod, periodLabelsFromRange, rangeLabel, resolveInsightPeriod } from "@/lib/insights/period";
 
 const read = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
 
@@ -90,6 +90,23 @@ describe("#457 insights period", () => {
     expect(feb.previousTo).toBe("2025-02-28");
   });
 
+  it("rebuilds the API's labels from its dates, in English or a UI's own words", () => {
+    for (const { key } of INSIGHT_PERIODS) {
+      for (const today of ["2026-01-10", "2026-03-31", "2026-12-16"]) {
+        const p = resolveInsightPeriod(key, today);
+        expect(periodLabelsFromRange(key, p.from, p.to)).toEqual({ label: p.label, previousLabel: p.previousLabel });
+      }
+    }
+    const p = resolveInsightPeriod("ytd", "2026-03-05");
+    const words = {
+      monthNames: ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11", "m12"],
+      monthYear: (m: string, y: number) => `${m}/${y}`,
+      range: (a: string, b: string) => `${a}..${b}`,
+      soFar: (l: string) => `${l}!`,
+    };
+    expect(periodLabelsFromRange("ytd", p.from, p.to, words)).toEqual({ label: "m1..m3/2026!", previousLabel: "m10..m12/2025" });
+  });
+
   it("validates keys", () => {
     expect(isInsightPeriod("last_6")).toBe(true);
     expect(isInsightPeriod("forever")).toBe(false);
@@ -146,7 +163,9 @@ describe("#457 wiring", () => {
 
   it("the period picker says it covers merchants and trends only (GH #505 put every card in one grid)", () => {
     const src = read("src/app/(app)/dashboard/_components/insights-section.tsx");
-    expect(src).toContain("Merchants and trends for");
+    // The label is in the message catalog since localization.
+    expect(src).toContain('t("periodPrefix")');
+    expect(read("messages/en.json")).toContain('"periodPrefix": "Merchants and trends for"');
     // Alerts and Recurring never read the period.
     const alerts = src.slice(src.indexOf("{/* Spending Alerts */}"), src.indexOf("{/* Recurring */}"));
     const recurring = src.slice(src.indexOf("{/* Recurring */}"), src.indexOf("{/* Top Merchants */}"));

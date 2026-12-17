@@ -27,6 +27,7 @@
  * suggested rows.
  */
 
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -114,6 +115,18 @@ export function InboxToApproveTab({
   accountId: number;
   accounts: Account[];
 }) {
+  const t = useTranslations("import.toApprove");
+  const tr = useTranslations("import.reconcileTab");
+  const tLink = useTranslations("serverMessages.bankRowLink");
+  const english = useLocale() === "en";
+  // linkSavedToBankRow's messages: English stays the helper's own text.
+  const linkWords = english
+    ? undefined
+    : {
+        notThisAccount: tLink("notThisAccount"),
+        notLinked: (error: string) => tLink("notLinked", { error }),
+      };
+  const tc = useTranslations("common");
   const [snapshot, setSnapshot] = useState<SnapshotShape | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -155,7 +168,7 @@ export function InboxToApproveTab({
                 group?: string | null;
               }) => ({
                 id: r.id,
-                name: r.name?.trim() ? r.name : `Category #${r.id}`,
+                name: r.name?.trim() ? r.name : tr("categoryFallback", { id: r.id }),
                 type: r.type,
                 group: r.group ?? "",
               }),
@@ -169,7 +182,7 @@ export function InboxToApproveTab({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     let cancelled = false;
@@ -199,7 +212,7 @@ export function InboxToApproveTab({
         throw new Error(body.error ?? `HTTP ${res.status}`);
       }
       const body = await res.json();
-      if (!body.success) throw new Error(body.error ?? "Unknown error");
+      if (!body.success) throw new Error(body.error ?? tr("unknownError"));
       setSnapshot(body.data as SnapshotShape);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -207,7 +220,7 @@ export function InboxToApproveTab({
     } finally {
       setLoading(false);
     }
-  }, [accountId]);
+  }, [accountId, tr]);
 
   useEffect(() => {
     void refresh();
@@ -384,23 +397,21 @@ export function InboxToApproveTab({
       if (!snap) return;
       const acct = accounts.find((a) => a.id === snap.accountId);
       if (acct?.isInvestment === true) {
-        setError(
-          "Investment accounts aren't supported by the Approve-each lens yet — use the Manual lens or the portfolio operations flow.",
-        );
+        setError(t("investmentUnsupported"));
         return;
       }
       setDialogInitial(bankRowDialogState(snap));
       setMaterializeBank({ id: snap.id, accountId: snap.accountId });
       setDialogOpen(true);
     },
-    [snapshot, accounts],
+    [snapshot, accounts, t],
   );
 
   const onApprove = useCallback(
     async (bankId: string) => {
       const sug = suggestionByBank.get(bankId);
       if (!sug) {
-        setError("No suggestion available for this row. Use Categorize.");
+        setError(t("noSuggestion"));
         return;
       }
       // Transfer-only-rule row → write the pair via the transfer endpoint.
@@ -448,7 +459,7 @@ export function InboxToApproveTab({
       setNotice(null);
       try {
         const warning = await approveOne(bankId, categoryId);
-        if (warning) setNotice(`Approved. ${warning}`);
+        if (warning) setNotice(t("approvedWarning", { warning }));
         await refresh();
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -464,6 +475,7 @@ export function InboxToApproveTab({
       suggestionByBank,
       categories,
       onEdit,
+      t,
     ],
   );
 
@@ -554,7 +566,7 @@ export function InboxToApproveTab({
           }
         }
         if (categoryId == null) {
-          errors.push(`${b.id}: skipped — no category resolved from suggestion`);
+          errors.push(t("skippedNoCategory", { id: b.id }));
           return;
         }
         try {
@@ -568,12 +580,17 @@ export function InboxToApproveTab({
     );
     if (errors.length > 0) {
       setError(
-        `Approved ${suggestedUnlinked.length - errors.length}/${suggestedUnlinked.length} suggested rows. ${errors.length} skipped:\n${errors.join("\n")}`,
+        t("bulkResult", {
+          approved: suggestedUnlinked.length - errors.length,
+          total: suggestedUnlinked.length,
+          skipped: errors.length,
+          errors: errors.join("\n"),
+        }),
       );
     }
     if (unusualSign > 0) {
       setNotice(
-        `${unusualSign} approved ${unusualSign === 1 ? "row has" : "rows have"} an amount whose sign is unusual for its category (a refund in an expense category, say). Booked as they are.`,
+        t("unusualSign", { count: unusualSign }),
       );
     }
     await refresh();
@@ -586,13 +603,14 @@ export function InboxToApproveTab({
     snapshot,
     suggestedUnlinked,
     suggestionByBank,
+    t,
   ]);
 
   if (loading && snapshot == null) {
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground text-center">
-          Loading…
+          {tc("loading")}
         </CardContent>
       </Card>
     );
@@ -614,8 +632,7 @@ export function InboxToApproveTab({
       {unlinkedRows.length > 0 && (
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className="text-xs text-muted-foreground">
-            {unlinkedRows.length} row{unlinkedRows.length === 1 ? "" : "s"}{" "}
-            waiting · {suggestedUnlinked.length} with a suggestion
+            {t("summary", { count: unlinkedRows.length, suggested: suggestedUnlinked.length })}
           </p>
           <Button
             size="sm"
@@ -625,7 +642,7 @@ export function InboxToApproveTab({
             className="gap-1.5"
           >
             <Check className="h-3.5 w-3.5" />
-            Accept all suggested ({suggestedUnlinked.length})
+            {t("acceptAll", { count: suggestedUnlinked.length })}
           </Button>
         </div>
       )}
@@ -636,11 +653,10 @@ export function InboxToApproveTab({
             <Inbox className="h-10 w-10 text-muted-foreground mx-auto" />
             <div>
               <p className="text-sm font-medium">
-                No rows waiting for approval
+                {t("emptyTitle")}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Upload a statement to this account and rows will appear here
-                with one-click approve.
+                {t("emptyBody")}
               </p>
             </div>
           </CardContent>
@@ -712,7 +728,7 @@ export function InboxToApproveTab({
           // primary-link the new tx to the bank row so it leaves "To
           // approve" and shows up in "Reconciled."
           const linkError = materializeBank
-            ? await linkSavedToBankRow(materializeBank, txId, ctx)
+            ? await linkSavedToBankRow(materializeBank, txId, ctx, linkWords)
             : null;
           setMaterializeBank(null);
           // refresh() clears the error, so report a failed link after it.

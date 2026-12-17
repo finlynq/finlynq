@@ -208,7 +208,7 @@ export default function AdminApiLogPage() {
             Auto-refresh
           </label>
           <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`me-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
           <Button
@@ -218,7 +218,7 @@ export default function AdminApiLogPage() {
             onClick={() => setClearOpen(true)}
             disabled={calls.length === 0 || clearing}
           >
-            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+            <Trash2 className="me-1.5 h-3.5 w-3.5" />
             Clear
           </Button>
         </div>

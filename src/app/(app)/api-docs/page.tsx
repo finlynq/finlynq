@@ -418,10 +418,10 @@ function ParamTable({ params, label }: { params: ApiParam[]; label: string }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/50">
-              <th className="px-3 py-2 text-left font-medium text-zinc-600 dark:text-zinc-300">Name</th>
-              <th className="px-3 py-2 text-left font-medium text-zinc-600 dark:text-zinc-300">Type</th>
-              <th className="px-3 py-2 text-left font-medium text-zinc-600 dark:text-zinc-300">Required</th>
-              <th className="px-3 py-2 text-left font-medium text-zinc-600 dark:text-zinc-300">Description</th>
+              <th className="px-3 py-2 text-start font-medium text-zinc-600 dark:text-zinc-300">Name</th>
+              <th className="px-3 py-2 text-start font-medium text-zinc-600 dark:text-zinc-300">Type</th>
+              <th className="px-3 py-2 text-start font-medium text-zinc-600 dark:text-zinc-300">Required</th>
+              <th className="px-3 py-2 text-start font-medium text-zinc-600 dark:text-zinc-300">Description</th>
             </tr>
           </thead>
           <tbody>
@@ -447,7 +447,7 @@ function RouteCard({ route }: { route: ApiRoute }) {
     <div className="rounded-lg border border-zinc-200 dark:border-zinc-700">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+        className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
       >
         <MethodBadge method={route.method} />
         <code className="flex-1 text-sm font-medium text-zinc-800 dark:text-zinc-200">{route.path}</code>
@@ -682,8 +682,8 @@ npx tsx mcp-server/index.ts
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/50">
-                      <th className="px-4 py-2 text-left font-medium text-zinc-600 dark:text-zinc-300">Tool</th>
-                      <th className="px-4 py-2 text-left font-medium text-zinc-600 dark:text-zinc-300">Description</th>
+                      <th className="px-4 py-2 text-start font-medium text-zinc-600 dark:text-zinc-300">Tool</th>
+                      <th className="px-4 py-2 text-start font-medium text-zinc-600 dark:text-zinc-300">Description</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -706,8 +706,8 @@ npx tsx mcp-server/index.ts
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/50">
-                      <th className="px-4 py-2 text-left font-medium text-zinc-600 dark:text-zinc-300">Tool</th>
-                      <th className="px-4 py-2 text-left font-medium text-zinc-600 dark:text-zinc-300">Description</th>
+                      <th className="px-4 py-2 text-start font-medium text-zinc-600 dark:text-zinc-300">Tool</th>
+                      <th className="px-4 py-2 text-start font-medium text-zinc-600 dark:text-zinc-300">Description</th>
                     </tr>
                   </thead>
                   <tbody>

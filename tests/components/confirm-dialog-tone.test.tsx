@@ -36,8 +36,8 @@ describe("goals page asks before completing (GH #470)", () => {
   const page = readFileSync("src/app/(app)/goals/page.tsx", "utf8");
 
   it("the checkmark opens the confirm instead of saving", () => {
-    expect(page).toMatch(/title="Mark complete"/);
-    expect(page).not.toMatch(/onClick=\{\(\) => toggleStatus\(g\)\} title="Mark complete"/);
+    expect(page).toMatch(/title=\{t\("card\.markComplete"\)\}/);
+    expect(page).not.toMatch(/onClick=\{\(\) => toggleStatus\(g\)\} title=\{t\("card\.markComplete"\)\}/);
     expect(page).toMatch(/setCompleteId\(g\.id\)/);
   });
 

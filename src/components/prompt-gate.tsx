@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +35,8 @@ export function PromptGate() {
   const [queue, setQueue] = useState<PromptView[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useTranslations("shell.prompt");
+  const te = useTranslations("errors");
 
   useEffect(() => {
     let cancelled = false;
@@ -75,13 +78,13 @@ export function PromptGate() {
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error ?? "Something went wrong. Please try again.");
+        setError(body?.error ?? te("generic"));
         setSubmitting(false);
         return;
       }
       advance();
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(te("generic"));
       setSubmitting(false);
     }
   };
@@ -129,7 +132,7 @@ export function PromptGate() {
               disabled={submitting}
               onClick={handleDefer}
             >
-              Not now
+              {t("notNow")}
             </Button>
           </div>
         )}

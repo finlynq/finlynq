@@ -16,6 +16,7 @@
  */
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 
 export type CsvMappingMode = "confirm" | "auto";
@@ -77,6 +78,7 @@ export function ImportPrefsPicker({
     ofxPayeeSource: OfxPayeeSource;
   }) => void;
 }) {
+  const t = useTranslations("import.prefs");
   const [csvMode, setCsvMode] = useState<CsvMappingMode>(initialCsvMappingMode);
   const [payeeSource, setPayeeSource] =
     useState<OfxPayeeSource>(initialOfxPayeeSource);
@@ -115,7 +117,7 @@ export function ImportPrefsPicker({
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <p className="text-xs font-medium">Confirm before importing</p>
+        <p className="text-xs font-medium">{t("confirmTitle")}</p>
         <Radio
           name={`csv-mode-${accountId}`}
           value={csvMode}
@@ -127,20 +129,20 @@ export function ImportPrefsPicker({
           options={[
             {
               value: "confirm",
-              label: "Ask me to confirm first",
-              hint: "Show the CSV column mapping / OFX field preview before any rows are staged.",
+              label: t("confirmLabel"),
+              hint: t("confirmHint"),
             },
             {
               value: "auto",
-              label: "Apply automatically",
-              hint: "Import silently using the detected mapping / saved payee source.",
+              label: t("autoLabel"),
+              hint: t("autoHint"),
             },
           ]}
         />
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-xs font-medium">OFX/QFX payee comes from</p>
+        <p className="text-xs font-medium">{t("payeeTitle")}</p>
         <Radio
           name={`ofx-payee-${accountId}`}
           value={payeeSource}
@@ -152,13 +154,13 @@ export function ImportPrefsPicker({
           options={[
             {
               value: "name",
-              label: "Name field",
-              hint: "Default. The Memo becomes the transaction Note.",
+              label: t("nameLabel"),
+              hint: t("nameHint"),
             },
             {
               value: "memo",
-              label: "Memo field",
-              hint: "For banks that put the merchant in Memo and a generic label in Name.",
+              label: t("memoLabel"),
+              hint: t("memoHint"),
             },
           ]}
         />
@@ -170,7 +172,7 @@ export function ImportPrefsPicker({
       {savedAt && !saving && !error && (
         <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
           <Check className="h-3.5 w-3.5" />
-          Saved
+          {t("saved")}
         </span>
       )}
     </div>

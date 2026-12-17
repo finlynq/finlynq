@@ -36,7 +36,26 @@ export interface SimplefinSyncStatus {
   at: string;
   /** Safe-to-store summary, present only when ok is false. */
   message?: string;
+  /**
+   * What `message` says, as a code + number, so the page can show it in the
+   * user's language (`serverMessages.simplefinSync.<code>`). Codes and counts
+   * only, like the message itself.
+   */
+  code?: SimplefinSyncMessageCode;
+  /** The problem count (`problems`) or HTTP status (`rejected`, `httpError`). */
+  count?: number;
 }
+
+export const SIMPLEFIN_SYNC_MESSAGE_CODES = [
+  "problems",
+  "rejected",
+  "invalid",
+  "timeout",
+  "httpError",
+  "notConnected",
+  "failed",
+] as const;
+export type SimplefinSyncMessageCode = (typeof SIMPLEFIN_SYNC_MESSAGE_CODES)[number];
 
 export type SimplefinSyncOutcome =
   | { result: Pick<SimplefinSyncResult, "errors"> }
@@ -48,35 +67,55 @@ export interface SummarizedOutcome {
   retrySooner: boolean;
 }
 
-function describeError(err: unknown): { message: string; retrySooner: boolean } {
+type DescribedError = {
+  message: string;
+  code: SimplefinSyncMessageCode;
+  count?: number;
+  retrySooner: boolean;
+};
+
+function describeError(err: unknown): DescribedError {
   if (err instanceof simplefin.SimpleFinApiError) {
     const code = err.httpStatus;
     if (code === 401 || code === 403) {
       return {
         message: `SimpleFIN rejected the saved connection (HTTP ${code}). Reconnect the bank feed.`,
+        code: "rejected",
+        count: code,
         retrySooner: false,
       };
     }
     if (code === 0) {
       return {
         message: "The saved SimpleFIN connection is invalid. Reconnect the bank feed.",
+        code: "invalid",
         retrySooner: false,
       };
     }
     if (code === 504) {
       return {
         message: "SimpleFIN took too long to respond. Your bank may be mid-sync.",
+        code: "timeout",
         retrySooner: true,
       };
     }
-    return { message: `SimpleFIN returned an error (HTTP ${code}).`, retrySooner: true };
+    return {
+      message: `SimpleFIN returned an error (HTTP ${code}).`,
+      code: "httpError",
+      count: code,
+      retrySooner: true,
+    };
   }
   // Matched by name: the class lives in the orchestrator, which imports this
   // module, so a runtime import would be circular.
   if (err instanceof Error && err.name === "SimplefinNotConnectedError") {
-    return { message: "SimpleFIN is not connected.", retrySooner: false };
+    return { message: "SimpleFIN is not connected.", code: "notConnected", retrySooner: false };
   }
-  return { message: "The sync failed before any account was processed.", retrySooner: true };
+  return {
+    message: "The sync failed before any account was processed.",
+    code: "failed",
+    retrySooner: true,
+  };
 }
 
 export function summarizeSimplefinSyncOutcome(
@@ -97,12 +136,25 @@ export function summarizeSimplefinSyncOutcome(
         trigger,
         at,
         message: `${n} problem${n === 1 ? " was" : "s were"} reported during the sync.`,
+        code: "problems",
+        count: n,
       },
       retrySooner: false,
     };
   }
-  const { message, retrySooner } = describeError(outcome.error);
-  return { status: { ok: false, partial: false, trigger, at, message }, retrySooner };
+  const { message, code, count, retrySooner } = describeError(outcome.error);
+  return {
+    status: {
+      ok: false,
+      partial: false,
+      trigger,
+      at,
+      message,
+      code,
+      ...(count !== undefined ? { count } : {}),
+    },
+    retrySooner,
+  };
 }
 
 /**
@@ -132,7 +184,39 @@ export function parseSyncStatus(raw: string | null | undefined): SimplefinSyncSt
     trigger: o.trigger === "manual" ? "manual" : "auto",
     at: o.at,
     ...(typeof o.message === "string" ? { message: withoutLegacyHint(o.message) } : {}),
+    ...storedMessageCode(o),
   };
+}
+
+/**
+ * The stored code + count, or for a status stored before codes existed, the
+ * code read back from its English message (unknown text gets none and shows
+ * as stored).
+ */
+function storedMessageCode(
+  o: Record<string, unknown>,
+): Pick<SimplefinSyncStatus, "code" | "count"> {
+  const count = typeof o.count === "number" && Number.isFinite(o.count) ? o.count : undefined;
+  if (
+    typeof o.code === "string" &&
+    (SIMPLEFIN_SYNC_MESSAGE_CODES as readonly string[]).includes(o.code)
+  ) {
+    return { code: o.code as SimplefinSyncMessageCode, ...(count !== undefined ? { count } : {}) };
+  }
+  if (typeof o.message !== "string") return {};
+  const m = o.message;
+  let match: RegExpMatchArray | null;
+  if ((match = m.match(/^(\d+) problems? (?:was |were )?reported during the sync\./)))
+    return { code: "problems", count: Number(match[1]) };
+  if ((match = m.match(/^SimpleFIN rejected the saved connection \(HTTP (\d+)\)/)))
+    return { code: "rejected", count: Number(match[1]) };
+  if ((match = m.match(/^SimpleFIN returned an error \(HTTP (\d+)\)\.$/)))
+    return { code: "httpError", count: Number(match[1]) };
+  if (m.startsWith("The saved SimpleFIN connection is invalid.")) return { code: "invalid" };
+  if (m.startsWith("SimpleFIN took too long to respond.")) return { code: "timeout" };
+  if (m === "SimpleFIN is not connected.") return { code: "notConnected" };
+  if (m === "The sync failed before any account was processed.") return { code: "failed" };
+  return {};
 }
 
 /**

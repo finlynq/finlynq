@@ -13,9 +13,10 @@
  * are purely view-local.
  */
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Glasses, Save } from "lucide-react";
-import { MODES, type Mode } from "./modes";
+import { type Mode } from "./modes";
 
 export function LensToast({
   lens,
@@ -32,17 +33,26 @@ export function LensToast({
   onRevert: () => void;
   saving?: boolean;
 }) {
+  const t = useTranslations("import.lens");
+  const tm = useTranslations("import.modes");
+  const tc = useTranslations("common");
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 rounded-lg border bg-popover shadow-2xl px-4 py-3 flex items-center gap-3 max-w-[640px]">
       <Glasses className="h-4 w-4 text-foreground shrink-0" />
       <div className="text-xs">
         <p className="font-medium">
-          Viewing <span className="font-mono">{accountLabel}</span> through{" "}
-          <span className="font-mono">{MODES[lens].label}</span> lens
+          {t.rich("viewing", {
+            account: accountLabel,
+            lens: tm(`${lens}.label`),
+            mono: (chunks) => (
+              <span className="font-mono">
+                <bdi>{chunks}</bdi>
+              </span>
+            ),
+          })}
         </p>
         <p className="text-muted-foreground mt-0.5">
-          Layout-only — rows already auto-applied stay reconciled. Save to
-          change the account&apos;s policy too.
+          {t("layoutOnly")}
         </p>
       </div>
       <div className="flex items-center gap-1 shrink-0">
@@ -53,7 +63,7 @@ export function LensToast({
           onClick={onRevert}
           disabled={saving}
         >
-          Revert
+          {t("revert")}
         </Button>
         <Button
           size="sm"
@@ -62,7 +72,7 @@ export function LensToast({
           onClick={onKeep}
           disabled={saving}
         >
-          Keep for now
+          {t("keep")}
         </Button>
         <Button
           size="sm"
@@ -71,7 +81,7 @@ export function LensToast({
           disabled={saving}
         >
           <Save className="h-3.5 w-3.5" />
-          {saving ? "Saving…" : "Save as default"}
+          {saving ? tc("saving") : t("saveDefault")}
         </Button>
       </div>
     </div>

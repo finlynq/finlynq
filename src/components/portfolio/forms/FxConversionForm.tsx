@@ -16,6 +16,8 @@ import { useEffect, useMemo, useState } from "react";
 import { formatFxRate } from "@/lib/fx/rate-view";
 import { useFxRatesInverted } from "@/components/currency-provider";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useReturnTo } from "@/lib/hooks/useReturnTo";
 import Link from "next/link";
 import {
@@ -45,6 +47,8 @@ import { useSeedAccountFromParam } from "@/lib/hooks/useSeedAccountFromParam";
 export default function FxConversionForm() {
   const { inverted: fxRatesInverted } = useFxRatesInverted();
   const router = useRouter();
+  const t = useTranslations("portfolioForms");
+  const tc = useTranslations("common");
   // GH #512 — Cancel / Save go back to the list this was opened from.
   const returnTo = useReturnTo();
   const { editId, isEdit } = useEditId();
@@ -147,24 +151,24 @@ export default function FxConversionForm() {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!accountId) e.accountId = "Pick an account";
-    if (!fromCurrency) e.fromCurrency = "Pick a from currency";
-    if (!toCurrency) e.toCurrency = "Pick a to currency";
+    if (!accountId) e.accountId = t("validation.pickAccount");
+    if (!fromCurrency) e.fromCurrency = t("fx.pickFromCurrency");
+    if (!toCurrency) e.toCurrency = t("fx.pickToCurrency");
     if (fromCurrency && toCurrency && fromCurrency === toCurrency) {
-      e.toCurrency = "From and to must differ";
+      e.toCurrency = t("fx.fromToDiffer");
     }
     const fAmt = parseFloat(fromAmount);
     if (!fromAmount || Number.isNaN(fAmt) || fAmt <= 0)
-      e.fromAmount = "From amount must be > 0";
+      e.fromAmount = t("fx.fromAmountPositive");
     const tAmt = parseFloat(toAmount);
     if (!toAmount || Number.isNaN(tAmt) || tAmt <= 0)
-      e.toAmount = "To amount must be > 0";
+      e.toAmount = t("fx.toAmountPositive");
     if (feeAmount.trim()) {
       const feeNum = parseFloat(feeAmount);
       if (Number.isNaN(feeNum) || feeNum <= 0)
-        e.feeAmount = "Fee must be > 0 or empty";
+        e.feeAmount = t("fx.feePositiveOrEmpty");
     }
-    if (!date) e.date = "Pick a date";
+    if (!date) e.date = t("validation.pickDate");
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -211,7 +215,7 @@ export default function FxConversionForm() {
         } = await res.json().catch(() => ({}));
         if (data.code === "cash_sleeve_not_found") {
           setSubmitError(
-            `No ${data.currency ?? ""} cash sleeve exists in this account. Create one via the account's Cash sleeves panel first.`,
+            t("errors.noCashSleeveCreate", { currency: ltrIsolate(data.currency ?? "") }),
           );
         } else if (data.code === "portfolio_edit_blocked") {
           setBlockingClosureTxIds(
@@ -222,16 +226,16 @@ export default function FxConversionForm() {
               : [],
           );
           setSubmitError(
-            data.error ?? "Edit blocked — dependent transactions exist",
+            data.error ?? t("errors.editBlocked"),
           );
         } else {
-          setSubmitError(data.error ?? `Save failed (${res.status})`);
+          setSubmitError(data.error ?? t("errors.saveFailedStatus", { status: res.status }));
         }
         return;
       }
       router.push(returnTo ?? "/transactions");
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error ? err.message : "Save failed");
+      setSubmitError(err instanceof Error ? err.message : t("errors.saveFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -241,7 +245,7 @@ export default function FxConversionForm() {
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground">
-          Loading…
+          {tc("loading")}
         </CardContent>
       </Card>
     );
@@ -259,15 +263,14 @@ export default function FxConversionForm() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>No investment accounts</CardTitle>
+          <CardTitle>{t("common.noInvestmentAccounts")}</CardTitle>
           <CardDescription>
-            FX conversions require an investment account with multi-currency
-            cash sleeves.
+            {t("fx.noAccountsDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Link href="/accounts" className="text-sm text-primary underline">
-            Go to Accounts →
+            {t("common.goToAccounts")} <span className="inline-block rtl-mirror">→</span>
           </Link>
         </CardContent>
       </Card>
@@ -277,16 +280,15 @@ export default function FxConversionForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{isEdit ? "Edit FX conversion" : "FX conversion"}</CardTitle>
+        <CardTitle>{isEdit ? t("fx.editTitle") : t("fx.title")}</CardTitle>
         <CardDescription>
-          Move cash between two currency sleeves in the same account. Inferred
-          rate = to / from. Optional fee deducts from a chosen sleeve.
+          {t("fx.description")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Account</Label>
+            <Label>{t("fields.account")}</Label>
             <Select
               items={accountLabelById}
               value={accountId}
@@ -298,12 +300,12 @@ export default function FxConversionForm() {
               }}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Pick an investment account" />
+                <SelectValue placeholder={t("placeholders.pickInvestmentAccount")} />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false} side="bottom">
                 {investmentAccounts.map((a) => (
                   <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name ?? `#${a.id}`} ({a.currency})
+                    <bdi>{a.name ?? `#${a.id}`}</bdi> ({a.currency})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -315,21 +317,22 @@ export default function FxConversionForm() {
 
           {selectedAccount && sleeveCurrencies.length < 2 && (
             <div className="rounded-md border border-amber-500/50 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-              This account has fewer than 2 cash sleeves. Add another currency
-              sleeve in the{" "}
-              <Link
-                href={`/accounts/${selectedAccount.id}`}
-                className="underline"
-              >
-                account page
-              </Link>{" "}
-              before converting.
+              {t.rich("fx.fewSleeves", {
+                link: (chunks) => (
+                  <Link
+                    href={`/accounts/${selectedAccount.id}`}
+                    className="underline"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>From currency</Label>
+              <Label>{t("fx.fromCurrency")}</Label>
               <Select
                 value={fromCurrency}
                 onValueChange={(v) => {
@@ -339,7 +342,7 @@ export default function FxConversionForm() {
                 disabled={!selectedAccount || sleeveCurrencies.length === 0}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pick" />
+                  <SelectValue placeholder={t("placeholders.pick")} />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
                   {sleeveCurrencies.map((c) => (
@@ -355,7 +358,7 @@ export default function FxConversionForm() {
             </div>
             <div className="space-y-1.5">
               <Label>
-                From amount{" "}
+                {t("fx.fromAmount")}{" "}
                 {fromCurrency ? (
                   <span className="text-muted-foreground text-xs">
                     ({fromCurrency})
@@ -378,14 +381,14 @@ export default function FxConversionForm() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>To currency</Label>
+              <Label>{t("fx.toCurrency")}</Label>
               <Select
                 value={toCurrency}
                 onValueChange={(v) => setToCurrency(v ?? "")}
                 disabled={!fromCurrency || toCurrencyOptions.length === 0}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pick" />
+                  <SelectValue placeholder={t("placeholders.pick")} />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
                   {toCurrencyOptions.map((c) => (
@@ -401,7 +404,7 @@ export default function FxConversionForm() {
             </div>
             <div className="space-y-1.5">
               <Label>
-                To amount{" "}
+                {t("fx.toAmount")}{" "}
                 {toCurrency ? (
                   <span className="text-muted-foreground text-xs">
                     ({toCurrency})
@@ -424,7 +427,7 @@ export default function FxConversionForm() {
 
           {inferredRate !== null && fromCurrency && toCurrency && (
             <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-              Inferred rate:{" "}
+              {t("fx.inferredRate")}{" "}
               <span className="font-mono text-foreground">
                 {formatFxRate(inferredRate, fromCurrency, toCurrency, fxRatesInverted)}
               </span>
@@ -434,10 +437,8 @@ export default function FxConversionForm() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>
-                Fee amount{" "}
-                <span className="text-muted-foreground text-xs">
-                  (optional)
-                </span>
+                {t("fx.feeAmount")}{" "}
+                <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
               </Label>
               <Input
                 type="number"
@@ -452,7 +453,7 @@ export default function FxConversionForm() {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Fee charged to sleeve</Label>
+              <Label>{t("fx.feeSleeve")}</Label>
               <Select
                 value={feeOnSleeveCurrency}
                 onValueChange={(v) => setFeeOnSleeveCurrency(v ?? "")}
@@ -462,8 +463,8 @@ export default function FxConversionForm() {
                   <SelectValue
                     placeholder={
                       feeAmount.trim()
-                        ? "Default = from currency"
-                        : "Enter fee first"
+                        ? t("fx.defaultFromCurrency")
+                        : t("fx.enterFeeFirst")
                     }
                   />
                 </SelectTrigger>
@@ -479,7 +480,7 @@ export default function FxConversionForm() {
           </div>
 
           <div className="space-y-1.5">
-            <Label>Date</Label>
+            <Label>{t("fields.date")}</Label>
             <Input
               type="date"
               value={date}
@@ -492,20 +493,20 @@ export default function FxConversionForm() {
 
           <div className="space-y-1.5">
             <Label>
-              Payee{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.payee")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input
               value={payee}
               onChange={(e) => setPayee(e.target.value)}
-              placeholder="e.g. Norbert's Gambit"
+              placeholder={t("fx.payeePlaceholder")}
             />
           </div>
 
           <div className="space-y-1.5">
             <Label>
-              Note{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.note")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input
               value={note}
@@ -521,7 +522,7 @@ export default function FxConversionForm() {
           {blockingClosureTxIds.length > 0 && (
             <div className="rounded-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800/60 p-3 text-xs">
               <p className="font-medium text-amber-900 dark:text-amber-200 mb-1.5">
-                Delete these dependent transactions first:
+                {t("common.deleteDependentFirst")}
               </p>
               <ul className="space-y-1">
                 {blockingClosureTxIds.map((id) => (
@@ -530,7 +531,7 @@ export default function FxConversionForm() {
                       href={buildTxDrillUrl({ id: String(id) })}
                       className="text-amber-700 dark:text-amber-300 underline hover:no-underline"
                     >
-                      Transaction #{id}
+                      {t("common.transactionNumber", { id })}
                     </Link>
                   </li>
                 ))}
@@ -546,7 +547,7 @@ export default function FxConversionForm() {
               onClick={() => router.push(returnTo ?? "/portfolio/new")}
               disabled={submitting}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button
               type="submit"
@@ -555,11 +556,11 @@ export default function FxConversionForm() {
             >
               {submitting
                 ? isEdit
-                  ? "Saving…"
-                  : "Recording…"
+                  ? tc("saving")
+                  : t("common.recording")
                 : isEdit
-                  ? "Save edit"
-                  : "Record conversion"}
+                  ? t("common.saveEdit")
+                  : t("fx.submit")}
             </Button>
           </div>
         </form>

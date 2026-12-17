@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Card,
   CardContent,
@@ -30,6 +31,7 @@ import {
 } from "lucide-react";
 import { exportCsv } from "@/lib/csv-export";
 import { todayISO } from "@/lib/utils/date";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 interface AccountPlan {
   sourceName: string;
@@ -69,6 +71,7 @@ type Choice =
  * save the full warning list for offline tracking (FINLYNQ-237).
  */
 function IssueDetails({ title, items }: { title: string; items: string[] }) {
+  const t = useTranslations("importFiles");
   const [copied, setCopied] = useState(false);
 
   if (items.length === 0) return null;
@@ -76,7 +79,7 @@ function IssueDetails({ title, items }: { title: string; items: string[] }) {
   function handleDownload() {
     exportCsv(
       items.map((text) => ({ text })),
-      [{ header: "Warning", accessor: (r: { text: string }) => r.text }],
+      [{ header: t("generic.issues.csvHeader"), accessor: (r: { text: string }) => r.text }],
       `import-warnings-${todayISO()}.csv`,
     );
   }
@@ -95,11 +98,11 @@ function IssueDetails({ title, items }: { title: string; items: string[] }) {
     <details className="rounded-md border border-amber-500/30 bg-amber-500/5 text-xs">
       <summary className="flex cursor-pointer select-none items-center gap-1.5 px-3 py-2 font-medium text-amber-700 dark:text-amber-400">
         <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-        {title} ({items.length})
+        {t("generic.issues.title", { title, count: String(items.length) })}
       </summary>
       <ul className="max-h-48 list-disc space-y-1 overflow-y-auto border-t border-amber-500/20 px-6 py-2 text-[11px] leading-snug text-muted-foreground">
         {items.map((msg, i) => (
-          <li key={i}>{msg}</li>
+          <li key={i}><bdi>{msg}</bdi></li>
         ))}
       </ul>
       <div className="flex items-center gap-2 border-t border-amber-500/20 px-3 py-1.5">
@@ -109,7 +112,7 @@ function IssueDetails({ title, items }: { title: string; items: string[] }) {
           className="flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400 hover:underline"
         >
           <Download className="h-3 w-3" />
-          Download .csv
+          {t("generic.issues.download")}
         </button>
         <span className="text-amber-500/40">·</span>
         <button
@@ -122,7 +125,7 @@ function IssueDetails({ title, items }: { title: string; items: string[] }) {
           ) : (
             <Clipboard className="h-3 w-3" />
           )}
-          {copied ? "Copied!" : "Copy to clipboard"}
+          {copied ? t("generic.issues.copied") : t("generic.issues.copy")}
         </button>
       </div>
     </details>
@@ -130,6 +133,7 @@ function IssueDetails({ title, items }: { title: string; items: string[] }) {
 }
 
 export function MoneyProConnectorTab() {
+  const t = useTranslations("importFiles");
   const [file, setFile] = useState<File | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -150,12 +154,13 @@ export function MoneyProConnectorTab() {
   // Options for the searchable account picker — shared across every row.
   const accountItems = useMemo(
     () => [
-      { value: "new", label: "+ Create new account" },
+      { value: "new", label: t("generic.createNewAccount") },
       ...accounts.map((a) => ({
         value: `id:${a.id}`,
         label: `${a.name} (${a.currency})`,
       })),
     ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
     [accounts],
   );
 
@@ -202,19 +207,20 @@ export function MoneyProConnectorTab() {
       const data = (await res.json()) as Summary;
       setSummary(data);
       // Seed mapping defaults: matched → that account, else create new.
-      const t: Record<string, string> = {};
+      const seeded: Record<string, string> = {};
       const nt: Record<string, "A" | "L"> = {};
       for (const p of data.accounts) {
-        t[p.sourceName] = p.matchedAccountId ? `id:${p.matchedAccountId}` : "new";
+        seeded[p.sourceName] = p.matchedAccountId ? `id:${p.matchedAccountId}` : "new";
         nt[p.sourceName] = "A";
       }
-      setTarget(t);
+      setTarget(seeded);
       setNewType(nt);
       setStage("preview-ready");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Preview failed");
+      setError(err instanceof Error ? err.message : t("connector.errors.previewFailed"));
       setStage("idle");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
   }, [file]);
 
   const runExecute = useCallback(async () => {
@@ -256,9 +262,10 @@ export function MoneyProConnectorTab() {
       });
       setStage("executed");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Import failed");
+      setError(err instanceof Error ? err.message : t("generic.importFailed"));
       setStage("preview-ready");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
   }, [file, summary, target, newType]);
 
   const busy = stage === "previewing" || stage === "executing";
@@ -269,14 +276,14 @@ export function MoneyProConnectorTab() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-4 w-4" />
+            {/* i18n-ignore */}
             Money Pro
           </CardTitle>
           <CardDescription>
-            Migrate your Money Pro history to Finlynq. In Money Pro, open the{" "}
-            <span className="font-medium">Transactions report</span> and export
-            it as <span className="font-mono">CSV</span>, then upload it here.
-            Expenses, income, transfers, and opening balances are imported with
-            the right sign and currency.
+            {t.rich("moneyPro.description", {
+              b: (c) => <span className="font-medium">{c}</span>,
+              mono: (c) => <span className="font-mono">{c}</span>,
+            })}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -300,19 +307,19 @@ export function MoneyProConnectorTab() {
               size="sm"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Upload className="h-3.5 w-3.5 mr-1.5" />
-              {file ? "Choose a different file" : "Choose CSV file"}
+              <Upload className="h-3.5 w-3.5 me-1.5" />
+              {file ? t("connector.chooseDifferentFile") : t("generic.chooseCsv")}
             </Button>
             {file && (
               <>
                 <Badge variant="secondary" className="font-mono text-xs">
-                  {file.name} ({Math.round(file.size / 1024)} KB)
+                  {t("connector.fileSize", { name: file.name, size: String(Math.round(file.size / 1024)) })}
                 </Badge>
                 <Button size="sm" onClick={runPreview} disabled={busy}>
                   {stage === "previewing" && (
-                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
                   )}
-                  {stage === "executed" ? "Re-preview" : "Preview import"}
+                  {stage === "executed" ? t("generic.repreview") : t("connector.previewImport")}
                 </Button>
               </>
             )}
@@ -321,29 +328,31 @@ export function MoneyProConnectorTab() {
           {summary && stage !== "executed" && (
             <div className="space-y-4">
               <div className="rounded-md border bg-muted/30 p-3 text-xs font-mono">
-                {summary.transactions.toLocaleString()} transactions ·{" "}
-                {summary.transfers} transfers · {summary.categories.length}{" "}
-                categories
+                {t("generic.summaryTransactions", {
+                  count: summary.transactions,
+                  formatted: summary.transactions.toLocaleString(intlTag(null)),
+                })}{" "}
+                · {t("generic.summaryTransfers", { count: summary.transfers })} ·{" "}
+                {t("generic.summaryCategories", { count: summary.categories.length })}
                 {summary.rowErrors.length > 0 && (
                   <span className="text-amber-600 dark:text-amber-400">
                     {" "}
-                    · {summary.rowErrors.length} rows skipped
+                    · {t("generic.rowsSkipped", { count: summary.rowErrors.length })}
                   </span>
                 )}
               </div>
 
               <IssueDetails
-                title="Rows skipped while reading the file"
+                title={t("generic.rowsSkippedTitle")}
                 items={summary.rowErrors.map(
-                  (e) => `Row ${e.row}: ${e.reason}`,
+                  (e) => t("preview.rowError", { row: String(e.row), message: e.reason }),
                 )}
               />
 
               <div className="space-y-2">
-                <h3 className="text-sm font-medium">Map accounts</h3>
+                <h3 className="text-sm font-medium">{t("generic.mapAccounts")}</h3>
                 <p className="text-xs text-muted-foreground">
-                  Each Money Pro account becomes a Finlynq account. Matched names
-                  are linked automatically; the rest are created new.
+                  {t("moneyPro.mapAccountsHelp")}
                 </p>
                 <div className="rounded-md border divide-y">
                   {summary.accounts.map((p) => {
@@ -354,9 +363,9 @@ export function MoneyProConnectorTab() {
                         className="flex flex-wrap items-center gap-2 p-2.5 text-sm"
                       >
                         <div className="flex-1 min-w-[160px]">
-                          <span className="font-medium">{p.sourceName}</span>
-                          <span className="text-muted-foreground text-xs ml-2 font-mono">
-                            {p.currency} · {p.txCount} tx
+                          <span className="font-medium"><bdi>{p.sourceName}</bdi></span>
+                          <span className="text-muted-foreground text-xs ms-2 font-mono">
+                            {t("generic.accountTx", { currency: p.currency, count: p.txCount })}
                           </span>
                         </div>
                         <Combobox
@@ -368,9 +377,9 @@ export function MoneyProConnectorTab() {
                             }))
                           }
                           items={accountItems}
-                          placeholder="Select account"
-                          searchPlaceholder="Search accounts…"
-                          emptyMessage="No matching account"
+                          placeholder={t("pdf.selectAccount")}
+                          searchPlaceholder={t("generic.searchAccounts")}
+                          emptyMessage={t("generic.noMatchingAccount")}
                           className="h-8 w-[220px]"
                         />
                         {sel === "new" && (
@@ -387,8 +396,8 @@ export function MoneyProConnectorTab() {
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="A">Asset</SelectItem>
-                              <SelectItem value="L">Liability</SelectItem>
+                              <SelectItem value="A">{t("generic.asset")}</SelectItem>
+                              <SelectItem value="L">{t("generic.liability")}</SelectItem>
                             </SelectContent>
                           </Select>
                         )}
@@ -400,9 +409,12 @@ export function MoneyProConnectorTab() {
 
               <Button onClick={runExecute} disabled={busy}>
                 {stage === "executing" && (
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
                 )}
-                Import {summary.transactions.toLocaleString()} transactions
+                {t("generic.importTransactions", {
+                  count: summary.transactions,
+                  formatted: summary.transactions.toLocaleString(intlTag(null)),
+                })}
               </Button>
             </div>
           )}
@@ -411,16 +423,16 @@ export function MoneyProConnectorTab() {
             <div className="rounded-md border border-green-500/30 bg-green-500/5 p-3 text-sm space-y-1">
               <div className="font-medium flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-green-600" />
-                Import complete
+                {t("connector.importComplete")}
               </div>
               <div className="text-xs text-muted-foreground font-mono space-y-0.5 mt-1">
-                <div>Imported: {result.imported}</div>
-                <div>Skipped duplicates: {result.skippedDuplicates}</div>
-                <div>Accounts created: {result.accountsCreated}</div>
-                <div>Categories created: {result.categoriesCreated}</div>
+                <div>{t("connector.summaryImported", { n: String(result.imported) })}</div>
+                <div>{t("connector.summarySkipped", { n: String(result.skippedDuplicates) })}</div>
+                <div>{t("generic.accountsCreated", { n: String(result.accountsCreated) })}</div>
+                <div>{t("generic.categoriesCreated", { n: String(result.categoriesCreated) })}</div>
               </div>
               {result.errors && result.errors.length > 0 && (
-                <IssueDetails title="Warnings" items={result.errors} />
+                <IssueDetails title={t("generic.warnings")} items={result.errors} />
               )}
             </div>
           )}

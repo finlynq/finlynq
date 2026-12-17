@@ -10,6 +10,8 @@
  * places, so 0.0000834 never collapses to "0.000083" or "0.0001".
  */
 
+import { intlTag, ltrIsolate } from "../i18n/format-locale";
+
 /** settings key holding "true" / "false". Absent = not inverted. */
 export const FX_RATES_INVERTED_KEY = "fx_rates_inverted";
 
@@ -20,7 +22,7 @@ export const FX_RATES_INVERTED_KEY = "fx_rates_inverted";
 export function formatRateNumber(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return "—";
   const intDigits = n >= 1 ? Math.floor(Math.log10(n)) + 1 : 0;
-  return n.toLocaleString("en-US", { maximumSignificantDigits: Math.min(21, Math.max(6, intDigits)) });
+  return n.toLocaleString(intlTag("en-US"), { maximumSignificantDigits: Math.min(21, Math.max(6, intDigits)) });
 }
 
 export interface RateView {
@@ -41,5 +43,5 @@ export function rateView(rate: number, from: string, to: string, inverted: boole
 /** "1 FROM = X TO", or "1 TO = 1/X FROM" when inverted. */
 export function formatFxRate(rate: number, from: string, to: string, inverted: boolean): string {
   const v = rateView(rate, from, to, inverted);
-  return `1 ${v.base} = ${formatRateNumber(v.value)} ${v.quote}`;
+  return ltrIsolate(`1 ${v.base} = ${formatRateNumber(v.value)} ${v.quote}`);
 }

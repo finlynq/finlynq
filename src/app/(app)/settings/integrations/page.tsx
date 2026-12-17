@@ -9,14 +9,16 @@
  * sidebar, so this page is dedicated to managing already-connected apps.
  */
 
+import { useTranslations } from "next-intl";
 import { ConnectedApps } from "./connected-apps";
 
 export default function IntegrationsSettingsPage() {
+  const t = useTranslations("settings.integrations");
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Integrations</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">External tools that connect to your data</p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">{t("subtitle")}</p>
       </div>
 
       <ConnectedApps />

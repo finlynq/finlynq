@@ -22,17 +22,42 @@ import { cn } from "@/lib/utils";
 import { Paperclip, X } from "lucide-react";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { FeedbackAttachmentView } from "@/components/feedback/attachment-view";
-import { validateFeedbackAttachment } from "@/lib/feedback/attachment";
+import {
+  FEEDBACK_ATTACHMENT_MAX_BYTES,
+  validateFeedbackAttachment,
+} from "@/lib/feedback/attachment";
+import { FEEDBACK_STATUSES } from "@/lib/feedback/status";
 import type {
   FeedbackMessage,
   FeedbackThread,
   FeedbackThreadSummary,
 } from "@shared/types";
+import { intlTag } from "@/lib/i18n/format-locale";
+import { useTranslations } from "next-intl";
 
-function fmtBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+type FeedbackT = ReturnType<typeof useTranslations<"feedbackPage">>;
+
+const FEEDBACK_TYPES = ["bug", "idea", "question", "other"] as const;
+const ATTACHMENT_MAX_MB = Math.floor(FEEDBACK_ATTACHMENT_MAX_BYTES / (1024 * 1024));
+
+/** Display label for a ticket type; an unknown type shows as stored. */
+function typeLabel(type: string, tr: FeedbackT): string {
+  return (FEEDBACK_TYPES as readonly string[]).includes(type)
+    ? tr(`types.${type as (typeof FEEDBACK_TYPES)[number]}`)
+    : type;
+}
+
+/** Display label for a ticket status (codes from lib/feedback/status.ts). */
+function statusLabel(status: string, tr: FeedbackT): string {
+  return (FEEDBACK_STATUSES as readonly string[]).includes(status)
+    ? tr(`statuses.${status as (typeof FEEDBACK_STATUSES)[number]}`)
+    : status;
+}
+
+function fmtBytes(n: number, tr: FeedbackT): string {
+  if (n < 1024) return tr("size.b", { size: String(n) });
+  if (n < 1024 * 1024) return tr("size.kb", { size: (n / 1024).toFixed(0) });
+  return tr("size.mb", { size: (n / (1024 * 1024)).toFixed(1) });
 }
 
 const typeColor: Record<string, string> = {
@@ -46,7 +71,7 @@ function fmt(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ""
-    : d.toLocaleString(undefined, {
+    : d.toLocaleString(intlTag(null), {
         month: "short",
         day: "numeric",
         hour: "numeric",
@@ -73,7 +98,7 @@ function Bubble({
           side === "right" ? "bg-primary/10 text-foreground" : "bg-muted text-foreground",
         )}
       >
-        {body}
+        <bdi>{body}</bdi>
       </div>
       <span className="mt-1 text-[10px] text-muted-foreground">
         {label} · {fmt(at)}
@@ -89,6 +114,7 @@ function ThreadDialog({
   feedbackId: number | null;
   onClose: () => void;
 }) {
+  const t = useTranslations("feedbackPage");
   const [thread, setThread] = useState<FeedbackThread | null>(null);
   const [reply, setReply] = useState("");
   const [replyFile, setReplyFile] = useState<File | null>(null);
@@ -111,7 +137,7 @@ function ThreadDialog({
     }
     const check = validateFeedbackAttachment({ filename: f.name, mime: f.type, size: f.size });
     if ("code" in check) {
-      setError(check.message);
+      setError(t(`attachmentErrors.${check.code}`, { mb: ATTACHMENT_MAX_MB }));
       clearReplyFile();
       return;
     }
@@ -134,17 +160,19 @@ function ThreadDialog({
         if (!r.ok) throw new Error("Failed to load");
         return r.json();
       })
-      .then((t: FeedbackThread) => {
-        if (!cancelled) setThread(t);
+      .then((loaded: FeedbackThread) => {
+        if (!cancelled) setThread(loaded);
       })
       .catch(() => {
-        if (!cancelled) setError("Failed to load this thread.");
+        if (!cancelled) setError(t("thread.loadError"));
       });
     // Mark read so the nav badge clears on the next navigation.
     fetch(`/api/feedback/${feedbackId}/read`, { method: "POST" }).catch(() => {});
     return () => {
       cancelled = true;
     };
+    // `t` is left out on purpose: the thread reloads only when the id changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedbackId]);
 
   // Scroll to the bottom of the thread whenever it loads or a new message arrives.
@@ -178,16 +206,16 @@ function ThreadDialog({
       }
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || "Failed to send reply.");
+        throw new Error(d.error || t("thread.sendFailed"));
       }
       const msg: FeedbackMessage = await res.json();
-      setThread((t) =>
-        t ? { ...t, messages: [...t.messages, msg], messageCount: t.messageCount + 1 } : t,
+      setThread((prev) =>
+        prev ? { ...prev, messages: [...prev.messages, msg], messageCount: prev.messageCount + 1 } : prev,
       );
       setReply("");
       clearReplyFile();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to send reply.");
+      setError(e instanceof Error ? e.message : t("thread.sendFailed"));
     } finally {
       setSending(false);
     }
@@ -198,11 +226,10 @@ function ThreadDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="capitalize">
-            {thread ? `${thread.type} feedback` : "Feedback"}
+            {thread ? t("thread.titleTyped", { type: typeLabel(thread.type, t) }) : t("thread.title")}
           </DialogTitle>
           <DialogDescription>
-            Replies from the team appear here. Please don&apos;t include sensitive
-            financial details.
+            {t("thread.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -210,8 +237,8 @@ function ThreadDialog({
 
         {thread && (
           <>
-            <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
-              <Bubble side="right" label="You" at={thread.createdAt} body={thread.seed} />
+            <div className="max-h-[50vh] space-y-3 overflow-y-auto pe-1">
+              <Bubble side="right" label={t("thread.you")} at={thread.createdAt} body={thread.seed} />
               {thread.attachment && feedbackId != null && (
                 <FeedbackAttachmentView
                   attachment={thread.attachment}
@@ -223,7 +250,7 @@ function ThreadDialog({
                 <div key={m.id} className="space-y-1">
                   <Bubble
                     side={m.authorRole === "user" ? "right" : "left"}
-                    label={m.authorRole === "user" ? "You" : "Finlynq team"}
+                    label={m.authorRole === "user" ? t("thread.you") : t("thread.team")}
                     at={m.createdAt}
                     body={m.body}
                   />
@@ -262,7 +289,7 @@ function ThreadDialog({
                     size: pasted.size,
                   });
                   if ("code" in check) {
-                    setError(check.message);
+                    setError(t(`attachmentErrors.${check.code}`, { mb: ATTACHMENT_MAX_MB }));
                     clearReplyFile();
                     return;
                   }
@@ -270,7 +297,7 @@ function ThreadDialog({
                 }}
                 rows={3}
                 maxLength={4000}
-                placeholder="Write a reply…"
+                placeholder={t("thread.replyPlaceholder")}
                 className="w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               />
               <input
@@ -283,12 +310,12 @@ function ThreadDialog({
                 {replyFile ? (
                   <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-border px-2 py-1 text-xs">
                     <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate">{replyFile.name}</span>
-                    <span className="shrink-0 text-muted-foreground">{fmtBytes(replyFile.size)}</span>
+                    <span className="min-w-0 flex-1 truncate"><bdi>{replyFile.name}</bdi></span>
+                    <span className="shrink-0 text-muted-foreground">{fmtBytes(replyFile.size, t)}</span>
                     <button
                       type="button"
                       onClick={clearReplyFile}
-                      aria-label="Remove attachment"
+                      aria-label={t("thread.removeAttachment")}
                       className="shrink-0 text-muted-foreground hover:text-foreground"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -301,15 +328,15 @@ function ThreadDialog({
                     size="sm"
                     onClick={() => fileRef.current?.click()}
                   >
-                    <Paperclip className="h-4 w-4" /> Attach
+                    <Paperclip className="h-4 w-4" /> {t("thread.attach")}
                   </Button>
                 )}
                 <Button
-                  className="ml-auto"
+                  className="ms-auto"
                   onClick={send}
                   disabled={sending || !reply.trim()}
                 >
-                  {sending ? "Sending…" : "Send reply"}
+                  {sending ? t("thread.sending") : t("thread.send")}
                 </Button>
               </div>
               {error && <p className="text-sm text-destructive">{error}</p>}
@@ -322,20 +349,21 @@ function ThreadDialog({
 }
 
 export default function FeedbackPage() {
+  const t = useTranslations("feedbackPage");
   const [items, setItems] = useState<FeedbackThreadSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const [sendOpen, setSendOpen] = useState(false);
 
   const load = useCallback(async () => {
-    setError(null);
+    setError(false);
     try {
       const res = await fetch("/api/feedback");
       if (!res.ok) throw new Error("Failed to load");
       const list = await res.json();
       setItems(Array.isArray(list) ? list : []);
     } catch {
-      setError("Failed to load your feedback.");
+      setError(true);
     }
   }, []);
 
@@ -347,48 +375,48 @@ export default function FeedbackPage() {
     <div className="mx-auto max-w-2xl">
       <div className="mb-6 flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Your feedback</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Track your reports and follow up on replies from the team.
+            {t("subtitle")}
           </p>
         </div>
-        <Button onClick={() => setSendOpen(true)}>Send feedback</Button>
+        <Button onClick={() => setSendOpen(true)}>{t("sendFeedback")}</Button>
       </div>
 
-      {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
+      {error && <p className="mb-4 text-sm text-destructive">{t("loadError")}</p>}
 
       {items && items.length === 0 && !error && (
         <Card className="p-8 text-center text-sm text-muted-foreground">
-          You haven&apos;t sent any feedback yet.
+          {t("empty")}
           <div className="mt-3">
-            <Button onClick={() => setSendOpen(true)}>Send feedback</Button>
+            <Button onClick={() => setSendOpen(true)}>{t("sendFeedback")}</Button>
           </div>
         </Card>
       )}
 
       <div className="space-y-3">
-        {items?.map((t) => (
+        {items?.map((item) => (
           <Card
-            key={t.id}
-            onClick={() => setOpenId(t.id)}
+            key={item.id}
+            onClick={() => setOpenId(item.id)}
             className="cursor-pointer p-4 transition-colors hover:bg-muted/40"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className={typeColor[t.type] ?? typeColor.other}>{t.type}</Badge>
+              <Badge className={typeColor[item.type] ?? typeColor.other}>{typeLabel(item.type, t)}</Badge>
               <Badge variant="outline" className="capitalize">
-                {t.status}
+                {statusLabel(item.status, t)}
               </Badge>
-              {t.unread && <Badge className="bg-primary/15 text-primary">New reply</Badge>}
-              <span className="ml-auto text-xs text-muted-foreground">
-                {fmt(t.lastMessageAt)}
+              {item.unread && <Badge className="bg-primary/15 text-primary">{t("newReply")}</Badge>}
+              <span className="ms-auto text-xs text-muted-foreground">
+                {fmt(item.lastMessageAt)}
               </span>
             </div>
             <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
-              {t.lastMessagePreview}
+              <bdi>{item.lastMessagePreview}</bdi>
             </p>
-            {t.messageCount > 0 && (
+            {item.messageCount > 0 && (
               <p className="mt-1 text-xs text-muted-foreground">
-                {t.messageCount} {t.messageCount === 1 ? "reply" : "replies"}
+                {t("replyCount", { count: item.messageCount })}
               </p>
             )}
           </Card>

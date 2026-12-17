@@ -34,6 +34,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type Variant = "default" | "outline" | "secondary" | "ghost";
 type Size = "sm" | "default" | "lg";
@@ -51,23 +52,32 @@ interface RebuildStatus {
 
 const POLL_MS = 1500;
 
-function summaryText(daysProcessed: number, gapsFilledDays: number): string {
+type PortfolioT = ReturnType<typeof useTranslations<"portfolio">>;
+
+function summaryText(t: PortfolioT, daysProcessed: number, gapsFilledDays: number): string {
   const days = daysProcessed ?? 0;
   const gaps = gapsFilledDays ?? 0;
-  return `Rebuilt ${days} day${days === 1 ? "" : "s"}${gaps ? `, ${gaps} with gap-fills` : ""}.`;
+  return `${t("rebuild.rebuiltDays", { count: days })}${gaps ? t("rebuild.gapFills", { count: gaps }) : ""}.`;
 }
 
 export function RebuildSnapshotsButton({
   onDone,
   variant = "outline",
   size = "sm",
-  label = "Rebuild balance history",
+  label,
 }: {
   onDone?: () => void;
   variant?: Variant;
   size?: Size;
   label?: string;
 }) {
+  const t = useTranslations("portfolio");
+  // Latest translator for the poll callbacks (kept out of their deps so the
+  // mount effect doesn't re-run on every render).
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
   const [status, setStatus] = useState<"idle" | "running" | "done" | "error">("idle");
   const [msg, setMsg] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
@@ -124,7 +134,7 @@ export function RebuildSnapshotsButton({
           setMsg(s.error);
         } else if (s.lastResult) {
           setStatus("done");
-          setMsg(summaryText(s.lastResult.daysProcessed, s.lastResult.gapsFilledDays));
+          setMsg(summaryText(tRef.current, s.lastResult.daysProcessed, s.lastResult.gapsFilledDays));
           onDoneRef.current?.();
         } else {
           setStatus("idle");
@@ -180,7 +190,7 @@ export function RebuildSnapshotsButton({
       // 202 = started; 409 = already running (a concurrent rebuild — still poll).
       if (!res.ok && res.status !== 409) {
         const json = await res.json().catch(() => null);
-        throw new Error(json?.error ?? "Rebuild failed");
+        throw new Error(json?.error ?? t("rebuild.failed"));
       }
       // Kick off polling immediately; the status route reflects the live walk.
       void fetchStatus().then((running) => {
@@ -189,7 +199,7 @@ export function RebuildSnapshotsButton({
     } catch (e) {
       wasRunning.current = false;
       setStatus("error");
-      setMsg(e instanceof Error ? e.message : "Rebuild failed");
+      setMsg(e instanceof Error ? e.message : t("rebuild.failed"));
     }
   }
 
@@ -202,8 +212,8 @@ export function RebuildSnapshotsButton({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant={variant} size={size} onClick={run} disabled={isRunning}>
-          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isRunning ? "animate-spin" : ""}`} />
-          {isRunning ? "Rebuilding…" : label}
+          <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${isRunning ? "animate-spin" : ""}`} />
+          {isRunning ? t("rebuild.rebuilding") : (label ?? t("rebuild.defaultLabel"))}
         </Button>
         {msg && !isRunning && (
           <span
@@ -223,13 +233,13 @@ export function RebuildSnapshotsButton({
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-indigo-700 dark:text-indigo-300">
               {phase === "cash"
-                ? "Rebuilding cash balances…"
-                : "Rebuilding balance history…"}
+                ? t("rebuild.rebuildingCash")
+                : t("rebuild.rebuildingHistory")}
             </span>
             <span className="text-[11px] tabular-nums text-indigo-600/80 dark:text-indigo-400/80">
               {indeterminate
-                ? "starting…"
-                : `Processing day ${progress.done} of ${progress.total}`}
+                ? t("rebuild.starting")
+                : t("rebuild.processingDay", { done: progress.done, total: progress.total })}
             </span>
           </div>
           <div
@@ -238,7 +248,7 @@ export function RebuildSnapshotsButton({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={indeterminate ? undefined : pct}
-            aria-label="Rebuild progress"
+            aria-label={t("rebuild.progressLabel")}
           >
             <div
               className={`h-full rounded-full bg-indigo-600 transition-[width] duration-500 ease-out ${
@@ -248,7 +258,7 @@ export function RebuildSnapshotsButton({
             />
           </div>
           <p className="mt-1.5 text-[11px] text-muted-foreground">
-            This can take up to a minute. You can leave this page; it keeps running.
+            {t("rebuild.canLeave")}
           </p>
         </div>
       )}

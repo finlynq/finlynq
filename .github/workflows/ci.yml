@@ -47,6 +47,11 @@ jobs:
         # NEW error rule today and grows teeth as the backlog is burned down.
         run: npm run lint
 
+      - name: Check translation catalogs
+        # Localization — every messages/<code>.json has en.json's keys and ICU
+        # arguments (docs/localization.md). tests/i18n-catalogs.test.ts too.
+        run: npm run i18n:check
+
       - name: Audit load-bearing invariants
         # FINLYNQ-48 — grep-walk INSERT/UPDATE sites for required helpers.
         # FINLYNQ-112 — promoted from advisory to blocking (passes 11/11 on HEAD).

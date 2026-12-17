@@ -13,6 +13,7 @@
  * non-persistence pattern.
  */
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Check, X } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
@@ -45,6 +46,7 @@ export function SuggestionCard({
   onReject: (s: SuggestionDisplay) => void;
   busy: boolean;
 }) {
+  const t = useTranslations("import.reconcile.suggestionCard");
   const isExact = suggestion.strategy === "exact_hash";
   const bank = [
     suggestion.bankPayee || "—",
@@ -55,12 +57,12 @@ export function SuggestionCard({
     <div className="flex items-center gap-2 px-2 text-xs">
       <span
         className="min-w-0 flex-1 truncate"
-        title={isExact ? bank : `${bank} (score ${suggestion.score.toFixed(2)}: ${suggestion.reason})`}
+        title={isExact ? bank : t("scoreTitle", { bank, score: suggestion.score.toFixed(2), reason: suggestion.reason })}
       >
         <span className="font-semibold text-sky-700 dark:text-sky-300">
-          {isExact ? "Exact match" : "Possible match"}
+          {isExact ? t("exactMatch") : t("possibleMatch")}
         </span>{" "}
-        {bank}
+        <bdi>{bank}</bdi>
       </span>
       <Button
         size="sm"
@@ -69,8 +71,8 @@ export function SuggestionCard({
         onClick={() => onReject(suggestion)}
         className="h-7 text-xs text-muted-foreground hover:text-foreground"
       >
-        <X className="h-3 w-3 mr-1" />
-        Reject
+        <X className="h-3 w-3 me-1" />
+        {t("reject")}
       </Button>
       <Button
         size="sm"
@@ -79,8 +81,8 @@ export function SuggestionCard({
         onClick={() => onAccept(suggestion)}
         className="h-7 text-xs text-emerald-700 dark:text-emerald-400"
       >
-        <Check className="h-3 w-3 mr-1" />
-        Accept
+        <Check className="h-3 w-3 me-1" />
+        {t("accept")}
       </Button>
     </div>
   );

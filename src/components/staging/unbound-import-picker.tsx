@@ -22,7 +22,9 @@
  * render normally with the now-populated account_name on every row).
  */
 
+import { flowArrow } from "@/lib/i18n/format-locale";
 import { useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -67,6 +69,7 @@ export function UnboundImportPicker({
   totalRowCount,
   onBound,
 }: UnboundImportPickerProps) {
+  const t = useTranslations("import.staging.unbound");
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -92,12 +95,12 @@ export function UnboundImportPicker({
       });
       const data = await resp.json();
       if (!resp.ok) {
-        setError(data?.error ?? "Bind failed");
+        setError(data?.error ?? t("bindFailed"));
         return;
       }
       onBound(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Network error");
+      setError(e instanceof Error ? e.message : t("networkError"));
     } finally {
       setSubmitting(false);
     }
@@ -108,26 +111,29 @@ export function UnboundImportPicker({
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-amber-600" />
-          This email import didn&apos;t match any saved template
+          {t("title")}
         </CardTitle>
         <p className="text-xs text-muted-foreground mt-1.5">
-          <Mail className="h-3 w-3 inline mr-1" />
-          From <span className="font-mono">{fromAddress ?? "(unknown)"}</span>
-          {subject ? <> · &ldquo;{subject}&rdquo;</> : null}
+          <Mail className="h-3 w-3 inline me-1" />
+          {t.rich("from", {
+            address: fromAddress ?? t("unknown"),
+            mono: (chunks) => <bdi className="font-mono">{chunks}</bdi>,
+          })}
+          {subject ? <> · “<bdi>{subject}</bdi>”</> : null}
           {" · "}
-          {totalRowCount} row{totalRowCount === 1 ? "" : "s"} parsed by auto-detect
+          {t("parsedRows", { count: totalRowCount })}
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
         {/* ─── Preview of the CSV ──────────────────────────────────── */}
         <div>
-          <div className="text-xs font-medium text-muted-foreground mb-2">Preview</div>
+          <div className="text-xs font-medium text-muted-foreground mb-2">{t("preview")}</div>
           <div className="border rounded-md overflow-x-auto bg-background">
             <table className="text-xs w-full">
               <thead className="bg-muted/50">
                 <tr>
                   {headers.map((h) => (
-                    <th key={h} className="px-2 py-1.5 text-left font-medium whitespace-nowrap">
+                    <th key={h} className="px-2 py-1.5 text-start font-medium whitespace-nowrap">
                       {h}
                     </th>
                   ))}
@@ -137,7 +143,7 @@ export function UnboundImportPicker({
                 {sampleRows.length === 0 ? (
                   <tr>
                     <td className="px-2 py-2 text-muted-foreground italic" colSpan={headers.length}>
-                      (no sample rows captured)
+                      {t("noSamples")}
                     </td>
                   </tr>
                 ) : (
@@ -160,7 +166,7 @@ export function UnboundImportPicker({
         {sortedTemplates.length > 0 && (
           <div>
             <div className="text-xs font-medium text-muted-foreground mb-2">
-              Apply a saved template (uses its default account)
+              {t("applyTemplateLabel")}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -174,12 +180,12 @@ export function UnboundImportPicker({
                 }}
                 disabled={submitting}
               >
-                <option value="">— Pick a template —</option>
-                {sortedTemplates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                    {t.matchesHeaders ? "  ★ matches headers" : ""}
-                    {t.defaultAccount ? `  → ${t.defaultAccount}` : "  (no default account)"}
+                <option value="">{t("pickTemplate")}</option>
+                {sortedTemplates.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.name}
+                    {tpl.matchesHeaders ? `  ${t("matchesHeaders")}` : ""}
+                    {tpl.defaultAccount ? `  ${flowArrow()} ${tpl.defaultAccount}` : `  ${t("noDefaultAccount")}`}
                   </option>
                 ))}
               </select>
@@ -190,8 +196,8 @@ export function UnboundImportPicker({
                   selectedTemplateId != null && apply({ templateId: selectedTemplateId })
                 }
               >
-                <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-                Apply template
+                <Sparkles className="h-3.5 w-3.5 me-1.5" />
+                {t("applyTemplate")}
               </Button>
             </div>
           </div>
@@ -200,7 +206,7 @@ export function UnboundImportPicker({
         {/* ─── Path 2: Bind to an account directly ─────────────────── */}
         <div>
           <div className="text-xs font-medium text-muted-foreground mb-2">
-            …or just bind to an account (skip template, no column remapping)
+            {t("bindLabel")}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -214,11 +220,11 @@ export function UnboundImportPicker({
               }}
               disabled={submitting}
             >
-              <option value="">— Pick an account —</option>
+              <option value="">{t("pickAccount")}</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} ({a.currency})
-                  {a.isInvestment ? " · investment" : ""}
+                  {a.isInvestment ? ` · ${t("investment")}` : ""}
                 </option>
               ))}
             </select>
@@ -230,7 +236,7 @@ export function UnboundImportPicker({
                 selectedAccountId != null && apply({ accountId: selectedAccountId })
               }
             >
-              Bind to account
+              {t("bind")}
             </Button>
           </div>
         </div>
@@ -243,8 +249,7 @@ export function UnboundImportPicker({
         )}
 
         <Badge variant="outline" className="text-[10px] font-normal">
-          Tip: if the auto-detected amounts or dates look wrong above, Discard this batch
-          and re-send after saving a CSV template that matches your bank&apos;s format.
+          {t("tip")}
         </Badge>
       </CardContent>
     </Card>

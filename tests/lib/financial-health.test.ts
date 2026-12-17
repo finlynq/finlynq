@@ -565,6 +565,38 @@ describe("calculateFinancialHealth — net worth is ONE calculation (2026-08-27)
     expect(r.totals.netWorthToday.amount).toBeCloseTo(400000, 0);
     expect(r.netWorthBasis).toBe("ledger");
     expect(r.netWorthNote).toBeTruthy();
+    // The MCP tool returns the whole payload: no message keys unless asked.
+    expect(r.netWorthNoteText).toBeUndefined();
+    expect(r.components.some((c) => "detailText" in c)).toBe(false);
+    expect(r.excludedComponents.some((c) => "detailText" in c)).toBe(false);
+  });
+
+  it("adds message keys next to the English sentences when asked (web UI)", async () => {
+    const r = await calculateFinancialHealth({
+      db: investmentDb(),
+      userId: "u",
+      dek: null,
+      reportingCurrency: "CAD",
+      withText: true,
+    });
+    expect(r.netWorthNoteText).toEqual({ key: "noteNoKey" });
+    // The English catalog says what the server says.
+    const { createTranslator } = await import("next-intl");
+    const en = (await import("../../messages/en.json")).default;
+    const th = createTranslator({ locale: "en", messages: en, namespace: "serverText.health" } as never) as unknown as (
+      key: string,
+      values?: Record<string, string | number>,
+    ) => string;
+    const render = (text: { key: string; values?: Record<string, string | number>; caveat?: string }) => {
+      const values = Object.fromEntries(Object.entries(text.values ?? {}).map(([k, v]) => [k, k === "pct" ? `${v}%` : v]));
+      const detail = th(text.key, values);
+      return text.caveat ? th(text.caveat, { detail }) : detail;
+    };
+    for (const c of [...r.components, ...r.excludedComponents]) {
+      expect(c.detailText?.key).toBeTruthy();
+      expect(render(c.detailText!)).toBe(c.detail);
+    }
+    expect(render(r.netWorthNoteText!)).toBe(r.netWorthNote);
   });
 
   it("does not let the market pass move liquid assets or total liabilities", async () => {

@@ -13,6 +13,7 @@
  * accessible, and the typed value is committed verbatim on save.
  */
 
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { groupSuggestions } from "@/lib/accounts/groups";
 
@@ -32,6 +33,7 @@ export function GroupField({
   onChange: (next: string) => void;
   inputId?: string;
 }) {
+  const t = useTranslations("accounts.groupField");
   const suggestions = groupSuggestions(type, existingGroups);
   const current = value.trim().toLowerCase();
 
@@ -41,7 +43,7 @@ export function GroupField({
         id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="e.g. Checking or Emergency Fund"
+        placeholder={t("placeholder")}
         list={`${inputId}-suggestions`}
         autoComplete="off"
       />
@@ -61,7 +63,7 @@ export function GroupField({
                     : "border-input text-muted-foreground hover:bg-muted")
                 }
               >
-                {g}
+                <bdi>{g}</bdi>
               </button>
             );
           })}

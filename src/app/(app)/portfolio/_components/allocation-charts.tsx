@@ -10,9 +10,10 @@
  */
 
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { useTranslations } from "next-intl";
 import { Wallet, PieChart as PieChartIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { ColorDot } from "@/components/csp-safe-bar";
 import { ExposurePieTooltip } from "./portfolio-ui";
 import { PIE_COLORS } from "../_types";
@@ -29,6 +30,7 @@ export function AllocationCharts({
   allocationByAccount: AllocationByAccountRow[];
   displayCurrency: string;
 }) {
+  const t = useTranslations("portfolio");
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {/* By Asset Type */}
@@ -36,7 +38,7 @@ export function AllocationCharts({
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
             <PieChartIcon className="h-4 w-4 text-indigo-500" />
-            <CardTitle className="text-base">By Asset Type</CardTitle>
+            <CardTitle className="text-base">{t("allocation.byAssetType")}</CardTitle>
           </div>
         </CardHeader>
         <CardContent>
@@ -68,7 +70,7 @@ export function AllocationCharts({
                 <div key={d.name} className="flex items-center gap-2">
                   <ColorDot color={d.color} className="h-2.5 w-2.5" />
                   <span className="text-xs text-muted-foreground flex-1">{d.name}</span>
-                  <span className="text-xs font-medium tabular-nums">{formatCurrency(d.value, displayCurrency)} ({d.pct}%)</span>
+                  <span className="text-xs font-medium tabular-nums">{formatCurrency(d.value, displayCurrency)} ({formatPercent(d.pct)})</span>
                 </div>
               ))}
             </div>
@@ -81,7 +83,7 @@ export function AllocationCharts({
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
             <Wallet className="h-4 w-4 text-violet-500" />
-            <CardTitle className="text-base">By Account</CardTitle>
+            <CardTitle className="text-base">{t("allocation.byAccount")}</CardTitle>
           </div>
         </CardHeader>
         <CardContent>
@@ -112,8 +114,8 @@ export function AllocationCharts({
               {allocationByAccount.map((d, i) => (
                 <div key={d.name} className="flex items-center gap-2">
                   <ColorDot color={PIE_COLORS[i % PIE_COLORS.length]} className="h-2.5 w-2.5" />
-                  <span className="text-xs text-muted-foreground flex-1 truncate">{d.name}</span>
-                  <span className="text-xs font-medium tabular-nums">{formatCurrency(d.value, displayCurrency)} ({d.pct}%)</span>
+                  <span className="text-xs text-muted-foreground flex-1 truncate"><bdi>{d.name}</bdi></span>
+                  <span className="text-xs font-medium tabular-nums">{formatCurrency(d.value, displayCurrency)} ({formatPercent(d.pct)})</span>
                 </div>
               ))}
             </div>

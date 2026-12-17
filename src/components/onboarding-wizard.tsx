@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { currencyLabel } from "@/lib/fx/supported-currencies";
+import { currencyDisplayName } from "@/lib/i18n/currency-name";
 import { Combobox } from "@/components/ui/combobox";
 import { useDisplayCurrencyOptions } from "@/lib/hooks/useDisplayCurrencyOptions";
 import { formatCurrency } from "@/lib/currency";
@@ -30,6 +30,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
 
 interface OnboardingWizardProps {
   userEmail: string;
@@ -56,40 +57,19 @@ const STEPS: Step[] = [
   "done",
 ];
 
-const STEP_LABELS: Record<Step, string> = {
-  welcome: "Welcome",
-  currency: "Currency",
-  accounts: "Accounts",
-  categories: "Categories",
-  data: "Transactions",
-  mcp: "Connect AI",
-  done: "All set",
-};
+// Step labels live in the catalog under onboarding.wizard.steps.<step>.
 
 type DataChoice = "feed" | "import" | "migrate" | "skip";
 
-/** Where the "All set" button sends the user for each way of starting. */
-const DATA_DESTINATIONS: Record<DataChoice, { href: string | null; label: string; note: string }> = {
-  feed: {
-    href: "/settings/bank-feeds",
-    label: "Connect my bank",
-    note: "Next, connect your bank through SimpleFIN. New transactions will come in on their own.",
-  },
-  import: {
-    href: "/import",
-    label: "Go to Import",
-    note: "Next, upload a statement from your bank. You'll review the rows before anything is saved.",
-  },
-  migrate: {
-    href: "/settings/import?tab=migrate",
-    label: "Move my data",
-    note: "Next, bring your history over from the app you used before.",
-  },
-  skip: {
-    href: null,
-    label: "Go to Dashboard",
-    note: "Your account is ready. Add transactions whenever you like, or import a statement later.",
-  },
+/**
+ * Where the "All set" button sends the user for each way of starting. Its
+ * label and note are in the catalog under onboarding.wizard.destinations.<choice>.
+ */
+const DATA_DESTINATIONS: Record<DataChoice, { href: string | null }> = {
+  feed: { href: "/settings/bank-feeds" },
+  import: { href: "/import" },
+  migrate: { href: "/settings/import?tab=migrate" },
+  skip: { href: null },
 };
 
 const ACCOUNT_PRESETS = [
@@ -139,6 +119,7 @@ export function OnboardingWizard({
   displayName,
   onComplete,
 }: OnboardingWizardProps) {
+  const t = useTranslations("onboarding.wizard");
   const [step, setStep] = useState<Step>("welcome");
   const [direction, setDirection] = useState(1);
   // Default to USD when the user has no display currency yet (the app-wide
@@ -170,11 +151,11 @@ export function OnboardingWizard({
     formatCurrency(0, currency, { decimals: 0 }).replace(/[\d\s.,]/g, "") || "$";
   // Symbols are not all one character — `$` and `€` are, but `C$` is two and
   // `JP¥` / `CHF` are three, and the budget inputs below overlay the symbol on
-  // the field. A fixed `pl-7` sized for `$` made JPY render as "JP¥600" with the
+  // the field. A fixed `ps-7` sized for `$` made JPY render as "JP¥600" with the
   // symbol sitting on top of the amount. Only reachable since the currency list
   // widened past USD/CAD, so scale the padding with the symbol instead.
   const amountPadding =
-    currencySymbol.length >= 3 ? "pl-12" : currencySymbol.length === 2 ? "pl-9" : "pl-7";
+    currencySymbol.length >= 3 ? "ps-12" : currencySymbol.length === 2 ? "ps-9" : "ps-7";
 
   function goNext() {
     setDirection(1);
@@ -227,7 +208,7 @@ export function OnboardingWizard({
       if (addStarterCategories) {
         for (const c of STARTER_CATEGORIES) {
           if (!(await postOk("/api/categories", c))) {
-            throw new Error("Could not create your categories.");
+            throw new Error(t("errors.categories"));
           }
         }
       }
@@ -241,7 +222,7 @@ export function OnboardingWizard({
           currency,
           isInvestment: preset.isInvestment,
         });
-        if (!ok) throw new Error(`Could not create "${preset.name}".`);
+        if (!ok) throw new Error(t("errors.account", { name: preset.name }));
       }
 
       // Budgets for the current month, only for the amounts the user typed.
@@ -275,7 +256,7 @@ export function OnboardingWizard({
       setStep("done");
     } catch (e) {
       setError(
-        `${e instanceof Error && e.message ? e.message + " " : ""}Something went wrong. Please try again.`,
+        `${e instanceof Error && e.message ? e.message + " " : ""}${t("errors.generic")}`,
       );
     } finally {
       setLoading(false);
@@ -308,7 +289,7 @@ export function OnboardingWizard({
         {/* Step label */}
         <div className="px-6 pt-3">
           <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-            Step {stepIndex + 1} of {STEPS.length} — {STEP_LABELS[step]}
+            {t("stepOf", { n: stepIndex + 1, total: STEPS.length, label: t(`steps.${step}`) })}
           </p>
         </div>
 
@@ -335,36 +316,35 @@ export function OnboardingWizard({
                   >
                     <Sparkles className="h-14 w-14 text-amber-500 mb-4" />
                   </motion.div>
-                  <h2 className="text-2xl font-bold mb-2">Welcome to Finlynq</h2>
+                  <h2 className="text-2xl font-bold mb-2">{t("welcome.title")}</h2>
                   <p className="text-muted-foreground max-w-sm mb-4">
-                    A few quick questions and you&apos;re ready: your currency, your accounts,
-                    some categories, and how to bring in your transactions.
+                    {t("welcome.body")}
                   </p>
                   {(displayName || userEmail) && (
                     <p className="text-xs text-muted-foreground">
-                      Signed in as {displayName || userEmail}
+                      {t.rich("welcome.signedInAs", { name: displayName || userEmail, bdi: (c) => <bdi>{c}</bdi> })}
                     </p>
                   )}
 
                   <div className="flex items-center gap-4 sm:gap-6 mt-6 text-sm text-muted-foreground">
                     <div className="flex flex-col items-center gap-1.5">
                       <Wallet className="h-5 w-5" />
-                      <span>Accounts</span>
+                      <span>{t("welcome.accounts")}</span>
                     </div>
-                    <div className="text-muted-foreground/30">→</div>
+                    <div className="text-muted-foreground/30 rtl-mirror">→</div>
                     <div className="flex flex-col items-center gap-1.5">
                       <Tags className="h-5 w-5" />
-                      <span>Categories</span>
+                      <span>{t("welcome.categories")}</span>
                     </div>
-                    <div className="text-muted-foreground/30">→</div>
+                    <div className="text-muted-foreground/30 rtl-mirror">→</div>
                     <div className="flex flex-col items-center gap-1.5">
                       <Upload className="h-5 w-5" />
-                      <span>Transactions</span>
+                      <span>{t("welcome.transactions")}</span>
                     </div>
-                    <div className="text-muted-foreground/30">→</div>
+                    <div className="text-muted-foreground/30 rtl-mirror">→</div>
                     <div className="flex flex-col items-center gap-1.5">
                       <Bot className="h-5 w-5" />
-                      <span>AI</span>
+                      <span>{t("welcome.ai")}</span>
                     </div>
                   </div>
                 </div>
@@ -376,34 +356,31 @@ export function OnboardingWizard({
                   <div className="flex items-center gap-3 mb-1">
                     <Coins className="h-6 w-6 text-muted-foreground" />
                     <h2 className="text-lg font-semibold">
-                      Which currency should we show your money in?
+                      {t("currency.title")}
                     </h2>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    We report every total in one currency. Individual accounts and
-                    transactions keep their own — you can change this anytime in
-                    Settings.
+                    {t("currency.body")}
                   </p>
 
                   <div>
                     <label className="text-sm font-medium" htmlFor="currency">
-                      Reporting currency
+                      {t("currency.label")}
                     </label>
                     <div className="mt-1.5">
                       <Combobox
                         value={currency}
                         onValueChange={(v) => setCurrency(v || "USD")}
                         items={currencyOptions}
-                        placeholder="Select currency"
-                        searchPlaceholder="Search currencies…"
-                        emptyMessage="No matching currency"
+                        placeholder={t("currency.placeholder")}
+                        searchPlaceholder={t("currency.searchPlaceholder")}
+                        emptyMessage={t("currency.empty")}
                       />
                     </div>
                   </div>
 
                   <p className="text-xs text-muted-foreground">
-                    Totals like net worth and monthly spending are converted to{" "}
-                    {currency}. The accounts you add next start in this currency.
+                    {t("currency.note", { currency })}
                   </p>
                 </div>
               )}
@@ -413,10 +390,10 @@ export function OnboardingWizard({
                 <div className="flex-1 flex flex-col py-6 gap-4">
                   <div className="flex items-center gap-3 mb-1">
                     <Wallet className="h-6 w-6 text-muted-foreground" />
-                    <h2 className="text-lg font-semibold">Add accounts</h2>
+                    <h2 className="text-lg font-semibold">{t("accounts.title")}</h2>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Pick the accounts you use. You can add more later.
+                    {t("accounts.body")}
                   </p>
 
                   {/* The currency lives on its own step now — echo it here so
@@ -424,17 +401,18 @@ export function OnboardingWizard({
                       disappearing once the wizard moves on. */}
                   <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-3 py-2 text-sm">
                     <span className="text-muted-foreground">
-                      Created in{" "}
-                      <span className="font-medium text-foreground">
-                        {currency} — {currencyLabel(currency)}
-                      </span>
+                      {t.rich("accounts.createdIn", {
+                        b: (c) => <span className="font-medium text-foreground">{c}</span>,
+                        currency,
+                        label: currencyDisplayName(currency),
+                      })}
                     </span>
                     <button
                       type="button"
                       onClick={() => goTo("currency")}
                       className="text-xs font-medium underline underline-offset-2 hover:text-foreground text-muted-foreground"
                     >
-                      Change
+                      {t("accounts.change")}
                     </button>
                   </div>
 
@@ -446,15 +424,15 @@ export function OnboardingWizard({
                         <button
                           key={preset.name}
                           onClick={() => toggleAccount(idx)}
-                          className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-all ${
+                          className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-start transition-all ${
                             selected
                               ? "border-foreground bg-foreground/5"
                               : "border-muted hover:border-foreground/30"
                           }`}
                         >
                           <Icon className="h-5 w-5 shrink-0" />
-                          <span className="text-sm font-medium leading-tight">{preset.name}</span>
-                          {selected && <Check className="h-4 w-4 ml-auto text-emerald-500" />}
+                          <span className="text-sm font-medium leading-tight"><bdi>{preset.name}</bdi></span>
+                          {selected && <Check className="h-4 w-4 ms-auto text-emerald-500" />}
                         </button>
                       );
                     })}
@@ -467,11 +445,10 @@ export function OnboardingWizard({
                 <div className="flex-1 flex flex-col py-6 gap-4">
                   <div className="flex items-center gap-3 mb-1">
                     <Tags className="h-6 w-6 text-muted-foreground" />
-                    <h2 className="text-lg font-semibold">Categories</h2>
+                    <h2 className="text-lg font-semibold">{t("categories.title")}</h2>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Categories sort your income and spending. Start with this set, then
-                    rename, merge or add your own anytime.
+                    {t("categories.body")}
                   </p>
 
                   <label className="flex items-start gap-3 rounded-xl border-2 border-muted p-3.5 cursor-pointer transition-all hover:border-foreground/30">
@@ -482,7 +459,7 @@ export function OnboardingWizard({
                       className="mt-0.5 h-4 w-4 shrink-0 accent-foreground"
                     />
                     <span className="text-sm">
-                      <span className="font-medium">Add starter categories</span>
+                      <span className="font-medium">{t("categories.addStarter")}</span>
                       <span className="mt-2 flex flex-wrap gap-1.5">
                         {STARTER_CATEGORIES.map((c) => (
                           <span
@@ -493,7 +470,7 @@ export function OnboardingWizard({
                                 : "text-muted-foreground"
                             }`}
                           >
-                            {c.name}
+                            <bdi>{c.name}</bdi>
                           </span>
                         ))}
                       </span>
@@ -503,18 +480,17 @@ export function OnboardingWizard({
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <Target className="h-4 w-4 text-muted-foreground" />
-                      <p className="text-sm font-medium">Monthly budgets (optional)</p>
+                      <p className="text-sm font-medium">{t("categories.budgetsTitle")}</p>
                     </div>
                     <p className="text-xs text-muted-foreground mb-3">
-                      Type an amount in {currency} for any you want to track this month, or
-                      leave them blank. You can set budgets later on the Budgets page.
+                      {t("categories.budgetsBody", { currency })}
                     </p>
                     <div className="space-y-2">
                       {BUDGET_CATEGORIES.map((category) => (
                         <div key={category} className="flex items-center gap-3">
-                          <span className="w-32 text-sm shrink-0">{category}</span>
+                          <span className="w-32 text-sm shrink-0"><bdi>{category}</bdi></span>
                           <div className="relative flex-1">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                            <span className="absolute start-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                               {currencySymbol}
                             </span>
                             <input
@@ -522,8 +498,8 @@ export function OnboardingWizard({
                               inputMode="decimal"
                               min={0}
                               step="any"
-                              placeholder="No budget"
-                              aria-label={`${category} monthly budget`}
+                              placeholder={t("categories.noBudget")}
+                              aria-label={t("categories.budgetAria", { category })}
                               value={budgetAmounts[category] ?? ""}
                               onChange={(e) =>
                                 setBudgetAmounts((prev) => ({
@@ -531,7 +507,7 @@ export function OnboardingWizard({
                                   [category]: e.target.value,
                                 }))
                               }
-                              className={`w-full rounded-lg border bg-background ${amountPadding} pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20`}
+                              className={`w-full rounded-lg border bg-background ${amountPadding} pe-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-foreground/20`}
                             />
                           </div>
                         </div>
@@ -546,43 +522,23 @@ export function OnboardingWizard({
                 <div className="flex-1 flex flex-col py-6 gap-4">
                   <div className="flex items-center gap-3 mb-1">
                     <Database className="h-6 w-6 text-muted-foreground" />
-                    <h2 className="text-lg font-semibold">Bring in your transactions</h2>
+                    <h2 className="text-lg font-semibold">{t("data.title")}</h2>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    How would you like to start? You can use any of these later too.
+                    {t("data.body")}
                   </p>
                   <div className="space-y-2.5 mt-1">
                     {[
-                      {
-                        key: "feed" as const,
-                        icon: Landmark,
-                        label: "Connect my bank",
-                        desc: "New transactions arrive on their own through SimpleFIN, which works with many US and Canadian banks.",
-                      },
-                      {
-                        key: "import" as const,
-                        icon: FileSpreadsheet,
-                        label: "Upload a statement",
-                        desc: "A CSV, OFX, QFX, Excel or PDF file from your bank's website.",
-                      },
-                      {
-                        key: "migrate" as const,
-                        icon: ArrowRightLeft,
-                        label: "Move from another app",
-                        desc: "Bring your history over from Money Pro, WealthPosition, Interactive Brokers or a spreadsheet.",
-                      },
-                      {
-                        key: "skip" as const,
-                        icon: ArrowRight,
-                        label: "Start from scratch",
-                        desc: "Add transactions yourself, or ask your AI assistant to record them.",
-                      },
-                    ].map(({ key, icon: Icon, label, desc }) => (
+                      { key: "feed" as const, icon: Landmark },
+                      { key: "import" as const, icon: FileSpreadsheet },
+                      { key: "migrate" as const, icon: ArrowRightLeft },
+                      { key: "skip" as const, icon: ArrowRight },
+                    ].map(({ key, icon: Icon }) => (
                       <button
                         key={key}
                         type="button"
                         onClick={() => setDataChoice(key)}
-                        className={`flex items-start gap-3 w-full rounded-xl border-2 p-3.5 text-left transition-all ${
+                        className={`flex items-start gap-3 w-full rounded-xl border-2 p-3.5 text-start transition-all ${
                           dataChoice === key
                             ? "border-foreground bg-foreground/5"
                             : "border-muted hover:border-foreground/30"
@@ -590,19 +546,17 @@ export function OnboardingWizard({
                       >
                         <Icon className="h-5 w-5 mt-0.5 shrink-0" />
                         <div>
-                          <p className="text-sm font-medium">{label}</p>
-                          <p className="text-xs text-muted-foreground">{desc}</p>
+                          <p className="text-sm font-medium">{t(`data.choices.${key}.label`)}</p>
+                          <p className="text-xs text-muted-foreground">{t(`data.choices.${key}.desc`)}</p>
                         </div>
                         {dataChoice === key && (
-                          <Check className="h-4 w-4 ml-auto mt-0.5 text-emerald-500 shrink-0" />
+                          <Check className="h-4 w-4 ms-auto mt-0.5 text-emerald-500 shrink-0" />
                         )}
                       </button>
                     ))}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Want to look around with sample data first? Sign out and choose{" "}
-                    <span className="font-medium text-foreground">One-click demo</span> on the
-                    sign-in page. The demo resets every night.
+                    {t.rich("data.demo", { b: (c) => <span className="font-medium text-foreground">{c}</span> })}
                   </p>
                 </div>
               )}
@@ -612,17 +566,16 @@ export function OnboardingWizard({
                 <div className="flex-1 flex flex-col py-6 gap-4">
                   <div className="flex items-center gap-3 mb-1">
                     <Bot className="h-6 w-6 text-muted-foreground" />
-                    <h2 className="text-lg font-semibold">Connect your AI assistant</h2>
+                    <h2 className="text-lg font-semibold">{t("mcp.title")}</h2>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Ask Claude, ChatGPT, Gemini or another AI assistant about your money, and
-                    have it record transactions for you. You sign in to Finlynq once to allow it.
+                    {t("mcp.body")}
                   </p>
 
                   <div className="rounded-xl border bg-muted/40 p-4 space-y-3">
                     <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                       <Terminal className="h-3.5 w-3.5" />
-                      Server URL
+                      {t("mcp.serverUrl")}
                     </div>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 rounded-lg bg-background border px-3 py-2 text-sm font-mono truncate">
@@ -638,40 +591,39 @@ export function OnboardingWizard({
                         ) : (
                           <Copy className="h-4 w-4" />
                         )}
-                        {copied ? "Copied!" : "Copy"}
+                        {copied ? t("mcp.copied") : t("mcp.copy")}
                       </button>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground">Where to paste it:</p>
+                    <p className="text-xs font-medium text-muted-foreground">{t("mcp.whereToPaste")}</p>
                     <ul className="text-sm text-muted-foreground space-y-1.5">
                       <li>
-                        <span className="font-medium text-foreground">Claude:</span> Settings →
-                        Connectors → Add custom connector
+                        {t.rich("mcp.claude", { b: (c) => <span className="font-medium text-foreground">{c}</span> })}
                       </li>
                       <li>
-                        <span className="font-medium text-foreground">ChatGPT:</span> Settings →
-                        Apps → Advanced settings (turn on developer mode), then Create app
+                        {t.rich("mcp.chatgpt", { b: (c) => <span className="font-medium text-foreground">{c}</span> })}
                       </li>
                       <li>
-                        <span className="font-medium text-foreground">Gemini:</span> Settings →
-                        Connected apps → Custom apps
+                        {t.rich("mcp.gemini", { b: (c) => <span className="font-medium text-foreground">{c}</span> })}
                       </li>
                     </ul>
                   </div>
 
                   <p className="text-xs text-muted-foreground">
-                    Steps for Cursor, Gemini CLI and others are in the{" "}
-                    <a
-                      href="/connect"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-medium text-foreground underline underline-offset-2"
-                    >
-                      connection guide
-                    </a>
-                    . You can skip this and connect later from the sidebar.
+                    {t.rich("mcp.guide", {
+                      link: (c) => (
+                        <a
+                          href="/connect"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-foreground underline underline-offset-2"
+                        >
+                          {c}
+                        </a>
+                      ),
+                    })}
                   </p>
 
                   {error && <p className="text-sm text-destructive">{error}</p>}
@@ -689,9 +641,9 @@ export function OnboardingWizard({
                   >
                     <Check className="h-8 w-8 text-emerald-500" />
                   </motion.div>
-                  <h2 className="text-2xl font-bold mb-2">You&apos;re all set!</h2>
+                  <h2 className="text-2xl font-bold mb-2">{t("done.title")}</h2>
                   <p className="text-muted-foreground max-w-sm">
-                    {DATA_DESTINATIONS[dataChoice].note}
+                    {t(`destinations.${dataChoice}.note`)}
                   </p>
                 </div>
               )}
@@ -706,7 +658,7 @@ export function OnboardingWizard({
                 className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back
+                {t("back")}
               </button>
             ) : (
               <div />
@@ -722,26 +674,26 @@ export function OnboardingWizard({
                     onComplete();
                   }
                 }}
-                className="ml-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
+                className="ms-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
               >
-                {DATA_DESTINATIONS[dataChoice].label}
+                {t(`destinations.${dataChoice}.label`)}
                 <ArrowRight className="h-4 w-4" />
               </button>
             ) : step === "mcp" ? (
               <button
                 onClick={handleFinish}
                 disabled={loading}
-                className="ml-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="ms-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity disabled:opacity-50"
               >
-                {loading ? "Setting up..." : "Finish Setup"}
+                {loading ? t("settingUp") : t("finish")}
                 {!loading && <Check className="h-4 w-4" />}
               </button>
             ) : (
               <button
                 onClick={goNext}
-                className="ml-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
+                className="ms-auto flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
               >
-                Continue
+                {t("continue")}
                 <ArrowRight className="h-4 w-4" />
               </button>
             )}

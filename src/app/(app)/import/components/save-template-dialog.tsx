@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -43,17 +44,18 @@ type MappingColumnField = Exclude<
   "flipSign" | "ticker" | "portfolioHolding" | "quantity"
 >;
 
-const FIELD_LABELS: Record<MappingColumnField, string> = {
-  date: "Date *",
-  amount: "Amount *",
-  account: "Account",
-  payee: "Payee / Description",
-  category: "Category",
-  currency: "Currency",
-  note: "Note",
-  tags: "Tags",
-  balance: "Balance (running)",
-};
+// Values are catalog keys under importFiles.shared.fields (translated at render).
+const FIELD_LABELS = {
+  date: "shared.fields.dateRequired",
+  amount: "shared.fields.amountRequired",
+  account: "shared.fields.account",
+  payee: "shared.fields.payeeDescription",
+  category: "shared.fields.category",
+  currency: "shared.fields.currency",
+  note: "shared.fields.note",
+  tags: "shared.fields.tags",
+  balance: "shared.fields.balanceRunning",
+} as const satisfies Record<MappingColumnField, string>;
 
 const MAPPING_FIELDS = Object.keys(FIELD_LABELS) as MappingColumnField[];
 
@@ -64,6 +66,7 @@ export function SaveTemplateDialog({
   accounts,
   onSaved,
 }: SaveTemplateDialogProps) {
+  const t = useTranslations("importFiles");
   const [name, setName] = useState("");
   const [defaultAccount, setDefaultAccount] = useState("");
   const [mapping, setMapping] = useState<ColumnMapping>(() => {
@@ -93,15 +96,15 @@ export function SaveTemplateDialog({
 
   const handleSave = async () => {
     if (!name.trim()) {
-      setError("Template name is required");
+      setError(t("templates.errors.nameRequired"));
       return;
     }
     if (!mapping.date) {
-      setError("Date column is required");
+      setError(t("templates.errors.dateRequired"));
       return;
     }
     if (!mapping.amount) {
-      setError("Amount column is required");
+      setError(t("templates.errors.amountRequired"));
       return;
     }
 
@@ -131,7 +134,7 @@ export function SaveTemplateDialog({
       onSaved({ id: data.id, name: data.name });
       onOpenChange(false);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to save template");
+      setError(err instanceof Error ? err.message : t("templates.errors.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -145,29 +148,29 @@ export function SaveTemplateDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
-          <DialogTitle>Save as Template</DialogTitle>
+          <DialogTitle>{t("preview.saveAsTemplate")}</DialogTitle>
           <DialogDescription>
-            Save this column mapping so future uploads from the same source are auto-matched.
+            {t("templates.saveDescription")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pe-1">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="tpl-name">Template Name</Label>
+              <Label htmlFor="tpl-name">{t("templates.templateName")}</Label>
               <Input
                 id="tpl-name"
-                placeholder="e.g. TD Chequing, RBC Visa"
+                placeholder={t("templates.namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label>Default Account (optional)</Label>
+              <Label>{t("templates.defaultAccountOptional")}</Label>
               <Select value={defaultAccount} onValueChange={(v) => setDefaultAccount(v ?? "")}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Leave blank to keep per-row account" />
+                  <SelectValue placeholder={t("templates.defaultAccountPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
                   {accounts.map((a) => (
@@ -179,13 +182,13 @@ export function SaveTemplateDialog({
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Column Mapping</Label>
-            <p className="text-xs text-muted-foreground">Map CSV columns to transaction fields.</p>
+            <Label className="text-sm font-medium">{t("shared.columnMapping")}</Label>
+            <p className="text-xs text-muted-foreground">{t("templates.mapHelp")}</p>
             <div className="grid gap-2 sm:grid-cols-2 rounded-lg border p-2">
               {MAPPING_FIELDS.map((field) => (
                 <div key={field} className="flex items-center gap-2 px-2 py-1.5">
                   <span className="w-28 text-xs text-muted-foreground shrink-0">
-                    {FIELD_LABELS[field]}
+                    {t(FIELD_LABELS[field])}
                   </span>
                   <Select
                     value={mapping[field] ?? "__none__"}
@@ -195,7 +198,7 @@ export function SaveTemplateDialog({
                       <SelectValue placeholder="—" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">— not mapped —</SelectItem>
+                      <SelectItem value="__none__">{t("shared.notMapped")}</SelectItem>
                       {csvHeaders.map((h) => (
                         <SelectItem key={h} value={h}>{h}</SelectItem>
                       ))}
@@ -208,15 +211,15 @@ export function SaveTemplateDialog({
 
           <details className="rounded-lg border bg-muted/30 p-3">
             <summary className="cursor-pointer text-sm font-medium">
-              Import options (skip header / footer rows, date format, default currency)
+              {t("columnMapping.optionsSummary")}
             </summary>
             <div className="mt-3 space-y-3">
               <p className="text-xs text-muted-foreground">
-                Apply these parser knobs whenever this template is used. Leave at defaults for canonical exports.
+                {t("templates.optionsHelp")}
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label htmlFor="save-tpl-skip-h" className="text-xs">Skip N header rows</Label>
+                  <Label htmlFor="save-tpl-skip-h" className="text-xs">{t("shared.skipHeaderRows")}</Label>
                   <Input
                     id="save-tpl-skip-h"
                     type="number"
@@ -227,7 +230,7 @@ export function SaveTemplateDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="save-tpl-skip-f" className="text-xs">Skip N footer rows</Label>
+                  <Label htmlFor="save-tpl-skip-f" className="text-xs">{t("shared.skipFooterRows")}</Label>
                   <Input
                     id="save-tpl-skip-f"
                     type="number"
@@ -238,20 +241,20 @@ export function SaveTemplateDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Date format</Label>
+                  <Label className="text-xs">{t("shared.dateFormat")}</Label>
                   <select
                     value={dateFormatOverride}
                     onChange={(e) => setDateFormatOverride(e.target.value as DateFormatUi)}
                     className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
                   >
-                    <option value="auto">Auto-detect</option>
+                    <option value="auto">{t("shared.autoDetect")}</option>
                     <option value="DD/MM/YYYY">DD/MM/YYYY</option>
                     <option value="MM/DD/YYYY">MM/DD/YYYY</option>
                     <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Default currency (rows missing one)</Label>
+                  <Label className="text-xs">{t("shared.defaultCurrencyMissing")}</Label>
                   <Select
                     value={defaultCurrency || "__none__"}
                     onValueChange={(v) =>
@@ -259,10 +262,10 @@ export function SaveTemplateDialog({
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="— None —" />
+                      <SelectValue placeholder={t("shared.noneOption")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">— None —</SelectItem>
+                      <SelectItem value="__none__">{t("shared.noneOption")}</SelectItem>
                       {SUPPORTED_CURRENCIES.map((c) => (
                         <SelectItem key={c} value={c}>{c}</SelectItem>
                       ))}
@@ -280,10 +283,9 @@ export function SaveTemplateDialog({
                   className="h-4 w-4 mt-0.5 rounded border-gray-300"
                 />
                 <span className="flex-1">
-                  <span className="block text-sm font-medium">Flip sign of amounts</span>
+                  <span className="block text-sm font-medium">{t("shared.flipSign")}</span>
                   <span className="block text-xs text-muted-foreground">
-                    Multiply every amount by -1 on import. Use when this source
-                    exports expenses as positive (or income as negative).
+                    {t("templates.flipSignHelp")}
                   </span>
                 </span>
               </label>
@@ -295,10 +297,10 @@ export function SaveTemplateDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
+            {t("shared.cancel")}
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save Template"}
+            {saving ? t("templates.saving") : t("templates.saveTemplate")}
           </Button>
         </DialogFooter>
       </DialogContent>

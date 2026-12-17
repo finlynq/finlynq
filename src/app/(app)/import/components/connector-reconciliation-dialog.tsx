@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,7 @@ function todayIsoDate() {
 }
 
 export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorReconciliationDialogProps) {
+  const t = useTranslations("importFiles");
   const [date, setDate] = useState<string>(todayIsoDate());
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ReconciliationResponse | null>(null);
@@ -62,10 +64,11 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
       const data = (await res.json()) as ReconciliationResponse;
       setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Reconcile failed");
+      setError(err instanceof Error ? err.message : t("reconciliation.errors.reconcileFailed"));
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
   }, [date]);
 
   useEffect(() => {
@@ -91,11 +94,12 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
         }
         await fetchReconciliation();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Adjustment failed");
+        setError(err instanceof Error ? err.message : t("reconciliation.errors.adjustmentFailed"));
       } finally {
         setAdjustingId(null);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t is stable in the app; the test mock returns a new one per render
     [fetchReconciliation],
   );
 
@@ -103,21 +107,20 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Balance reconciliation</DialogTitle>
+          <DialogTitle>{t("reconciliation.title")}</DialogTitle>
           <DialogDescription>
-            Compare each mapped account&rsquo;s balance as of a date. Any mismatch is likely due
-            to missing opening balances before WP&rsquo;s oldest imported transaction.
+            {t("reconciliation.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex items-end gap-2">
           <div className="flex-1 space-y-1.5">
-            <Label className="text-xs">Reconcile as of</Label>
+            <Label className="text-xs">{t("reconciliation.asOf")}</Label>
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-9 text-sm" />
           </div>
           <Button onClick={fetchReconciliation} disabled={loading}>
-            {loading && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-            Check
+            {loading && <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />}
+            {t("reconciliation.check")}
           </Button>
         </div>
 
@@ -133,10 +136,10 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Account</TableHead>
-                  <TableHead className="text-right">WP balance</TableHead>
-                  <TableHead className="text-right">Finlynq sum</TableHead>
-                  <TableHead className="text-right">Diff</TableHead>
+                  <TableHead>{t("shared.cols.account")}</TableHead>
+                  <TableHead className="text-end">{t("reconciliation.wpBalance")}</TableHead>
+                  <TableHead className="text-end">{t("reconciliation.finlynqSum")}</TableHead>
+                  <TableHead className="text-end">{t("shared.cols.diff")}</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
@@ -144,13 +147,13 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
                 {result.rows.map((row) => (
                   <TableRow key={row.finlynqAccountId}>
                     <TableCell className="font-medium">
-                      {row.accountName}
-                      <span className="text-muted-foreground ml-1">({row.currency})</span>
+                      <bdi>{row.accountName}</bdi>
+                      <span className="text-muted-foreground ms-1">({row.currency})</span>
                     </TableCell>
-                    <TableCell className="text-right font-mono">{row.wpBalance.toFixed(2)}</TableCell>
-                    <TableCell className="text-right font-mono">{row.pfBalance.toFixed(2)}</TableCell>
+                    <TableCell className="text-end font-mono">{row.wpBalance.toFixed(2)}</TableCell>
+                    <TableCell className="text-end font-mono">{row.pfBalance.toFixed(2)}</TableCell>
                     <TableCell
-                      className={`text-right font-mono ${
+                      className={`text-end font-mono ${
                         row.matches ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"
                       }`}
                     >
@@ -162,7 +165,7 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
                         row.diff.toFixed(2)
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {!row.matches && (
                         <Button
                           size="sm"
@@ -173,7 +176,7 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
                           {adjustingId === row.finlynqAccountId ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            "Add opening balance"
+                            t("reconciliation.addOpening")
                           )}
                         </Button>
                       )}
@@ -184,8 +187,7 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
             </Table>
             {result.unmatchedExternal.length > 0 && (
               <div className="text-xs text-muted-foreground">
-                {result.unmatchedExternal.length} external account{result.unmatchedExternal.length === 1 ? "" : "s"}{" "}
-                in your mapping were not returned by WealthPosition for this date.
+                {t("reconciliation.unmatched", { count: result.unmatchedExternal.length })}
               </div>
             )}
           </div>
@@ -193,7 +195,7 @@ export function ConnectorReconciliationDialog({ open, onOpenChange }: ConnectorR
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+            {t("reconciliation.close")}
           </Button>
         </DialogFooter>
       </DialogContent>

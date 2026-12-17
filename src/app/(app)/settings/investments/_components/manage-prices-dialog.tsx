@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import {
   Dialog,
@@ -48,6 +49,8 @@ export function ManagePricesDialog({
   /** Called after a mark is added/deleted so the parent can refresh its list. */
   onChanged: () => void;
 }) {
+  const t = useTranslations("settingsTools.investments.prices");
+  const tc = useTranslations("common");
   const [marks, setMarks] = useState<Mark[]>([]);
   const [loading, setLoading] = useState(false);
   const [date, setDate] = useState(todayISO());
@@ -83,7 +86,7 @@ export function ManagePricesDialog({
   async function submit() {
     const value = Number(price);
     if (!price.trim() || !Number.isFinite(value) || value < 0) {
-      setError("Enter a price (0 or more)");
+      setError(t("errors.enterPrice"));
       return;
     }
     if (securityId == null) return;
@@ -96,14 +99,14 @@ export function ManagePricesDialog({
         body: JSON.stringify({ securityId, date, price: value }),
       });
       if (!res.ok) {
-        setError(await parseSaveError(res, "Failed to save price"));
+        setError(await parseSaveError(res, t("errors.save")));
         return;
       }
       setPrice("");
       await load();
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save price");
+      setError(e instanceof Error ? e.message : t("errors.save"));
     } finally {
       setSaving(false);
     }
@@ -129,11 +132,9 @@ export function ManagePricesDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Prices · {securityLabel}</DialogTitle>
+            <DialogTitle>{t("title", { label: securityLabel })}</DialogTitle>
             <DialogDescription>
-              Enter what this holding is worth, with an effective date. The most recent
-              price on or before any date is used to value it; before your first price it
-              counts as 0. Amounts are in {currency}.
+              {t("description", { currency })}
             </DialogDescription>
           </DialogHeader>
 
@@ -141,17 +142,17 @@ export function ManagePricesDialog({
           <div className="rounded-md border divide-y max-h-56 overflow-y-auto">
             {loading ? (
               <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+                <Loader2 className="h-4 w-4 animate-spin" /> {tc("loading")}
               </div>
             ) : marks.length === 0 ? (
               <div className="px-3 py-4 text-sm text-muted-foreground">
-                No prices yet — add one below.
+                {t("empty")}
               </div>
             ) : (
               marks.map((m) => (
                 <div key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                   <span className="font-mono tabular-nums text-muted-foreground">{m.date}</span>
-                  <span className="ml-auto font-medium tabular-nums">
+                  <span className="ms-auto font-medium tabular-nums">
                     {formatCurrency(m.price, m.currency)}
                   </span>
                   <Button
@@ -159,7 +160,7 @@ export function ManagePricesDialog({
                     size="sm"
                     className="h-7 px-2"
                     onClick={() => setDeleteId(m.id)}
-                    title="Delete this price"
+                    title={t("deleteThis")}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                   </Button>
@@ -170,9 +171,9 @@ export function ManagePricesDialog({
 
           {/* Add a mark */}
           <div className="grid grid-cols-[1fr_1fr] gap-3 items-end">
-            <DatePicker value={date} onChange={setDate} max={todayISO()} label="Effective date" />
+            <DatePicker value={date} onChange={setDate} max={todayISO()} label={t("effectiveDate")} />
             <div className="space-y-1">
-              <Label>Price ({currency})</Label>
+              <Label>{t("priceLabel", { currency })}</Label>
               <Input
                 type="number"
                 inputMode="decimal"
@@ -188,10 +189,10 @@ export function ManagePricesDialog({
 
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-              Close
+              {tc("close")}
             </Button>
             <Button onClick={submit} disabled={saving}>
-              {saving ? "Saving…" : "Add price"}
+              {saving ? tc("saving") : t("add")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -202,10 +203,10 @@ export function ManagePricesDialog({
         onOpenChange={(o) => {
           if (!o) setDeleteId(null);
         }}
-        title="Delete price"
-        description="Remove this price mark? The holding will fall back to the next most recent price (or 0)."
-        confirmLabel="Delete"
-        busyLabel="Deleting…"
+        title={t("deleteTitle")}
+        description={t("deleteDescription")}
+        confirmLabel={tc("delete")}
+        busyLabel={t("deleting")}
         busy={deleting}
         onConfirm={confirmDelete}
       />

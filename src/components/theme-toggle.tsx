@@ -4,10 +4,12 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const t = useTranslations("ui");
 
   useEffect(() => setMounted(true), []);
 
@@ -15,7 +17,7 @@ export function ThemeToggle() {
     return (
       <button
         className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground"
-        aria-label="Toggle theme"
+        aria-label={t("themeToggle")}
       >
         <Sun className="h-4 w-4" />
       </button>
@@ -28,7 +30,7 @@ export function ThemeToggle() {
     <button
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-all duration-300 hover:bg-accent hover:text-accent-foreground hover:scale-110 hover:shadow-md overflow-hidden"
-      aria-label="Toggle theme"
+      aria-label={t("themeToggle")}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div

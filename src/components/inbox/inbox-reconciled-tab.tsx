@@ -20,6 +20,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Check, Inbox } from "lucide-react";
@@ -38,6 +39,8 @@ export function InboxReconciledTab({
    *  reconciled list. Lit up by the Inbox page when lens === 'auto'. */
   showAutoRuleBanner?: boolean;
 }) {
+  const t = useTranslations("import.reconciled");
+  const tc = useTranslations("common");
   const router = useRouter();
   const [fetched, setFetched] = useState<ReconcileData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -75,7 +78,7 @@ export function InboxReconciledTab({
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground text-center">
-          {loading ? "Loading…" : "No data."}
+          {loading ? tc("loading") : t("noData")}
         </CardContent>
       </Card>
     );
@@ -121,11 +124,10 @@ export function InboxReconciledTab({
             <Inbox className="h-10 w-10 text-muted-foreground mx-auto" />
             <div>
               <p className="text-sm font-medium">
-                Nothing reconciled yet on this account
+                {t("emptyTitle")}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Once you accept a suggestion or bulk-link rows on the Reconcile
-                tab, they&apos;ll show up here.
+                {t("emptyBody")}
               </p>
             </div>
           </CardContent>
@@ -143,8 +145,7 @@ export function InboxReconciledTab({
         />
       )}
       <p className="text-xs text-muted-foreground">
-        Fully reconciled rows — in your bank ledger AND in your transaction
-        history. {rows.length} link{rows.length === 1 ? "" : "s"}.
+        {t("intro", { count: rows.length })}
       </p>
       <div className="space-y-1.5">
         {rows.map(({ link, bank, tx }) => (
@@ -157,22 +158,22 @@ export function InboxReconciledTab({
                 {bank.date}
               </span>
               <span className="text-sm truncate flex-1 min-w-0">
-                {bank.payee ?? tx.payee ?? "(no payee)"}
+                {(bank.payee ?? tx.payee) != null ? <bdi>{bank.payee ?? tx.payee}</bdi> : t("noPayee")}
               </span>
               <Badge
                 variant="outline"
                 className="gap-1 text-[10px] font-mono uppercase border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
               >
                 <Check className="h-2.5 w-2.5" />
-                {link.linkType === "primary" ? "primary" : "extra"}
+                {link.linkType === "primary" ? t("primary") : t("extra")}
               </Badge>
               {tx.categoryName && (
                 <Badge variant="secondary" className="text-[10px] font-mono">
-                  {tx.categoryName}
+                  <bdi>{tx.categoryName}</bdi>
                 </Badge>
               )}
               <span
-                className={`text-sm font-mono w-28 text-right shrink-0 ${
+                className={`text-sm font-mono w-28 text-end shrink-0 ${
                   bank.amount < 0 ? "text-rose-500" : "text-emerald-500"
                 }`}
               >

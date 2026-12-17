@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -21,19 +22,20 @@ import {
 } from "@/components/ui/select";
 import { ArrowRight, FileText } from "lucide-react";
 
+// labelKey = catalog key under importFiles (translated at render).
 const FIELD_OPTIONS = [
-  { value: "", label: "Skip" },
-  { value: "date", label: "Date *" },
-  { value: "amount", label: "Amount *" },
-  { value: "account", label: "Account" },
-  { value: "payee", label: "Payee / Description" },
-  { value: "category", label: "Category" },
-  { value: "currency", label: "Currency" },
-  { value: "note", label: "Note" },
-  { value: "tags", label: "Tags" },
-  { value: "quantity", label: "Quantity" },
-  { value: "portfolioHolding", label: "Portfolio Holding" },
-];
+  { value: "", labelKey: "shared.fields.skip" },
+  { value: "date", labelKey: "shared.fields.dateRequired" },
+  { value: "amount", labelKey: "shared.fields.amountRequired" },
+  { value: "account", labelKey: "shared.fields.account" },
+  { value: "payee", labelKey: "shared.fields.payeeDescription" },
+  { value: "category", labelKey: "shared.fields.category" },
+  { value: "currency", labelKey: "shared.fields.currency" },
+  { value: "note", labelKey: "shared.fields.note" },
+  { value: "tags", labelKey: "shared.fields.tags" },
+  { value: "quantity", labelKey: "shared.fields.quantity" },
+  { value: "portfolioHolding", labelKey: "shared.fields.portfolioHolding" },
+] as const;
 
 function autoDetectField(header: string): string {
   const h = header.toLowerCase();
@@ -67,6 +69,7 @@ export function CsvMapperDialog({
   onMapped,
   isMapping,
 }: CsvMapperDialogProps) {
+  const t = useTranslations("importFiles");
   // mapping: { headerName → fieldKey }  (e.g. "Transaction Date" → "date")
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [defaultAccount, setDefaultAccount] = useState("");
@@ -105,15 +108,18 @@ export function CsvMapperDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-primary" />
-            Map CSV Columns
+            {t("columnMapping.titleMap")}
           </DialogTitle>
           <DialogDescription>
-            Map the columns in <span className="font-medium">{file.name}</span> to transaction fields.
+            {t.rich("csvMapper.description", {
+              fileName: file.name,
+              name: (c) => <bdi className="font-medium">{c}</bdi>,
+            })}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-auto flex-1 space-y-3 pr-1">
-          <p className="text-xs text-muted-foreground font-medium">Column Mapping</p>
+        <div className="overflow-auto flex-1 space-y-3 pe-1">
+          <p className="text-xs text-muted-foreground font-medium">{t("shared.columnMapping")}</p>
           {headers.map((header) => (
             <div key={header} className="flex items-center gap-2">
               <Badge variant="outline" className="min-w-[140px] justify-center font-mono text-xs shrink-0 truncate">
@@ -122,12 +128,12 @@ export function CsvMapperDialog({
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <Select value={mapping[header] ?? ""} onValueChange={(v) => updateMapping(header, v === "_skip" ? "" : (v ?? ""))}>
                 <SelectTrigger className="w-52" size="sm">
-                  <SelectValue placeholder="Skip" />
+                  <SelectValue placeholder={t("shared.fields.skip")} />
                 </SelectTrigger>
                 <SelectContent>
                   {FIELD_OPTIONS.map((opt) => (
                     <SelectItem key={opt.value || "_skip"} value={opt.value || "_skip"}>
-                      {opt.label}
+                      {t(opt.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -137,14 +143,14 @@ export function CsvMapperDialog({
 
           {!hasAccount && (
             <div className="mt-4 space-y-1.5">
-              <p className="text-xs font-medium">Default Account</p>
+              <p className="text-xs font-medium">{t("columnMapping.defaultAccount")}</p>
               <p className="text-xs text-muted-foreground">
-                Required when your CSV has no Account column.
+                {t("csvMapper.defaultAccountRequired")}
               </p>
               {accounts.length > 0 ? (
                 <Select value={defaultAccount} onValueChange={(v) => setDefaultAccount(v ?? "")}>
                   <SelectTrigger className="w-60">
-                    <SelectValue placeholder="Select account…" />
+                    <SelectValue placeholder={t("shared.selectAccount")} />
                   </SelectTrigger>
                   <SelectContent>
                     {accounts.map((a) => (
@@ -154,7 +160,7 @@ export function CsvMapperDialog({
                 </Select>
               ) : (
                 <Input
-                  placeholder="Account name"
+                  placeholder={t("shared.accountName")}
                   value={defaultAccount}
                   onChange={(e) => setDefaultAccount(e.target.value)}
                   className="w-60"
@@ -166,22 +172,22 @@ export function CsvMapperDialog({
 
         {(!hasDate || !hasAmount) && (
           <p className="text-xs text-amber-600">
-            {!hasDate && "Date mapping is required. "}
-            {!hasAmount && "Amount mapping is required."}
+            {!hasDate && t("shared.dateRequiredMsg")}
+            {!hasAmount && t("shared.amountRequiredMsg")}
           </p>
         )}
         {hasDate && hasAmount && !hasAccount && defaultAccount.trim() === "" && (
           <p className="text-xs text-amber-600">
-            Select a default account or map an Account column.
+            {t("csvMapper.selectDefaultOrMap")}
           </p>
         )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isMapping}>
-            Cancel
+            {t("shared.cancel")}
           </Button>
           <Button onClick={handleSubmit} disabled={!isValid || isMapping}>
-            {isMapping ? "Processing…" : "Preview Import"}
+            {isMapping ? t("shared.processingEllipsis") : t("shared.previewImport")}
           </Button>
         </DialogFooter>
       </DialogContent>

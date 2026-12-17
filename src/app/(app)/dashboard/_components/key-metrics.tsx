@@ -4,6 +4,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { PiggyBank, Scale } from "lucide-react";
 import type { HealthData } from "./types";
+import { useTranslations } from "next-intl";
+import { formatPercent } from "@/lib/currency";
 
 const itemVariants = {
   hidden: { opacity: 0, y: 16 },
@@ -35,6 +37,7 @@ function toneForDti(pct: number): string {
  * already fetches `/api/health-score`), so this adds no extra request.
  */
 export function KeyMetrics({ health }: { health: HealthData | null }) {
+  const t = useTranslations("dashboard.keyMetrics");
   const loading = health === null;
   const savings = health?.savingsRatePct ?? null;
   const dtiPct = health?.dti?.pct ?? null;
@@ -43,17 +46,17 @@ export function KeyMetrics({ health }: { health: HealthData | null }) {
   const cells = [
     {
       key: "savings",
-      label: "Savings Rate",
+      label: t("savingsRate"),
       icon: PiggyBank,
-      value: savings != null ? `${savings}%` : "—",
+      value: savings != null ? formatPercent(savings) : "—",
       tone: savings != null ? toneForSavings(savings) : NEUTRAL,
-      sub: savings != null ? "of income saved · last 3 months" : "No income data yet",
+      sub: savings != null ? t("savingsSub") : t("noIncomeData"),
     },
     {
       key: "dti",
-      label: "Debt-to-Income",
+      label: t("debtToIncome"),
       icon: Scale,
-      value: dtiPct != null ? `${dtiPct}%` : "—",
+      value: dtiPct != null ? formatPercent(dtiPct) : "—",
       // Only a MISSING figure is painted neutral. `reliable:false` used to mean
       // "this number is probably inflated by card spend"; since 2026-08-27 it
       // means the opposite — a revolving account was capped at the balance it
@@ -62,14 +65,14 @@ export function KeyMetrics({ health }: { health: HealthData | null }) {
       tone: dtiPct == null ? NEUTRAL : toneForDti(dtiPct),
       sub:
         dtiPct == null
-          ? "No income data yet"
+          ? t("noIncomeData")
           : dtiReliable
-            ? "debt payments vs income · last 12 months"
+            ? t("dtiSub")
             // 2026-08-27: `reliable:false` now means a revolving account was
             // capped at the balance it carries because payments exceeded it —
             // the pay-in-full case. Say that, rather than the old "go check
             // your data", which pointed the user at nothing actionable.
-            : "cards paid in full excluded · last 12 months",
+            : t("dtiSubCapped"),
     },
   ];
 

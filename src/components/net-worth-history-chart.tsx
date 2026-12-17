@@ -34,6 +34,8 @@ import { StackedAreaTooltip } from "@/components/chart-stack-tooltip";
 import { buildStackedSeries, type StackPoint } from "@/lib/chart-stack";
 import { StackedChartLegend } from "@/components/chart-stack-legend";
 import type { BreakdownMember } from "@/lib/chart-breakdown";
+import { intlTag } from "@/lib/i18n/format-locale";
+import { useTranslations } from "next-intl";
 
 type Period = "6m" | "1y" | "all";
 
@@ -67,16 +69,12 @@ interface ApiResponse {
   seriesCurrency?: string;
 }
 
-const PERIODS: { key: Period; label: string }[] = [
-  { key: "6m", label: "6M" },
-  { key: "1y", label: "1Y" },
-  { key: "all", label: "ALL" },
-];
+const PERIODS: Period[] = ["6m", "1y", "all"];
 
 function fmtTick(d: string, period: Period): string {
   const dt = new Date(`${d}T00:00:00Z`);
   return dt.toLocaleDateString(
-    "en-US",
+    intlTag("en-US"),
     period === "all"
       ? { month: "short", year: "2-digit", timeZone: "UTC" }
       : { month: "short", day: "numeric", timeZone: "UTC" },
@@ -85,7 +83,7 @@ function fmtTick(d: string, period: Period): string {
 
 function fmtFullDate(d: string): string {
   const dt = new Date(`${d}T00:00:00Z`);
-  return dt.toLocaleDateString("en-US", {
+  return dt.toLocaleDateString(intlTag("en-US"), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -107,6 +105,7 @@ function HistoryTooltip({
   /** True for a single-account "Balance Over Time" chart — hide the (redundant) per-account breakdown. */
   accountScoped?: boolean;
 }) {
+  const t = useTranslations("charts.netWorthHistory");
   if (!active || !payload?.length) return null;
   const breakdown = accountScoped ? undefined : payload[0].payload?.breakdown;
   return (
@@ -117,7 +116,7 @@ function HistoryTooltip({
       <p className="text-sm font-semibold tabular-nums">
         {formatCurrency(Number(payload[0].value), currency)}
       </p>
-      <TooltipBreakdownList rows={breakdown} currency={currency} heading="By account" />
+      <TooltipBreakdownList rows={breakdown} currency={currency} heading={t("byAccount")} />
     </div>
   );
 }
@@ -138,9 +137,11 @@ export interface NetWorthHistoryChartProps {
 
 export function NetWorthHistoryChart({
   accountId,
-  title = "Net Worth Over Time",
+  title,
   accountCurrency,
 }: NetWorthHistoryChartProps) {
+  const t = useTranslations("charts.netWorthHistory");
+  const tc = useTranslations("common");
   const [period, setPeriod] = useState<Period>("6m");
   // FINLYNQ-303 — session-only (resets on reload), mirroring the period +
   // stacked toggles. Per-account charts default to NATIVE so the line ties out
@@ -230,7 +231,7 @@ export function NetWorthHistoryChart({
       <CardHeader className="pb-1 px-5 pt-5">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+            <CardTitle className="text-sm font-semibold">{title ?? t("title")}</CardTitle>
             <p className="text-[11px] text-muted-foreground">{currency}</p>
           </div>
           <div className="flex items-center gap-1">
@@ -239,9 +240,9 @@ export function NetWorthHistoryChart({
                 size="sm"
                 variant={stacked ? "default" : "outline"}
                 onClick={() => setStacked((s) => !s)}
-                title="Break the total into a stacked top-10 view by account"
+                title={t("byAccountTitle")}
               >
-                By account
+                {t("byAccount")}
               </Button>
             )}
             {canToggleBasis && (
@@ -250,7 +251,7 @@ export function NetWorthHistoryChart({
                   size="sm"
                   variant={basis === "native" ? "default" : "outline"}
                   onClick={() => setBasis("native")}
-                  title={`Show this balance in the account's own currency (${accountCurrency})`}
+                  title={t("showNative", { currency: accountCurrency ?? "" })}
                 >
                   {accountCurrency}
                 </Button>
@@ -258,7 +259,7 @@ export function NetWorthHistoryChart({
                   size="sm"
                   variant={basis === "reporting" ? "default" : "outline"}
                   onClick={() => setBasis("reporting")}
-                  title={`Show this balance converted to your display currency (${data?.displayCurrency})`}
+                  title={t("showReporting", { currency: data?.displayCurrency ?? "" })}
                 >
                   {data?.displayCurrency}
                 </Button>
@@ -266,12 +267,12 @@ export function NetWorthHistoryChart({
             )}
             {PERIODS.map((p) => (
               <Button
-                key={p.key}
+                key={p}
                 size="sm"
-                variant={period === p.key ? "default" : "outline"}
-                onClick={() => setPeriod(p.key)}
+                variant={period === p ? "default" : "outline"}
+                onClick={() => setPeriod(p)}
               >
-                {p.label}
+                {t(`periods.${p}`)}
               </Button>
             ))}
           </div>
@@ -279,17 +280,15 @@ export function NetWorthHistoryChart({
       </CardHeader>
       <CardContent className="px-5 pb-5">
         {loading ? (
-          <p className="text-sm text-muted-foreground py-16 text-center">Loading…</p>
+          <p className="text-sm text-muted-foreground py-16 text-center">{tc("loading")}</p>
         ) : error || !data ? (
           <p className="text-sm text-muted-foreground py-16 text-center">
-            Could not load history. Try again shortly.
+            {t("loadError")}
           </p>
         ) : !hasAnyValue ? (
           <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
             <p className="text-sm text-muted-foreground max-w-sm">
-              No history to chart yet. Add accounts and transactions to see your
-              {accountId != null ? " balance" : " net worth"} over time. If the
-              chart looks stale or flat, rebuild your balance history.
+              {accountId != null ? t("emptyBalance") : t("emptyNetWorth")}
             </p>
             <RebuildSnapshotsButton onDone={load} />
           </div>
@@ -401,7 +400,7 @@ export function NetWorthHistoryChart({
                   stroke="#6366f1"
                   strokeWidth={2.5}
                   fill="url(#nwHistGradient)"
-                  name={accountId != null ? "Balance" : "Net Worth"}
+                  name={accountId != null ? t("balance") : t("netWorth")}
                   dot={false}
                   activeDot={{ r: 4, strokeWidth: 2, fill: "var(--color-card)" }}
                 />
@@ -411,7 +410,7 @@ export function NetWorthHistoryChart({
             {showStacked && <StackedChartLegend legend={legend} />}
             {!data.hasInvestmentData && accountId == null && (
               <p className="text-[11px] text-muted-foreground mt-2">
-                Cash &amp; liabilities only — no investment snapshots found.
+                {t("cashOnly")}
               </p>
             )}
           </>

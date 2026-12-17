@@ -213,7 +213,7 @@ export default function AdminDiagnosticsPage() {
             <ScrollText className="h-5 w-5 text-primary" />
             <h1 className="text-2xl font-bold tracking-tight">Diagnostics log</h1>
             {data?.meta.env && (
-              <Badge variant="outline" className="ml-1 uppercase">
+              <Badge variant="outline" className="ms-1 uppercase">
                 {data.meta.env}
               </Badge>
             )}
@@ -236,7 +236,7 @@ export default function AdminDiagnosticsPage() {
             Auto-refresh
           </label>
           <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`me-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
           <Button
@@ -246,7 +246,7 @@ export default function AdminDiagnosticsPage() {
             onClick={() => setClearOpen(true)}
             disabled={rows.length === 0 || clearing}
           >
-            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+            <Trash2 className="me-1.5 h-3.5 w-3.5" />
             Clear
           </Button>
         </div>
@@ -271,14 +271,14 @@ export default function AdminDiagnosticsPage() {
               </span>
               <span className="font-semibold tabular-nums">
                 {s.total.toLocaleString()}
-                <span className="ml-1 text-[11px] font-normal text-muted-foreground">
+                <span className="ms-1 text-[11px] font-normal text-muted-foreground">
                   ({s.last24h.toLocaleString()} / 24h)
                 </span>
               </span>
             </div>
           ))}
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value)}

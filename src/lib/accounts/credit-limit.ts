@@ -9,6 +9,7 @@
 
 import { liabilityOwed } from "@/lib/reports/liability-owed";
 import { MAX_REASONABLE_AMOUNT, round2 } from "@/lib/utils/number";
+import { formatPercent } from "@/lib/currency";
 
 export type CreditLevel = "ok" | "high" | "near_limit";
 
@@ -47,9 +48,9 @@ export function creditUsage(account: {
 
 /** "25%"; "<1%" for a small balance, and never "100%" while credit is left. */
 export function creditUsedLabel(used: number): string {
-  if (used > 0 && used < 0.01) return "<1%";
+  if (used > 0 && used < 0.01) return `<${formatPercent(1)}`;
   const pct = Math.round(used * 100);
-  return `${used < 1 ? Math.min(99, pct) : pct}%`;
+  return formatPercent(used < 1 ? Math.min(99, pct) : pct);
 }
 
 /** Reads the form field: empty = no limit, otherwise an amount above 0. */

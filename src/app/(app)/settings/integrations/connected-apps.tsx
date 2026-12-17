@@ -14,12 +14,14 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { parseSaveError } from "@/lib/save-error";
 import { Plug, Loader2 } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 interface ConnectedApp {
   id: number;
@@ -33,10 +35,11 @@ interface ConnectedApp {
 function formatDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString(intlTag(null), { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function ConnectedApps() {
+  const t = useTranslations("settings.connectedApps");
   const [apps, setApps] = useState<ConnectedApp[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -51,19 +54,19 @@ export function ConnectedApps() {
     try {
       const res = await fetch("/api/settings/connected-apps");
       if (!res.ok) {
-        setLoadError(await parseSaveError(res, "Failed to load connected apps"));
+        setLoadError(await parseSaveError(res, t("loadFailed")));
         setApps([]);
         return;
       }
       const data = await res.json();
       setApps(Array.isArray(data.apps) ? data.apps : []);
     } catch {
-      setLoadError("Failed to load connected apps");
+      setLoadError(t("loadFailed"));
       setApps([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -78,14 +81,14 @@ export function ConnectedApps() {
         method: "DELETE",
       });
       if (!res.ok) {
-        setRevokeError(await parseSaveError(res, "Failed to revoke access"));
+        setRevokeError(await parseSaveError(res, t("revokeFailed")));
         return;
       }
       // Optimistically drop the row, then close the dialog.
       setApps((prev) => prev.filter((a) => a.id !== revokeId));
       setRevokeId(null);
     } catch {
-      setRevokeError("Failed to revoke access");
+      setRevokeError(t("revokeFailed"));
     } finally {
       setRevoking(false);
     }
@@ -99,8 +102,8 @@ export function ConnectedApps() {
             <Plug className="h-5 w-5" />
           </div>
           <div>
-            <CardTitle className="text-base">Connected apps</CardTitle>
-            <CardDescription>AI assistants and other apps you&apos;ve authorized to access your data over OAuth. Connections you don&apos;t use are automatically removed after 60 days; you can also revoke them anytime.</CardDescription>
+            <CardTitle className="text-base">{t("title")}</CardTitle>
+            <CardDescription>{t("description")}</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -108,28 +111,27 @@ export function ConnectedApps() {
         {loading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading…
+            {t("loading")}
           </div>
         ) : loadError ? (
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-destructive">{loadError}</p>
-            <Button variant="outline" size="sm" onClick={load}>Retry</Button>
+            <Button variant="outline" size="sm" onClick={load}>{t("retry")}</Button>
           </div>
         ) : apps.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No connected apps. When you authorize an AI assistant (like Claude or ChatGPT) to
-            access your data over OAuth, it will appear here so you can revoke it any time.
+            {t("empty")}
           </p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border">
             {apps.map((app) => (
               <li key={app.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{app.clientName}</p>
+                  <p className="text-sm font-medium truncate"><bdi>{app.clientName}</bdi></p>
                   <div className="mt-1 flex items-center gap-2 flex-wrap">
                     <Badge variant="outline" className="text-xs font-mono">{app.scope}</Badge>
                     <span className="text-xs text-muted-foreground">
-                      Connected {formatDate(app.createdAt)}
+                      {t("connectedOn", { date: formatDate(app.createdAt) })}
                     </span>
                   </div>
                 </div>
@@ -139,7 +141,7 @@ export function ConnectedApps() {
                   className="shrink-0 text-destructive hover:text-destructive"
                   onClick={() => { setRevokeError(""); setRevokeId(app.id); }}
                 >
-                  Revoke
+                  {t("revoke")}
                 </Button>
               </li>
             ))}
@@ -154,16 +156,17 @@ export function ConnectedApps() {
       <ConfirmDialog
         open={revokeId !== null}
         onOpenChange={(open) => { if (!open) { setRevokeId(null); setRevokeError(""); } }}
-        title="Revoke access"
+        title={t("revokeTitle")}
         description={
           <>
-            Revoke access for <span className="font-medium text-foreground">{revokeTarget?.clientName ?? "this app"}</span>?
-            It will no longer be able to read or change your data. Any active session is cut off immediately and
-            it would need to be re-authorized to reconnect.
+            {t.rich("revokeBody", {
+              name: revokeTarget?.clientName ?? t("thisApp"),
+              b: (chunks) => <span className="font-medium text-foreground"><bdi>{chunks}</bdi></span>,
+            })}
           </>
         }
-        confirmLabel="Revoke"
-        busyLabel="Revoking…"
+        confirmLabel={t("revoke")}
+        busyLabel={t("revoking")}
         busy={revoking}
         onConfirm={handleRevoke}
       />

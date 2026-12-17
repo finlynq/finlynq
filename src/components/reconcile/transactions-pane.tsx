@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table";
 import { Fragment } from "react";
 import { Pencil } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   PANE_FLEX_CELL,
@@ -96,6 +97,10 @@ export function TransactionsPane({
   /** Toggle every visible row's checked state at once (header checkbox). */
   onToggleSelectAll?: (checked: boolean) => void;
 }) {
+  const t = useTranslations("import.reconcile.txPane");
+  const tp = useTranslations("import.pane");
+  const tb = useTranslations("import.reconcile.bankPane");
+  const tc = useTranslations("common");
   const selectionEnabled = !!onToggleSelect;
   const allChecked =
     selectionEnabled &&
@@ -108,14 +113,14 @@ export function TransactionsPane({
   if (loading) {
     return (
       <p className="p-6 text-sm text-muted-foreground text-center">
-        Loading…
+        {tc("loading")}
       </p>
     );
   }
   if (rows.length === 0) {
     return (
       <p className="p-6 text-sm text-muted-foreground text-center">
-        No transactions in this account yet.
+        {t("empty")}
       </p>
     );
   }
@@ -129,7 +134,7 @@ export function TransactionsPane({
                 <TableHead className="w-10">
                   <input
                     type="checkbox"
-                    aria-label="Select all transactions"
+                    aria-label={t("selectAll")}
                     checked={allChecked}
                     ref={(el) => {
                       if (el) el.indeterminate = someChecked;
@@ -139,12 +144,12 @@ export function TransactionsPane({
                   />
                 </TableHead>
               )}
-              <TableHead>Date</TableHead>
-              <TableHead>Payee</TableHead>
-              <TableHead className={PANE_WIDE_ONLY}>Status</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>{tp("date")}</TableHead>
+              <TableHead>{tp("payee")}</TableHead>
+              <TableHead className={PANE_WIDE_ONLY}>{tb("status")}</TableHead>
+              <TableHead className="text-end">{tp("amount")}</TableHead>
               <TableHead className="w-11">
-                <span className="sr-only">Edit</span>
+                <span className="sr-only">{t("edit")}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -165,7 +170,7 @@ export function TransactionsPane({
                   variant={r.status}
                   title={
                     r.linkedBankTransactionId != null
-                      ? "Linked to a bank-ledger row"
+                      ? t("linkedToBank")
                       : undefined
                   }
                 />
@@ -175,9 +180,9 @@ export function TransactionsPane({
                   <TableRow
                     className={`${PANE_ROW} ${highlightClass} cursor-pointer`}
                     onClick={(e) => {
-                      const t = e.target as HTMLElement;
-                      if (t.closest("button")) return;
-                      if (t.closest("input")) return;
+                      const target = e.target as HTMLElement;
+                      if (target.closest("button")) return;
+                      if (target.closest("input")) return;
                       onRowClick?.(r.id);
                     }}
                   >
@@ -185,7 +190,7 @@ export function TransactionsPane({
                       <TableCell className="w-10">
                         <input
                           type="checkbox"
-                          aria-label={`Select transaction ${r.date} ${r.payee ?? ""}`}
+                          aria-label={t("selectRow", { date: r.date, payee: r.payee ?? "" })}
                           checked={checked}
                           onChange={() => onToggleSelect?.(r.id)}
                           className="h-4 w-4 cursor-pointer"
@@ -200,25 +205,25 @@ export function TransactionsPane({
                       title={[r.payee, r.category].filter(Boolean).join(" · ")}
                     >
                       <div className="truncate">
-                        {r.payee || <span className="text-muted-foreground">—</span>}
+                        {r.payee ? <bdi>{r.payee}</bdi> : <span className="text-muted-foreground">—</span>}
                         {r.category && (
-                          <span className="text-muted-foreground"> · {r.category}</span>
+                          <span className="text-muted-foreground"> · <bdi>{r.category}</bdi></span>
                         )}
                       </div>
                       <div className={PANE_NARROW_ONLY}>{pill}</div>
                     </TableCell>
                     <TableCell className={`text-xs ${PANE_WIDE_ONLY}`}>{pill}</TableCell>
-                    <TableCell className="text-right font-mono text-xs">
+                    <TableCell className="text-end font-mono text-xs">
                       {formatCurrency(r.amount, r.currency || "CAD")}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Button
                         size="sm"
                         variant="ghost"
                         disabled={editingTxId != null}
                         onClick={() => onEdit(r.id)}
-                        title="Edit transaction"
-                        aria-label={`Edit transaction ${r.date} ${r.payee ?? ""}`.trim()}
+                        title={t("editTitle")}
+                        aria-label={t("editAria", { date: r.date, payee: r.payee ?? "" }).trim()}
                         className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
                       >
                         <Pencil className="h-3.5 w-3.5" />

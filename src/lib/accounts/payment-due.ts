@@ -7,6 +7,8 @@
  * last day (a 31 is Feb 28/29, Apr 30...). Pure and browser-safe.
  */
 
+import { intlTag } from "../i18n/format-locale";
+
 /** Due within this many days (today included) reads as "soon". */
 export const PAYMENT_DUE_SOON_DAYS = 7;
 
@@ -64,7 +66,7 @@ export function paymentDueLabel(due: PaymentDue): string {
   if (due.days === 0) return "Due today";
   if (due.days === 1) return "Due tomorrow";
   if (due.soon) return `Due in ${due.days} days`;
-  const short = new Date(`${due.date}T00:00:00Z`).toLocaleDateString(undefined, {
+  const short = new Date(`${due.date}T00:00:00Z`).toLocaleDateString(intlTag(null), {
     month: "short",
     day: "numeric",
     timeZone: "UTC",

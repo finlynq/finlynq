@@ -20,6 +20,7 @@
  * surfaces feel of-a-piece.
  */
 
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 
 export type ReconcileBadgeVariant =
@@ -29,15 +30,6 @@ export type ReconcileBadgeVariant =
   | "suggested_fuzzy"
   | "bank_only"
   | "tx_only";
-
-const VARIANT_LABEL: Record<ReconcileBadgeVariant, string> = {
-  linked_primary: "linked",
-  linked_extra: "extra link",
-  suggested_exact: "suggested (exact)",
-  suggested_fuzzy: "suggested (fuzzy)",
-  bank_only: "bank-only",
-  tx_only: "tx-only",
-};
 
 const VARIANT_CLASS: Record<ReconcileBadgeVariant, string> = {
   linked_primary: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -55,13 +47,14 @@ export function MatchPill({
   variant: ReconcileBadgeVariant;
   title?: string;
 }) {
+  const t = useTranslations("import.reconcile.matchPill");
   return (
     <Badge
       variant="outline"
       className={`text-[10px] ${VARIANT_CLASS[variant]}`}
       title={title}
     >
-      {VARIANT_LABEL[variant]}
+      {t(variant)}
     </Badge>
   );
 }

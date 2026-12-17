@@ -238,7 +238,7 @@ function CopyButton({ text }: { text: string }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className="absolute right-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors"
+      className="absolute end-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors"
       title="Copy to clipboard"
     >
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
@@ -508,7 +508,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                           <button
                             key={prompt}
                             onClick={() => navigator.clipboard.writeText(prompt)}
-                            className="flex w-full items-center gap-2 rounded-lg border border-border/50 bg-card px-3 py-2 text-left text-xs text-muted-foreground hover:border-primary/30 hover:text-foreground transition-colors"
+                            className="flex w-full items-center gap-2 rounded-lg border border-border/50 bg-card px-3 py-2 text-start text-xs text-muted-foreground hover:border-primary/30 hover:text-foreground transition-colors"
                             title="Click to copy"
                           >
                             <Copy className="h-3 w-3 shrink-0 opacity-40" />
@@ -569,7 +569,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                     <div className="flex-1 min-w-0">
                       <p className="font-medium mb-2">Add the Finlynq server</p>
                       <div className="relative">
-                        <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pr-10">
+                        <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pe-10">
                           {desktopConfig}
                         </pre>
                         <CopyButton text={desktopConfig} />
@@ -775,7 +775,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                           Under <strong>Custom apps</strong>, click <strong>Add a custom app</strong> and paste
                           the server URL
                         </p>
-                        <div className="relative flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 pr-10 text-xs">
+                        <div className="relative flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 pe-10 text-xs">
                           <code className="flex-1 min-w-0 text-foreground font-mono break-all">{mcpUrl}</code>
                           <CopyButton text={mcpUrl} />
                         </div>
@@ -810,7 +810,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                       <div className="flex-1 min-w-0">
                         <p className="font-medium mb-2">Add Finlynq from your terminal</p>
                         <div className="relative">
-                          <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pr-10">
+                          <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pe-10">
                             {geminiCliCommand}
                           </pre>
                           <CopyButton text={geminiCliCommand} />
@@ -842,7 +842,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                           <code className="text-xs bg-muted px-1 py-0.5 rounded">~/.gemini/settings.json</code>
                         </p>
                         <div className="relative">
-                          <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pr-10">
+                          <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pe-10">
                             {geminiConfig}
                           </pre>
                           <CopyButton text={geminiConfig} />
@@ -885,7 +885,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                       <code className="text-xs bg-muted px-1 py-0.5 rounded">~/.cursor/mcp.json</code>
                     </p>
                     <div className="relative">
-                      <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pr-10">
+                      <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pe-10">
                         {cursorConfig}
                       </pre>
                       <CopyButton text={cursorConfig} />
@@ -941,7 +941,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium mb-2">Enter this URL for the HTTP transport</p>
                     <div className="relative">
-                      <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground pr-10">
+                      <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground pe-10">
                         {mcpUrl}
                       </pre>
                       <CopyButton text={mcpUrl} />
@@ -977,7 +977,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium mb-2">Add the Finlynq server</p>
                     <div className="relative">
-                      <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pr-10">
+                      <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pe-10">
                         {windsurfConfig}
                       </pre>
                       <CopyButton text={windsurfConfig} />
@@ -1023,7 +1023,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                     Works with any MCP client that supports Streamable HTTP:
                   </p>
                   <div className="relative">
-                    <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground pr-10">
+                    <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground pe-10">
                       {mcpUrl}
                     </pre>
                     <CopyButton text={mcpUrl} />
@@ -1039,7 +1039,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                     For self-hosted setups. Requires building the MCP server first:
                   </p>
                   <div className="relative mb-2">
-                    <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pr-10">
+                    <pre className="text-xs bg-muted rounded-lg p-4 overflow-x-auto text-muted-foreground leading-relaxed pe-10">
                       {stdioConfig}
                     </pre>
                     <CopyButton text={stdioConfig} />
@@ -1076,7 +1076,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
             {examplePrompts.map((item, i) => (
               <button
                 key={i}
-                className="group flex items-start gap-3 rounded-lg border border-border/50 bg-card p-3 hover:border-primary/30 hover:bg-card/80 transition-colors text-left"
+                className="group flex items-start gap-3 rounded-lg border border-border/50 bg-card p-3 hover:border-primary/30 hover:bg-card/80 transition-colors text-start"
                 onClick={() => navigator.clipboard.writeText(item.prompt)}
                 title="Click to copy"
               >
@@ -1103,7 +1103,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
               <button
                 key={ex.title}
                 onClick={() => navigator.clipboard.writeText(ex.prompt)}
-                className="group flex flex-col gap-2 rounded-xl border border-border/50 bg-card p-4 text-left hover:border-primary/30 transition-colors"
+                className="group flex flex-col gap-2 rounded-xl border border-border/50 bg-card p-4 text-start hover:border-primary/30 transition-colors"
                 title="Click to copy prompt"
               >
                 <div className="flex items-center gap-2">
@@ -1147,7 +1147,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                   </div>
                   <button
                     onClick={() => navigator.clipboard.writeText(group.example)}
-                    className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/40 px-3 py-2 text-left text-xs text-muted-foreground hover:border-primary/30 hover:text-foreground transition-colors"
+                    className="flex items-start gap-2 rounded-lg border border-border/50 bg-muted/40 px-3 py-2 text-start text-xs text-muted-foreground hover:border-primary/30 hover:text-foreground transition-colors"
                     title="Click to copy prompt"
                   >
                     <Copy className="mt-0.5 h-3 w-3 shrink-0 opacity-50" />

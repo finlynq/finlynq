@@ -7,6 +7,7 @@
 
 import { useState, useCallback } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,20 +18,29 @@ import { RebuildSnapshotsButton } from "@/components/portfolio/rebuild-snapshots
 type ImportRow = Record<string, string>;
 type ImportSection = "accounts" | "categories" | "portfolio";
 
+// Labels are `settings.data.exportTypes.<type>.label` in the catalog.
 const exportItems = [
-  { type: "accounts", label: "Accounts", icon: Wallet, iconColor: "text-violet-500" },
-  { type: "categories", label: "Categories", icon: Tag, iconColor: "text-emerald-500" },
-  { type: "transactions", label: "Transactions", icon: ArrowLeftRight, iconColor: "text-amber-500" },
-  { type: "portfolio", label: "Portfolio", icon: Briefcase, iconColor: "text-cyan-500" },
-];
+  { type: "accounts", icon: Wallet, iconColor: "text-violet-500" },
+  { type: "categories", icon: Tag, iconColor: "text-emerald-500" },
+  { type: "transactions", icon: ArrowLeftRight, iconColor: "text-amber-500" },
+  { type: "portfolio", icon: Briefcase, iconColor: "text-cyan-500" },
+] as const;
+type ExportType = (typeof exportItems)[number]["type"];
 
 export default function DataSettingsPage() {
+  const t = useTranslations("settings.data");
+  const tc = useTranslations("common");
   // CSV Import (accounts, categories, portfolio)
   const [importSection, setImportSection] = useState<ImportSection | null>(null);
   const [importPreview, setImportPreview] = useState<ImportRow[]>([]);
   const [importHeaders, setImportHeaders] = useState<string[]>([]);
   const [importFileName, setImportFileName] = useState("");
-  const [importStatus, setImportStatus] = useState("");
+  const [importStatus, setImportStatusText] = useState("");
+  const [importError, setImportError] = useState(false);
+  const setImportStatus = (msg: string, error = false) => {
+    setImportStatusText(msg);
+    setImportError(error);
+  };
   const [importLoading, setImportLoading] = useState(false);
   const [importAllRows, setImportAllRows] = useState<ImportRow[]>([]);
 
@@ -40,7 +50,12 @@ export default function DataSettingsPage() {
   // Clear data (danger zone)
   const [clearConfirm, setClearConfirm] = useState("");
   const [clearStep, setClearStep] = useState(0); // 0=idle, 1=first confirm, 2=type DELETE
-  const [clearStatus, setClearStatus] = useState("");
+  const [clearStatus, setClearStatusText] = useState("");
+  const [clearOk, setClearOk] = useState(false);
+  const setClearStatus = (msg: string, ok = false) => {
+    setClearStatusText(msg);
+    setClearOk(ok);
+  };
 
   // Delete account (danger zone) — irreversible: drops the user row + all data.
   const [delStep, setDelStep] = useState(0); // 0=idle, 1=warn, 2=password+confirm form
@@ -72,11 +87,11 @@ export default function DataSettingsPage() {
     }
     // delStep === 2 — submit.
     if (delConfirm !== "DELETE") {
-      setDelStatus("Type DELETE to confirm");
+      setDelStatus(t("typeDeleteToConfirm"));
       return;
     }
     if (!delPassword) {
-      setDelStatus("Enter your password");
+      setDelStatus(t("enterPassword"));
       return;
     }
     setDelLoading(true);
@@ -99,12 +114,12 @@ export default function DataSettingsPage() {
       const data = await res.json().catch(() => ({}));
       if (res.status === 401 && data?.code === "mfa-required") {
         setDelMfaRequired(true);
-        setDelStatus("Enter your 6-digit authenticator code.");
+        setDelStatus(t("enterMfaCode"));
       } else {
-        setDelStatus(data?.error || "Failed to delete account");
+        setDelStatus(data?.error || t("deleteAccountFailed"));
       }
     } catch {
-      setDelStatus("Failed to delete account");
+      setDelStatus(t("deleteAccountFailed"));
     } finally {
       setDelLoading(false);
     }
@@ -135,7 +150,7 @@ export default function DataSettingsPage() {
     reader.onload = (e) => {
       const text = e.target?.result as string;
       const { headers, rows } = parseCSV(text);
-      if (rows.length === 0) { setImportStatus("File appears empty or has no data rows."); return; }
+      if (rows.length === 0) { setImportStatus(t("fileEmpty")); return; }
       setImportHeaders(headers);
       setImportPreview(rows.slice(0, 5));
       setImportAllRows(rows);
@@ -146,7 +161,7 @@ export default function DataSettingsPage() {
   async function handleImportConfirm() {
     if (!importSection || importAllRows.length === 0) return;
     setImportLoading(true);
-    setImportStatus(`Importing ${importAllRows.length} rows…`);
+    setImportStatus(t("importingRows", { count: importAllRows.length }));
     let ok = 0;
     let failed = 0;
     try {
@@ -202,13 +217,16 @@ export default function DataSettingsPage() {
         }
       }
 
-      setImportStatus(`Imported ${ok} rows${failed > 0 ? `, ${failed} failed` : ""}.`);
+      setImportStatus(
+        failed > 0 ? t("importedRowsWithFailures", { count: ok, failed }) : t("importedRows", { count: ok }),
+        failed > 0,
+      );
       setImportPreview([]);
       setImportAllRows([]);
       setImportSection(null);
       setImportFileName("");
     } catch {
-      setImportStatus("Import failed");
+      setImportStatus(t("importFailed"), true);
     } finally {
       setImportLoading(false);
     }
@@ -233,15 +251,16 @@ export default function DataSettingsPage() {
     return [headers.join(","), ...rows.map((r) => headers.map((h) => csvCell(r[h])).join(","))].join("\n");
   }
 
-  async function handleExport(type: string) {
-    setExportStatus(`Exporting ${type}...`);
+  async function handleExport(type: ExportType) {
+    const typeName = t(`exportTypes.${type}.name`);
+    setExportStatus(t("exporting", { type: typeName }));
     try {
       const res = await fetch(type === "transactions" ? `/api/${type}?limit=99999` : `/api/${type}`);
       const data = await res.json();
       let rows: Record<string, unknown>[] = Array.isArray(data) ? data : data.data ?? [];
 
       if (rows.length === 0) {
-        setExportStatus("No data to export");
+        setExportStatus(t("noDataToExport"));
         return;
       }
 
@@ -289,9 +308,9 @@ export default function DataSettingsPage() {
       a.download = `${type}-export.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      setExportStatus(`${type} exported successfully`);
+      setExportStatus(t("exported", { type: typeName }));
     } catch {
-      setExportStatus("Export failed");
+      setExportStatus(t("exportFailed"));
     }
   }
 
@@ -306,21 +325,21 @@ export default function DataSettingsPage() {
     }
     if (clearStep === 2) {
       if (clearConfirm !== "DELETE") {
-        setClearStatus("Type DELETE to confirm");
+        setClearStatus(t("typeDeleteToConfirm"));
         return;
       }
       try {
         const res = await fetch("/api/data", { method: "DELETE" });
         if (res.ok) {
-          setClearStatus("All data cleared successfully");
+          setClearStatus(t("cleared"), true);
           setClearStep(0);
           setClearConfirm("");
         } else {
           const data = await res.json();
-          setClearStatus(data.error || "Failed to clear data");
+          setClearStatus(data.error || t("clearFailed"));
         }
       } catch {
-        setClearStatus("Failed to clear data");
+        setClearStatus(t("clearFailed"));
       }
     }
   }
@@ -328,8 +347,8 @@ export default function DataSettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Data</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Import, export, and manage your data</p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">{t("subtitle")}</p>
       </div>
 
       {/* CSV Import */}
@@ -340,8 +359,8 @@ export default function DataSettingsPage() {
               <Upload className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Import Data</CardTitle>
-              <CardDescription>Import accounts, categories, or portfolio holdings from CSV</CardDescription>
+              <CardTitle className="text-base">{t("importTitle")}</CardTitle>
+              <CardDescription>{t("importDescription")}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -349,15 +368,15 @@ export default function DataSettingsPage() {
           {/* Import type buttons */}
           <div className="grid grid-cols-3 gap-3">
             {([
-              { key: "accounts" as const, label: "Accounts", icon: Wallet, color: "text-violet-500", hint: "Columns: name, type, group, currency, note" },
-              { key: "categories" as const, label: "Categories", icon: Tag, color: "text-emerald-500", hint: "Columns: name, type, group, note" },
-              { key: "portfolio" as const, label: "Portfolio", icon: Briefcase, color: "text-cyan-500", hint: "Columns: symbol, name, quantity, currency, note" },
-            ] as const).map(({ key, label, icon: Icon, color, hint }) => (
+              { key: "accounts" as const, icon: Wallet, color: "text-violet-500" },
+              { key: "categories" as const, icon: Tag, color: "text-emerald-500" },
+              { key: "portfolio" as const, icon: Briefcase, color: "text-cyan-500" },
+            ] as const).map(({ key, icon: Icon, color }) => (
               <div key={key} className="space-y-1">
                 <label className={`flex flex-col items-center gap-2 border rounded-lg p-3 cursor-pointer hover:bg-muted/50 transition-colors text-center ${importSection === key ? "border-primary bg-primary/5" : ""}`}>
                   <Icon className={`h-5 w-5 ${color}`} />
-                  <span className="text-sm font-medium">{label}</span>
-                  <span className="text-[10px] text-muted-foreground">{hint}</span>
+                  <span className="text-sm font-medium">{t(`importSections.${key}.label`)}</span>
+                  <span className="text-[10px] text-muted-foreground">{t(`importSections.${key}.hint`)}</span>
                   <input
                     type="file"
                     accept=".csv"
@@ -374,15 +393,15 @@ export default function DataSettingsPage() {
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm">
                 <FileText className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium truncate">{importFileName}</span>
-                <Badge variant="outline" className="text-[10px]">Preview</Badge>
+                <span className="font-medium truncate"><bdi>{importFileName}</bdi></span>
+                <Badge variant="outline" className="text-[10px]">{t("preview")}</Badge>
               </div>
               <div className="overflow-x-auto rounded border text-xs">
                 <table className="w-full">
                   <thead>
                     <tr className="bg-muted/50">
                       {importHeaders.map((h) => (
-                        <th key={h} className="px-2 py-1.5 text-left font-medium text-muted-foreground whitespace-nowrap">{h}</th>
+                        <th key={h} className="px-2 py-1.5 text-start font-medium text-muted-foreground whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -397,20 +416,20 @@ export default function DataSettingsPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-[10px] text-muted-foreground">Showing first {importPreview.length} rows. Full file will be imported on confirm.</p>
+              <p className="text-[10px] text-muted-foreground">{t("previewHelp", { count: importPreview.length })}</p>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={() => { setImportPreview([]); setImportSection(null); setImportFileName(""); setImportStatus(""); }}>
-                  Cancel
+                  {tc("cancel")}
                 </Button>
                 <Button size="sm" onClick={handleImportConfirm} disabled={importLoading}>
-                  {importLoading ? "Importing…" : `Import ${importSection}`}
+                  {importLoading ? t("importing") : t(`importSections.${importSection}.button`)}
                 </Button>
               </div>
             </div>
           )}
 
           {importStatus && (
-            <p className={`text-xs flex items-center gap-1 ${importStatus.includes("fail") || importStatus.includes("error") ? "text-destructive" : "text-muted-foreground"}`}>
+            <p className={`text-xs flex items-center gap-1 ${importError ? "text-destructive" : "text-muted-foreground"}`}>
               <Upload className="h-3 w-3" /> {importStatus}
             </p>
           )}
@@ -425,8 +444,8 @@ export default function DataSettingsPage() {
               <Database className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Data Export</CardTitle>
-              <CardDescription>Export your data as CSV files</CardDescription>
+              <CardTitle className="text-base">{t("exportTitle")}</CardTitle>
+              <CardDescription>{t("exportDescription")}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -434,10 +453,10 @@ export default function DataSettingsPage() {
           <div className="grid grid-cols-2 gap-3">
             {exportItems.map((item) => (
               <Button key={item.type} variant="outline" className="justify-start h-auto py-3 px-4" onClick={() => handleExport(item.type)}>
-                <item.icon className={`h-4 w-4 mr-2 ${item.iconColor}`} />
-                <div className="text-left">
-                  <p className="text-sm font-medium">{item.label}</p>
-                  <p className="text-[10px] text-muted-foreground">Download CSV</p>
+                <item.icon className={`h-4 w-4 me-2 ${item.iconColor}`} />
+                <div className="text-start">
+                  <p className="text-sm font-medium">{t(`exportTypes.${item.type}.label`)}</p>
+                  <p className="text-[10px] text-muted-foreground">{t("downloadCsv")}</p>
                 </div>
               </Button>
             ))}
@@ -458,17 +477,19 @@ export default function DataSettingsPage() {
               <ArrowLeftRight className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Backfill transactions</CardTitle>
-              <CardDescription>Canonicalize legacy or imported transactions so realized gains and lot tracking work</CardDescription>
+              <CardTitle className="text-base">{t("backfillTitle")}</CardTitle>
+              <CardDescription>{t("backfillDescription")}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <Button variant="outline" onClick={() => { window.location.href = "/settings/backfill"; }}>
-            Open backfill wizard
+            {t("openBackfill")}
           </Button>
           <p className="text-xs text-muted-foreground mt-2">
-            Reviews proposals before applying. Won&apos;t change account balances. <Link href="/settings/backfill" className="underline">Learn more</Link>.
+            {t.rich("backfillHelp", {
+              link: (chunks) => <Link href="/settings/backfill" className="underline">{chunks}</Link>,
+            })}
           </p>
         </CardContent>
       </Card>
@@ -481,12 +502,9 @@ export default function DataSettingsPage() {
               <History className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Rebuild balance history</CardTitle>
+              <CardTitle className="text-base">{t("rebuildTitle")}</CardTitle>
               <CardDescription>
-                Recompute daily balance snapshots — cash and investments — from your
-                first transaction to today. Run this if the &ldquo;Net Worth Over
-                Time&rdquo; chart looks stale after a back-dated edit or after
-                deleting transactions.
+                {t("rebuildDescription")}
               </CardDescription>
             </div>
           </div>
@@ -504,47 +522,47 @@ export default function DataSettingsPage() {
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Data Management</CardTitle>
-              <CardDescription>Danger zone - destructive actions</CardDescription>
+              <CardTitle className="text-base">{t("managementTitle")}</CardTitle>
+              <CardDescription>{t("managementDescription")}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
           {clearStep === 0 && (
             <Button variant="outline" className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={handleClearData}>
-              <Trash2 className="h-4 w-4 mr-2" />
-              Clear All Data
+              <Trash2 className="h-4 w-4 me-2" />
+              {t("clearAll")}
             </Button>
           )}
 
           {clearStep === 1 && (
             <div className="space-y-3 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
-              <p className="text-sm font-medium text-destructive">Are you sure? This will permanently delete all your data.</p>
+              <p className="text-sm font-medium text-destructive">{t("clearAreYouSure")}</p>
               <div className="flex gap-2">
-                <Button variant="destructive" size="sm" onClick={handleClearData}>Yes, I want to delete everything</Button>
-                <Button variant="ghost" size="sm" onClick={() => setClearStep(0)}>Cancel</Button>
+                <Button variant="destructive" size="sm" onClick={handleClearData}>{t("clearYes")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setClearStep(0)}>{tc("cancel")}</Button>
               </div>
             </div>
           )}
 
           {clearStep === 2 && (
             <div className="space-y-3 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
-              <p className="text-sm font-medium text-destructive">Type DELETE to confirm permanent deletion of all data:</p>
+              <p className="text-sm font-medium text-destructive">{t("clearTypeDelete")}</p>
               <div className="flex gap-2">
                 <Input
                   value={clearConfirm}
                   onChange={(e) => setClearConfirm(e.target.value)}
-                  placeholder="Type DELETE"
+                  placeholder={t("typeDeletePlaceholder")}
                   className="max-w-40"
                 />
-                <Button variant="destructive" size="sm" onClick={handleClearData} disabled={clearConfirm !== "DELETE"}>Confirm</Button>
-                <Button variant="ghost" size="sm" onClick={() => { setClearStep(0); setClearConfirm(""); setClearStatus(""); }}>Cancel</Button>
+                <Button variant="destructive" size="sm" onClick={handleClearData} disabled={clearConfirm !== "DELETE"}>{tc("confirm")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => { setClearStep(0); setClearConfirm(""); setClearStatus(""); }}>{tc("cancel")}</Button>
               </div>
             </div>
           )}
 
           {clearStatus && (
-            <p className={`text-xs ${clearStatus.includes("success") ? "text-emerald-600" : "text-destructive"}`}>
+            <p className={`text-xs ${clearOk ? "text-emerald-600" : "text-destructive"}`}>
               {clearStatus}
             </p>
           )}
@@ -554,46 +572,46 @@ export default function DataSettingsPage() {
             {delStep === 0 && (
               <div className="space-y-1.5">
                 <Button variant="outline" className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={handleDeleteAccount}>
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete Account
+                  <Trash2 className="h-4 w-4 me-2" />
+                  {t("deleteAccount")}
                 </Button>
-                <p className="text-xs text-muted-foreground">Permanently deletes your account, login, and all data.</p>
+                <p className="text-xs text-muted-foreground">{t("deleteAccountHelp")}</p>
               </div>
             )}
 
             {delStep === 1 && (
               <div className="space-y-3 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
-                <p className="text-sm font-medium text-destructive">This permanently deletes your account and all of your data, including your login. This cannot be undone.</p>
+                <p className="text-sm font-medium text-destructive">{t("deleteAccountWarning")}</p>
                 <div className="flex gap-2">
-                  <Button variant="destructive" size="sm" onClick={handleDeleteAccount}>Continue</Button>
-                  <Button variant="ghost" size="sm" onClick={resetDeleteAccount}>Cancel</Button>
+                  <Button variant="destructive" size="sm" onClick={handleDeleteAccount}>{t("continue")}</Button>
+                  <Button variant="ghost" size="sm" onClick={resetDeleteAccount}>{tc("cancel")}</Button>
                 </div>
               </div>
             )}
 
             {delStep === 2 && (
               <div className="space-y-3 p-3 rounded-lg border border-destructive/30 bg-destructive/5">
-                <p className="text-sm font-medium text-destructive">Confirm permanent account deletion:</p>
+                <p className="text-sm font-medium text-destructive">{t("deleteAccountConfirm")}</p>
                 <div className="space-y-2">
                   <Input
                     type="password"
                     value={delPassword}
                     onChange={(e) => setDelPassword(e.target.value)}
-                    placeholder="Your password"
+                    placeholder={t("yourPassword")}
                     autoComplete="current-password"
                     className="max-w-xs"
                   />
                   <Input
                     value={delConfirm}
                     onChange={(e) => setDelConfirm(e.target.value)}
-                    placeholder="Type DELETE"
+                    placeholder={t("typeDeletePlaceholder")}
                     className="max-w-40"
                   />
                   {delMfaRequired && (
                     <Input
                       value={delMfaCode}
                       onChange={(e) => setDelMfaCode(e.target.value)}
-                      placeholder="6-digit code"
+                      placeholder={t("mfaCodePlaceholder")}
                       inputMode="numeric"
                       maxLength={6}
                       className="max-w-40"
@@ -602,9 +620,9 @@ export default function DataSettingsPage() {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="destructive" size="sm" onClick={handleDeleteAccount} disabled={delLoading || delConfirm !== "DELETE" || !delPassword}>
-                    {delLoading ? "Deleting…" : "Delete my account"}
+                    {delLoading ? t("deleting") : t("deleteMyAccount")}
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={resetDeleteAccount} disabled={delLoading}>Cancel</Button>
+                  <Button variant="ghost" size="sm" onClick={resetDeleteAccount} disabled={delLoading}>{tc("cancel")}</Button>
                 </div>
               </div>
             )}

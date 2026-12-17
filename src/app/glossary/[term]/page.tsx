@@ -98,7 +98,7 @@ export default async function GlossaryTermPage({
             }
             if (block.type === "ul") {
               return (
-                <ul key={i} className="list-disc pl-6 space-y-2">
+                <ul key={i} className="list-disc ps-6 space-y-2">
                   {block.items.map((item, j) => (
                     <li key={j}>{item}</li>
                   ))}

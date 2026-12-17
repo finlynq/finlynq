@@ -16,6 +16,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/currency";
 import { fetchPendingCharges, PendingChargesList, type PendingCharge } from "@/components/pending-charges";
 import { Landmark, Loader2, RefreshCw, CheckCircle2, ExternalLink, Link2, Plus, Clock, AlertTriangle } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
+import { localizedServerText } from "@/lib/i18n/server-message";
 
 /** Mirrors SimplefinSyncStatus (src/lib/external-import/simplefin-sync-status.ts). */
 interface SyncStatus {
@@ -33,6 +36,8 @@ interface SyncStatus {
   trigger: "auto" | "manual";
   at: string;
   message?: string;
+  code?: string;
+  count?: number;
 }
 
 interface SimplefinStatus {
@@ -88,6 +93,7 @@ const SIMPLEFIN_BRIDGE_URL = "https://beta-bridge.simplefin.org/";
  * bank or an account), so these come from the live preview/sync response.
  */
 function SyncProblems({ problems }: { problems: string[] }) {
+  const t = useTranslations("settingsTools.bankFeeds.problems");
   if (!problems?.length) return null;
   return (
     <div
@@ -96,26 +102,26 @@ function SyncProblems({ problems }: { problems: string[] }) {
     >
       <p className="flex items-center gap-1.5 font-medium">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-        {problems.length === 1
-          ? "1 problem was reported during this sync"
-          : `${problems.length} problems were reported during this sync`}
+        {t("reported", { count: problems.length })}
       </p>
-      <ul className="list-disc pl-5 space-y-0.5 break-words">
+      <ul className="list-disc ps-5 space-y-0.5 break-words">
         {problems.map((p, i) => (
           <li key={i}>{p}</li>
         ))}
       </ul>
       <p>
-        Messages about a bank connection come from SimpleFIN: sign in at{" "}
-        <a
-          href={SIMPLEFIN_BRIDGE_URL}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="underline underline-offset-2 hover:text-amber-900 dark:hover:text-amber-300"
-        >
-          simplefin.org
-        </a>{" "}
-        and check that bank there. Accounts without a problem still synced.
+        {t.rich("help", {
+          link: (c) => (
+            <a
+              href={SIMPLEFIN_BRIDGE_URL}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="underline underline-offset-2 hover:text-amber-900 dark:hover:text-amber-300"
+            >
+              {c}
+            </a>
+          ),
+        })}
       </p>
     </div>
   );
@@ -124,7 +130,7 @@ function SyncProblems({ problems }: { problems: string[] }) {
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(intlTag(null), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -134,6 +140,17 @@ function formatDateTime(iso: string): string {
 }
 
 export default function BankFeedsSettingsPage() {
+  const t = useTranslations("settingsTools.bankFeeds");
+  const tc = useTranslations("common");
+  const tsm = useTranslations("serverMessages");
+  const english = useLocale() === "en";
+  // The stored status keeps a code + count next to its English message:
+  // English shows the message as stored, other languages rebuild it.
+  const syncMessage = (s: SyncStatus): string | undefined =>
+    s.message &&
+    localizedServerText(tsm, english, s.message, s.code && `simplefinSync.${s.code}`, {
+      count: s.count ?? 0,
+    });
   const [status, setStatus] = useState<SimplefinStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -169,18 +186,18 @@ export default function BankFeedsSettingsPage() {
     try {
       const res = await fetch("/api/settings/bank-feeds/simplefin/status");
       if (!res.ok) {
-        setLoadError(await parseSaveError(res, "Failed to load bank feed status"));
+        setLoadError(await parseSaveError(res, t("errors.load")));
         setStatus(null);
         return;
       }
       setStatus(await res.json());
     } catch {
-      setLoadError("Failed to load bank feed status");
+      setLoadError(t("errors.load"));
       setStatus(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -198,13 +215,13 @@ export default function BankFeedsSettingsPage() {
         body: JSON.stringify({ setupToken: token.trim() }),
       });
       if (!res.ok) {
-        setConnectError(await parseSaveError(res, "Failed to connect"));
+        setConnectError(await parseSaveError(res, t("errors.connect")));
         return;
       }
       setToken("");
       await load();
     } catch {
-      setConnectError("Failed to connect");
+      setConnectError(t("errors.connect"));
     } finally {
       setConnecting(false);
     }
@@ -218,7 +235,7 @@ export default function BankFeedsSettingsPage() {
     try {
       const res = await fetch("/api/settings/bank-feeds/simplefin/preview", { method: "POST" });
       if (!res.ok) {
-        setDetectError(await parseSaveError(res, "Failed to detect accounts"));
+        setDetectError(await parseSaveError(res, t("errors.detect")));
         return;
       }
       const data: Preview = await res.json();
@@ -234,7 +251,7 @@ export default function BankFeedsSettingsPage() {
       }
       setChoices(seeded);
     } catch {
-      setDetectError("Failed to detect accounts");
+      setDetectError(t("errors.detect"));
     } finally {
       setDetecting(false);
     }
@@ -251,14 +268,14 @@ export default function BankFeedsSettingsPage() {
         body: JSON.stringify({ choices }),
       });
       if (!res.ok) {
-        setStageError(await parseSaveError(res, "Import failed"));
+        setStageError(await parseSaveError(res, t("errors.import")));
         return;
       }
       setStageResult(await res.json());
       setPreview(null);
       await Promise.all([load(), loadPending()]);
     } catch {
-      setStageError("Import failed");
+      setStageError(t("errors.import"));
     } finally {
       setStaging(false);
     }
@@ -298,9 +315,9 @@ export default function BankFeedsSettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Bank feeds</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Pull transactions automatically from your bank via SimpleFIN
+          {t("subtitle")}
         </p>
       </div>
 
@@ -315,14 +332,12 @@ export default function BankFeedsSettingsPage() {
                 SimpleFIN
                 {status?.connected && (
                   <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-600/40">
-                    <CheckCircle2 className="h-3 w-3 mr-1" /> Connected
+                    <CheckCircle2 className="h-3 w-3 me-1" /> {t("connected")}
                   </Badge>
                 )}
               </CardTitle>
               <CardDescription>
-                An open bank-feed protocol. You link your banks at simplefin.org ($15/yr, paid
-                directly to SimpleFIN) and paste a one-time setup token here. Synced transactions go
-                to your import review queue for approval — Finlynq never sees your bank login.
+                {t("description")}
               </CardDescription>
             </div>
           </div>
@@ -331,13 +346,13 @@ export default function BankFeedsSettingsPage() {
         <CardContent className="space-y-4">
           {loading ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+              <Loader2 className="h-4 w-4 animate-spin" /> {tc("loading")}
             </div>
           ) : loadError ? (
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-destructive">{loadError}</p>
               <Button variant="outline" size="sm" onClick={load}>
-                Retry
+                {t("retry")}
               </Button>
             </div>
           ) : status?.connected ? (
@@ -346,19 +361,19 @@ export default function BankFeedsSettingsPage() {
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
                   {status.lastSyncAt
-                    ? `Last synced ${formatDateTime(status.lastSyncAt)}`
-                    : "Not synced yet"}
+                    ? t("lastSynced", { date: formatDateTime(status.lastSyncAt) })
+                    : t("notSynced")}
                 </p>
                 <div className="flex items-center gap-2">
                   {!preview && (
                     <Button size="sm" onClick={handleDetect} disabled={detecting}>
                       {detecting ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Detecting…
+                          <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> {t("detecting")}
                         </>
                       ) : (
                         <>
-                          <RefreshCw className="h-4 w-4 mr-1.5" /> Sync now
+                          <RefreshCw className="h-4 w-4 me-1.5" /> {t("syncNow")}
                         </>
                       )}
                     </Button>
@@ -369,7 +384,7 @@ export default function BankFeedsSettingsPage() {
                     className="text-destructive hover:text-destructive"
                     onClick={() => setConfirmDisconnect(true)}
                   >
-                    Disconnect
+                    {t("disconnect")}
                   </Button>
                 </div>
               </div>
@@ -384,19 +399,34 @@ export default function BankFeedsSettingsPage() {
                 >
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                   <span>
-                    {status.lastSync.trigger === "auto" ? "Automatic sync" : "Sync"}{" "}
-                    {status.lastSync.partial ? "finished with problems" : "failed"} on{" "}
-                    {formatDateTime(status.lastSync.at)}.
-                    {status.lastSync.message ? ` ${status.lastSync.message}` : ""}{" "}
-                    <button
-                      type="button"
-                      onClick={handleDetect}
-                      disabled={detecting}
-                      className="underline underline-offset-2 hover:text-amber-900 dark:hover:text-amber-300 disabled:opacity-50"
-                    >
-                      Sync now
-                    </button>{" "}
-                    {status.lastSync.partial ? "to see what they were." : "to try again."}
+                    {t(
+                      status.lastSync.trigger === "auto"
+                        ? status.lastSync.partial
+                          ? "lastSyncProblem.autoPartial"
+                          : "lastSyncProblem.autoFailed"
+                        : status.lastSync.partial
+                          ? "lastSyncProblem.manualPartial"
+                          : "lastSyncProblem.manualFailed",
+                      { date: formatDateTime(status.lastSync.at) },
+                    )}
+                    {syncMessage(status.lastSync) ? ` ${syncMessage(status.lastSync)}` : ""}{" "}
+                    {t.rich(
+                      status.lastSync.partial
+                        ? "lastSyncProblem.seeWhat"
+                        : "lastSyncProblem.tryAgain",
+                      {
+                        link: (c) => (
+                          <button
+                            type="button"
+                            onClick={handleDetect}
+                            disabled={detecting}
+                            className="underline underline-offset-2 hover:text-amber-900 dark:hover:text-amber-300 disabled:opacity-50"
+                          >
+                            {c}
+                          </button>
+                        ),
+                      },
+                    )}
                   </span>
                 </div>
               )}
@@ -410,20 +440,24 @@ export default function BankFeedsSettingsPage() {
               {preview && (
                 <div className="rounded-xl border divide-y">
                   <div className="px-4 py-2.5 text-sm font-medium bg-muted/30">
-                    Detected accounts — choose how each maps to Finlynq
+                    {t("detected.title")}
                   </div>
                   {preview.accounts.map((a) => (
                     <div key={a.externalId} className="px-4 py-3 space-y-2">
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{a.name}</p>
+                          <p className="text-sm font-medium truncate"><bdi>{a.name}</bdi></p>
                           <p className="text-xs text-muted-foreground">
-                            {a.currency} · {a.txCount} transaction{a.txCount === 1 ? "" : "s"}
+                            {t("detected.meta", { currency: a.currency, count: a.txCount })}
                           </p>
                         </div>
                         {a.status === "mapped" && (
                           <Badge variant="outline" className="text-xs shrink-0">
-                            <Link2 className="h-3 w-3 mr-1" /> Linked to {a.accountName}
+                            <Link2 className="h-3 w-3 me-1" />{" "}
+                            {t.rich("detected.linkedTo", {
+                              name: a.accountName ?? "",
+                              b: (c) => <bdi>{c}</bdi>,
+                            })}
                           </Badge>
                         )}
                       </div>
@@ -436,7 +470,7 @@ export default function BankFeedsSettingsPage() {
                             variant={choices[a.externalId]?.mode === "create" ? "default" : "outline"}
                             onClick={() => setChoice(a.externalId, { mode: "create" })}
                           >
-                            <Plus className="h-3.5 w-3.5 mr-1" /> Create new
+                            <Plus className="h-3.5 w-3.5 me-1" /> {t("detected.createNew")}
                           </Button>
                           {preview.existingAccounts.length > 0 && (
                             <>
@@ -454,7 +488,7 @@ export default function BankFeedsSettingsPage() {
                                   })
                                 }
                               >
-                                <Link2 className="h-3.5 w-3.5 mr-1" /> Link existing
+                                <Link2 className="h-3.5 w-3.5 me-1" /> {t("detected.linkExisting")}
                               </Button>
                               {choices[a.externalId]?.mode === "existing" && (
                                 <select
@@ -488,15 +522,15 @@ export default function BankFeedsSettingsPage() {
 
                   <div className="px-4 py-3 flex items-center justify-between gap-3">
                     <Button variant="ghost" size="sm" onClick={() => setPreview(null)} disabled={staging}>
-                      Cancel
+                      {tc("cancel")}
                     </Button>
                     <Button size="sm" onClick={handleStage} disabled={staging}>
                       {staging ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Importing…
+                          <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> {t("importing")}
                         </>
                       ) : (
-                        `Import ${totalToStage} to review`
+                        t("importToReview", { count: totalToStage })
                       )}
                     </Button>
                   </div>
@@ -508,32 +542,28 @@ export default function BankFeedsSettingsPage() {
               {stageResult && (
                 <div className="rounded-xl border bg-muted/30 p-4 space-y-2">
                   <p className="text-sm font-medium">
-                    {newTotal > 0 ? "Ready for review" : "Nothing new to import"}
+                    {newTotal > 0 ? t("result.ready") : t("result.nothingNew")}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {newTotal} new transaction{newTotal === 1 ? "" : "s"}
-                    {duplicateTotal > 0 ? ` · ${duplicateTotal} already in Finlynq` : ""} · from{" "}
-                    {stageResult.staged.length} account
-                    {stageResult.staged.length === 1 ? "" : "s"}
-                    {stageResult.accountsCreated > 0
-                      ? ` · ${stageResult.accountsCreated} account${stageResult.accountsCreated === 1 ? "" : "s"} created`
-                      : ""}
-                    {stageResult.skippedPending > 0
-                      ? ` · ${stageResult.skippedPending} pending skipped`
-                      : ""}
-                    .
+                    {tsm("bankFeeds.syncSummary", {
+                      newCount: newTotal,
+                      duplicates: duplicateTotal,
+                      accounts: stageResult.staged.length,
+                      created: stageResult.accountsCreated,
+                      pending: stageResult.skippedPending,
+                    })}
                   </p>
                   {stageResult.skippedNoChoice.length > 0 && (
                     <p className="text-xs text-amber-600">
-                      Skipped (no choice made):{" "}
-                      {stageResult.skippedNoChoice.map((s) => s.name).join(", ")}
+                      {t("result.skippedNoChoice")}{" "}
+                      <bdi>{stageResult.skippedNoChoice.map((s) => s.name).join(", ")}</bdi>
                     </p>
                   )}
                   <Link
                     href="/import/pending"
                     className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
                   >
-                    Review &amp; approve in Import <ExternalLink className="h-3.5 w-3.5" />
+                    {t("result.reviewLink")} <ExternalLink className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               )}
@@ -542,14 +572,14 @@ export default function BankFeedsSettingsPage() {
             /* ── Not connected: paste setup token ── */
             <div className="space-y-3">
               <label htmlFor="simplefin-token" className="block text-sm font-medium">
-                Setup token
+                {t("setupToken")}
               </label>
               <textarea
                 id="simplefin-token"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 rows={3}
-                placeholder="Paste your SimpleFIN setup token…"
+                placeholder={t("setupTokenPlaceholder")}
                 className={cn(
                   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm font-mono transition-colors outline-none",
                   "placeholder:text-muted-foreground placeholder:font-sans focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -565,15 +595,15 @@ export default function BankFeedsSettingsPage() {
                   rel="noreferrer noopener"
                   className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
                 >
-                  Where do I get a token? <ExternalLink className="h-3 w-3" />
+                  {t("whereToken")} <ExternalLink className="h-3 w-3" />
                 </a>
                 <Button size="sm" onClick={handleConnect} disabled={connecting || !token.trim()}>
                   {connecting ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Connecting…
+                      <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> {t("connecting")}
                     </>
                   ) : (
-                    "Connect"
+                    t("connect")
                   )}
                 </Button>
               </div>
@@ -591,11 +621,9 @@ export default function BankFeedsSettingsPage() {
                 <Clock className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <CardTitle className="text-base">Pending charges</CardTitle>
+                <CardTitle className="text-base">{t("pending.title")}</CardTitle>
                 <CardDescription>
-                  Holds and not-yet-posted charges from your bank, as of the last sync. They
-                  aren&apos;t added to your transactions until the bank posts them, so a reversed
-                  hold never needs undoing. Each account&apos;s page shows its own.
+                  {t("pending.description")}
                 </CardDescription>
               </div>
             </div>
@@ -604,10 +632,10 @@ export default function BankFeedsSettingsPage() {
           <CardContent>
             {pendingLoading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+                <Loader2 className="h-4 w-4 animate-spin" /> {tc("loading")}
               </div>
             ) : pending.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No pending charges.</p>
+              <p className="text-sm text-muted-foreground">{t("pending.empty")}</p>
             ) : (
               <PendingChargesList rows={pending} />
             )}
@@ -618,16 +646,10 @@ export default function BankFeedsSettingsPage() {
       <ConfirmDialog
         open={confirmDisconnect}
         onOpenChange={setConfirmDisconnect}
-        title="Disconnect SimpleFIN"
-        description={
-          <>
-            Disconnect SimpleFIN? Your stored access is removed and no more transactions will be
-            pulled. Already-imported transactions are kept — you can reconnect later with a new setup
-            token.
-          </>
-        }
-        confirmLabel="Disconnect"
-        busyLabel="Disconnecting…"
+        title={t("disconnectDialog.title")}
+        description={t("disconnectDialog.description")}
+        confirmLabel={t("disconnect")}
+        busyLabel={t("disconnectDialog.busy")}
         busy={disconnecting}
         onConfirm={handleDisconnect}
       />

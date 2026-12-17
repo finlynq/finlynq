@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ export function AutoRuleBanner({
   /** Caller wires this to open TransactionDialog in edit mode. */
   onRowClick?: (transactionId: number) => void;
 }) {
+  const t = useTranslations("import.autoRule");
   const [data, setData] = useState<AutoRuleData | null>(null);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -91,14 +93,13 @@ export function AutoRuleBanner({
         <div className="flex items-center gap-2 flex-wrap">
           <Sparkles className="h-4 w-4 text-emerald-500" />
           <p className="text-sm font-medium">
-            {data.count} row{data.count === 1 ? "" : "s"} auto-applied by rules
-            in the last {data.windowDays} day{data.windowDays === 1 ? "" : "s"}
+            {t("title", { count: data.count, days: data.windowDays })}
           </p>
           <Badge
             variant="outline"
             className="text-[10px] font-mono uppercase border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
           >
-            rule
+            {t("rule")}
           </Badge>
         </div>
         <div className="space-y-1">
@@ -107,22 +108,22 @@ export function AutoRuleBanner({
               key={item.id}
               type="button"
               onClick={() => onRowClick?.(item.id)}
-              className="w-full text-left rounded-md border bg-card/60 px-3 py-2 hover:bg-card transition-colors"
+              className="w-full text-start rounded-md border bg-card/60 px-3 py-2 hover:bg-card transition-colors"
             >
               <div className="flex items-baseline gap-3 flex-wrap text-xs">
                 <span className="font-mono text-muted-foreground w-20 shrink-0">
                   {item.date}
                 </span>
                 <span className="truncate flex-1 min-w-0">
-                  {item.payee ?? "(no payee)"}
+                  {item.payee != null ? <bdi>{item.payee}</bdi> : t("noPayee")}
                 </span>
                 {item.categoryName && (
                   <Badge variant="secondary" className="text-[10px] font-mono">
-                    {item.categoryName}
+                    <bdi>{item.categoryName}</bdi>
                   </Badge>
                 )}
                 <span
-                  className={`font-mono w-20 text-right shrink-0 ${
+                  className={`font-mono w-20 text-end shrink-0 ${
                     item.amount < 0 ? "text-rose-500" : "text-emerald-500"
                   }`}
                 >
@@ -140,8 +141,8 @@ export function AutoRuleBanner({
             onClick={() => setExpanded((e) => !e)}
           >
             {expanded
-              ? `Show fewer`
-              : `Show ${data.items.length - PREVIEW_LIMIT} more`}
+              ? t("showFewer")
+              : t("showMore", { count: data.items.length - PREVIEW_LIMIT })}
           </Button>
         )}
       </CardContent>

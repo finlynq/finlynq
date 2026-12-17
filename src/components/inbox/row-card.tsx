@@ -19,6 +19,7 @@
  * (shipped 2026-05-27) — wired by the parent.
  */
 
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -107,10 +108,11 @@ export interface RowCardProps {
 }
 
 function SuggestionLine({ s }: { s: RowCardSuggestionAny | null }) {
+  const t = useTranslations("import.rowCard");
   if (s == null) {
     return (
       <span className="text-xs italic text-muted-foreground">
-        no match — needs your decision
+        {t("noMatch")}
       </span>
     );
   }
@@ -119,12 +121,12 @@ function SuggestionLine({ s }: { s: RowCardSuggestionAny | null }) {
       <span className="inline-flex items-center gap-1.5 text-xs">
         <Link2 className="h-3.5 w-3.5 text-sky-500" />
         <span className="text-muted-foreground">
-          match tx #{s.transactionId}
-          {s.txPayee ? ` · ${s.txPayee}` : ""}
+          {t("matchTx", { id: s.transactionId })}
+          {s.txPayee ? <> · <bdi>{s.txPayee}</bdi></> : ""}
         </span>
         {s.txCategoryName && (
           <Badge variant="secondary" className="font-mono text-[10px]">
-            {s.txCategoryName}
+            <bdi>{s.txCategoryName}</bdi>
           </Badge>
         )}
       </span>
@@ -134,9 +136,9 @@ function SuggestionLine({ s }: { s: RowCardSuggestionAny | null }) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs">
         <ArrowLeftRight className="h-3.5 w-3.5 text-violet-500" />
-        <span className="text-muted-foreground">transfer to</span>
+        <span className="text-muted-foreground">{t("transferTo")}</span>
         <Badge variant="secondary" className="font-mono text-[10px]">
-          {s.destAccountName}
+          <bdi>{s.destAccountName}</bdi>
         </Badge>
       </span>
     );
@@ -145,7 +147,7 @@ function SuggestionLine({ s }: { s: RowCardSuggestionAny | null }) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs">
         <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
-        <span className="text-muted-foreground">record</span>
+        <span className="text-muted-foreground">{t("record")}</span>
         <Badge variant="secondary" className="font-mono text-[10px] uppercase">
           {s.op}
         </Badge>
@@ -156,9 +158,9 @@ function SuggestionLine({ s }: { s: RowCardSuggestionAny | null }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs">
       <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
-      <span className="text-muted-foreground">create as</span>
+      <span className="text-muted-foreground">{t("createAs")}</span>
       <Badge variant="secondary" className="font-mono text-[10px]">
-        {s.categoryName}
+        <bdi>{s.categoryName}</bdi>
       </Badge>
     </span>
   );
@@ -174,6 +176,7 @@ export function RowCard({
   duplicate,
   onLinkExisting,
 }: RowCardProps) {
+  const t = useTranslations("import.rowCard");
   const hasSuggestion = suggestion != null;
   const isDup = duplicate != null;
   return (
@@ -189,10 +192,10 @@ export function RowCard({
               {bank.date}
             </span>
             <span className="text-sm font-medium truncate">
-              {bank.payee ?? "(no payee)"}
+              {bank.payee != null ? <bdi>{bank.payee}</bdi> : t("noPayee")}
             </span>
             <span
-              className={`ml-auto text-sm font-mono ${
+              className={`ms-auto text-sm font-mono ${
                 bank.amount < 0 ? "text-rose-500" : "text-emerald-500"
               }`}
             >
@@ -204,8 +207,8 @@ export function RowCard({
               <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  Possible duplicate of an existing transaction
-                  {duplicate.txPayee ? ` · ${duplicate.txPayee}` : ""} ·{" "}
+                  {t("possibleDuplicate")}
+                  {duplicate.txPayee ? <> · <bdi>{duplicate.txPayee}</bdi></> : ""} ·{" "}
                   {duplicate.txDate} ·{" "}
                   {formatCurrency(
                     duplicate.txAmount,
@@ -227,7 +230,7 @@ export function RowCard({
                 onClick={onLinkExisting}
                 disabled={busy}
               >
-                <Link2 className="h-3.5 w-3.5" /> Link to existing
+                <Link2 className="h-3.5 w-3.5" /> {t("linkExisting")}
               </Button>
               <Button
                 size="sm"
@@ -235,9 +238,9 @@ export function RowCard({
                 className="h-7 gap-1"
                 onClick={hasSuggestion ? onApprove : onEdit}
                 disabled={busy}
-                title="Keep this as a separate transaction"
+                title={t("keepSeparateTitle")}
               >
-                Keep separate
+                {t("keepSeparate")}
               </Button>
             </>
           ) : suggestion?.kind === "investment_op" ? (
@@ -247,7 +250,7 @@ export function RowCard({
               onClick={onApprove}
               disabled={busy}
             >
-              <Plus className="h-3.5 w-3.5" /> Record {suggestion.op}
+              <Plus className="h-3.5 w-3.5" /> {t("recordOp", { op: suggestion.op })}
             </Button>
           ) : hasSuggestion ? (
             <Button
@@ -256,7 +259,7 @@ export function RowCard({
               onClick={onApprove}
               disabled={busy}
             >
-              <Check className="h-3.5 w-3.5" /> Approve
+              <Check className="h-3.5 w-3.5" /> {t("approve")}
             </Button>
           ) : (
             <Button
@@ -266,7 +269,7 @@ export function RowCard({
               onClick={onEdit}
               disabled={busy}
             >
-              <Plus className="h-3.5 w-3.5" /> Categorize
+              <Plus className="h-3.5 w-3.5" /> {t("categorize")}
             </Button>
           )}
           <Button
@@ -275,7 +278,7 @@ export function RowCard({
             className="h-7 w-7 p-0"
             onClick={onEdit}
             disabled={busy}
-            aria-label="Edit row"
+            aria-label={t("editRow")}
           >
             <Pencil className="h-3.5 w-3.5" />
           </Button>
@@ -285,7 +288,7 @@ export function RowCard({
             className="h-7 w-7 p-0 text-muted-foreground hover:text-rose-500"
             onClick={onDelete}
             disabled={busy}
-            aria-label="Delete row"
+            aria-label={t("deleteRow")}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>

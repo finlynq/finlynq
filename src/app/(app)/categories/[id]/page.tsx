@@ -15,6 +15,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Bar,
@@ -35,7 +36,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { useDropdownOrder } from "@/components/dropdown-order-provider";
-import { formatCurrency, formatDate } from "@/lib/currency";
+import { formatCurrency, formatDate, formatPercent } from "@/lib/currency";
 import { formatCompactNumber } from "@/lib/utils/number";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
@@ -48,6 +49,7 @@ import {
   type CategoryYearlyDetail,
 } from "@/lib/reports/category-detail";
 import { ArrowLeft, ArrowDownRight, ArrowUpRight, Receipt, Store } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 type CategoryInfo = { id: number; name: string | null; type: "E" | "I" | "R"; group: string };
 type Common = { category: CategoryInfo; displayCurrency: string; payeesLocked: boolean; range: CategoryRange };
@@ -65,7 +67,7 @@ const DEFAULT_RANGE: Record<Period, CategoryRange> = { month: 12, year: "all" };
 
 function monthLabel(key: string, style: "short" | "long" = "short"): string {
   const [y, m] = key.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, {
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(intlTag(null), {
     month: style === "short" ? "short" : "long",
     year: style === "short" ? "2-digit" : "numeric",
     timeZone: "UTC",
@@ -74,14 +76,14 @@ function monthLabel(key: string, style: "short" | "long" = "short"): string {
 
 function pct(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
-  return `${(n * 100).toFixed(n * 100 < 10 ? 1 : 0)}%`;
+  return formatPercent(n * 100, { decimals: n * 100 < 10 ? 1 : 0 });
 }
 
 /** "+12% vs average" style comparison; null when there's no baseline. */
 function changeVs(value: number, base: number | null): { text: string; up: boolean } | null {
   if (base == null || base === 0) return null;
   const change = (value - base) / Math.abs(base);
-  return { text: `${change >= 0 ? "+" : ""}${Math.round(change * 100)}%`, up: change >= 0 };
+  return { text: formatPercent(Math.round(change * 100), { signed: change >= 0 }), up: change >= 0 };
 }
 
 /** Parse the range for a period from the URL; anything unknown is the default. */
@@ -98,10 +100,12 @@ function viewQuery(period: Period, range: CategoryRange): string {
   return range === 12 ? "" : `?months=${range}`;
 }
 
+type CategoriesT = ReturnType<typeof useTranslations<"categories.detail">>;
+
 /** "last 12 months", "last 5 years", "all time". */
-function rangeLabel(period: Period, range: CategoryRange): string {
-  if (range === "all") return "all time";
-  return period === "year" ? `last ${range} years` : `last ${range} months`;
+function rangeLabel(t: CategoriesT, period: Period, range: CategoryRange): string {
+  if (range === "all") return t("span.all");
+  return period === "year" ? t("span.years", { count: range }) : t("span.months", { count: range });
 }
 
 export default function CategoryPage() {
@@ -113,6 +117,7 @@ export default function CategoryPage() {
 }
 
 function CategoryPageContent() {
+  const t = useTranslations("categories.detail");
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -162,11 +167,11 @@ function CategoryPageContent() {
       sortCategory(
         categories
           .filter((c) => c.type === "E" || c.type === "I")
-          .map((c): ComboboxItemShape => ({ value: String(c.id), label: c.name ?? `Category #${c.id}` })),
+          .map((c): ComboboxItemShape => ({ value: String(c.id), label: c.name ?? t("categoryNumber", { id: c.id }) })),
         (c) => Number(c.value),
         (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
       ),
-    [categories, sortCategory],
+    [categories, sortCategory, t],
   );
 
   function setView(nextPeriod: Period, nextRange: CategoryRange) {
@@ -183,18 +188,18 @@ function CategoryPageContent() {
   const shown = data && data.period === period ? data : null;
   if (loading && !shown) return <PageSkeleton variant="list" rows={4} />;
   if (error === "not_found") {
-    return <ErrorState title="Category not found" message="This category doesn't exist or isn't yours." />;
+    return <ErrorState title={t("notFoundTitle")} message={t("notFoundMessage")} />;
   }
   if (error || !shown) {
-    return <ErrorState title="Couldn't load this category" message="Please try again." onRetry={load} />;
+    return <ErrorState title={t("loadErrorTitle")} message={t("loadErrorMessage")} onRetry={load} />;
   }
 
   const { category, displayCurrency: cur } = shown;
   const isIncome = category.type === "I";
-  const noun = isIncome ? "income" : "spending";
+  const kind = isIncome ? "income" : "spending";
   const barColor = isIncome ? CHART_COLORS.positive : CHART_COLORS.negative;
   const today = todayISO();
-  const span = rangeLabel(period, shown.range);
+  const span = rangeLabel(t, period, shown.range);
   const unit = period === "year" ? "year" : "month";
 
   const rows: ChartRow[] =
@@ -219,12 +224,12 @@ function CategoryPageContent() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Link href={`/categories${category.type === "I" ? "?type=I" : ""}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-3.5 w-3.5" /> Categories
+            <ArrowLeft className="h-3.5 w-3.5" /> {t("back")}
           </Link>
-          <h1 className="text-2xl font-bold mt-1 truncate">{category.name ?? "Category"}</h1>
+          <h1 className="text-2xl font-bold mt-1 truncate">{category.name != null ? <bdi>{category.name}</bdi> : t("categoryFallback")}</h1>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
-            <Badge variant="outline">{isIncome ? "Income" : category.type === "R" ? "Transfer" : "Expense"}</Badge>
-            {category.group && <Badge variant="secondary">{category.group}</Badge>}
+            <Badge variant="outline">{isIncome ? t("typeIncome") : category.type === "R" ? t("typeTransfer") : t("typeExpense")}</Badge>
+            {category.group && <Badge variant="secondary"><bdi>{category.group}</bdi></Badge>}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -235,24 +240,24 @@ function CategoryPageContent() {
                 if (v && v !== String(categoryId)) router.push(`/categories/${v}${viewQuery(period, range)}`);
               }}
               items={switcherItems}
-              placeholder="Switch category"
-              searchPlaceholder="Search categories…"
-              emptyMessage="No matches"
+              placeholder={t("switchCategory")}
+              searchPlaceholder={t("searchCategories")}
+              emptyMessage={t("noMatches")}
               className="w-56"
             />
           )}
           <Tabs value={period} onValueChange={(v) => setPeriod(v === "year" ? "year" : "month")}>
             <TabsList>
-              <TabsTrigger value="month" className="px-3">Monthly</TabsTrigger>
-              <TabsTrigger value="year" className="px-3">Yearly</TabsTrigger>
+              <TabsTrigger value="month" className="px-3">{t("monthly")}</TabsTrigger>
+              <TabsTrigger value="year" className="px-3">{t("yearly")}</TabsTrigger>
             </TabsList>
           </Tabs>
           <Tabs value={String(range)} onValueChange={(v) => setView(period, parseRange(period, v))}>
             <TabsList>
               {(period === "year" ? CATEGORY_YEAR_WINDOWS : CATEGORY_WINDOWS).map((n) => (
-                <TabsTrigger key={n} value={String(n)} className="px-3">{n}{period === "year" ? "Y" : "M"}</TabsTrigger>
+                <TabsTrigger key={n} value={String(n)} className="px-3">{period === "year" ? t("rangeYearsShort", { n }) : t("rangeMonthsShort", { n })}</TabsTrigger>
               ))}
-              <TabsTrigger value="all" className="px-3">All</TabsTrigger>
+              <TabsTrigger value="all" className="px-3">{t("rangeAll")}</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -260,18 +265,18 @@ function CategoryPageContent() {
 
       {/* Stat tiles */}
       {shown.period === "year" ? (
-        <YearlyTiles data={shown} cur={cur} noun={noun} span={span} isIncome={isIncome} />
+        <YearlyTiles data={shown} cur={cur} kind={kind} span={span} isIncome={isIncome} />
       ) : (
-        <MonthlyTiles data={shown} cur={cur} noun={noun} span={span} isIncome={isIncome} />
+        <MonthlyTiles data={shown} cur={cur} kind={kind} span={span} isIncome={isIncome} />
       )}
 
       {!hasData ? (
         <Card>
           <CardContent className="py-12 text-center">
             <p className="font-semibold">
-              {shown.range === "all" ? "No transactions in this category yet" : `No transactions in this category in the ${span}`}
+              {shown.range === "all" ? t("emptyAll") : t("emptySpan", { span })}
             </p>
-            <p className="text-sm text-muted-foreground mt-1">Try a longer range, or pick another category above.</p>
+            <p className="text-sm text-muted-foreground mt-1">{t("emptyHint")}</p>
           </CardContent>
         </Card>
       ) : (
@@ -279,12 +284,16 @@ function CategoryPageContent() {
           {/* Chart */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{period === "year" ? "Yearly" : "Monthly"} {noun}</CardTitle>
+              <CardTitle className="text-base">{t("chartTitle", { period, kind })}</CardTitle>
               <CardDescription>
-                {shown.range === "all" ? "All time" : period === "year" ? `Last ${shown.range} years` : `Last ${shown.range} months`} in {cur}
-                {average != null && ` · average ${formatCurrency(average, cur)}`}
-                {shown.hasBudget && ` · budget in amber`}
-                {` · this ${unit} is still running`}
+                {shown.range === "all"
+                  ? t("chartRangeAll", { currency: cur })
+                  : period === "year"
+                    ? t("chartRangeYears", { count: shown.range, currency: cur })
+                    : t("chartRangeMonths", { count: shown.range, currency: cur })}
+                {average != null && ` · ${t("averageAmount", { amount: formatCurrency(average, cur) })}`}
+                {shown.hasBudget && ` · ${t("budgetInAmber")}`}
+                {` · ${t("stillRunning", { unit })}`}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -300,9 +309,9 @@ function CategoryPageContent() {
                       const r = payload[0].payload as ChartRow;
                       return (
                         <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
-                          <p className="font-semibold">{r.title}{r.partial ? " (so far)" : ""}</p>
-                          <p className="tabular-nums">{formatCurrency(r.amount, cur)} · {r.count} transaction{r.count === 1 ? "" : "s"}</p>
-                          {r.budget != null && <p className="text-muted-foreground tabular-nums">Budget {formatCurrency(r.budget, cur)}</p>}
+                          <p className="font-semibold">{r.title}{r.partial ? ` ${t("soFar")}` : ""}</p>
+                          <p className="tabular-nums">{formatCurrency(r.amount, cur)} · {t("txCount", { count: r.count })}</p>
+                          {r.budget != null && <p className="text-muted-foreground tabular-nums">{t("budgetAmount", { amount: formatCurrency(r.budget, cur) })}</p>}
                         </div>
                       );
                     }}
@@ -337,14 +346,14 @@ function CategoryPageContent() {
             {/* Top payees */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2"><Store className="h-4 w-4" /> Top payees</CardTitle>
-                <CardDescription>Where this {noun} went, {span}</CardDescription>
+                <CardTitle className="text-base flex items-center gap-2"><Store className="h-4 w-4" /> {t("topPayees")}</CardTitle>
+                <CardDescription>{t("topPayeesDescription", { kind, span })}</CardDescription>
               </CardHeader>
               <CardContent>
                 {shown.payeesLocked ? (
-                  <p className="text-sm text-muted-foreground">Unlock your data to see payees.</p>
+                  <p className="text-sm text-muted-foreground">{t("payeesLocked")}</p>
                 ) : shown.topPayees.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No payees recorded.</p>
+                  <p className="text-sm text-muted-foreground">{t("noPayees")}</p>
                 ) : (
                   <ul className="space-y-3">
                     {shown.topPayees.map((p) => (
@@ -352,10 +361,10 @@ function CategoryPageContent() {
                         <Link
                           href={buildTxDrillUrl({ categoryId: String(categoryId), search: p.payee === "(no payee)" ? "" : p.payee, startDate: windowStart, endDate: today })}
                           className="group block"
-                          title={`View ${p.payee} transactions`}
+                          title={t("viewPayeeTransactions", { payee: p.payee })}
                         >
                           <div className="flex items-baseline justify-between gap-3 text-sm">
-                            <span className="truncate group-hover:underline">{p.payee}</span>
+                            <span className="truncate group-hover:underline">{p.payee === "(no payee)" ? t("noPayee") : <bdi>{p.payee}</bdi>}</span>
                             <span className="shrink-0 tabular-nums font-medium">
                               {formatCurrency(p.amount, cur)}
                               <span className="text-xs text-muted-foreground font-normal"> · {p.count}×</span>
@@ -375,26 +384,28 @@ function CategoryPageContent() {
             {/* Recent transactions */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2"><Receipt className="h-4 w-4" /> Recent transactions</CardTitle>
+                <CardTitle className="text-base flex items-center gap-2"><Receipt className="h-4 w-4" /> {t("recentTransactions")}</CardTitle>
                 <CardDescription>
-                  {transactionCount} {shown.range === "all" ? "in total" : `in the ${span}`}
-                  {averageTransaction != null && ` · average ${formatCurrency(averageTransaction, cur)}`}
+                  {shown.range === "all"
+                    ? t("recentCountAll", { count: transactionCount })
+                    : t("recentCountSpan", { count: transactionCount, span })}
+                  {averageTransaction != null && ` · ${t("averageAmount", { amount: formatCurrency(averageTransaction, cur) })}`}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <ul className="divide-y">
-                  {shown.recent.map((t) => (
-                    <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  {shown.recent.map((tx) => (
+                    <li key={tx.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                       <div className="min-w-0">
-                        <Link href={buildTxDrillUrl({ id: String(t.id) })} className="truncate block hover:underline">
-                          {t.payee || "(no payee)"}
+                        <Link href={buildTxDrillUrl({ id: String(tx.id) })} className="truncate block hover:underline">
+                          {tx.payee ? <bdi>{tx.payee}</bdi> : t("noPayee")}
                         </Link>
                         <p className="text-xs text-muted-foreground truncate">
-                          {formatDate(t.date)}{t.accountName ? ` · ${t.accountName}` : ""}
+                          {formatDate(tx.date)}{tx.accountName ? <>{" · "}<bdi>{tx.accountName}</bdi></> : ""}
                         </p>
                       </div>
-                      <span className={`shrink-0 tabular-nums font-medium ${t.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}>
-                        {formatCurrency(t.amount, t.currency)}
+                      <span className={`shrink-0 tabular-nums font-medium ${tx.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                        {formatCurrency(tx.amount, tx.currency)}
                       </span>
                     </li>
                   ))}
@@ -403,16 +414,16 @@ function CategoryPageContent() {
                   href={buildTxDrillUrl({ categoryId: String(categoryId), startDate: windowStart, endDate: today })}
                   className="inline-block mt-3 text-sm font-medium text-primary hover:underline"
                 >
-                  View all {transactionCount} transactions
+                  {t("viewAll", { count: transactionCount })}
                 </Link>
               </CardContent>
             </Card>
           </div>
 
           <p className="text-xs text-muted-foreground">
-            {span.charAt(0).toUpperCase() + span.slice(1)}: {formatCurrency(total, cur)} in total
-            {highest && ` · highest ${unit} ${highest.label} (${formatCurrency(highest.amount, cur)})`}
-            . Amounts are in {cur}, converted at each transaction&apos;s historical rate.
+            {t("footerTotal", { span: span.charAt(0).toUpperCase() + span.slice(1), total: formatCurrency(total, cur) })}
+            {highest && ` · ${t("footerHighest", { unit, label: highest.label, amount: formatCurrency(highest.amount, cur) })}`}
+            {t("footerRate", { currency: cur })}
           </p>
         </>
       )}
@@ -420,44 +431,46 @@ function CategoryPageContent() {
   );
 }
 
-function MonthlyTiles({ data, cur, noun, span, isIncome }: { data: MonthlyResponse; cur: string; noun: string; span: string; isIncome: boolean }) {
+function MonthlyTiles({ data, cur, kind, span, isIncome }: { data: MonthlyResponse; cur: string; kind: "income" | "spending"; span: string; isIncome: boolean }) {
+  const t = useTranslations("categories.detail");
   const { stats } = data;
   const currentMonth = data.months[data.months.length - 1];
   const lastVsAvg = changeVs(stats.lastMonth, stats.averageMonthly);
   return (
     <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
       <StatTile
-        label="This month so far"
+        label={t("tiles.thisMonthSoFar")}
         value={formatCurrency(stats.thisMonth, cur)}
         sub={
           currentMonth?.budget != null
-            ? `of ${formatCurrency(currentMonth.budget, cur)} budget`
-            : `${currentMonth?.count ?? 0} transaction${currentMonth?.count === 1 ? "" : "s"}`
+            ? t("tiles.ofBudget", { amount: formatCurrency(currentMonth.budget, cur) })
+            : t("txCount", { count: currentMonth?.count ?? 0 })
         }
       />
       <StatTile
-        label={`Last month (${monthLabel(data.months[data.months.length - 2]?.month ?? "", "short")})`}
+        label={t("tiles.lastMonth", { month: monthLabel(data.months[data.months.length - 2]?.month ?? "", "short") })}
         value={formatCurrency(stats.lastMonth, cur)}
-        sub={lastVsAvg ? `${lastVsAvg.text} vs average` : undefined}
+        sub={lastVsAvg ? t("tiles.vsAverage", { change: lastVsAvg.text }) : undefined}
         trend={lastVsAvg ? (lastVsAvg.up ? "up" : "down") : undefined}
         goodWhenUp={isIncome}
       />
       <StatTile
-        label="Monthly average"
+        label={t("tiles.monthlyAverage")}
         value={stats.averageMonthly != null ? formatCurrency(stats.averageMonthly, cur) : "—"}
-        sub={stats.medianMonthly != null ? `median ${formatCurrency(stats.medianMonthly, cur)}` : "needs a full month"}
+        sub={stats.medianMonthly != null ? t("tiles.median", { amount: formatCurrency(stats.medianMonthly, cur) }) : t("tiles.needsFullMonth")}
       />
       <StatTile
-        label={`${monthLabel(currentMonth?.month ?? "", "long").split(" ")[0]} last year`}
+        label={t("tiles.monthLastYear", { month: monthLabel(currentMonth?.month ?? "", "long").split(" ")[0] })}
         value={formatCurrency(stats.sameMonthLastYear, cur)}
-        sub="same month, a year ago"
+        sub={t("tiles.sameMonthYearAgo")}
       />
-      <StatTile label={`Share of ${noun}`} value={pct(stats.shareOfType)} sub={`of all ${noun}, ${span}`} />
+      <StatTile label={t("tiles.shareOf", { kind })} value={pct(stats.shareOfType)} sub={t("tiles.ofAll", { kind, span })} />
     </div>
   );
 }
 
-function YearlyTiles({ data, cur, noun, span, isIncome }: { data: YearlyResponse; cur: string; noun: string; span: string; isIncome: boolean }) {
+function YearlyTiles({ data, cur, kind, span, isIncome }: { data: YearlyResponse; cur: string; kind: "income" | "spending"; span: string; isIncome: boolean }) {
+  const t = useTranslations("categories.detail");
   const { stats } = data;
   const currentYear = data.years[data.years.length - 1];
   const lastYear = String(Number(currentYear?.year ?? new Date().getFullYear()) - 1);
@@ -467,34 +480,34 @@ function YearlyTiles({ data, cur, noun, span, isIncome }: { data: YearlyResponse
   return (
     <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
       <StatTile
-        label="This year so far"
+        label={t("tiles.thisYearSoFar")}
         value={formatCurrency(stats.thisYear, cur)}
         sub={
           currentYear?.budget != null
-            ? `of ${formatCurrency(currentYear.budget, cur)} budget`
-            : `${currentYear?.count ?? 0} transaction${currentYear?.count === 1 ? "" : "s"}`
+            ? t("tiles.ofBudget", { amount: formatCurrency(currentYear.budget, cur) })
+            : t("txCount", { count: currentYear?.count ?? 0 })
         }
       />
       <StatTile
-        label={`Last year (${lastYear})`}
+        label={t("tiles.lastYear", { year: lastYear })}
         value={formatCurrency(stats.lastYear, cur)}
-        sub={lastVsAvg ? `${lastVsAvg.text} vs average` : undefined}
+        sub={lastVsAvg ? t("tiles.vsAverage", { change: lastVsAvg.text }) : undefined}
         trend={lastVsAvg ? (lastVsAvg.up ? "up" : "down") : undefined}
         goodWhenUp={isIncome}
       />
       <StatTile
-        label="Yearly average"
+        label={t("tiles.yearlyAverage")}
         value={stats.averageYearly != null ? formatCurrency(stats.averageYearly, cur) : "—"}
-        sub={stats.medianYearly != null ? `median ${formatCurrency(stats.medianYearly, cur)}` : "needs a full year"}
+        sub={stats.medianYearly != null ? t("tiles.median", { amount: formatCurrency(stats.medianYearly, cur) }) : t("tiles.needsFullYear")}
       />
       <StatTile
-        label="Same point last year"
+        label={t("tiles.samePointLastYear")}
         value={formatCurrency(stats.samePeriodLastYear, cur)}
-        sub={thisVsSame ? `this year ${thisVsSame.text}` : `1 Jan to ${formatDate(sameDay)}`}
+        sub={thisVsSame ? t("tiles.thisYearChange", { change: thisVsSame.text }) : t("tiles.sinceJan1", { date: formatDate(sameDay) })}
         trend={thisVsSame ? (thisVsSame.up ? "up" : "down") : undefined}
         goodWhenUp={isIncome}
       />
-      <StatTile label={`Share of ${noun}`} value={pct(stats.shareOfType)} sub={`of all ${noun}, ${span}`} />
+      <StatTile label={t("tiles.shareOf", { kind })} value={pct(stats.shareOfType)} sub={t("tiles.ofAll", { kind, span })} />
     </div>
   );
 }

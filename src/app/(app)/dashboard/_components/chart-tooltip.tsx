@@ -42,7 +42,7 @@ export function ChartTooltip({
                 }}
               />
               <span className="text-muted-foreground text-xs">{entry.name}</span>
-              <span className="font-semibold text-xs ml-auto tabular-nums">
+              <span className="font-semibold text-xs ms-auto tabular-nums">
                 {formatCurrency(Number(entry.value), currency)}
               </span>
             </div>
@@ -66,7 +66,7 @@ export function PieTooltip({
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-xl border border-border/50 bg-card/95 backdrop-blur-sm px-3.5 py-2.5 shadow-lg">
-      <p className="text-[11px] font-semibold mb-0.5">{payload[0].payload.name}</p>
+      <p className="text-[11px] font-semibold mb-0.5"><bdi>{payload[0].payload.name}</bdi></p>
       <p className="text-sm font-bold tabular-nums">{formatCurrency(Number(payload[0].value), currency)}</p>
     </div>
   );

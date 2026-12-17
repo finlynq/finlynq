@@ -12,6 +12,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +28,7 @@ interface AccountOption {
 }
 
 export default function BackfillWizardPage() {
+  const t = useTranslations("settingsTools.backfill");
   const router = useRouter();
   const [mode, setMode] = useState<Mode | null>(null);
   const [scopeChoice, setScopeChoice] = useState<ScopeChoice>("all");
@@ -52,22 +54,22 @@ export default function BackfillWizardPage() {
           )
           .map((a: { id: number; name?: string }) => ({
             accountId: a.id,
-            name: a.name ?? `account #${a.id}`,
+            name: a.name ?? t("accountFallback", { id: String(a.id) }),
             isInvestment: true,
           }));
         setAccounts(list);
       })
       .catch(() => setAccounts([]));
-  }, []);
+  }, [t]);
 
   async function handleSubmit() {
     if (!mode) {
-      setError("Pick a mode first.");
+      setError(t("errors.pickMode"));
       return;
     }
     if (scopeChoice === "accounts") {
       if (accountIds.length === 0) {
-        setError("Select at least one account, or switch to 'All accounts'.");
+        setError(t("errors.selectAccount"));
         return;
       }
     }
@@ -80,7 +82,7 @@ export default function BackfillWizardPage() {
       // UI shouldn't trust it blindly).
       const cleanIds = accountIds.filter((id): id is number => typeof id === "number" && Number.isFinite(id));
       if (cleanIds.length === 0) {
-        setError("Selected account ids are invalid — refresh and try again.");
+        setError(t("errors.invalidIds"));
         return;
       }
       scope.accountIds = cleanIds;
@@ -104,7 +106,7 @@ export default function BackfillWizardPage() {
       const data = await res.json();
       router.push(`/settings/backfill/${data.runId}`);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Request failed");
+      setError(e instanceof Error ? e.message : t("errors.requestFailed"));
       setSubmitting(false);
     }
   }
@@ -112,10 +114,9 @@ export default function BackfillWizardPage() {
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Backfill transactions</h1>
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          One-time fix for imported transactions so realized gains and lot tracking work correctly.
-          Won&apos;t change your account balances.
+          {t("intro")}
         </p>
       </div>
 
@@ -123,21 +124,21 @@ export default function BackfillWizardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Step 1 — Mode</CardTitle>
+          <CardTitle>{t("step1.title")}</CardTitle>
           <CardDescription>
-            How should the backfill handle stock-leg transactions that have no matching cash-leg row?
+            {t("step1.description")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <ModeCard
-            label="I also import this brokerage's cash transactions separately"
-            description="Orphan stock legs will be flagged for manual fixing; nothing is fabricated."
+            label={t("step1.refuseLabel")}
+            description={t("step1.refuseDescription")}
             selected={mode === "refuse_orphans"}
             onSelect={() => setMode("refuse_orphans")}
           />
           <ModeCard
-            label="I only track investments for this account in Finlynq"
-            description="Orphans get a fabricated paired cash leg. Bank-side balance will diverge by exactly the synthesized amount."
+            label={t("step1.synthesizeLabel")}
+            description={t("step1.synthesizeDescription")}
             warning
             selected={mode === "synthesize_orphans"}
             onSelect={() => setMode("synthesize_orphans")}
@@ -147,19 +148,19 @@ export default function BackfillWizardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Step 2 — Scope</CardTitle>
-          <CardDescription>Narrow which transactions the planner looks at.</CardDescription>
+          <CardTitle>{t("step2.title")}</CardTitle>
+          <CardDescription>{t("step2.description")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2 flex-wrap">
-            <ScopeChip label="All accounts" selected={scopeChoice === "all"} onSelect={() => setScopeChoice("all")} />
-            <ScopeChip label="Specific accounts" selected={scopeChoice === "accounts"} onSelect={() => setScopeChoice("accounts")} />
-            <ScopeChip label="Date range" selected={scopeChoice === "date_range"} onSelect={() => setScopeChoice("date_range")} />
+            <ScopeChip label={t("step2.all")} selected={scopeChoice === "all"} onSelect={() => setScopeChoice("all")} />
+            <ScopeChip label={t("step2.accounts")} selected={scopeChoice === "accounts"} onSelect={() => setScopeChoice("accounts")} />
+            <ScopeChip label={t("step2.dateRange")} selected={scopeChoice === "date_range"} onSelect={() => setScopeChoice("date_range")} />
           </div>
 
           {scopeChoice === "accounts" && (
             <div className="space-y-1">
-              {accounts.length === 0 && <p className="text-sm text-muted-foreground">No investment accounts found.</p>}
+              {accounts.length === 0 && <p className="text-sm text-muted-foreground">{t("step2.noAccounts")}</p>}
               {accounts.map((a) => (
                 <label key={a.accountId} className="flex items-center gap-2 text-sm">
                   <input
@@ -171,7 +172,7 @@ export default function BackfillWizardPage() {
                       );
                     }}
                   />
-                  <span>{a.name}</span>
+                  <span><bdi>{a.name}</bdi></span>
                 </label>
               ))}
             </div>
@@ -179,8 +180,8 @@ export default function BackfillWizardPage() {
 
           {scopeChoice === "date_range" && (
             <div className="flex gap-3 items-center">
-              <label className="text-sm">From: <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="border rounded px-2 py-1 ml-1" /></label>
-              <label className="text-sm">To: <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="border rounded px-2 py-1 ml-1" /></label>
+              <label className="text-sm">{t("step2.from")} <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="border rounded px-2 py-1 ms-1" /></label>
+              <label className="text-sm">{t("step2.to")} <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="border rounded px-2 py-1 ms-1" /></label>
             </div>
           )}
         </CardContent>
@@ -194,7 +195,7 @@ export default function BackfillWizardPage() {
 
       <div className="flex justify-end">
         <Button onClick={handleSubmit} disabled={!mode || submitting}>
-          {submitting ? (<><Loader2 className="size-4 animate-spin mr-2" /> Computing proposals…</>) : (<>Compute proposals <ArrowRight className="size-4 ml-2" /></>)}
+          {submitting ? (<><Loader2 className="size-4 animate-spin me-2" /> {t("computing")}</>) : (<>{t("compute")} <ArrowRight className="size-4 ms-2" /></>)}
         </Button>
       </div>
     </div>
@@ -218,7 +219,7 @@ function ModeCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full text-left rounded-lg border p-3 transition-colors ${
+      className={`w-full text-start rounded-lg border p-3 transition-colors ${
         selected ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
       }`}
     >
@@ -263,6 +264,7 @@ function ScopeChip({ label, selected, onSelect }: { label: string; selected: boo
  * Idempotent — clicking again after a successful fix returns 0.
  */
 function CashSleeveSymbolFix() {
+  const t = useTranslations("settingsTools.backfill");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ fixed: number; total: number } | null>(null);
   const [error, setError] = useState<string>("");
@@ -280,7 +282,7 @@ function CashSleeveSymbolFix() {
         setResult({ fixed: data.fixed ?? 0, total: data.total ?? 0 });
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Request failed");
+      setError(e instanceof Error ? e.message : t("errors.requestFailed"));
     }
     setBusy(false);
   }
@@ -288,21 +290,19 @@ function CashSleeveSymbolFix() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Step 0 — Cash-sleeve symbols</CardTitle>
+        <CardTitle>{t("step0.title")}</CardTitle>
         <CardDescription>
-          Cash sleeves often ship without a Symbol set. Click to auto-fill
-          symbol = currency (e.g., CAD cash sleeve gets symbol=&quot;CAD&quot;).
-          Safe to run repeatedly — only touches sleeves with a missing symbol.
+          {t("step0.description")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Button variant="outline" onClick={handleFix} disabled={busy}>
-          {busy ? <><Loader2 className="size-4 animate-spin mr-2" /> Fixing…</> : "Fix cash-sleeve symbols"}
+          {busy ? <><Loader2 className="size-4 animate-spin me-2" /> {t("step0.fixing")}</> : t("step0.fix")}
         </Button>
         {result && (
           <div className="text-xs text-muted-foreground mt-2">
-            Fixed {result.fixed} of {result.total} cash sleeves.
-            {result.fixed === 0 && result.total > 0 && " (all already have symbols set)"}
+            {t("step0.result", { fixed: result.fixed, total: result.total })}
+            {result.fixed === 0 && result.total > 0 && t("step0.allSet")}
           </div>
         )}
         {error && (

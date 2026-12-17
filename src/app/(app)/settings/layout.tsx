@@ -14,6 +14,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
   Settings2,
@@ -34,33 +35,49 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-type NavItem = { href: string; label: string; icon: LucideIcon };
+type NavItem = { href: string; labelKey: NavLabelKey; icon: LucideIcon };
+type NavLabelKey =
+  | "general"
+  | "account"
+  | "data"
+  | "categorization"
+  | "rules"
+  | "payeesTags"
+  | "categoryAttributes"
+  | "import"
+  | "bankFeeds"
+  | "reconciliation"
+  | "investments"
+  | "display"
+  | "integrations"
+  | "aiGuidance"
+  | "developer";
 
 // Order matches issue #57 — Developer last per user decision.
 const NAV_ITEMS: NavItem[] = [
-  { href: "/settings/general", label: "General", icon: Settings2 },
-  { href: "/settings/account", label: "Account & Security", icon: Shield },
-  { href: "/settings/data", label: "Data", icon: Database },
-  { href: "/settings/categorization", label: "Categorization", icon: Tag },
+  { href: "/settings/general", labelKey: "general", icon: Settings2 },
+  { href: "/settings/account", labelKey: "account", icon: Shield },
+  { href: "/settings/data", labelKey: "data", icon: Database },
+  { href: "/settings/categorization", labelKey: "categorization", icon: Tag },
   // FINLYNQ-84 — rules moved out of /settings/categorization into their own
   // sub-page with a multi-condition + multi-action editor.
-  { href: "/settings/rules", label: "Rules", icon: Zap },
+  { href: "/settings/rules", labelKey: "rules", icon: Zap },
   // Merge / rename / remove payees and tags (2026-11-24).
-  { href: "/settings/payees-tags", label: "Payees & tags", icon: Tags },
+  { href: "/settings/payees-tags", labelKey: "payeesTags", icon: Tags },
   // GH #496: named trees over categories, for grouping reports.
-  { href: "/settings/category-attributes", label: "Category attributes", icon: ListTree },
-  { href: "/settings/import", label: "Import", icon: Upload },
+  { href: "/settings/category-attributes", labelKey: "categoryAttributes", icon: ListTree },
+  { href: "/settings/import", labelKey: "import", icon: Upload },
   // SimpleFIN bank feed — automated transaction pull (on-demand sync).
-  { href: "/settings/bank-feeds", label: "Bank feeds", icon: Landmark },
-  { href: "/settings/reconciliation", label: "Reconciliation", icon: Link2 },
+  { href: "/settings/bank-feeds", labelKey: "bankFeeds", icon: Landmark },
+  { href: "/settings/reconciliation", labelKey: "reconciliation", icon: Link2 },
   // Securities master (Tier 2) is folded into this page — one filterable row
   // per security; /settings/securities + /settings/holding-accounts redirect here.
-  { href: "/settings/investments", label: "Investments", icon: Briefcase },
-  { href: "/settings/display", label: "Display & Ordering", icon: Sliders },
-  { href: "/settings/integrations", label: "Integrations", icon: Server },
+  { href: "/settings/investments", labelKey: "investments", icon: Briefcase },
+  { href: "/settings/display", labelKey: "display", icon: Sliders },
+  { href: "/settings/integrations", labelKey: "integrations", icon: Server },
   // FINLYNQ-219: guides + personal notes an AI assistant reads.
-  { href: "/settings/ai-guidance", label: "AI guidance", icon: NotebookPen },
-  { href: "/settings/developer", label: "Developer", icon: Wrench },
+  { href: "/settings/ai-guidance", labelKey: "aiGuidance", icon: NotebookPen },
+  { href: "/settings/developer", labelKey: "developer", icon: Wrench },
 ];
 
 // Map legacy sub-routes to their group so deep links highlight the right
@@ -91,12 +108,13 @@ function activeHref(pathname: string): string {
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const active = activeHref(pathname);
+  const t = useTranslations("settings.nav");
 
   return (
     <div className="flex flex-col gap-6 md:flex-row md:gap-8">
       {/* Mobile pill row */}
       <nav
-        aria-label="Settings sections"
+        aria-label={t("sectionsLabel")}
         className="md:hidden -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
       >
         <div className="flex gap-2 overflow-x-auto pb-2">
@@ -115,7 +133,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 )}
               >
                 <item.icon className="h-3.5 w-3.5" />
-                {item.label}
+                {t(item.labelKey)}
               </Link>
             );
           })}
@@ -124,12 +142,12 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
       {/* Desktop left nav */}
       <aside
-        aria-label="Settings sections"
+        aria-label={t("sectionsLabel")}
         className="hidden md:block w-56 shrink-0"
       >
         <div className="sticky top-6">
           <p className="px-3 mb-2 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">
-            Settings
+            {t("heading")}
           </p>
           <nav className="space-y-0.5">
             {NAV_ITEMS.map((item) => {
@@ -147,7 +165,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                   )}
                 >
                   {isActive && (
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-primary shadow-[0_0_8px_2px] shadow-primary/30" />
+                    <div className="absolute start-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-primary shadow-[0_0_8px_2px] shadow-primary/30" />
                   )}
                   <item.icon
                     className={cn(
@@ -155,7 +173,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                       isActive ? "text-primary" : "text-muted-foreground/70 group-hover/link:text-foreground"
                     )}
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{t(item.labelKey)}</span>
                 </Link>
               );
             })}

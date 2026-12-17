@@ -1,4 +1,6 @@
 /** Client calls for the budgets page (Budget v2). Every call throws a readable message on failure. */
+import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { parseSaveError } from "@/lib/save-error";
 import type { BudgetMonth } from "@/lib/budgets/month";
 import type { FillAdjust, FillSource } from "@/lib/budgets/fill";
@@ -10,12 +12,26 @@ import type { FillRulePreview } from "@/lib/budgets/write";
 
 export type { LineRulesView, FillRulePreview };
 
-async function call<T>(url: string, init: RequestInit | undefined, fallback: string): Promise<T> {
+type ApiKey =
+  | "network"
+  | "loadBudget"
+  | "loadStructure"
+  | "changeStructure"
+  | "saveBudget"
+  | "saveSetting"
+  | "saveCarryover"
+  | "fill"
+  | "loadRules"
+  | "saveRule"
+  | "deleteRule";
+type ApiT = (key: ApiKey) => string;
+
+async function call<T>(t: ApiT, url: string, init: RequestInit | undefined, fallback: string): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, init);
   } catch {
-    throw new Error("Network error. Please try again.");
+    throw new Error(t("network"));
   }
   if (!res.ok) throw new Error(await parseSaveError(res, fallback));
   const json = await res.json();
@@ -28,21 +44,29 @@ const put = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export const budgetApi = {
+/** The budget page's API calls, with failure messages in the active language. */
+export function useBudgetApi() {
+  const t = useTranslations("budgets.api");
+  return useMemo(() => createBudgetApi(t), [t]);
+}
+
+function createBudgetApi(t: ApiT) {
+  return {
   month: (month: string, view?: number | null) =>
     call<BudgetMonth>(
+      t,
       `/api/budgets/month?month=${encodeURIComponent(month)}${view ? `&view=${view}` : ""}`,
       undefined,
-      "Couldn't load the budget",
+      t("loadBudget"),
     ),
 
   /** What the budget is built on (GH #509): "groups" | "leaf" | "attr:<id>". */
-  structure: () => call<BudgetStructureView>("/api/budgets/structure", undefined, "Couldn't load the budget structure"),
+  structure: () => call<BudgetStructureView>(t, "/api/budgets/structure", undefined, t("loadStructure")),
   setStructure: (structure: string) =>
-    call<BudgetStructureView>("/api/budgets/structure", put({ structure }), "Couldn't change the budget structure"),
+    call<BudgetStructureView>(t, "/api/budgets/structure", put({ structure }), t("changeStructure")),
 
   setLine: (key: string, month: string, amount: number | null) =>
-    call<unknown>("/api/budgets/line", put({ key, month, amount }), "Couldn't save the budget"),
+    call<unknown>(t, "/api/budgets/line", put({ key, month, amount }), t("saveBudget")),
 
   settings: (body: {
     target: { categoryId: number } | { group: string } | { valueId: number } | { accountId: number };
@@ -54,10 +78,10 @@ export const budgetApi = {
     side?: "income" | "expense";
     role?: BudgetRole | null;
     paymentAmount?: number | null;
-  }) => call<{ movedBudgets?: number }>("/api/budgets/settings", put(body), "Couldn't save the setting"),
+  }) => call<{ movedBudgets?: number }>(t, "/api/budgets/settings", put(body), t("saveSetting")),
 
   carryover: (key: string, month: string, amount: number | null) =>
-    call<unknown>("/api/budgets/carryover", put({ key, month, amount }), "Couldn't save the carryover"),
+    call<unknown>(t, "/api/budgets/carryover", put({ key, month, amount }), t("saveCarryover")),
 
   fill: (body: {
     months: string[];
@@ -77,29 +101,34 @@ export const budgetApi = {
       total: number;
       currency: string;
     }>(
+      t,
       "/api/budgets/fill",
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) },
-      "Couldn't fill the budgets",
+      t("fill"),
     ),
 
   /** The cell of an open month on a line with rules. */
   adjust: (key: string, month: string, change: { adjustment?: number | null; override?: number | null }) =>
-    call<unknown>("/api/budgets/adjust", put({ key, month, ...change }), "Couldn't save the budget"),
+    call<unknown>(t, "/api/budgets/adjust", put({ key, month, ...change }), t("saveBudget")),
 
   rules: (key: string, month: string) =>
-    call<LineRulesView>(`/api/budgets/rules?key=${encodeURIComponent(key)}&month=${encodeURIComponent(month)}`, undefined, "Couldn't load the rules"),
+    call<LineRulesView>(t, `/api/budgets/rules?key=${encodeURIComponent(key)}&month=${encodeURIComponent(month)}`, undefined, t("loadRules")),
 
   createRule: (key: string, rule: RuleInput) =>
     call<{ id: number }>(
+      t,
       "/api/budgets/rules",
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, ...rule }) },
-      "Couldn't save the rule",
+      t("saveRule"),
     ),
 
-  updateRule: (id: number, rule: RuleInput) => call<unknown>("/api/budgets/rules", put({ id, ...rule }), "Couldn't save the rule"),
+  updateRule: (id: number, rule: RuleInput) => call<unknown>(t, "/api/budgets/rules", put({ id, ...rule }), t("saveRule")),
 
-  deleteRule: (id: number) => call<unknown>(`/api/budgets/rules?id=${id}`, { method: "DELETE" }, "Couldn't delete the rule"),
-};
+  deleteRule: (id: number) => call<unknown>(t, `/api/budgets/rules?id=${id}`, { method: "DELETE" }, t("deleteRule")),
+  };
+}
+
+export type BudgetApi = ReturnType<typeof createBudgetApi>;
 
 export interface BudgetStructureView {
   structure: string;

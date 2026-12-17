@@ -36,6 +36,7 @@
 
 import * as React from "react";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Table,
   TableBody,
@@ -163,6 +164,8 @@ export function DataTable<T>({
   columnFilters,
   onColumnFilterChange,
 }: DataTableProps<T>) {
+  const t = useTranslations("ui.dataTable");
+  const tc = useTranslations("common");
   // ── Sort state (uncontrolled unless `sort`/`onSortChange` provided). ──
   const [internalSort, setInternalSort] = React.useState<{
     key: string;
@@ -270,7 +273,7 @@ export function DataTable<T>({
     <div className={cn("space-y-2", className)}>
       {hideableColumns.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span className="font-medium">Columns:</span>
+          <span className="font-medium">{t("columns")}</span>
           {hideableColumns.map((col) => (
             <label key={col.key} className="inline-flex items-center gap-1 cursor-pointer">
               <input
@@ -303,7 +306,7 @@ export function DataTable<T>({
                   key={col.key}
                   aria-sort={ariaSort}
                   className={cn(
-                    col.align === "right" && "text-right",
+                    col.align === "right" && "text-end",
                     "text-xs uppercase tracking-wider text-muted-foreground",
                     col.className,
                   )}
@@ -363,7 +366,7 @@ export function DataTable<T>({
                       type="text"
                       value={filters[col.key] ?? ""}
                       onChange={(e) => setFilter(col.key, e.target.value)}
-                      placeholder="Filter…"
+                      placeholder={t("filterPlaceholder")}
                       className="h-7 w-full rounded-md border bg-background px-2 text-xs font-normal normal-case tracking-normal text-foreground placeholder:text-muted-foreground"
                     />
                   ) : col.filter === "select" ? (
@@ -372,7 +375,7 @@ export function DataTable<T>({
                       onChange={(e) => setFilter(col.key, e.target.value)}
                       className="h-7 w-full rounded-md border bg-background px-1 text-xs font-normal normal-case tracking-normal text-foreground"
                     >
-                      <option value="">All</option>
+                      <option value="">{tc("all")}</option>
                       {(selectOptions[col.key] ?? []).map((opt) => (
                         <option key={opt} value={opt}>
                           {opt}
@@ -393,7 +396,7 @@ export function DataTable<T>({
                 <TableCell
                   key={col.key}
                   className={cn(
-                    col.align === "right" && "text-right tabular-nums",
+                    col.align === "right" && "text-end tabular-nums",
                     col.className,
                   )}
                 >

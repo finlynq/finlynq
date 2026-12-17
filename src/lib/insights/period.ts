@@ -62,20 +62,62 @@ function lastDayOf(ym: string): string {
   return `${ym}-${String(d).padStart(2, "0")}`;
 }
 
-function monthLabel(ym: string, withYear: boolean): string {
+/**
+ * The words a period label is built from, so a translated UI can pass its
+ * own (English by default; the API always sends English).
+ */
+export interface PeriodLabelWords {
+  /** Twelve short month names, January first. */
+  monthNames: readonly string[];
+  /** "Nov 2026" */
+  monthYear: (month: string, year: number) => string;
+  /** "Sep – Nov 2026" */
+  range: (first: string, last: string) => string;
+  /** "Nov 2026 so far" */
+  soFar: (label: string) => string;
+}
+
+export const PERIOD_LABEL_WORDS_EN: PeriodLabelWords = {
+  monthNames: MONTH_NAMES,
+  monthYear: (month, year) => `${month} ${year}`,
+  range: (first, last) => `${first} – ${last}`,
+  soFar: (label) => `${label} so far`,
+};
+
+function monthLabel(ym: string, withYear: boolean, words: PeriodLabelWords): string {
   const [y, m] = ym.split("-").map(Number);
-  return withYear ? `${MONTH_NAMES[m - 1]} ${y}` : MONTH_NAMES[m - 1];
+  return withYear ? words.monthYear(words.monthNames[m - 1], y) : words.monthNames[m - 1];
 }
 
 /** "Sep – Nov 2026", "Dec 2025 – Feb 2026", "Nov 2026". */
-export function rangeLabel(months: string[], soFar = false): string {
+export function rangeLabel(months: string[], soFar = false, words: PeriodLabelWords = PERIOD_LABEL_WORDS_EN): string {
   if (months.length === 0) return "";
   const first = months[0];
   const last = months[months.length - 1];
-  const tail = soFar ? " so far" : "";
-  if (first === last) return `${monthLabel(first, true)}${tail}`;
+  const tail = (label: string) => (soFar ? words.soFar(label) : label);
+  if (first === last) return tail(monthLabel(first, true, words));
   const sameYear = first.slice(0, 4) === last.slice(0, 4);
-  return `${monthLabel(first, !sameYear)} – ${monthLabel(last, true)}${tail}`;
+  return tail(words.range(monthLabel(first, !sameYear, words), monthLabel(last, true, words)));
+}
+
+/**
+ * The period's two labels rebuilt from what the API returns (`from`, `to`
+ * "YYYY-MM-DD"), in the caller's words. Same labels `resolveInsightPeriod`
+ * gives in English.
+ */
+export function periodLabelsFromRange(
+  key: InsightPeriodKey,
+  from: string,
+  to: string,
+  words: PeriodLabelWords = PERIOD_LABEL_WORDS_EN,
+): { label: string; previousLabel: string } {
+  const first = from.slice(0, 7);
+  const last = to.slice(0, 7);
+  const count = Math.max(1, (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(first.slice(5, 7)) + 1);
+  const months = monthRange(first, count);
+  const previousMonths = monthRange(shiftMonth(first, -count), count);
+  const running = key === "this_month" || key === "ytd";
+  return { label: rangeLabel(months, running, words), previousLabel: rangeLabel(previousMonths, false, words) };
 }
 
 /** Resolve a period against `today` ("YYYY-MM-DD"). */

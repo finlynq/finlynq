@@ -48,7 +48,7 @@ export default function PrivacyPage() {
             On the managed cloud, Finlynq only stores the data you put into it
             yourself:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               Account identity: a username (your choice), an email address (we
               use it only for password recovery and security alerts), and a
@@ -84,7 +84,7 @@ export default function PrivacyPage() {
             Finlynq uses per-user envelope encryption. Here&apos;s the short
             version:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>Each user gets a Data Encryption Key (DEK), generated at signup.</li>
             <li>
               We wrap the DEK with a Key Encryption Key (KEK) derived from your
@@ -107,7 +107,7 @@ export default function PrivacyPage() {
           </ul>
 
           <h2 className="text-xl font-semibold mt-12 mb-3">3. What we never share</h2>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               We don&apos;t sell, rent, or share your data with advertisers, data
               brokers, or any third party.
@@ -139,7 +139,7 @@ export default function PrivacyPage() {
             if you&apos;re using a CLI client). It only receives the data returned
             by the specific tool it calls, scoped to your account.
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               The AI vendor (e.g., Anthropic) sees the tool responses, since they
               pass through the model. Check the vendor&apos;s privacy policy.
@@ -161,7 +161,7 @@ export default function PrivacyPage() {
             use third-party data processors for the app database. The only
             outbound integrations are:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               Yahoo Finance, CoinGecko, Stooq, for anonymous public-price queries
               that value your portfolio. No user data is sent.
@@ -198,7 +198,7 @@ export default function PrivacyPage() {
             processing activities. We keep our internal records current and make
             them available to supervisory authorities on request.
           </p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>Controller:</strong> Finlynq (operated from Canada).
               Contact: <code>privacy@finlynq.com</code>.
@@ -250,7 +250,7 @@ export default function PrivacyPage() {
             8. Security incident response
           </h2>
           <p>Our breach response process aligns with GDPR Articles 33 and 34:</p>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <strong>Detection:</strong> automated monitoring on auth endpoints,
               OAuth grant lifecycle, and unusual access patterns.
@@ -278,7 +278,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold mt-12 mb-3">
             9. Retention and deletion
           </h2>
-          <ul className="list-disc pl-6 space-y-1.5">
+          <ul className="list-disc ps-6 space-y-1.5">
             <li>
               You can export your full account at any time as a JSON backup
               from <code>Settings → Data → Export</code>.

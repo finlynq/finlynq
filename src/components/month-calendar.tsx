@@ -4,7 +4,16 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { intlTag } from "@/lib/i18n/format-locale";
+import { weekdayNames } from "@/lib/i18n/format";
 
+/**
+ * English short weekday names, Sunday first. Kept for non-render uses; on
+ * screen, use `weekdayNames("short")` (src/lib/i18n/format.ts) at render time
+ * so the labels follow the active language.
+ */
+// i18n-ignore
 export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** `YYYY-MM-DD` for a day of a (year, 0-based month). */
@@ -22,7 +31,7 @@ export function CalendarHeader({
   unit,
   onShift,
   onToday,
-  todayLabel = "Today",
+  todayLabel,
 }: {
   title: string;
   /** "month" / "week" / "year" — only used in the arrow buttons' labels. */
@@ -31,18 +40,19 @@ export function CalendarHeader({
   onToday?: () => void;
   todayLabel?: string;
 }) {
+  const t = useTranslations("ui.calendar");
   return (
     <div className="flex items-center justify-between gap-2 mb-3">
-      <Button variant="outline" size="icon" onClick={() => onShift(-1)} aria-label={`Previous ${unit}`}>
+      <Button variant="outline" size="icon" onClick={() => onShift(-1)} aria-label={t("previous", { unit })}>
         <ChevronLeft className="h-4 w-4" />
       </Button>
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">{title}</h2>
         {onToday && (
-          <Button variant="ghost" size="sm" onClick={onToday}>{todayLabel}</Button>
+          <Button variant="ghost" size="sm" onClick={onToday}>{todayLabel ?? t("today")}</Button>
         )}
       </div>
-      <Button variant="outline" size="icon" onClick={() => onShift(1)} aria-label={`Next ${unit}`}>
+      <Button variant="outline" size="icon" onClick={() => onShift(1)} aria-label={t("next", { unit })}>
         <ChevronRight className="h-4 w-4" />
       </Button>
     </div>
@@ -84,13 +94,14 @@ export function MonthCalendar({
 }) {
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay();
-  const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(undefined, {
+  const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(intlTag(null), {
     year: "numeric",
     month: "long",
     timeZone: "UTC",
   });
   const isCurrentMonth = today.slice(0, 7) === isoDay(year, month, 1).slice(0, 7);
   const todayDay = Number(today.slice(8, 10));
+  const dayNames = weekdayNames("short", "en-US");
 
   return (
     <>
@@ -102,8 +113,8 @@ export function MonthCalendar({
       />
 
       <div className="grid grid-cols-7 gap-px mb-1">
-        {DAY_NAMES.map((d) => (
-          <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1.5">
+        {dayNames.map((d, i) => (
+          <div key={i} className="text-center text-xs font-medium text-muted-foreground py-1.5">
             {d}
           </div>
         ))}
@@ -125,7 +136,7 @@ export function MonthCalendar({
               onClick={() => onSelectDay(isSelected ? null : day)}
               aria-label={`${monthLabel} ${day}${extra ? `, ${extra}` : ""}`}
               aria-pressed={isSelected}
-              className={`min-h-[56px] sm:min-h-[88px] min-w-0 p-1 sm:p-1.5 rounded-lg text-left align-top transition-colors border flex flex-col ${
+              className={`min-h-[56px] sm:min-h-[88px] min-w-0 p-1 sm:p-1.5 rounded-lg text-start align-top transition-colors border flex flex-col ${
                 isSelected ? "border-primary bg-primary/5" : "border-border/60 hover:bg-muted/50"
               }`}
             >

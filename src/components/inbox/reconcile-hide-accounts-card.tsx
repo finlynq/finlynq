@@ -20,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { EyeOff, Eye } from "lucide-react";
 import { safeAccountName } from "@/lib/safe-name";
@@ -33,6 +34,7 @@ interface AccountRow {
 }
 
 export function ReconcileHideAccountsCard() {
+  const t = useTranslations("import.hideAccounts");
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [hiddenIds, setHiddenIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,7 +87,7 @@ export function ReconcileHideAccountsCard() {
       const data = await res.json();
       if (!res.ok || !Array.isArray(data.accountIds)) {
         setHiddenIds(prev); // revert
-        setError(data?.error ?? "Failed to update");
+        setError(data?.error ?? t("failed"));
       } else {
         setHiddenIds(data.accountIds);
       }
@@ -106,14 +108,16 @@ export function ReconcileHideAccountsCard() {
           </div>
           <div>
             <CardTitle className="text-base">
-              Hide accounts from the reconcile dropdown
+              {t("title")}
             </CardTitle>
             <CardDescription>
-              Hidden accounts no longer clutter the account picker on the{" "}
-              <a href="/import" className="underline hover:text-foreground">
-                Import
-              </a>{" "}
-              page. They stay fully accessible here and via direct links.
+              {t.rich("description", {
+                link: (chunks) => (
+                  <a href="/import" className="underline hover:text-foreground">
+                    {chunks}
+                  </a>
+                ),
+              })}
             </CardDescription>
           </div>
         </div>
@@ -123,9 +127,9 @@ export function ReconcileHideAccountsCard() {
           <p className="mb-3 text-sm text-rose-700 dark:text-rose-400">{error}</p>
         )}
         {loading ? (
-          <p className="text-sm text-muted-foreground">Loading accounts…</p>
+          <p className="text-sm text-muted-foreground">{t("loading")}</p>
         ) : accounts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No accounts yet.</p>
+          <p className="text-sm text-muted-foreground">{t("empty")}</p>
         ) : (
           <ul className="divide-y">
             {accounts.map((a) => {
@@ -137,19 +141,19 @@ export function ReconcileHideAccountsCard() {
                 >
                   <div className="min-w-0">
                     <span className="text-sm font-medium">
-                      {safeAccountName(a)}
+                      <bdi>{safeAccountName(a)}</bdi>
                     </span>
-                    <span className="ml-1.5 text-xs text-muted-foreground">
+                    <span className="ms-1.5 text-xs text-muted-foreground">
                       {a.currency}
                     </span>
                     {a.archived && (
-                      <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                        archived
+                      <span className="ms-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        {t("archived")}
                       </span>
                     )}
                     {isHidden && (
-                      <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                        hidden
+                      <span className="ms-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                        {t("hidden")}
                       </span>
                     )}
                   </div>
@@ -161,11 +165,11 @@ export function ReconcileHideAccountsCard() {
                   >
                     {isHidden ? (
                       <>
-                        <Eye className="h-4 w-4 mr-1.5" /> Show
+                        <Eye className="h-4 w-4 me-1.5" /> {t("show")}
                       </>
                     ) : (
                       <>
-                        <EyeOff className="h-4 w-4 mr-1.5" /> Hide
+                        <EyeOff className="h-4 w-4 me-1.5" /> {t("hide")}
                       </>
                     )}
                   </Button>

@@ -15,6 +15,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useReturnTo } from "@/lib/hooks/useReturnTo";
 import Link from "next/link";
 import {
@@ -40,9 +41,12 @@ import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
 import { usePortfolioFormData } from "@/lib/hooks/usePortfolioFormData";
 import { useAccountHoldingSelection } from "@/lib/hooks/useAccountHoldingSelection";
 import { useSeedAccountFromParam } from "@/lib/hooks/useSeedAccountFromParam";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 export default function TransferForm() {
   const router = useRouter();
+  const t = useTranslations("portfolioForms");
+  const tc = useTranslations("common");
   // GH #512 — Cancel / Save go back to the list this was opened from.
   const returnTo = useReturnTo();
   const { editId, isEdit } = useEditId();
@@ -140,16 +144,16 @@ export default function TransferForm() {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!sourceAccountId) e.sourceAccountId = "Pick a source account";
-    if (!destAccountId) e.destAccountId = "Pick a destination account";
+    if (!sourceAccountId) e.sourceAccountId = t("validation.pickSourceAccount");
+    if (!destAccountId) e.destAccountId = t("validation.pickDestinationAccount");
     if (sourceAccountId && destAccountId && sourceAccountId === destAccountId) {
-      e.destAccountId = "Source and destination must differ";
+      e.destAccountId = t("validation.sourceDestDiffer");
     }
-    if (!holdingId) e.holdingId = "Pick a holding";
+    if (!holdingId) e.holdingId = t("validation.pickHolding");
     const qtyNum = parseFloat(qty);
     if (!qty || Number.isNaN(qtyNum) || qtyNum <= 0)
-      e.qty = "Quantity must be > 0";
-    if (!date) e.date = "Pick a date";
+      e.qty = t("validation.quantityPositive");
+    if (!date) e.date = t("validation.pickDate");
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -191,16 +195,16 @@ export default function TransferForm() {
               : [],
           );
           setSubmitError(
-            data.error ?? "Edit blocked — dependent transactions exist",
+            data.error ?? t("errors.editBlocked"),
           );
         } else {
-          setSubmitError(data.error ?? `Save failed (${res.status})`);
+          setSubmitError(data.error ?? t("errors.saveFailedStatus", { status: res.status }));
         }
         return;
       }
       router.push(returnTo ?? "/transactions");
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error ? err.message : "Save failed");
+      setSubmitError(err instanceof Error ? err.message : t("errors.saveFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -210,7 +214,7 @@ export default function TransferForm() {
     return (
       <Card>
         <CardContent className="py-8 text-sm text-muted-foreground">
-          Loading…
+          {tc("loading")}
         </CardContent>
       </Card>
     );
@@ -228,15 +232,16 @@ export default function TransferForm() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Need two investment accounts</CardTitle>
+          <CardTitle>{t("transfer.needTwoTitle")}</CardTitle>
           <CardDescription>
-            In-kind transfers require two investment accounts. You currently have{" "}
-            {investmentAccounts.length}.
+            {t("transfer.needTwoDescription", {
+              count: investmentAccounts.length,
+            })}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Link href="/accounts" className="text-sm text-primary underline">
-            Go to Accounts →
+            {t("common.goToAccounts")} <span className="inline-block rtl-mirror">→</span>
           </Link>
         </CardContent>
       </Card>
@@ -247,19 +252,17 @@ export default function TransferForm() {
     <Card>
       <CardHeader>
         <CardTitle>
-          {isEdit ? "Edit In-kind transfer" : "In-kind transfer"}
+          {isEdit ? t("transfer.editTitle") : t("transfer.title")}
         </CardTitle>
         <CardDescription>
-          Move shares of a single holding between two investment accounts. No
-          cash leg — qty leaves the source and arrives in the destination at the
-          same lot cost basis.
+          {t("transfer.description")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Source account</Label>
+              <Label>{t("transfer.sourceAccount")}</Label>
               <Select
                 items={sourceAccountLabelById}
                 value={sourceAccountId}
@@ -270,12 +273,12 @@ export default function TransferForm() {
                 }}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pick source" />
+                  <SelectValue placeholder={t("transfer.pickSource")} />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
                   {investmentAccounts.map((a) => (
                     <SelectItem key={a.id} value={String(a.id)}>
-                      {a.name ?? `#${a.id}`} ({a.currency})
+                      <bdi>{a.name ?? `#${a.id}`}</bdi> ({a.currency})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -287,7 +290,7 @@ export default function TransferForm() {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Destination account</Label>
+              <Label>{t("transfer.destAccount")}</Label>
               <Select
                 items={destAccountLabelById}
                 value={destAccountId}
@@ -295,12 +298,12 @@ export default function TransferForm() {
                 disabled={!sourceAccountId}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pick destination" />
+                  <SelectValue placeholder={t("transfer.pickDestination")} />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} side="bottom">
                   {destAccountOptions.map((a) => (
                     <SelectItem key={a.id} value={String(a.id)}>
-                      {a.name ?? `#${a.id}`} ({a.currency})
+                      <bdi>{a.name ?? `#${a.id}`}</bdi> ({a.currency})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -311,14 +314,13 @@ export default function TransferForm() {
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                Make sure the destination account is already paired with the
-                holding you pick below.
+                {t("transfer.pairedHint")}
               </p>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label>Holding (from source account)</Label>
+            <Label>{t("transfer.holdingFromSource")}</Label>
             <Select
               items={holdingLabelById}
               value={holdingId}
@@ -330,9 +332,9 @@ export default function TransferForm() {
                   placeholder={
                     sourceAccount
                       ? sourceHoldings.length === 0
-                        ? "No non-cash holdings in source"
-                        : "Pick a holding"
-                      : "Pick source account first"
+                        ? t("transfer.noNonCashInSource")
+                        : t("placeholders.pickHolding")
+                      : t("transfer.pickSourceAccountFirst")
                   }
                 />
               </SelectTrigger>
@@ -340,7 +342,7 @@ export default function TransferForm() {
                 {sourceHoldings.map((h) => (
                   <SelectItem key={h.id} value={String(h.id)}>
                     {h.symbol ? `${h.symbol} — ` : ""}
-                    {h.name ?? `#${h.id}`} ({h.currency})
+                    <bdi>{h.name ?? `#${h.id}`}</bdi> ({h.currency})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -350,14 +352,14 @@ export default function TransferForm() {
             )}
             {selectedHolding && (
               <p className="text-xs text-muted-foreground">
-                Source has {Number(selectedHolding.currentShares ?? 0).toLocaleString()} shares available.
+                {t("transfer.sourceAvailable", { shares: Number(selectedHolding.currentShares ?? 0).toLocaleString(intlTag(null)) })}
               </p>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Quantity</Label>
+              <Label>{t("fields.quantity")}</Label>
               <Input
                 type="number"
                 step="any"
@@ -371,7 +373,7 @@ export default function TransferForm() {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Date</Label>
+              <Label>{t("fields.date")}</Label>
               <Input
                 type="date"
                 value={date}
@@ -385,20 +387,20 @@ export default function TransferForm() {
 
           <div className="space-y-1.5">
             <Label>
-              Payee{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.payee")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input
               value={payee}
               onChange={(e) => setPayee(e.target.value)}
-              placeholder="e.g. ACATS transfer"
+              placeholder={t("transfer.payeePlaceholder")}
             />
           </div>
 
           <div className="space-y-1.5">
             <Label>
-              Note{" "}
-              <span className="text-muted-foreground text-xs">(optional)</span>
+              {t("fields.note")}{" "}
+              <span className="text-muted-foreground text-xs">{t("fields.optional")}</span>
             </Label>
             <Input
               value={note}
@@ -414,7 +416,7 @@ export default function TransferForm() {
           {blockingClosureTxIds.length > 0 && (
             <div className="rounded-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800/60 p-3 text-xs">
               <p className="font-medium text-amber-900 dark:text-amber-200 mb-1.5">
-                Delete these dependent transactions first:
+                {t("common.deleteDependentFirst")}
               </p>
               <ul className="space-y-1">
                 {blockingClosureTxIds.map((id) => (
@@ -423,7 +425,7 @@ export default function TransferForm() {
                       href={buildTxDrillUrl({ id: String(id) })}
                       className="text-amber-700 dark:text-amber-300 underline hover:no-underline"
                     >
-                      Transaction #{id}
+                      {t("common.transactionNumber", { id })}
                     </Link>
                   </li>
                 ))}
@@ -439,7 +441,7 @@ export default function TransferForm() {
               onClick={() => router.push(returnTo ?? "/portfolio/new")}
               disabled={submitting}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button
               type="submit"
@@ -448,11 +450,11 @@ export default function TransferForm() {
             >
               {submitting
                 ? isEdit
-                  ? "Saving…"
-                  : "Recording…"
+                  ? tc("saving")
+                  : t("common.recording")
                 : isEdit
-                  ? "Save edit"
-                  : "Record transfer"}
+                  ? t("common.saveEdit")
+                  : t("transfer.submit")}
             </Button>
           </div>
         </form>

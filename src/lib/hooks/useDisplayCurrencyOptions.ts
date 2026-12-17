@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  REPORTABLE_FIAT_CURRENCIES,
-  currencyLabel,
-} from "@/lib/fx/supported-currencies";
+import { useTranslations } from "next-intl";
+import { REPORTABLE_FIAT_CURRENCIES } from "@/lib/fx/supported-currencies";
+import { currencyDisplayName } from "@/lib/i18n/currency-name";
 import type { ComboboxItemShape } from "@/components/ui/combobox";
 
 /**
@@ -41,6 +40,7 @@ import type { ComboboxItemShape } from "@/components/ui/combobox";
 export function useDisplayCurrencyOptions(
   ensure?: string | null,
 ): ComboboxItemShape[] {
+  const tCur = useTranslations("serverMessages.currency");
   const [overrideCurrencies, setOverrideCurrencies] = useState<string[]>([]);
 
   useEffect(() => {
@@ -80,11 +80,11 @@ export function useDisplayCurrencyOptions(
   return [
     ...REPORTABLE_FIAT_CURRENCIES.map((c) => ({
       value: c,
-      label: `${c} — ${currencyLabel(c)}`,
+      label: tCur("option", { code: c, name: currencyDisplayName(c) }),
     })),
     ...custom.map((c) => ({
       value: c,
-      label: `${c} — ${currencyLabel(c)} · custom rate`,
+      label: tCur("optionCustomRate", { code: c, name: currencyDisplayName(c) }),
     })),
   ];
 }

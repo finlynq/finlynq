@@ -197,7 +197,9 @@
    (the @theme inline --font-sans on line 11 is inlined into the font-sans utility
    at build time and is NOT a readable :root property — so the html font-family
    rule below reads --font-sans DIRECTLY to honor the selection).
-   Geist is the default (no attribute / :root). Numerics are pinned to Geist Mono
+   One rule per font in src/lib/fonts/registry.ts (tests/font-coverage.test.ts
+   keeps them in step). The layout sets the language's default font and the
+   boot script the stored choice; :root is the Geist default. Numerics are pinned to Geist Mono
    below via --font-geist-mono directly (never overridden by [data-font]).
    ═══════════════════════════════════════════════ */
 :root,
@@ -210,8 +212,44 @@
 [data-font="ibm-plex-sans"] {
   --font-sans: var(--font-ibm-plex-sans);
 }
+[data-font="noto-sans"] {
+  --font-sans: var(--font-noto-sans);
+}
+[data-font="source-sans-3"] {
+  --font-sans: var(--font-source-sans-3);
+}
+[data-font="roboto"] {
+  --font-sans: var(--font-roboto);
+}
 [data-font="atkinson"] {
   --font-sans: var(--font-atkinson);
+}
+[data-font="ibm-plex-sans-arabic"] {
+  --font-sans: var(--font-ibm-plex-sans-arabic);
+}
+[data-font="noto-sans-arabic"] {
+  --font-sans: var(--font-noto-sans-arabic);
+}
+[data-font="cairo"] {
+  --font-sans: var(--font-cairo);
+}
+[data-font="noto-naskh-arabic"] {
+  --font-sans: var(--font-noto-naskh-arabic);
+}
+[data-font="noto-nastaliq-urdu"] {
+  --font-sans: var(--font-noto-nastaliq-urdu);
+}
+[data-font="noto-sans-devanagari"] {
+  --font-sans: var(--font-noto-sans-devanagari);
+}
+[data-font="mukta"] {
+  --font-sans: var(--font-mukta);
+}
+[data-font="noto-sans-bengali"] {
+  --font-sans: var(--font-noto-sans-bengali);
+}
+[data-font="anek-bangla"] {
+  --font-sans: var(--font-anek-bangla);
 }
 [data-font="system"] {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -223,12 +261,120 @@ html {
   font-family: var(--font-sans);
 }
 
+/* Noto Nastaliq Urdu (an Urdu choice, never the default) is far taller than
+   the other fonts (ascent 1.9em): at the usual 1.25-1.5 line heights wrapped
+   lines run into each other, and text at the edge of an overflow-hidden box
+   loses its strokes. While it is picked: looser line heights, and truncated
+   text gets a taller clipping box (padding) without moving anything (the
+   negative margin cancels it). Checked on dev on the sidebar, the brand line,
+   the Transactions table and the dashboard (docs/localization.md "Fonts"). */
+html[data-font="noto-nastaliq-urdu"] {
+  line-height: 1.9;
+  --text-xs--line-height: 2;
+  --text-sm--line-height: 1.9;
+  --text-base--line-height: 1.8;
+  --text-lg--line-height: 1.7;
+  --text-xl--line-height: 1.6;
+  --text-2xl--line-height: 1.5;
+  --text-3xl--line-height: 1.4;
+}
+html[data-font="noto-nastaliq-urdu"] :is(.leading-none, .leading-tight) {
+  line-height: 1.7;
+}
+html[data-font="noto-nastaliq-urdu"] :is(.truncate, [class*="line-clamp-"], [data-slot="select-value"]) {
+  padding-block: 0.4em;
+  margin-block: -0.4em;
+}
+
+/* The `font-sans` utility is pinned to Geist at build time; make it follow the
+   picked font like the rest of the page (it would show Arial in Arabic). */
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+/* A script nobody self-hosts (Chinese, Japanese, Korean) appends the device's
+   fonts after the picked one (src/lib/i18n/locales.ts `fontFallback`); the
+   layout sets --font-locale and data-locale-font on <html>. */
+html[data-locale-font],
+html[data-locale-font] .font-sans {
+  font-family: var(--font-locale);
+}
+
 /* Numerics/tabular figures stay Geist Mono regardless of the chosen UI font.
    Reference --font-geist-mono DIRECTLY (the next/font runtime var on <html>) —
    NOT --font-mono, which is @theme inline and not a readable :root property.
    Number-only spans/cells only — td/th carry table TEXT and keep the sans. */
 .tabular-nums, [data-value] {
   font-family: var(--font-geist-mono);
+}
+
+/* Right-to-left: mirror the icons that point along the reading direction
+   (back/forward arrows, chevrons, pagination), so "back" still points to where
+   the reader came from. Icons that point up/down or diagonally (trend arrows)
+   are left alone, and so is a chevron while it is rotated (an open disclosure
+   chevron pointing down). Lucide puts `lucide-<name>` on every icon; add the
+   `rtl-mirror` class to mirror anything else. docs/localization.md. */
+[dir="rtl"] :is(
+  .lucide-chevron-right, .lucide-chevron-left,
+  .lucide-chevrons-right, .lucide-chevrons-left,
+  .lucide-chevron-first, .lucide-chevron-last,
+  .lucide-arrow-right, .lucide-arrow-left,
+  .lucide-arrow-big-right, .lucide-arrow-big-left,
+  .lucide-move-right, .lucide-move-left,
+  .lucide-log-out, .lucide-log-in,
+  .lucide-reply, .lucide-forward, .lucide-undo, .lucide-redo,
+  .lucide-undo-2, .lucide-redo-2,
+  .lucide-send, .lucide-send-horizontal,
+  .rtl-mirror
+):not([class*="rotate-"]) {
+  transform: scaleX(-1);
+}
+
+/* Right-to-left: charts keep time running left to right (Recharts lays out
+   its SVG for ltr; under rtl its text anchors flip and axis labels overlap).
+   Tooltips and legends read in the page's direction. */
+[dir="rtl"] .recharts-wrapper {
+  direction: ltr;
+}
+[dir="rtl"] .recharts-tooltip-wrapper,
+[dir="rtl"] .recharts-legend-wrapper {
+  direction: rtl;
+}
+
+/* Right-to-left: typed text takes the direction of what is typed (an English
+   payee reads left to right, an Arabic note right to left), and number fields
+   stay left to right so "-12.50" keeps its minus in front. */
+[dir="rtl"] input:not([type="number"]):not([type="checkbox"]):not([type="radio"]),
+[dir="rtl"] textarea {
+  unicode-bidi: plaintext;
+}
+[dir="rtl"] input[type="number"] {
+  direction: ltr;
+}
+
+/* Right-to-left languages (docs/localization.md): a number span built by hand
+   ("-12.5%", "3.25 sh") reads left to right as one unit, so a leading minus
+   doesn't jump to the far side. formatCurrency & co. carry their own isolate;
+   this covers the rest. Inline spans only: a block's direction would also flip
+   its text alignment. */
+[dir="rtl"] span.tabular-nums,
+[dir="rtl"] span[data-value] {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
+/* A truncated row that starts with a user-typed name (`<bdi>` first child):
+   the row takes its direction from the name, so a long Latin name is cut at
+   its end ("Example City Wat…"), not its start. The row stays right-aligned
+   (a text-* utility still wins: this sits in @layer base). */
+@layer base {
+  [dir="rtl"] .truncate:has(> bdi:first-child) {
+    unicode-bidi: plaintext;
+    text-align: right;
+  }
+  [dir="rtl"] .truncate > bdi:first-child {
+    unicode-bidi: normal;
+  }
 }
 
 /* ═══════════════════════════════════════════════

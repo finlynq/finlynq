@@ -6,6 +6,7 @@
  * payments, a new loan, refinancing, buying a home, and a debt strategy.
  */
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,11 +15,17 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { eventSchema, type EventKind, type ForecastEvent } from "@/lib/forecast/config";
 import type { ForecastLineDef } from "@/lib/forecast/types";
 import { cn } from "@/lib/utils";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { monthLong } from "./forecast-overview";
 import {
   ArrowUpDown, BarChart3, Bot, Car, Clock, Home, ListOrdered, Pencil, Plus, RefreshCw, Repeat, Trash2, TrendingUp,
   type LucideIcon,
 } from "lucide-react";
+import { formatPercent } from "@/lib/currency";
 
+type EventsT = ReturnType<typeof useTranslations<"forecast.events">>;
+
+/** The default name a new event gets (stored with the scenario, so English); shown translated by useEventLabel. */
 export const EVENT_LABEL: Record<EventKind, string> = {
   one_off: "One-off amount",
   recurring_item: "New monthly line",
@@ -32,43 +39,39 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   retire: "Retire",
 };
 
-const EVENT_HELP: Record<EventKind, string> = {
-  one_off: "Money in or out once: an inheritance, a wedding, a car bought in cash.",
-  recurring_item: "A new income or expense every month for a while: daycare, side income.",
-  income_change: "A raise, a pay cut, or no income for a few months.",
-  move_money: "Save into investments (or take money out), once or every month.",
-  extra_debt_payment: "Pay more on one loan, once or every month.",
-  new_loan: "Borrow in this scenario (your real loans don't change).",
-  refinance: "A new rate and term for one of your loans from a month.",
-  buy_home: "Down payment, a mortgage, the home as an asset, yearly costs, rent stopping.",
-  debt_strategy: "An extra amount every month at your loans, snowball or avalanche.",
-  retire: "Income stops, spending changes, pensions start, and investments pay for the rest.",
-};
+/**
+ * An event's name for display: a name the user typed as it is, the default
+ * name (EVENT_LABEL, stored in English) in the UI language.
+ */
+export function useEventLabel(): (e: { kind: EventKind; label?: string | null }) => string {
+  const t = useTranslations("forecast.events");
+  return (e) => (!e.label || e.label === EVENT_LABEL[e.kind] ? t(`kinds.${e.kind}`) : e.label);
+}
 
-/** The Add event picker: event kinds in three groups, with a short line each. */
-const PICKER_GROUPS: Array<{ title: string; items: Array<{ kind: EventKind; title: string; hint: string; icon: LucideIcon }> }> = [
+/** The Add event picker: event kinds in three groups, with a short line each (text in forecast.events.picker). */
+const PICKER_GROUPS: Array<{ id: "money" | "debt" | "big"; items: Array<{ kind: Exclude<EventKind, "retire">; icon: LucideIcon }> }> = [
   {
-    title: "Money in or out",
+    id: "money",
     items: [
-      { kind: "one_off", title: "One-off amount", hint: "A bonus, a gift, a big purchase", icon: ArrowUpDown },
-      { kind: "recurring_item", title: "New monthly cost or income", hint: "Daycare, a side job", icon: Repeat },
-      { kind: "income_change", title: "Pay change", hint: "A raise, a new job, part time", icon: TrendingUp },
+      { kind: "one_off", icon: ArrowUpDown },
+      { kind: "recurring_item", icon: Repeat },
+      { kind: "income_change", icon: TrendingUp },
     ],
   },
   {
-    title: "Debt",
+    id: "debt",
     items: [
-      { kind: "extra_debt_payment", title: "Extra loan payment", hint: "Monthly or one time", icon: Plus },
-      { kind: "refinance", title: "Refinance", hint: "A new rate or term", icon: RefreshCw },
-      { kind: "debt_strategy", title: "Debt payoff plan", hint: "Snowball or avalanche", icon: ListOrdered },
+      { kind: "extra_debt_payment", icon: Plus },
+      { kind: "refinance", icon: RefreshCw },
+      { kind: "debt_strategy", icon: ListOrdered },
     ],
   },
   {
-    title: "Big moves",
+    id: "big",
     items: [
-      { kind: "buy_home", title: "Buy a home", hint: "Down payment and mortgage", icon: Home },
-      { kind: "new_loan", title: "New loan", hint: "A car, a line of credit", icon: Car },
-      { kind: "move_money", title: "Save into investments", hint: "Move cash every month", icon: BarChart3 },
+      { kind: "buy_home", icon: Home },
+      { kind: "new_loan", icon: Car },
+      { kind: "move_money", icon: BarChart3 },
     ],
   },
 ];
@@ -100,27 +103,33 @@ export function newEvent(kind: EventKind, month = nextMonth(), loans: LoanOption
   return eventSchema.parse({ ...base, kind, params: params[kind] });
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const monthLabel = (ym?: string) => (ym ? `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}` : "");
+const monthLabel = (ym?: string) => (ym ? monthLong(ym) : "");
+const pct = (v: unknown) => (typeof v === "number" ? formatPercent(v) : ltrIsolate(`${v}%`));
 
-function summary(e: ForecastEvent, loanName: (k: string) => string): string {
+function summary(e: ForecastEvent, loanName: (k: string) => string, t: EventsT): string {
   const p = e.params as Record<string, unknown>;
-  const to = p.to ? ` to ${monthLabel(p.to as string)}` : "";
+  const month = monthLabel(e.month);
+  const to = p.to ? t("summary.until", { month: monthLabel(p.to as string) }) : "";
+  const freq = p.frequency === "once" ? t("summary.once") : t("summary.monthly");
   switch (e.kind) {
-    case "one_off": return `${p.direction === "in" ? "In" : "Out"} ${p.amount} in ${monthLabel(e.month)}`;
-    case "recurring_item": return `${p.type === "income" ? "Income" : "Expense"} ${p.amount}/month from ${monthLabel(e.month)}${to}`;
-    case "income_change": return `${p.op === "scale" ? `× ${p.value}` : `${p.value}/month`} from ${monthLabel(e.month)}${to}`;
-    case "move_money": return `${p.amount} ${p.direction === "to_investments" ? "to" : "from"} investments, ${p.frequency === "once" ? "once" : "monthly"} from ${monthLabel(e.month)}${to}`;
-    case "extra_debt_payment": return `${p.amount} extra on ${loanName(p.loanKey as string)}, ${p.frequency === "once" ? "once" : "monthly"} from ${monthLabel(e.month)}${to}`;
-    case "new_loan": return `${p.principal} at ${p.annualRatePct}% over ${p.termMonths} months from ${monthLabel(e.month)}`;
-    case "refinance": return `${loanName(p.loanKey as string)} at ${p.annualRatePct}% over ${p.termMonths} months from ${monthLabel(e.month)}`;
-    case "buy_home": return `${p.price} home, ${p.downPayment} down, ${p.mortgageRatePct}% over ${p.mortgageTermMonths} months, ${monthLabel(e.month)}`;
-    case "debt_strategy": return `${p.method === "snowball" ? "Snowball" : "Avalanche"}, ${p.extraPerMonth} extra a month from ${monthLabel(e.month)}`;
+    case "one_off": return t(p.direction === "in" ? "summary.oneOffIn" : "summary.oneOffOut", { amount: String(p.amount), month });
+    case "recurring_item": return t(p.type === "income" ? "summary.recurringIncome" : "summary.recurringExpense", { amount: String(p.amount), month, to });
+    case "income_change": return p.op === "scale"
+      ? t("summary.incomeScale", { value: String(p.value), month, to })
+      : t("summary.incomeSet", { value: String(p.value), month, to });
+    case "move_money": return t(p.direction === "to_investments" ? "summary.moveTo" : "summary.moveFrom", { amount: String(p.amount), freq, month, to });
+    case "extra_debt_payment": return t("summary.extraPayment", { amount: String(p.amount), loan: loanName(p.loanKey as string), freq, month, to });
+    case "new_loan": return t("summary.newLoan", { principal: String(p.principal), rate: pct(p.annualRatePct), term: String(p.termMonths), month });
+    case "refinance": return t("summary.refinance", { loan: loanName(p.loanKey as string), rate: pct(p.annualRatePct), term: String(p.termMonths), month });
+    case "buy_home": return t("summary.buyHome", { price: String(p.price), down: String(p.downPayment), rate: pct(p.mortgageRatePct), term: String(p.mortgageTermMonths), month });
+    case "debt_strategy": return t("summary.debtStrategy", { method: p.method === "snowball" ? t("snowball") : t("avalanche"), extra: String(p.extraPerMonth), month });
     case "retire": {
       const w = p.withdrawal as { method: string; pct?: number; amount?: number };
-      const how = w.method === "fixed_pct" ? `${w.pct}% a year from investments` : w.method === "fixed_amount" ? `${w.amount}/month from investments` : "investments cover what's short";
+      const how = w.method === "fixed_pct" ? t("summary.howPct", { pct: pct(w.pct) })
+        : w.method === "fixed_amount" ? t("summary.howAmount", { amount: String(w.amount) })
+        : t("summary.howCover");
       const pens = (p.pensions as unknown[]).length;
-      return `${monthLabel(e.month)}, spending ${Math.round(Number(p.spendingFactor) * 100)}%, ${pens} pension${pens === 1 ? "" : "s"}, ${how}`;
+      return t("summary.retire", { month, spending: pct(Math.round(Number(p.spendingFactor) * 100)), pensions: t("summary.pensions", { count: pens }), how });
     }
   }
 }
@@ -136,16 +145,18 @@ export function EventsPanel({
   loans: LoanOption[];
   onChange: (events: ForecastEvent[]) => void;
 }) {
+  const t = useTranslations("forecast.events");
+  const eventLabel = useEventLabel();
   const [editing, setEditing] = useState<ForecastEvent | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   // Loans this scenario creates can take extra payments / be refinanced too.
   const allLoans: LoanOption[] = [
     ...loans,
-    ...events.filter((e) => e.kind === "new_loan").map((e) => ({ key: `newloan:${e.id}`, label: e.label || "New loan" })),
-    ...events.filter((e) => e.kind === "buy_home").map((e) => ({ key: `newloan:${e.id}`, label: `${e.label || "Home"}: mortgage` })),
+    ...events.filter((e) => e.kind === "new_loan").map((e) => ({ key: `newloan:${e.id}`, label: eventLabel(e) })),
+    ...events.filter((e) => e.kind === "buy_home").map((e) => ({ key: `newloan:${e.id}`, label: t("mortgageOf", { name: e.label ? eventLabel(e) : t("homeFallback") }) })),
   ];
-  const loanName = (k: string) => allLoans.find((l) => l.key === k)?.label ?? "a loan";
+  const loanName = (k: string) => allLoans.find((l) => l.key === k)?.label ?? t("aLoan");
   const sorted = [...events].sort((a, b) => a.month.localeCompare(b.month));
 
   const startNew = (k: EventKind) => {
@@ -157,41 +168,41 @@ export function EventsPanel({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Events</h3>
+        <h3 className="text-sm font-semibold">{t("title")}</h3>
         <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-primary" onClick={() => setPickerOpen(true)}>
-          <Plus className="h-3.5 w-3.5 mr-1" /> Add event
+          <Plus className="h-3.5 w-3.5 me-1" /> {t("addEvent")}
         </Button>
       </div>
-      {sorted.length === 0 && <p className="text-sm text-muted-foreground">No events yet. Add one to see how a change plays out.</p>}
+      {sorted.length === 0 && <p className="text-sm text-muted-foreground">{t("empty")}</p>}
       {sorted.length > 0 && (
-        <ol className="ml-1.5 border-l-2 border-border">
+        <ol className="ms-1.5 border-s-2 border-border">
           {sorted.map((e) => (
-            <li key={e.id} className={cn("relative flex items-start gap-2 py-1.5 pl-4", !e.enabled && "opacity-60")}>
+            <li key={e.id} className={cn("relative flex items-start gap-2 py-1.5 ps-4", !e.enabled && "opacity-60")}>
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute -left-[7px] top-3 h-3 w-3 rounded-full border-2",
+                  "absolute -start-[7px] top-3 h-3 w-3 rounded-full border-2",
                   e.enabled ? "border-primary bg-primary" : "border-dashed border-muted-foreground bg-card",
                 )}
               />
               <input
                 type="checkbox"
                 className="mt-1 shrink-0"
-                aria-label={`Use ${e.label || EVENT_LABEL[e.kind]}`}
+                aria-label={t("useEvent", { name: eventLabel(e) })}
                 checked={e.enabled}
                 onChange={(ev) => onChange(events.map((x) => (x.id === e.id ? { ...x, enabled: ev.target.checked } : x)))}
               />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium flex items-center gap-1.5">
-                  {e.label || EVENT_LABEL[e.kind]}
-                  {!e.enabled && <span className="text-xs font-normal text-muted-foreground">off</span>}
-                  {e.updatedBy === "assistant" && <Bot className="h-3.5 w-3.5 text-muted-foreground" aria-label="Changed by your assistant" />}
+                  <bdi>{eventLabel(e)}</bdi>
+                  {!e.enabled && <span className="text-xs font-normal text-muted-foreground">{t("off")}</span>}
+                  {e.updatedBy === "assistant" && <Bot className="h-3.5 w-3.5 text-muted-foreground" aria-label={t("byAssistant")} />}
                 </p>
-                <p className="text-xs text-muted-foreground">{summary(e, loanName)}</p>
+                <p className="text-xs text-muted-foreground">{summary(e, loanName, t)}</p>
               </div>
               <div className="flex shrink-0">
-                <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Edit event" onClick={() => { setEditing(e); setIsNew(false); }}><Pencil className="h-3.5 w-3.5" /></Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" aria-label="Remove event" onClick={() => onChange(events.filter((x) => x.id !== e.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t("editEvent")} onClick={() => { setEditing(e); setIsNew(false); }}><Pencil className="h-3.5 w-3.5" /></Button>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" aria-label={t("removeEvent")} onClick={() => onChange(events.filter((x) => x.id !== e.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
               </div>
             </li>
           ))}
@@ -203,7 +214,7 @@ export function EventsPanel({
           event={editing}
           lines={lines}
           loans={allLoans.filter((l) => l.key !== `newloan:${editing.id}`)}
-          title={isNew ? `Add: ${EVENT_LABEL[editing.kind]}` : `Edit ${editing.label || EVENT_LABEL[editing.kind]}`}
+          title={isNew ? t("addTitle", { kind: t(`kinds.${editing.kind}`) }) : t("editTitle", { name: eventLabel(editing) })}
           onCancel={() => setEditing(null)}
           onSave={(saved) => {
             onChange(isNew ? [...events, saved] : events.map((x) => (x.id === saved.id ? saved : x)));
@@ -227,31 +238,32 @@ export function EventPicker({
   hasLoans: boolean;
   onPick: (kind: EventKind) => void;
 }) {
+  const t = useTranslations("forecast.events");
   const needsLoan = (k: EventKind) => (k === "extra_debt_payment" || k === "refinance") && !hasLoans;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>What happens?</DialogTitle>
-          <DialogDescription>Pick one. You set the month and amounts next.</DialogDescription>
+          <DialogTitle>{t("picker.title")}</DialogTitle>
+          <DialogDescription>{t("picker.description")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           {PICKER_GROUPS.map((g) => (
-            <div key={g.title} className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.title}</p>
+            <div key={g.id} className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(`picker.groups.${g.id}`)}</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {g.items.map(({ kind, title, hint, icon: Icon }) => (
+                {g.items.map(({ kind, icon: Icon }) => (
                   <button
                     key={kind}
                     type="button"
                     disabled={needsLoan(kind)}
-                    title={needsLoan(kind) ? "You have no loans to change." : undefined}
+                    title={needsLoan(kind) ? t("picker.noLoans") : undefined}
                     onClick={() => onPick(kind)}
-                    className="flex flex-col items-start gap-1 rounded-lg border bg-muted/30 p-3 text-left transition-colors hover:border-primary/60 hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex flex-col items-start gap-1 rounded-lg border bg-muted/30 p-3 text-start transition-colors hover:border-primary/60 hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
-                    <span className="text-sm font-medium">{title}</span>
-                    <span className="text-xs text-muted-foreground">{hint}</span>
+                    <span className="text-sm font-medium">{t(`picker.items.${kind}.title`)}</span>
+                    <span className="text-xs text-muted-foreground">{t(`picker.items.${kind}.hint`)}</span>
                   </button>
                 ))}
               </div>
@@ -260,12 +272,12 @@ export function EventPicker({
           <button
             type="button"
             onClick={() => onPick("retire")}
-            className="flex w-full items-center gap-3 rounded-lg border border-primary/50 bg-primary/10 p-3 text-left transition-colors hover:bg-primary/15"
+            className="flex w-full items-center gap-3 rounded-lg border border-primary/50 bg-primary/10 p-3 text-start transition-colors hover:bg-primary/15"
           >
             <Clock className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             <span className="flex-1">
-              <span className="block text-sm font-medium">Retire</span>
-              <span className="block text-xs text-muted-foreground">Pay stops, pensions start, investments pay the rest. Shows how long your money lasts.</span>
+              <span className="block text-sm font-medium">{t("picker.retireTitle")}</span>
+              <span className="block text-xs text-muted-foreground">{t("picker.retireHint")}</span>
             </span>
           </button>
         </div>
@@ -289,6 +301,7 @@ function EventDialog({
   onCancel: () => void;
   onSave: (e: ForecastEvent) => void;
 }) {
+  const t = useTranslations("forecast.events");
   const [draft, setDraft] = useState<Record<string, unknown>>(() => JSON.parse(JSON.stringify(event)));
   const [error, setError] = useState("");
   const p = (draft.params ?? {}) as Record<string, unknown>;
@@ -317,7 +330,7 @@ function EventDialog({
       </Select>
     </div>
   );
-  const toField = (label = "Until (optional)") => (
+  const toField = (label = t("dialog.until")) => (
     <div className="space-y-1">
       <Label className="text-xs" htmlFor="ev-to">{label}</Label>
       <Input id="ev-to" type="month" className="h-8" value={String(p.to ?? "")} onChange={(e) => set("to", e.target.value || undefined)} />
@@ -330,7 +343,7 @@ function EventDialog({
       <div className="space-y-1">
         <Label className="text-xs">{help}</Label>
         <div className="max-h-36 overflow-y-auto rounded border p-2 space-y-1">
-          {options.length === 0 && <p className="text-xs text-muted-foreground">No lines.</p>}
+          {options.length === 0 && <p className="text-xs text-muted-foreground">{t("dialog.noLines")}</p>}
           {options.map((l) => (
             <label key={l.key} className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={chosen.has(l.key)} onChange={(e) => {
@@ -338,7 +351,7 @@ function EventDialog({
                 if (e.target.checked) next.add(l.key); else next.delete(l.key);
                 set(key, [...next]);
               }} />
-              {l.label} <span className="text-muted-foreground">({l.group || type})</span>
+              <bdi>{l.label}</bdi> <span className="text-muted-foreground">(<bdi>{l.group || t(`dialog.lineType.${type}`)}</bdi>)</span>
             </label>
           ))}
         </div>
@@ -349,7 +362,7 @@ function EventDialog({
   const save = () => {
     const parsed = eventSchema.safeParse({ ...draft, updatedBy: "user" });
     if (!parsed.success) {
-      setError("Check the values: some are missing or not valid.");
+      setError(t("dialog.invalid"));
       return;
     }
     onSave(parsed.data);
@@ -360,90 +373,90 @@ function EventDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <p className="text-xs text-muted-foreground">{EVENT_HELP[kind]}</p>
+          <p className="text-xs text-muted-foreground">{t(`help.${kind}`)}</p>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs" htmlFor="ev-label">Name</Label>
+              <Label className="text-xs" htmlFor="ev-label">{t("dialog.name")}</Label>
               <Input id="ev-label" className="h-8" value={String(draft.label ?? "")} onChange={(e) => setDraft({ ...draft, label: e.target.value })} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs" htmlFor="ev-month">{kind === "buy_home" ? "Purchase month" : "From month"}</Label>
+              <Label className="text-xs" htmlFor="ev-month">{kind === "buy_home" ? t("dialog.purchaseMonth") : t("dialog.fromMonth")}</Label>
               <Input id="ev-month" type="month" className="h-8" value={String(draft.month ?? "")} onChange={(e) => setDraft({ ...draft, month: e.target.value })} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {kind === "one_off" && (<>{pick("direction", "Direction", [["out", "Money out"], ["in", "Money in"]])}{numField("amount", "Amount")}</>)}
+            {kind === "one_off" && (<>{pick("direction", t("dialog.direction"), [["out", t("dialog.moneyOut")], ["in", t("dialog.moneyIn")]])}{numField("amount", t("dialog.amount"))}</>)}
             {kind === "recurring_item" && (<>
-              {pick("type", "Type", [["expense", "Expense"], ["income", "Income"]])}
-              {numField("amount", "Amount per month")}
+              {pick("type", t("dialog.type"), [["expense", t("dialog.expense")], ["income", t("dialog.income")]])}
+              {numField("amount", t("dialog.amountPerMonth"))}
               {toField()}
-              {numField("growthPct", "Grows, % a year (blank = inflation)", { allowBlank: true, step: "0.1" })}
+              {numField("growthPct", t("dialog.growsPct"), { allowBlank: true, step: "0.1" })}
             </>)}
             {kind === "income_change" && (<>
-              {pick("op", "Change", [["scale", "Multiply by"], ["set", "Set to (per month)"]])}
-              {numField("value", p.op === "set" ? "Amount per month (0 = no income)" : "Factor (1.05 = +5%)")}
+              {pick("op", t("dialog.change"), [["scale", t("dialog.multiplyBy")], ["set", t("dialog.setTo")]])}
+              {numField("value", p.op === "set" ? t("dialog.amountPerMonthNoIncome") : t("dialog.factor"))}
               {toField()}
             </>)}
             {kind === "move_money" && (<>
-              {pick("direction", "Direction", [["to_investments", "Cash to investments"], ["from_investments", "Investments to cash"]])}
-              {numField("amount", "Amount")}
-              {pick("frequency", "How often", [["monthly", "Every month"], ["once", "Once"]])}
+              {pick("direction", t("dialog.direction"), [["to_investments", t("dialog.cashToInvestments")], ["from_investments", t("dialog.investmentsToCash")]])}
+              {numField("amount", t("dialog.amount"))}
+              {pick("frequency", t("dialog.howOften"), [["monthly", t("dialog.everyMonth")], ["once", t("dialog.once")]])}
               {p.frequency !== "once" && toField()}
             </>)}
             {(kind === "extra_debt_payment" || kind === "refinance") && (
               <div className="space-y-1 col-span-2">
-                <Label className="text-xs">Loan</Label>
+                <Label className="text-xs">{t("dialog.loan")}</Label>
                 <Select value={String(p.loanKey ?? "")} onValueChange={(v) => set("loanKey", v)}>
-                  <SelectTrigger className="h-8 text-xs" aria-label="Loan"><SelectValue placeholder="Pick a loan" /></SelectTrigger>
+                  <SelectTrigger className="h-8 text-xs" aria-label={t("dialog.loan")}><SelectValue placeholder={t("dialog.pickLoan")} /></SelectTrigger>
                   <SelectContent>{loans.map((l) => <SelectItem key={l.key} value={l.key}>{l.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             )}
             {kind === "extra_debt_payment" && (<>
-              {numField("amount", "Extra amount")}
-              {pick("frequency", "How often", [["monthly", "Every month"], ["once", "Once"]])}
+              {numField("amount", t("dialog.extraAmount"))}
+              {pick("frequency", t("dialog.howOften"), [["monthly", t("dialog.everyMonth")], ["once", t("dialog.once")]])}
               {p.frequency !== "once" && toField()}
             </>)}
-            {kind === "refinance" && (<>{numField("annualRatePct", "New rate, % a year", { step: "0.01" })}{numField("termMonths", "New term, months", { step: "1" })}</>)}
+            {kind === "refinance" && (<>{numField("annualRatePct", t("dialog.newRate"), { step: "0.01" })}{numField("termMonths", t("dialog.newTerm"), { step: "1" })}</>)}
             {kind === "new_loan" && (<>
-              {numField("principal", "Amount borrowed")}
-              {numField("annualRatePct", "Rate, % a year", { step: "0.01" })}
-              {numField("termMonths", "Term, months", { step: "1" })}
-              {pick("cashIn", "The money", [["true", "Lands in cash"], ["false", "Is spent at once (a car loan for the car)"]])}
+              {numField("principal", t("dialog.amountBorrowed"))}
+              {numField("annualRatePct", t("dialog.rate"), { step: "0.01" })}
+              {numField("termMonths", t("dialog.term"), { step: "1" })}
+              {pick("cashIn", t("dialog.theMoney"), [["true", t("dialog.landsInCash")], ["false", t("dialog.spentAtOnce")]])}
             </>)}
             {kind === "buy_home" && (<>
-              {numField("price", "Price")}
-              {numField("downPayment", "Down payment")}
-              {numField("mortgageRatePct", "Mortgage rate, % a year", { step: "0.01" })}
-              {numField("mortgageTermMonths", "Mortgage term, months", { step: "1" })}
-              {numField("yearlyCostsPct", "Tax, insurance, upkeep, % of price a year", { step: "0.1" })}
+              {numField("price", t("dialog.price"))}
+              {numField("downPayment", t("dialog.downPayment"))}
+              {numField("mortgageRatePct", t("dialog.mortgageRate"), { step: "0.01" })}
+              {numField("mortgageTermMonths", t("dialog.mortgageTerm"), { step: "1" })}
+              {numField("yearlyCostsPct", t("dialog.yearlyCosts"), { step: "0.1" })}
             </>)}
             {kind === "debt_strategy" && (<>
-              {pick("method", "Order", [["avalanche", "Avalanche: highest rate first (least interest)"], ["snowball", "Snowball: smallest balance first"]])}
-              {numField("extraPerMonth", "Extra per month")}
+              {pick("method", t("dialog.order"), [["avalanche", t("dialog.avalancheOption")], ["snowball", t("dialog.snowballOption")]])}
+              {numField("extraPerMonth", t("dialog.extraPerMonth"))}
             </>)}
           </div>
           {kind === "retire" && (
             <RetireFields params={p} set={set} />
           )}
-          {kind === "retire" && lineChecks("stopIncomeLineKeys", "income", "Income that stops (none ticked = all income)")}
-          {kind === "income_change" && lineChecks("lineKeys", "income", "Which income (none ticked = all income)")}
-          {kind === "buy_home" && lineChecks("stopLineKeys", "expense", "Lines that stop when you move in (usually rent)")}
+          {kind === "retire" && lineChecks("stopIncomeLineKeys", "income", t("dialog.incomeStops"))}
+          {kind === "income_change" && lineChecks("lineKeys", "income", t("dialog.whichIncome"))}
+          {kind === "buy_home" && lineChecks("stopLineKeys", "expense", t("dialog.linesStop"))}
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button variant="outline" onClick={onCancel}>{t("dialog.cancel")}</Button>
           <Button onClick={() => {
             // The cash-in select stores a string; the schema wants a boolean.
             if (kind === "new_loan" && typeof p.cashIn === "string") {
               const fixed = { ...draft, params: { ...p, cashIn: p.cashIn === "true" } };
               const parsed = eventSchema.safeParse({ ...fixed, updatedBy: "user" });
-              if (!parsed.success) { setError("Check the values: some are missing or not valid."); return; }
+              if (!parsed.success) { setError(t("dialog.invalid")); return; }
               onSave(parsed.data);
               return;
             }
             save();
-          }}>Save event</Button>
+          }}>{t("dialog.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -454,6 +467,7 @@ type Pension = { label?: string; amount: number; startMonth?: string; growthPct?
 
 /** Retire event fields: spending, pensions, contributions, withdrawals. */
 function RetireFields({ params, set }: { params: Record<string, unknown>; set: (k: string, v: unknown) => void }) {
+  const t = useTranslations("forecast.events.retire");
   const pensions = ((params.pensions as Pension[]) ?? []).slice();
   const w = (params.withdrawal ?? { method: "cover_shortfall" }) as { method: string; pct?: number; amount?: number; growWithInflation?: boolean };
   const setPension = (i: number, patch: Partial<Pension>) => {
@@ -464,57 +478,57 @@ function RetireFields({ params, set }: { params: Record<string, unknown>; set: (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label className="text-xs" htmlFor="ev-spend">Spending in retirement, % of now</Label>
+          <Label className="text-xs" htmlFor="ev-spend">{t("spending")}</Label>
           <Input id="ev-spend" type="number" step="1" className="h-8" value={String(Math.round(Number(params.spendingFactor ?? 1) * 100))}
             onChange={(e) => set("spendingFactor", Number(e.target.value) / 100)} />
         </div>
         <label className="flex items-end gap-2 text-sm pb-1.5">
           <input type="checkbox" checked={params.stopContributions !== false} onChange={(e) => set("stopContributions", e.target.checked)} />
-          Stop saving into investments
+          {t("stopSaving")}
         </label>
       </div>
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Pensions and benefits (per month, in today&apos;s money)</Label>
+          <Label className="text-xs">{t("pensions")}</Label>
           <Button type="button" variant="ghost" size="sm" className="h-6 text-xs" disabled={pensions.length >= 10}
-            onClick={() => set("pensions", [...pensions, { label: "Pension", amount: 1000, growthPct: null }])}>+ Add</Button>
+            onClick={() => set("pensions", [...pensions, { label: t("defaultPension"), amount: 1000, growthPct: null }])}>{t("add")}</Button>
         </div>
-        {pensions.length === 0 && <p className="text-xs text-muted-foreground">None. Add a workplace pension or a government benefit.</p>}
+        {pensions.length === 0 && <p className="text-xs text-muted-foreground">{t("none")}</p>}
         {pensions.map((pen, i) => (
           <div key={i} className="grid grid-cols-[1fr_6rem_8rem_auto] gap-2 items-center">
-            <Input aria-label={`Pension ${i + 1} name`} className="h-8" value={pen.label ?? ""} onChange={(e) => setPension(i, { label: e.target.value })} />
-            <Input aria-label={`Pension ${i + 1} amount`} type="number" step="any" className="h-8" value={String(pen.amount ?? 0)} onChange={(e) => setPension(i, { amount: Number(e.target.value) })} />
-            <Input aria-label={`Pension ${i + 1} starts`} type="month" className="h-8" value={pen.startMonth ?? ""} onChange={(e) => setPension(i, { startMonth: e.target.value || undefined })} />
-            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 text-destructive" aria-label={`Remove pension ${i + 1}`}
+            <Input aria-label={t("pensionName", { n: i + 1 })} className="h-8" value={pen.label ?? ""} onChange={(e) => setPension(i, { label: e.target.value })} />
+            <Input aria-label={t("pensionAmount", { n: i + 1 })} type="number" step="any" className="h-8" value={String(pen.amount ?? 0)} onChange={(e) => setPension(i, { amount: Number(e.target.value) })} />
+            <Input aria-label={t("pensionStarts", { n: i + 1 })} type="month" className="h-8" value={pen.startMonth ?? ""} onChange={(e) => setPension(i, { startMonth: e.target.value || undefined })} />
+            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 text-destructive" aria-label={t("removePension", { n: i + 1 })}
               onClick={() => set("pensions", pensions.filter((_, k) => k !== i))}><Trash2 className="h-3.5 w-3.5" /></Button>
           </div>
         ))}
-        {pensions.length > 0 && <p className="text-xs text-muted-foreground">Start month blank = when you retire.</p>}
+        {pensions.length > 0 && <p className="text-xs text-muted-foreground">{t("startBlank")}</p>}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1 col-span-2">
-          <Label className="text-xs">Paying for retirement from investments</Label>
+          <Label className="text-xs">{t("payingFrom")}</Label>
           <Select value={w.method} onValueChange={(v) => set("withdrawal",
             v === "fixed_pct" ? { method: "fixed_pct", pct: 4, growWithInflation: true }
             : v === "fixed_amount" ? { method: "fixed_amount", amount: 2000, growWithInflation: true }
             : { method: "cover_shortfall" })}>
-            <SelectTrigger className="h-8 text-xs" aria-label="Withdrawal"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 text-xs" aria-label={t("withdrawal")}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="cover_shortfall">Sell only what&apos;s needed to cover spending</SelectItem>
-              <SelectItem value="fixed_pct">A fixed % a year (the 4% rule), growing with inflation</SelectItem>
-              <SelectItem value="fixed_amount">A fixed amount every month</SelectItem>
+              <SelectItem value="cover_shortfall">{t("coverShortfall")}</SelectItem>
+              <SelectItem value="fixed_pct">{t("fixedPct")}</SelectItem>
+              <SelectItem value="fixed_amount">{t("fixedAmount")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         {w.method === "fixed_pct" && (
           <div className="space-y-1">
-            <Label className="text-xs" htmlFor="ev-wpct">% of investments a year</Label>
+            <Label className="text-xs" htmlFor="ev-wpct">{t("pctOfInvestments")}</Label>
             <Input id="ev-wpct" type="number" step="0.1" className="h-8" value={String(w.pct ?? 4)} onChange={(e) => set("withdrawal", { ...w, pct: Number(e.target.value) })} />
           </div>
         )}
         {w.method === "fixed_amount" && (
           <div className="space-y-1">
-            <Label className="text-xs" htmlFor="ev-wamt">Amount per month</Label>
+            <Label className="text-xs" htmlFor="ev-wamt">{t("amountPerMonth")}</Label>
             <Input id="ev-wamt" type="number" step="any" className="h-8" value={String(w.amount ?? 0)} onChange={(e) => set("withdrawal", { ...w, amount: Number(e.target.value) })} />
           </div>
         )}

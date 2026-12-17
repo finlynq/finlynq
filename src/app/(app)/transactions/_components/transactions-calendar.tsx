@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarHeader, DAY_NAMES, MonthCalendar, MonthStat, isoDay } from "@/components/month-calendar";
+import { CalendarHeader, MonthCalendar, MonthStat, isoDay } from "@/components/month-calendar";
 import { formatCurrency } from "@/lib/currency";
 import { localDateISO } from "@/lib/utils/date";
 import { jsonFetcher, swrListOptions } from "@/lib/swr";
@@ -17,6 +17,11 @@ import {
   type CalendarMonth,
 } from "@/lib/transactions/calendar";
 import { Scale, TrendingDown, TrendingUp } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
+import { weekdayNames } from "@/lib/i18n/format";
+import { useTranslations } from "next-intl";
+
+type TxT = ReturnType<typeof useTranslations<"transactions">>;
 
 const CALENDAR_KEY_PREFIX = "/api/transactions/calendar";
 
@@ -32,7 +37,7 @@ export function refreshTransactionsCalendar() {
 
 const utcDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-  utcDate(iso).toLocaleDateString(undefined, { ...opts, timeZone: "UTC" });
+  utcDate(iso).toLocaleDateString(intlTag(null), { ...opts, timeZone: "UTC" });
 
 /** Heading for the visible period. */
 export function periodTitle(mode: CalendarMode, anchor: string): string {
@@ -43,10 +48,10 @@ export function periodTitle(mode: CalendarMode, anchor: string): string {
 }
 
 /** The line above the transaction list: what the list is currently showing. */
-export function describeCalendarSelection(mode: CalendarMode, anchor: string, selectedDay: string | null): string {
-  if (selectedDay) return `Transactions on ${fmt(selectedDay, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}`;
-  if (mode === "week") return `All transactions in the week of ${periodTitle("week", anchor)}`;
-  return `All transactions in ${periodTitle(mode, anchor)}`;
+export function describeCalendarSelection(mode: CalendarMode, anchor: string, selectedDay: string | null, tr: TxT): string {
+  if (selectedDay) return tr("calendar.onDay", { date: fmt(selectedDay, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) });
+  if (mode === "week") return tr("calendar.inWeek", { period: periodTitle("week", anchor) });
+  return tr("calendar.inPeriod", { period: periodTitle(mode, anchor) });
 }
 
 /**
@@ -85,6 +90,8 @@ export function TransactionsCalendar({
   /** Year view: a month tile was clicked (ISO date of its 1st). */
   onOpenMonth: (firstOfMonth: string) => void;
 }) {
+  const tr = useTranslations("transactions");
+  const dayNames = weekdayNames();
   const today = localDateISO();
   const { start, end } = periodRange(mode, anchor);
   const qs = new URLSearchParams(mode === "month" ? { month: anchor.slice(0, 7) } : { start, end });
@@ -113,10 +120,10 @@ export function TransactionsCalendar({
   const dayLabel = (iso: string) => {
     const d = byDate.get(iso);
     if (!d) return "";
-    const parts = [`${d.count} transaction${d.count === 1 ? "" : "s"}`];
-    if (d.income) parts.push(`income ${formatCurrency(d.income, currency)}`);
-    if (d.spending) parts.push(`spending ${formatCurrency(d.spending, currency)}`);
-    return parts.join(", ");
+    const parts = [tr("calendar.dayCount", { count: d.count })];
+    if (d.income) parts.push(tr("calendar.dayIncome", { amount: formatCurrency(d.income, currency) }));
+    if (d.spending) parts.push(tr("calendar.daySpending", { amount: formatCurrency(d.spending, currency) }));
+    return parts.join(tr("filters.listSeparator"));
   };
 
   /** Income / spending / count lines for one day (or month, in the year view). */
@@ -142,7 +149,7 @@ export function TransactionsCalendar({
               {d.spending > 0 ? "−" : "+"}{money(Math.abs(d.spending))}
             </span>
           )}
-          <span className="truncate text-muted-foreground">{d.count} tx</span>
+          <span className="truncate text-muted-foreground">{tr("calendar.txShort", { count: d.count })}</span>
         </div>
       </>
     );
@@ -181,13 +188,13 @@ export function TransactionsCalendar({
                 key={iso}
                 type="button"
                 onClick={() => onSelectDay(isSelected ? null : iso)}
-                aria-label={`${fmt(iso, { weekday: "long", month: "long", day: "numeric" })}${extra ? `, ${extra}` : ""}`}
+                aria-label={`${fmt(iso, { weekday: "long", month: "long", day: "numeric" })}${extra ? `${tr("filters.listSeparator")}${extra}` : ""}`}
                 aria-pressed={isSelected}
-                className={`min-h-[96px] sm:min-h-[120px] min-w-0 p-1 sm:p-2 rounded-lg text-left border flex flex-col transition-colors ${
+                className={`min-h-[96px] sm:min-h-[120px] min-w-0 p-1 sm:p-2 rounded-lg text-start border flex flex-col transition-colors ${
                   isSelected ? "border-primary bg-primary/5" : "border-border/60 hover:bg-muted/50"
                 }`}
               >
-                <span className="text-[11px] text-muted-foreground">{DAY_NAMES[i]}</span>
+                <span className="text-[11px] text-muted-foreground">{dayNames[i]}</span>
                 <span
                   className={`text-xs sm:text-sm font-medium inline-flex h-6 w-6 items-center justify-center rounded-full ${
                     iso === today ? "bg-primary text-primary-foreground" : ""
@@ -211,7 +218,7 @@ export function TransactionsCalendar({
           unit="year"
           onShift={onShift}
           onToday={isCurrentPeriod ? undefined : onToday}
-          todayLabel="This year"
+          todayLabel={tr("calendar.thisYear")}
         />
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
           {Array.from({ length: 12 }, (_, m) => {
@@ -223,15 +230,15 @@ export function TransactionsCalendar({
                 key={first}
                 type="button"
                 onClick={() => onOpenMonth(first)}
-                aria-label={`Open ${fmt(first, { month: "long", year: "numeric" })}${
-                  totalsForMonth ? `, ${totalsForMonth.count} transaction${totalsForMonth.count === 1 ? "" : "s"}` : ""
+                aria-label={`${tr("calendar.openMonth", { month: fmt(first, { month: "long", year: "numeric" }) })}${
+                  totalsForMonth ? `${tr("filters.listSeparator")}${tr("calendar.dayCount", { count: totalsForMonth.count })}` : ""
                 }`}
-                className={`min-h-[84px] p-2 rounded-lg text-left border flex flex-col transition-colors hover:bg-muted/50 ${
+                className={`min-h-[84px] p-2 rounded-lg text-start border flex flex-col transition-colors hover:bg-muted/50 ${
                   isThisMonth ? "border-primary/60" : "border-border/60"
                 }`}
               >
                 <span className="text-sm font-medium">{fmt(first, { month: "long" })}</span>
-                {totalsForMonth ? amounts(totalsForMonth, false) : <span className="mt-1 text-[11px] text-muted-foreground">No transactions</span>}
+                {totalsForMonth ? amounts(totalsForMonth, false) : <span className="mt-1 text-[11px] text-muted-foreground">{tr("calendar.noTransactions")}</span>}
               </button>
             );
           })}
@@ -248,32 +255,32 @@ export function TransactionsCalendar({
         <CardContent className="pt-5">
           <Tabs value={mode} onValueChange={(v) => onModeChange((v as CalendarMode) ?? "month")} className="mb-3">
             <TabsList>
-              <TabsTrigger value="week" className="px-3">Week</TabsTrigger>
-              <TabsTrigger value="month" className="px-3">Month</TabsTrigger>
-              <TabsTrigger value="year" className="px-3">Year</TabsTrigger>
+              <TabsTrigger value="week" className="px-3">{tr("calendar.week")}</TabsTrigger>
+              <TabsTrigger value="month" className="px-3">{tr("calendar.month")}</TabsTrigger>
+              <TabsTrigger value="year" className="px-3">{tr("calendar.year")}</TabsTrigger>
             </TabsList>
           </Tabs>
           {body}
           {error ? (
-            <p className="mt-3 text-xs text-destructive">Couldn&apos;t load these totals.</p>
+            <p className="mt-3 text-xs text-destructive">{tr("calendar.loadError")}</p>
           ) : isLoading ? (
-            <p className="mt-3 text-xs text-muted-foreground">Loading…</p>
+            <p className="mt-3 text-xs text-muted-foreground">{tr("calendar.loading")}</p>
           ) : null}
         </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <MonthStat label="Income" value={formatCurrency(totals.income, currency)} tone="text-emerald-600" icon={<TrendingUp className="h-4 w-4 text-emerald-600" />} />
-        <MonthStat label="Spending" value={formatCurrency(totals.spending, currency)} tone="text-rose-600" icon={<TrendingDown className="h-4 w-4 text-rose-600" />} />
+        <MonthStat label={tr("calendar.income")} value={formatCurrency(totals.income, currency)} tone="text-emerald-600" icon={<TrendingUp className="h-4 w-4 text-emerald-600" />} />
+        <MonthStat label={tr("calendar.spending")} value={formatCurrency(totals.spending, currency)} tone="text-rose-600" icon={<TrendingDown className="h-4 w-4 text-rose-600" />} />
         <MonthStat
-          label={`Net for the ${periodWord}`}
+          label={tr("calendar.netFor", { period: periodWord })}
           value={`${net >= 0 ? "+" : ""}${formatCurrency(net, currency)}`}
           tone={net >= 0 ? "text-emerald-600" : "text-rose-600"}
           icon={<Scale className="h-4 w-4 text-muted-foreground" />}
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Income and spending follow Reports: transfers between your accounts and investment trades are counted as transactions but not as income or spending. Totals are in {currency} and respect the account and category filters.
+        {tr("calendar.footnote", { currency })}
       </p>
     </div>
   );

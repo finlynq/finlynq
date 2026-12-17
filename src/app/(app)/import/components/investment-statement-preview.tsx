@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import {
   Dialog,
   DialogContent,
@@ -73,6 +75,7 @@ export function InvestmentStatementPreview({
   finlynqAccounts,
   onConfirm,
 }: InvestmentStatementPreviewProps) {
+  const t = useTranslations("importFiles");
   const [bindings, setBindings] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -110,8 +113,14 @@ export function InvestmentStatementPreview({
 
   const formatLabel =
     format === "ibkr-xml"
-      ? "IBKR FlexQuery XML"
+      ? "IBKR FlexQuery XML" // i18n-ignore (product format name)
       : format.toUpperCase();
+  const typeLabel = (type: InvestmentExternalAccount["type"]) =>
+    type === "Brokerage"
+      ? t("investmentPreview.typeBrokerage")
+      : type === "Bank"
+        ? t("investmentPreview.typeBank")
+        : t("investmentPreview.typeCreditCard");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -119,30 +128,33 @@ export function InvestmentStatementPreview({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Landmark className="h-5 w-5 text-indigo-600" />
-            {formatLabel} Investment Statement Preview
+            {t("investmentPreview.title", { format: formatLabel })}
           </DialogTitle>
           <DialogDescription>
-            {rows.length} rows across {externalAccounts.length} account
-            {externalAccounts.length === 1 ? "" : "s"}.
-            {dateRange && ` ${dateRange.start} → ${dateRange.end}.`}
+            {t("investmentPreview.description", { rows: rows.length, count: externalAccounts.length })}
+            {dateRange &&
+              t("investmentPreview.dateRange", {
+                start: ltrIsolate(dateRange.start),
+                end: ltrIsolate(dateRange.end),
+              })}
           </DialogDescription>
         </DialogHeader>
 
         {/* Account bindings */}
         <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
           <div className="text-xs font-medium text-muted-foreground">
-            Bind each account in the file to a Finlynq account:
+            {t("investmentPreview.bindEach")}
           </div>
           {externalAccounts.map((acc) => (
             <div
               key={acc.externalId}
               className="flex flex-wrap items-center gap-2 text-xs"
             >
-              <Badge variant="outline">{acc.type}</Badge>
+              <Badge variant="outline">{typeLabel(acc.type)}</Badge>
               <Badge variant="outline">{acc.currency}</Badge>
-              <span className="flex-1 min-w-0 truncate">{acc.displayName}</span>
+              <span className="flex-1 min-w-0 truncate"><bdi>{acc.displayName}</bdi></span>
               <span className="text-muted-foreground">
-                {rowCounts.get(acc.externalId) ?? 0} rows
+                {t("investmentPreview.rowCount", { count: rowCounts.get(acc.externalId) ?? 0 })}
               </span>
               <ArrowRight className="h-3 w-3 text-muted-foreground" />
               <Select
@@ -155,7 +167,7 @@ export function InvestmentStatementPreview({
                 }
               >
                 <SelectTrigger className="w-56" size="sm">
-                  <SelectValue placeholder="Select Finlynq account" />
+                  <SelectValue placeholder={t("investmentPreview.selectFinlynqAccount")} />
                 </SelectTrigger>
                 <SelectContent>
                   {finlynqAccounts.map((name) => (
@@ -177,10 +189,10 @@ export function InvestmentStatementPreview({
         {/* Totals summary */}
         <div className="flex flex-wrap gap-4 text-xs px-1">
           <span className="text-emerald-600">
-            Credits: +{totalCredits.toFixed(2)}
+            {t("investmentPreview.credits", { amount: ltrIsolate(`+${totalCredits.toFixed(2)}`) })}
           </span>
           <span className="text-rose-600">
-            Debits: {totalDebits.toFixed(2)}
+            {t("investmentPreview.debits", { amount: ltrIsolate(totalDebits.toFixed(2)) })}
           </span>
         </div>
 
@@ -201,14 +213,14 @@ export function InvestmentStatementPreview({
                 >
                   {row.portfolioHolding ?? "—"}
                 </Badge>
-                <span className="flex-1 truncate">{row.payee}</span>
+                <span className="flex-1 truncate"><bdi>{row.payee}</bdi></span>
                 {row.quantity != null && row.quantity !== 0 && (
                   <span className="font-mono text-[10px] text-muted-foreground shrink-0">
-                    qty {row.quantity}
+                    {t("investmentPreview.qty", { qty: String(row.quantity) })}
                   </span>
                 )}
                 <span
-                  className={`font-mono w-20 text-right shrink-0 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}
+                  className={`font-mono w-20 text-end shrink-0 ${row.amount < 0 ? "text-rose-600" : "text-emerald-600"}`}
                 >
                   {row.amount.toFixed(2)}
                 </span>
@@ -216,7 +228,7 @@ export function InvestmentStatementPreview({
             ))}
             {rows.length > 100 && (
               <div className="text-center text-xs text-muted-foreground py-3">
-                Showing first 100 of {rows.length} rows
+                {t("preview.showingFirst", { count: rows.length })}
               </div>
             )}
           </div>
@@ -224,15 +236,15 @@ export function InvestmentStatementPreview({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("shared.cancel")}
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={!allBound || rows.length === 0}
           >
             {!allBound
-              ? "Bind every account first"
-              : `Import ${rows.length} rows`}
+              ? t("investmentPreview.bindFirst")
+              : t("investmentPreview.importRows", { count: rows.length })}
           </Button>
         </DialogFooter>
       </DialogContent>

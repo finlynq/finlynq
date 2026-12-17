@@ -10,6 +10,7 @@
  * flow as the List view.
  */
 
+import { flowArrow } from "@/lib/i18n/format-locale";
 import { useMemo, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
@@ -27,35 +28,37 @@ import {
 import { ChevronDown, ChevronRight, Link2, Receipt } from "lucide-react";
 import { getCategoryBadgeClass } from "./transaction-table";
 import type { Transaction } from "../_types";
+import { useTranslations } from "next-intl";
 
 /** "In +$1,200.00 · Out −$84.10 · Net +$1,115.90", leaving out what is zero. */
 function MoneyParts({ income, spending, currency }: { income: number; spending: number; currency: string }) {
+  const tr = useTranslations("transactions");
   const parts: ReactNode[] = [];
   if (income !== 0) {
     parts.push(
       <span key="in" className="text-emerald-600 dark:text-emerald-400">
-        In {signedMoney(income, currency)}
+        {tr("byDay.in", { amount: signedMoney(income, currency) })}
       </span>,
     );
   }
   if (spending > 0) {
     parts.push(
       <span key="out" className="text-rose-600 dark:text-rose-400">
-        Out {signedMoney(-spending, currency)}
+        {tr("byDay.out", { amount: signedMoney(-spending, currency) })}
       </span>,
     );
   } else if (spending < 0) {
     // Refunds outweighed purchases that day: say so instead of "Out +$X".
     parts.push(
       <span key="out" className="text-emerald-600 dark:text-emerald-400">
-        Refunds {signedMoney(-spending, currency)}
+        {tr("byDay.refunds", { amount: signedMoney(-spending, currency) })}
       </span>,
     );
   }
   if (income !== 0 && spending !== 0) {
     parts.push(
       <span key="net" className="font-semibold text-foreground">
-        Net {signedMoney(income - spending, currency)}
+        {tr("byDay.net", { amount: signedMoney(income - spending, currency) })}
       </span>,
     );
   }
@@ -82,7 +85,7 @@ function ByDaySkeleton() {
             <div key={j} className="flex items-center gap-3 px-4 py-3">
               <div className="h-6 w-6 rounded bg-muted animate-pulse" />
               <div className="h-4 w-40 rounded bg-muted animate-pulse" />
-              <div className="h-4 w-20 rounded bg-muted animate-pulse ml-auto" />
+              <div className="h-4 w-20 rounded bg-muted animate-pulse ms-auto" />
             </div>
           ))}
         </div>
@@ -111,6 +114,7 @@ export function TransactionsByDay({
   onEdit: (t: Transaction) => void;
 }) {
   const { versions: logoVersions } = useAccountLogos();
+  const tr = useTranslations("transactions");
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const groups = useMemo(() => groupTransactionsByDay(txns), [txns]);
   const totalsByDate = useMemo(() => {
@@ -131,9 +135,9 @@ export function TransactionsByDay({
       <div className="rounded-xl border border-border/50 bg-card">
         <EmptyState
           icon={Receipt}
-          title="No transactions"
-          description="Nothing matches these filters. Clear a filter or import bank statements to get started."
-          action={{ label: "Import data", href: "/import" }}
+          title={tr("byDay.emptyTitle")}
+          description={tr("byDay.emptyDescription")}
+          action={{ label: tr("table.importData"), href: "/import" }}
         />
       </div>
     );
@@ -150,9 +154,9 @@ export function TransactionsByDay({
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
-        Grouped by day, {sortAscending ? "oldest" : "newest"} first.
-        {sortOverridden && " Your column sort applies in the List view."}
-        {" "}Day totals count income and spending in {currency}; transfers, trades and uncategorized rows are counted but not added.
+        {tr("byDay.groupedBy", { order: sortAscending ? "oldest" : "newest" })}
+        {sortOverridden && ` ${tr("byDay.sortOverridden")}`}
+        {" "}{tr("byDay.totalsNote", { currency })}
       </p>
 
       {groups.map((g) => {
@@ -166,7 +170,7 @@ export function TransactionsByDay({
               type="button"
               onClick={() => toggle(g.date)}
               aria-expanded={!isCollapsed}
-              className={`sticky top-0 z-10 flex w-full items-start gap-2 bg-muted/90 px-3 py-2 text-left text-sm backdrop-blur supports-[backdrop-filter]:bg-muted/75 sm:px-4 ${isCollapsed ? "rounded-xl" : "rounded-t-xl border-b border-border/50"}`}
+              className={`sticky top-0 z-10 flex w-full items-start gap-2 bg-muted/90 px-3 py-2 text-start text-sm backdrop-blur supports-[backdrop-filter]:bg-muted/75 sm:px-4 ${isCollapsed ? "rounded-xl" : "rounded-t-xl border-b border-border/50"}`}
             >
               {isCollapsed ? (
                 <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -178,8 +182,8 @@ export function TransactionsByDay({
                 <span className="whitespace-nowrap">
                   <span className="mx-1.5 text-muted-foreground/60" aria-hidden>·</span>
                   <span className="text-muted-foreground">
-                    {count} transaction{count === 1 ? "" : "s"}
-                    {onOtherPages > 0 && ` (${g.rows.length} on this page)`}
+                    {tr("byDay.count", { count })}
+                    {onOtherPages > 0 && ` ${tr("byDay.onThisPage", { count: g.rows.length })}`}
                   </span>
                 </span>
                 {day && <MoneyParts income={day.income} spending={day.spending} currency={currency} />}
@@ -197,7 +201,7 @@ export function TransactionsByDay({
                       <button
                         type="button"
                         onClick={() => onEdit(t)}
-                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/30 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-4"
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-muted/30 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-4"
                       >
                         <AccountAvatar
                           accountId={t.accountId}
@@ -208,25 +212,25 @@ export function TransactionsByDay({
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">
-                            {t.payee || t.portfolioHolding || t.note || "No payee"}
+                            {t.payee || t.portfolioHolding || t.note ? <bdi>{t.payee || t.portfolioHolding || t.note}</bdi> : tr("byDay.noPayee")}
                           </span>
                           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                             {t.categoryName ? (
                               <Badge variant="outline" className={`shrink-0 text-[10px] ${getCategoryBadgeClass(t.categoryType)}`}>
-                                {t.categoryName}
+                                <bdi>{t.categoryName}</bdi>
                               </Badge>
                             ) : (
-                              <span className="shrink-0 italic">Uncategorized</span>
+                              <span className="shrink-0 italic">{tr("byDay.uncategorized")}</span>
                             )}
-                            {t.linkId && <Link2 className="h-3 w-3 shrink-0 text-sky-500" aria-label="Linked transaction" />}
-                            <span className="truncate">{accountLabel}</span>
+                            {t.linkId && <Link2 className="h-3 w-3 shrink-0 text-sky-500" aria-label={tr("table.linkedTransaction")} />}
+                            <bdi className="truncate">{accountLabel}</bdi>
                           </span>
                         </span>
-                        <span className={`shrink-0 text-right font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                        <span className={`shrink-0 text-end font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                           <span className="block">{formatCurrency(enteredAmt, enteredCcy)}</span>
                           {enteredCcy !== t.currency && (
                             <span className="block text-[10px] font-normal text-muted-foreground">
-                              → {formatCurrency(t.amount, t.currency)}
+                              {flowArrow()} {formatCurrency(t.amount, t.currency)}
                             </span>
                           )}
                         </span>
@@ -243,12 +247,12 @@ export function TransactionsByDay({
       {pageDays.length > 1 && (
         <div className="rounded-xl border border-dashed border-border/70 px-3 py-2 text-sm sm:px-4">
           <span className="font-medium">
-            {pageDays.length} days on this page
+            {tr("byDay.daysOnPage", { count: pageDays.length })}
           </span>
           <span className="whitespace-nowrap">
             <span className="mx-1.5 text-muted-foreground/60" aria-hidden>·</span>
             <span className="text-muted-foreground">
-              {pageSum.count} transaction{pageSum.count === 1 ? "" : "s"}
+              {tr("byDay.count", { count: pageSum.count })}
             </span>
           </span>
           <MoneyParts income={pageSum.income} spending={pageSum.spending} currency={currency} />

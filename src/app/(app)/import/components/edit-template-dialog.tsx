@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -47,17 +48,18 @@ type MappingColumnField = Exclude<
   "flipSign" | "ticker" | "portfolioHolding" | "quantity"
 >;
 
-const FIELD_LABELS: Record<MappingColumnField, string> = {
-  date: "Date *",
-  amount: "Amount *",
-  account: "Account",
-  payee: "Payee / Description",
-  category: "Category",
-  currency: "Currency",
-  note: "Note",
-  tags: "Tags",
-  balance: "Balance (running)",
-};
+// Values are catalog keys under importFiles.shared.fields (translated at render).
+const FIELD_LABELS = {
+  date: "shared.fields.dateRequired",
+  amount: "shared.fields.amountRequired",
+  account: "shared.fields.account",
+  payee: "shared.fields.payeeDescription",
+  category: "shared.fields.category",
+  currency: "shared.fields.currency",
+  note: "shared.fields.note",
+  tags: "shared.fields.tags",
+  balance: "shared.fields.balanceRunning",
+} as const satisfies Record<MappingColumnField, string>;
 
 const MAPPING_FIELDS = Object.keys(FIELD_LABELS) as MappingColumnField[];
 
@@ -70,6 +72,7 @@ export function EditTemplateDialog({
   accounts,
   onSaved,
 }: EditTemplateDialogProps) {
+  const t = useTranslations("importFiles");
   const [name, setName] = useState("");
   const [defaultAccount, setDefaultAccount] = useState("");
   const [isDefault, setIsDefault] = useState(false);
@@ -101,15 +104,15 @@ export function EditTemplateDialog({
   const handleSave = async () => {
     if (!template) return;
     if (!name.trim()) {
-      setError("Template name is required");
+      setError(t("templates.errors.nameRequired"));
       return;
     }
     if (!mapping.date) {
-      setError("Date column is required");
+      setError(t("templates.errors.dateRequired"));
       return;
     }
     if (!mapping.amount) {
-      setError("Amount column is required");
+      setError(t("templates.errors.amountRequired"));
       return;
     }
 
@@ -140,7 +143,7 @@ export function EditTemplateDialog({
       onSaved(data as ImportTemplate);
       onOpenChange(false);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to update template");
+      setError(err instanceof Error ? err.message : t("templates.errors.updateFailed"));
     } finally {
       setSaving(false);
     }
@@ -159,26 +162,26 @@ export function EditTemplateDialog({
           the import-options panel is expanded. */}
       <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
-          <DialogTitle>Edit Template</DialogTitle>
+          <DialogTitle>{t("templates.editTitle")}</DialogTitle>
           <DialogDescription>
-            Update this template&apos;s name, default account, column mapping, and parser options.
+            {t("templates.editDescription")}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pe-1">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="edit-tpl-name">Template Name</Label>
+              <Label htmlFor="edit-tpl-name">{t("templates.templateName")}</Label>
               <Input
                 id="edit-tpl-name"
-                placeholder="e.g. TD Chequing, RBC Visa"
+                placeholder={t("templates.namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label>Default Account (optional)</Label>
+              <Label>{t("templates.defaultAccountOptional")}</Label>
               <Select
                 value={defaultAccount || NONE_ACCOUNT}
                 onValueChange={(v) =>
@@ -186,10 +189,10 @@ export function EditTemplateDialog({
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Leave blank to keep per-row account" />
+                  <SelectValue placeholder={t("templates.defaultAccountPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE_ACCOUNT}>— none —</SelectItem>
+                  <SelectItem value={NONE_ACCOUNT}>{t("shared.noneLower")}</SelectItem>
                   {accounts.map((a) => (
                     <SelectItem key={a} value={a}>{a}</SelectItem>
                   ))}
@@ -208,10 +211,10 @@ export function EditTemplateDialog({
             />
             <div className="flex-1">
               <Label htmlFor="edit-tpl-default" className="cursor-pointer text-sm font-medium">
-                Default template
+                {t("templates.defaultTemplate")}
               </Label>
               <p className="text-xs text-muted-foreground">
-                Auto-apply this template when headers match.
+                {t("templates.defaultTemplateHelp")}
               </p>
             </div>
           </div>
@@ -220,7 +223,7 @@ export function EditTemplateDialog({
               upload mode. Defaults to 'detailed' for safety; 'simplified'
               lands rows directly in the bank ledger, skipping staged review. */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Upload Mode</Label>
+            <Label className="text-sm font-medium">{t("templates.uploadMode")}</Label>
             <div className="grid gap-2 sm:grid-cols-2">
               <label
                 className={`flex flex-col gap-1 rounded-lg border p-3 cursor-pointer text-sm transition-colors ${
@@ -238,10 +241,10 @@ export function EditTemplateDialog({
                     onChange={() => setImportMode("detailed")}
                     className="h-4 w-4"
                   />
-                  <span className="font-medium">Detailed</span>
+                  <span className="font-medium">{t("templates.detailed")}</span>
                 </div>
-                <p className="text-xs text-muted-foreground pl-6">
-                  Review the parse on /import/pending before rows land. Recommended for new or messy formats.
+                <p className="text-xs text-muted-foreground ps-6">
+                  {t.rich("templates.detailedHelp", { path: "/import/pending", mono: (c) => <bdi>{c}</bdi> })}
                 </p>
               </label>
               <label
@@ -260,23 +263,23 @@ export function EditTemplateDialog({
                     onChange={() => setImportMode("simplified")}
                     className="h-4 w-4"
                   />
-                  <span className="font-medium">Simplified</span>
+                  <span className="font-medium">{t("templates.simplified")}</span>
                 </div>
-                <p className="text-xs text-muted-foreground pl-6">
-                  Rows land directly in the bank ledger. Categorize on /reconcile. Use only for trusted, clean formats.
+                <p className="text-xs text-muted-foreground ps-6">
+                  {t.rich("templates.simplifiedHelp", { path: "/reconcile", mono: (c) => <bdi>{c}</bdi> })}
                 </p>
               </label>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Column Mapping</Label>
-            <p className="text-xs text-muted-foreground">Map CSV columns to transaction fields.</p>
+            <Label className="text-sm font-medium">{t("shared.columnMapping")}</Label>
+            <p className="text-xs text-muted-foreground">{t("templates.mapHelp")}</p>
             <div className="grid gap-2 sm:grid-cols-2 rounded-lg border p-2">
               {MAPPING_FIELDS.map((field) => (
                 <div key={field} className="flex items-center gap-2 px-2 py-1.5">
                   <span className="w-28 text-xs text-muted-foreground shrink-0">
-                    {FIELD_LABELS[field]}
+                    {t(FIELD_LABELS[field])}
                   </span>
                   <Select
                     value={mapping[field] ?? "__none__"}
@@ -288,7 +291,7 @@ export function EditTemplateDialog({
                       <SelectValue placeholder="—" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">— not mapped —</SelectItem>
+                      <SelectItem value="__none__">{t("shared.notMapped")}</SelectItem>
                       {csvHeaders.map((h) => (
                         <SelectItem key={h} value={h}>{h}</SelectItem>
                       ))}
@@ -301,15 +304,15 @@ export function EditTemplateDialog({
 
           <details className="rounded-lg border bg-muted/30 p-3">
             <summary className="cursor-pointer text-sm font-medium">
-              Import options (skip header / footer rows, date format, default currency)
+              {t("columnMapping.optionsSummary")}
             </summary>
             <div className="mt-3 space-y-3">
               <p className="text-xs text-muted-foreground">
-                Apply these parser knobs whenever this template is used. Leave at defaults for canonical exports.
+                {t("templates.optionsHelp")}
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <Label htmlFor="edit-tpl-skip-h" className="text-xs">Skip N header rows</Label>
+                  <Label htmlFor="edit-tpl-skip-h" className="text-xs">{t("shared.skipHeaderRows")}</Label>
                   <Input
                     id="edit-tpl-skip-h"
                     type="number"
@@ -320,7 +323,7 @@ export function EditTemplateDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="edit-tpl-skip-f" className="text-xs">Skip N footer rows</Label>
+                  <Label htmlFor="edit-tpl-skip-f" className="text-xs">{t("shared.skipFooterRows")}</Label>
                   <Input
                     id="edit-tpl-skip-f"
                     type="number"
@@ -331,20 +334,20 @@ export function EditTemplateDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Date format</Label>
+                  <Label className="text-xs">{t("shared.dateFormat")}</Label>
                   <select
                     value={dateFormatOverride}
                     onChange={(e) => setDateFormatOverride(e.target.value as DateFormatUi)}
                     className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
                   >
-                    <option value="auto">Auto-detect</option>
+                    <option value="auto">{t("shared.autoDetect")}</option>
                     <option value="DD/MM/YYYY">DD/MM/YYYY</option>
                     <option value="MM/DD/YYYY">MM/DD/YYYY</option>
                     <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">Default currency (rows missing one)</Label>
+                  <Label className="text-xs">{t("shared.defaultCurrencyMissing")}</Label>
                   <Select
                     value={defaultCurrency || "__none__"}
                     onValueChange={(v) =>
@@ -352,10 +355,10 @@ export function EditTemplateDialog({
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="— None —" />
+                      <SelectValue placeholder={t("shared.noneOption")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="__none__">— None —</SelectItem>
+                      <SelectItem value="__none__">{t("shared.noneOption")}</SelectItem>
                       {SUPPORTED_CURRENCIES.map((c) => (
                         <SelectItem key={c} value={c}>{c}</SelectItem>
                       ))}
@@ -373,10 +376,9 @@ export function EditTemplateDialog({
                   className="h-4 w-4 mt-0.5 rounded border-gray-300"
                 />
                 <span className="flex-1">
-                  <span className="block text-sm font-medium">Flip sign of amounts</span>
+                  <span className="block text-sm font-medium">{t("shared.flipSign")}</span>
                   <span className="block text-xs text-muted-foreground">
-                    Multiply every amount by -1 on import. Use when this source
-                    exports expenses as positive (or income as negative).
+                    {t("templates.flipSignHelp")}
                   </span>
                 </span>
               </label>
@@ -388,10 +390,10 @@ export function EditTemplateDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
+            {t("shared.cancel")}
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save Changes"}
+            {saving ? t("templates.saving") : t("templates.saveChanges")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -15,6 +15,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -35,30 +37,28 @@ import { exportCsv, type CsvColumn } from "@/lib/csv-export";
 // position; gain inverts (cost − buy_price). short_open = the audit-marker
 // row written when a Sell overflows into a new short lot. The other
 // close_kind values are normal long-position closures + special cases.
-const CLOSE_KIND_META: Record<string, { icon: typeof ArrowDownLeft; label: string; className: string; tooltip: string }> = {
+// Label + tooltip text live in messages (portfolio.realized.kind.<kind>.*).
+type CloseKindKey = "shortOpen" | "shortClose" | "swap" | "currency";
+const CLOSE_KIND_META: Record<string, { icon: typeof ArrowDownLeft; kind: CloseKindKey; className: string }> = {
   short_open: {
     icon: ArrowDownLeft,
-    label: "Short open",
+    kind: "shortOpen",
     className: "border-rose-500 text-rose-600 dark:border-rose-400 dark:text-rose-400",
-    tooltip: "Short opened — a Sell exceeded the open longs and opened a new side='short' lot at the sell price.",
   },
   short_close: {
     icon: ArrowUpLeft,
-    label: "Short close",
+    kind: "shortClose",
     className: "border-amber-500 text-amber-600 dark:border-amber-400 dark:text-amber-400",
-    tooltip: "Short covered — a Buy on this holding/account closed an open short lot. Realized gain = (open cost − buy price) × qty.",
   },
   swap_out: {
     icon: RefreshCw,
-    label: "Swap",
+    kind: "swap",
     className: "border-sky-500 text-sky-600 dark:border-sky-400 dark:text-sky-400",
-    tooltip: "Closure originated from a Swap (sell-out leg of an in-place rebalance).",
   },
   fx_conversion: {
     icon: Coins,
-    label: "Currency",
+    kind: "currency",
     className: "border-violet-500 text-violet-600 dark:border-violet-400 dark:text-violet-400",
-    tooltip: "Currency-on-currency FX gain — a cash lot in this sleeve was closed by an FX conversion. The realized gain in the sleeve currency is 0 (cost=1, proceeds=1); the actual gain shows in the unified display-currency view (toggle above).",
   },
 };
 
@@ -101,13 +101,6 @@ const CURRENT_YEAR = new Date().getFullYear();
 // FINLYNQ-193 — group-by modes for the rolled-up view. "off" keeps the
 // flat one-row-per-closure list (the legacy view).
 type GroupMode = "off" | "holding" | "account" | "holding_account";
-
-const GROUP_MODE_LABELS: Record<GroupMode, string> = {
-  off: "Off",
-  holding: "By holding",
-  account: "By account",
-  holding_account: "Holding + account",
-};
 
 /**
  * One rolled-up group row. Aggregates qty + realized gain across its member
@@ -171,6 +164,7 @@ function buildGroupRows(rows: ApiRow[], mode: GroupMode): GroupRow[] {
 }
 
 export default function RealizedGainsPage() {
+  const t = useTranslations("portfolio");
   const { displayCurrency } = useDisplayCurrency();
   const [taxYear, setTaxYear] = useState<number | null>(CURRENT_YEAR);
   const [term, setTerm] = useState<"all" | "short" | "long">("all");
@@ -319,14 +313,14 @@ export default function RealizedGainsPage() {
     <div className="container mx-auto space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Realized gains</h1>
+          <h1 className="text-2xl font-semibold">{t("realized.title")}</h1>
           <p className="text-sm text-muted-foreground">
-            Lot-level realized gain on every closed sell / transfer-out, per (holding, account).
+            {t("realized.subtitle")}
           </p>
         </div>
         <div className="flex gap-2">
           <Link href="/portfolio" className="text-sm text-muted-foreground hover:underline self-center">
-            ← Overview
+            <span className="inline-block rtl-mirror">←</span> {t("dividends.overview")}
           </Link>
           <Button
             variant="outline"
@@ -334,13 +328,13 @@ export default function RealizedGainsPage() {
             onClick={handleExportCsv}
             disabled={loading || !data || visibleCount === 0}
           >
-            <Download className="mr-2 h-4 w-4" /> CSV
+            <Download className="me-2 h-4 w-4" /> CSV
           </Button>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Tax year:</span>
+        <span className="text-sm text-muted-foreground">{t("realized.taxYear")}</span>
         {yearChoices.map((y) => (
           <Button
             key={y}
@@ -356,41 +350,41 @@ export default function RealizedGainsPage() {
           variant={taxYear === null ? "default" : "outline"}
           onClick={() => setTaxYear(null)}
         >
-          All time
+          {t("realized.allTime")}
         </Button>
-        <span className="ml-4 text-sm text-muted-foreground">Term:</span>
-        {(["all", "short", "long"] as const).map((t) => (
+        <span className="ms-4 text-sm text-muted-foreground">{t("realized.term")}</span>
+        {(["all", "short", "long"] as const).map((tm) => (
           <Button
-            key={t}
+            key={tm}
             size="sm"
-            variant={term === t ? "default" : "outline"}
-            onClick={() => setTerm(t)}
+            variant={term === tm ? "default" : "outline"}
+            onClick={() => setTerm(tm)}
           >
-            {t === "short" ? "Short (≤365d)" : t === "long" ? "Long (>365d)" : "All"}
+            {t(`realized.termOption.${tm}`)}
           </Button>
         ))}
-        <label className="ml-4 flex items-center gap-2 text-sm cursor-pointer">
+        <label className="ms-4 flex items-center gap-2 text-sm cursor-pointer">
           <input
             type="checkbox"
             checked={showUnified}
             onChange={(e) => setShowUnified(e.target.checked)}
             className="h-3.5 w-3.5"
           />
-          <span>Show in {unifiedCurrency}</span>
+          <span>{t("realized.showIn", { currency: unifiedCurrency })}</span>
         </label>
-        <label className="ml-4 flex items-center gap-2 text-sm cursor-pointer">
+        <label className="ms-4 flex items-center gap-2 text-sm cursor-pointer">
           <input
             type="checkbox"
             checked={hideZero}
             onChange={(e) => setHideZero(e.target.checked)}
             className="h-3.5 w-3.5"
           />
-          <span>Hide zero-gain rows</span>
+          <span>{t("realized.hideZero")}</span>
         </label>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Group by:</span>
+        <span className="text-sm text-muted-foreground">{t("dividends.groupBy")}</span>
         {(["off", "holding", "account", "holding_account"] as const).map((m) => (
           <Button
             key={m}
@@ -402,12 +396,12 @@ export default function RealizedGainsPage() {
             disabled={m !== "off" && !showUnified}
             onClick={() => setGroupMode(m)}
           >
-            {GROUP_MODE_LABELS[m]}
+            {t(`realized.groupMode.${m}`)}
           </Button>
         ))}
         {!showUnified && (
           <span className="text-xs text-muted-foreground">
-            Enable “Show in {unifiedCurrency}” to group (avoids summing across native currencies).
+            {t("realized.groupHint", { currency: unifiedCurrency })}
           </span>
         )}
       </div>
@@ -416,11 +410,18 @@ export default function RealizedGainsPage() {
         <CardHeader>
           <CardTitle>
             {loading
-              ? "Loading…"
+              ? t("dividends.loading")
               : data
                 ? grouped
-                  ? `${visibleCount} ${groupMode === "account" ? "account" : groupMode === "holding" ? "holding" : "group"}${visibleCount === 1 ? "" : "s"} · ${visibleRows.length} closed lot${visibleRows.length === 1 ? "" : "s"}`
-                  : `${visibleCount} closed lot${visibleCount === 1 ? "" : "s"}`
+                  ? t(
+                      groupMode === "account"
+                        ? "realized.groupedTitle.account"
+                        : groupMode === "holding"
+                          ? "realized.groupedTitle.holding"
+                          : "realized.groupedTitle.group",
+                      { count: visibleCount, lots: visibleRows.length },
+                    )
+                  : t("realized.closedLots", { count: visibleCount })
                 : "—"}
           </CardTitle>
         </CardHeader>
@@ -437,29 +438,27 @@ export default function RealizedGainsPage() {
                   {unifiedCurrency}
                 </Badge>
               ) : (
-                Object.entries(visibleByCurrency).map(([ccy, t]) => (
+                Object.entries(visibleByCurrency).map(([ccy, tot]) => (
                   <Badge
                     key={ccy}
-                    variant={t.realizedGain >= 0 ? "default" : "destructive"}
+                    variant={tot.realizedGain >= 0 ? "default" : "destructive"}
                     className="px-3 py-1"
                   >
-                    {formatCurrency(t.realizedGain, ccy)} {ccy}
+                    {formatCurrency(tot.realizedGain, ccy)} {ccy}
                   </Badge>
                 ))
               )}
             </div>
           )}
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <p className="text-sm text-muted-foreground">{t("dividends.loading")}</p>
           ) : !data || data.rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No closed lots in this range yet. Lots are created on every new sell / in-kind
-              transfer; pre-Phase-1 history is filled in by the lot backfill admin script.
+              {t("realized.empty")}
             </p>
           ) : visibleCount === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No rows match the current filters. Every closure in this range has a zero
-              realized gain — turn off “Hide zero-gain rows” to see them.
+              {t("realized.allZero")}
             </p>
           ) : grouped ? (
             // FINLYNQ-193 — rolled-up grouped view. Per-share + date columns
@@ -469,32 +468,32 @@ export default function RealizedGainsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  {groupMode !== "account" && <TableHead>Holding</TableHead>}
-                  {groupMode !== "holding" && <TableHead>Account</TableHead>}
-                  <TableHead className="text-right">Closures</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead>Date range</TableHead>
-                  <TableHead className="text-right">Realized ({unifiedCurrency})</TableHead>
+                  {groupMode !== "account" && <TableHead>{t("realized.colHolding")}</TableHead>}
+                  {groupMode !== "holding" && <TableHead>{t("realized.colAccount")}</TableHead>}
+                  <TableHead className="text-end">{t("realized.colClosures")}</TableHead>
+                  <TableHead className="text-end">{t("realized.colQty")}</TableHead>
+                  <TableHead>{t("realized.colDateRange")}</TableHead>
+                  <TableHead className="text-end">{t("realized.colRealizedIn", { currency: unifiedCurrency })}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {groupRows.map((g) => (
                   <TableRow key={g.key}>
                     {groupMode !== "account" && (
-                      <TableCell>{g.holdingLabel}</TableCell>
+                      <TableCell><bdi>{g.holdingLabel}</bdi></TableCell>
                     )}
                     {groupMode !== "holding" && (
-                      <TableCell>{g.accountLabel}</TableCell>
+                      <TableCell><bdi>{g.accountLabel}</bdi></TableCell>
                     )}
-                    <TableCell className="text-right">{g.closureCount}</TableCell>
-                    <TableCell className="text-right">{g.qtyClosed}</TableCell>
+                    <TableCell className="text-end">{g.closureCount}</TableCell>
+                    <TableCell className="text-end">{g.qtyClosed}</TableCell>
                     <TableCell className="font-mono text-xs">
                       {g.earliestClose === g.latestClose
                         ? g.earliestClose
-                        : `${g.earliestClose} → ${g.latestClose}`}
+                        : ltrIsolate(`${g.earliestClose} → ${g.latestClose}`)}
                     </TableCell>
                     <TableCell
-                      className={`text-right font-mono ${
+                      className={`text-end font-mono ${
                         g.realizedGain >= 0 ? "text-green-600" : "text-red-600"
                       }`}
                     >
@@ -508,16 +507,16 @@ export default function RealizedGainsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Closed</TableHead>
-                  <TableHead>Opened</TableHead>
-                  <TableHead>Days</TableHead>
-                  <TableHead>Term</TableHead>
-                  <TableHead>Holding</TableHead>
-                  <TableHead>Account</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Cost / sh</TableHead>
-                  <TableHead className="text-right">Proceeds / sh</TableHead>
-                  <TableHead className="text-right">Realized</TableHead>
+                  <TableHead>{t("realized.colClosed")}</TableHead>
+                  <TableHead>{t("realized.colOpened")}</TableHead>
+                  <TableHead>{t("realized.colDays")}</TableHead>
+                  <TableHead>{t("realized.colTerm")}</TableHead>
+                  <TableHead>{t("realized.colHolding")}</TableHead>
+                  <TableHead>{t("realized.colAccount")}</TableHead>
+                  <TableHead className="text-end">{t("realized.colQty")}</TableHead>
+                  <TableHead className="text-end">{t("realized.colCostPerShare")}</TableHead>
+                  <TableHead className="text-end">{t("realized.colProceedsPerShare")}</TableHead>
+                  <TableHead className="text-end">{t("realized.colRealized")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -531,7 +530,7 @@ export default function RealizedGainsPage() {
                     <TableCell className="text-xs">{r.daysHeld}</TableCell>
                     <TableCell>
                       <Badge variant={r.term === "long" ? "secondary" : "outline"}>
-                        {r.term}
+                        {t(`realized.termBadge.${r.term}`)}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -539,28 +538,28 @@ export default function RealizedGainsPage() {
                         {KindIcon && (
                           <KindIcon className={`h-3.5 w-3.5 ${kindMeta!.className.split(" ").filter(c => c.startsWith("text-")).join(" ")}`} />
                         )}
-                        <span>{r.holdingName ?? `#${r.holdingId}`}</span>
+                        <span><bdi>{r.holdingName ?? `#${r.holdingId}`}</bdi></span>
                         {kindMeta && (
                           <Badge
                             variant="outline"
                             className={`text-[10px] h-4 px-1 ${kindMeta.className}`}
-                            title={kindMeta.tooltip}
+                            title={t(`realized.kind.${kindMeta.kind}.tooltip`)}
                           >
-                            {kindMeta.label}
+                            {t(`realized.kind.${kindMeta.kind}.label`)}
                           </Badge>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>{r.accountName ?? `#${r.accountId}`}</TableCell>
-                    <TableCell className="text-right">{r.qtyClosed}</TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell><bdi>{r.accountName ?? `#${r.accountId}`}</bdi></TableCell>
+                    <TableCell className="text-end">{r.qtyClosed}</TableCell>
+                    <TableCell className="text-end font-mono">
                       {formatCurrency(r.costPerShare, r.currency)}
                     </TableCell>
-                    <TableCell className="text-right font-mono">
+                    <TableCell className="text-end font-mono">
                       {formatCurrency(r.proceedsPerShare, r.currency)}
                     </TableCell>
                     <TableCell
-                      className={`text-right font-mono ${
+                      className={`text-end font-mono ${
                         (showUnified && r.realizedGainInBase != null
                           ? r.realizedGainInBase
                           : r.realizedGain) >= 0

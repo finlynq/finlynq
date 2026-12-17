@@ -14,6 +14,8 @@ import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/currency";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import { Calculator, PiggyBank, GraduationCap, Percent, ArrowRight, Lightbulb } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 
 type TaxData = {
   tfsa: { totalRoom: number; used: number; remaining: number; currentYearLimit: number };
@@ -24,6 +26,7 @@ type TaxData = {
 };
 
 function TaxPageContent() {
+  const t = useTranslations("tax");
   const { displayCurrency } = useDisplayCurrency();
   const [data, setData] = useState<TaxData | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -60,11 +63,11 @@ function TaxPageContent() {
   if (loadError) return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Tax Optimization</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
       </div>
       <Card>
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          We couldn&apos;t load your tax data. Please refresh to try again.
+          {t("loadError")}
         </CardContent>
       </Card>
     </div>
@@ -84,8 +87,8 @@ function TaxPageContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Tax Optimization</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Maximize your tax-advantaged accounts and minimize your tax bill</p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">{t("subtitle")}</p>
       </div>
 
       {/* Contribution Room */}
@@ -94,7 +97,7 @@ function TaxPageContent() {
           <CardContent className="pt-5">
             <div className="flex items-start justify-between mb-3">
               <div>
-                <p className="text-xs font-medium text-muted-foreground">TFSA Room</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("tfsa.room")}</p>
                 <p className="text-2xl font-bold tracking-tight mt-1">{formatCurrency(data.tfsa.remaining, displayCurrency)}</p>
               </div>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
@@ -103,11 +106,11 @@ function TaxPageContent() {
             </div>
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Used: {formatCurrency(data.tfsa.used, displayCurrency)}</span>
-                <span className="font-semibold">{Math.round(tfsaPct)}%</span>
+                <span>{t("tfsa.used", { amount: formatCurrency(data.tfsa.used, displayCurrency) })}</span>
+                <span className="font-semibold">{ltrIsolate(`${Math.round(tfsaPct)}%`)}</span>
               </div>
               <Progress value={tfsaPct} className="h-2.5" />
-              <p className="text-[11px] text-muted-foreground">Total room: {formatCurrency(data.tfsa.totalRoom, displayCurrency)} &middot; This year: {formatCurrency(data.tfsa.currentYearLimit, displayCurrency)}</p>
+              <p className="text-[11px] text-muted-foreground">{t("tfsa.totals", { total: formatCurrency(data.tfsa.totalRoom, displayCurrency), thisYear: formatCurrency(data.tfsa.currentYearLimit, displayCurrency) })}</p>
             </div>
           </CardContent>
         </Card>
@@ -115,28 +118,28 @@ function TaxPageContent() {
           <CardContent className="pt-5">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground">RESP Grant</p>
-                <p className="text-2xl font-bold tracking-tight text-emerald-600 mt-1">{formatCurrency(data.resp.grantExample, displayCurrency)}/yr</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("resp.grant")}</p>
+                <p className="text-2xl font-bold tracking-tight text-emerald-600 mt-1">{t("resp.perYear", { amount: formatCurrency(data.resp.grantExample, displayCurrency) })}</p>
               </div>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400">
                 <GraduationCap className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">CESG: 20% on first $2,500/year (max $500/yr, $7,200 lifetime)</p>
+            <p className="text-[11px] text-muted-foreground mt-2">{t("resp.cesg")}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-5">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground">Marginal Rate @ $100K</p>
-                <p className="text-2xl font-bold tracking-tight mt-1">{data.marginalRates.at100k.combined}%</p>
+                <p className="text-xs font-medium text-muted-foreground">{t("marginal.at100k")}</p>
+                <p className="text-2xl font-bold tracking-tight mt-1">{ltrIsolate(`${data.marginalRates.at100k.combined}%`)}</p>
               </div>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
                 <Percent className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">Federal: {data.marginalRates.at100k.federal}% &middot; Provincial: {data.marginalRates.at100k.provincial}%</p>
+            <p className="text-[11px] text-muted-foreground mt-2">{t("marginal.split", { federal: ltrIsolate(`${data.marginalRates.at100k.federal}%`), provincial: ltrIsolate(`${data.marginalRates.at100k.provincial}%`) })}</p>
           </CardContent>
         </Card>
       </div>
@@ -149,31 +152,31 @@ function TaxPageContent() {
               <Calculator className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">RRSP vs TFSA Calculator</CardTitle>
-              <CardDescription>Compare the tax benefit of contributing to RRSP vs TFSA</CardDescription>
+              <CardTitle className="text-base">{t("compare.title")}</CardTitle>
+              <CardDescription>{t("compare.description")}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <div className="flex items-end gap-4 mb-4 flex-wrap">
             <div>
-              <Label className="text-xs text-muted-foreground">Annual Income</Label>
+              <Label className="text-xs text-muted-foreground">{t("compare.income")}</Label>
               <Input type="number" value={income} onChange={(e) => setIncome(e.target.value)} className="mt-1" />
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Contribution Amount</Label>
+              <Label className="text-xs text-muted-foreground">{t("compare.contribution")}</Label>
               <Input type="number" value={contribution} onChange={(e) => setContribution(e.target.value)} className="mt-1" />
             </div>
-            <Button onClick={compareRrspTfsa}>Compare</Button>
+            <Button onClick={compareRrspTfsa}>{t("compare.run")}</Button>
           </div>
           {comparison && (
             <div className="space-y-3 p-4 bg-muted/50 rounded-xl border border-dashed">
               <div className="flex justify-between items-center">
-                <span className="font-medium text-sm">RRSP Tax Refund:</span>
+                <span className="font-medium text-sm">{t("compare.rrspRefund")}</span>
                 <span className="font-bold text-emerald-600 text-lg">{formatCurrency(comparison.rrspBenefit, displayCurrency)}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="font-medium text-sm">TFSA Benefit:</span>
+                <span className="font-medium text-sm">{t("compare.tfsaBenefit")}</span>
                 <span className="text-sm text-muted-foreground">{comparison.tfsaBenefit}</span>
               </div>
               <Separator />
@@ -194,8 +197,8 @@ function TaxPageContent() {
               <Percent className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">Marginal Tax Rates (Ontario)</CardTitle>
-              <CardDescription>Combined federal and provincial rates</CardDescription>
+              <CardTitle className="text-base">{t("marginal.title")}</CardTitle>
+              <CardDescription>{t("marginal.description")}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -203,19 +206,19 @@ function TaxPageContent() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-xs">Income Level</TableHead>
-                <TableHead className="text-xs">Federal</TableHead>
-                <TableHead className="text-xs">Provincial</TableHead>
-                <TableHead className="text-xs">Combined</TableHead>
+                <TableHead className="text-xs">{t("marginal.incomeLevel")}</TableHead>
+                <TableHead className="text-xs">{t("marginal.federal")}</TableHead>
+                <TableHead className="text-xs">{t("marginal.provincial")}</TableHead>
+                <TableHead className="text-xs">{t("marginal.combined")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {Object.entries(data.marginalRates).map(([key, rates]) => (
                 <TableRow key={key} className="hover:bg-muted/30">
-                  <TableCell className="font-medium text-sm">{key.replace("at", "$").replace("k", ",000")}</TableCell>
-                  <TableCell className="text-sm tabular-nums">{rates.federal}%</TableCell>
-                  <TableCell className="text-sm tabular-nums">{rates.provincial}%</TableCell>
-                  <TableCell className="font-bold text-sm tabular-nums">{rates.combined}%</TableCell>
+                  <TableCell className="font-medium text-sm">{ltrIsolate(key.replace("at", "$").replace("k", ",000"))}</TableCell>
+                  <TableCell className="text-sm tabular-nums">{ltrIsolate(`${rates.federal}%`)}</TableCell>
+                  <TableCell className="text-sm tabular-nums">{ltrIsolate(`${rates.provincial}%`)}</TableCell>
+                  <TableCell className="font-bold text-sm tabular-nums">{ltrIsolate(`${rates.combined}%`)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -232,8 +235,8 @@ function TaxPageContent() {
                 <Lightbulb className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-base">Asset Location Advice</CardTitle>
-                <CardDescription>Optimize which holdings go in which account type for tax efficiency</CardDescription>
+                <CardTitle className="text-base">{t("assetLocation.title")}</CardTitle>
+                <CardDescription>{t("assetLocation.description")}</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -243,11 +246,11 @@ function TaxPageContent() {
                 <div key={i} className="p-3.5 border rounded-xl hover:bg-muted/30 transition-colors">
                   <div className="flex items-center gap-2 mb-2">
                     <Badge variant="secondary" className="font-mono text-xs">{a.symbol}</Badge>
-                    <span className="font-medium text-sm">{a.holding}</span>
+                    <span className="font-medium text-sm"><bdi>{a.holding}</bdi></span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="text-muted-foreground">Currently in:</span>
-                    <span className="font-medium">{a.currentAccount}</span>
+                    <span className="text-muted-foreground">{t("assetLocation.currentlyIn")}</span>
+                    <span className="font-medium"><bdi>{a.currentAccount}</bdi></span>
                     <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
                     <Badge>{a.recommendedAccountType}</Badge>
                   </div>

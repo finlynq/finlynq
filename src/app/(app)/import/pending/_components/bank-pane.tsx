@@ -9,6 +9,7 @@
  * threaded in, so this component stays a presentational wrapper.
  */
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Check, Flag, X as XIcon, Trash2 } from "lucide-react";
 import { DbPane, type DbTransactionRow } from "@/components/import/reconcile/db-pane";
@@ -39,6 +40,8 @@ export function BankPane({
   flagDbRow: (transactionId: number) => void;
   unflagDbRow: (transactionId: number) => void;
 }) {
+  const t = useTranslations("import.staging.bankPane");
+  const tb = useTranslations("import.reconcile.bankPane");
   return (
     <DbPane
       rows={dbRows}
@@ -70,8 +73,8 @@ export function BankPane({
             variant="ghost"
             onClick={() => void deleteBankRow(r.id, null)}
             disabled={deleteBusy}
-            title="Delete this bank-ledger row"
-            aria-label="Delete bank row"
+            title={tb("deleteTitle")}
+            aria-label={tb("deleteAria")}
             className="h-7 w-7 p-0 text-muted-foreground hover:text-rose-700"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -82,7 +85,7 @@ export function BankPane({
             return (
               <div className="flex items-center justify-end gap-1">
                 <span className="text-[10px] text-muted-foreground italic">
-                  already linked
+                  {t("alreadyLinked")}
                 </span>
                 {deleteBtn}
               </div>
@@ -92,7 +95,7 @@ export function BankPane({
             return (
               <div className="flex items-center justify-end gap-1">
                 <span className="text-[10px] text-muted-foreground italic">
-                  bank-only
+                  {t("bankOnly")}
                 </span>
                 {deleteBtn}
               </div>
@@ -107,8 +110,8 @@ export function BankPane({
                 disabled={linkBusy}
                 className="h-7 px-2"
               >
-                <Check className="h-3.5 w-3.5 mr-1" />
-                Pick
+                <Check className="h-3.5 w-3.5 me-1" />
+                {t("pick")}
               </Button>
               {deleteBtn}
             </div>
@@ -135,7 +138,7 @@ export function BankPane({
                 onClick={() => unflagDbRow(txId)}
                 disabled={flagBusy}
                 className="h-7 px-2 text-rose-700"
-                title="Remove 'missing from statement' flag"
+                title={t("removeFlag")}
               >
                 <XIcon className="h-3.5 w-3.5" />
               </Button>
@@ -151,7 +154,7 @@ export function BankPane({
               onClick={() => flagDbRow(txId)}
               disabled={flagBusy}
               className="h-7 px-2 text-muted-foreground hover:text-rose-700"
-              title="Mark as missing from this statement"
+              title={t("markMissing")}
             >
               <Flag className="h-3.5 w-3.5" />
             </Button>

@@ -12,6 +12,7 @@
  * category attribute, read only) or one attribute's values.
  */
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Network, Settings2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,7 +24,7 @@ import { useDisplayCurrency } from "@/components/currency-provider";
 import { getCurrentMonth, getMonthLabel } from "@/lib/currency";
 import { shiftMonth } from "@/lib/budgets/lines";
 import type { BudgetMonth } from "@/lib/budgets/month";
-import { budgetApi } from "./_components/budget-api";
+import { useBudgetApi } from "./_components/budget-api";
 import { AttributeSection, DebtSection, IncomeSection, SpendingSection, type BudgetFilter, type RowActions } from "./_components/budget-rows";
 import { FillDialog, type FillScope } from "./_components/fill-dialog";
 import { BudgetSettingsDialog } from "./_components/budget-settings-dialog";
@@ -47,6 +48,8 @@ function readCollapsed(): Set<string> {
 }
 
 export default function BudgetsPage() {
+  const t = useTranslations("budgets.page");
+  const budgetApi = useBudgetApi();
   const { displayCurrency } = useDisplayCurrency();
   const [month, setMonth] = useState(getCurrentMonth());
   // `?month=YYYY-MM` (the dashboard's Budgets card links here with its month)
@@ -108,7 +111,7 @@ export default function BudgetsPage() {
       .structure()
       .then((v) => setAttributes(v.attributes))
       .catch(() => {});
-  }, [leaf]);
+  }, [leaf, budgetApi]);
 
   function chooseView(id: number | null) {
     setViewAttr(id);
@@ -154,10 +157,10 @@ export default function BudgetsPage() {
         await work();
         await reload(true);
       } catch (e) {
-        setActionError(e instanceof Error ? e.message : "Couldn't save");
+        setActionError(e instanceof Error ? e.message : t("couldntSave"));
       }
     },
-    [reload],
+    [reload, t],
   );
 
   const actions: RowActions = {
@@ -168,7 +171,7 @@ export default function BudgetsPage() {
     categorySettings: (categoryId, patch) => void run(() => budgetApi.settings({ target: { categoryId }, month, ...patch })),
     groupSettings: (group, patch) => {
       if (patch.byGroup === true) {
-        setGroupToMerge({ group, label: group || "Other" });
+        setGroupToMerge({ group, label: group || t("otherGroup") });
         return;
       }
       void run(() => budgetApi.settings({ target: { group }, month, ...patch }));
@@ -199,13 +202,13 @@ export default function BudgetsPage() {
       const res = await budgetApi.settings({ target: { group: groupToMerge.group }, month, byGroup: true });
       setNotice(
         res.movedBudgets
-          ? `${groupToMerge.label} is now one budget line. ${res.movedBudgets} category budget${res.movedBudgets === 1 ? "" : "s"} from ${getMonthLabel(month)} on were added into it.`
-          : `${groupToMerge.label} is now one budget line.`,
+          ? t("mergedMoved", { label: groupToMerge.label, count: res.movedBudgets, month: getMonthLabel(month) })
+          : t("merged", { label: groupToMerge.label }),
       );
       setGroupToMerge(null);
       await reload(true);
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "Couldn't save");
+      setActionError(e instanceof Error ? e.message : t("couldntSave"));
     } finally {
       setMerging(false);
     }
@@ -219,13 +222,13 @@ export default function BudgetsPage() {
       const res = await budgetApi.settings({ target: { valueId: valueToMerge.valueId }, month, byGroup: true });
       setNotice(
         res.movedBudgets
-          ? `${valueToMerge.name} is now one budget line. ${res.movedBudgets} category budget${res.movedBudgets === 1 ? "" : "s"} from ${getMonthLabel(month)} on were added into it.`
-          : `${valueToMerge.name} is now one budget line.`,
+          ? t("mergedMoved", { label: valueToMerge.name, count: res.movedBudgets, month: getMonthLabel(month) })
+          : t("merged", { label: valueToMerge.name }),
       );
       setValueToMerge(null);
       await reload(true);
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "Couldn't save");
+      setActionError(e instanceof Error ? e.message : t("couldntSave"));
     } finally {
       setMerging(false);
     }
@@ -235,8 +238,8 @@ export default function BudgetsPage() {
   if (loadError || !data) {
     return (
       <ErrorState
-        title="Couldn't load the budget"
-        message="We couldn't load your budget. Please try again."
+        title={t("loadErrorTitle")}
+        message={t("loadErrorMessage")}
         onRetry={() => void reload()}
       />
     );
@@ -244,10 +247,10 @@ export default function BudgetsPage() {
 
   const cur = data.currency;
   const chips: Array<{ key: BudgetFilter; label: string; count?: number }> = [
-    { key: "all", label: "All" },
-    { key: "unbudgeted", label: "Not budgeted", count: data.counts.notBudgeted },
-    { key: "over", label: "Overspent", count: data.counts.overspent },
-    { key: "upcoming", label: "Due later", count: data.counts.withUpcoming },
+    { key: "all", label: t("filters.all") },
+    { key: "unbudgeted", label: t("filters.notBudgeted"), count: data.counts.notBudgeted },
+    { key: "over", label: t("filters.overspent"), count: data.counts.overspent },
+    { key: "upcoming", label: t("filters.dueLater"), count: data.counts.withUpcoming },
   ];
 
   const filterChips = (
@@ -255,7 +258,7 @@ export default function BudgetsPage() {
     <div
       className="flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       role="group"
-      aria-label="Show"
+      aria-label={t("filters.aria")}
     >
       {chips.map((c) => {
         const active = filter === c.key;
@@ -274,7 +277,7 @@ export default function BudgetsPage() {
             }`}
           >
             {c.label}
-            {c.count != null && <span className="ml-1.5 font-mono tabular-nums">{c.count}</span>}
+            {c.count != null && <span className="ms-1.5 font-mono tabular-nums">{c.count}</span>}
           </button>
         );
       })}
@@ -287,36 +290,36 @@ export default function BudgetsPage() {
       <OnboardingTips page="budgets" />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Budgets</h1>
+          <h1 className="text-2xl font-bold">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Plan the month&apos;s money in and out: income, spending and loan payments.
+            {t("subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setStructureOpen(true)}>
-            <Network className="mr-1 h-4 w-4" />
-            {data.structure.kind === "attribute" ? `By ${data.structure.attributeName}` : data.structure.kind === "leaf" ? "By category" : "Structure"}
+            <Network className="me-1 h-4 w-4" />
+            {data.structure.kind === "attribute" ? t("structureByAttribute", { name: data.structure.attributeName ?? "" }) : data.structure.kind === "leaf" ? t("structureByCategory") : t("structure")}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>
-            <Settings2 className="mr-1 h-4 w-4" /> What counts
+            <Settings2 className="me-1 h-4 w-4" /> {t("whatCounts")}
           </Button>
-          <Button size="sm" onClick={() => setFill({ scope: { kind: "all", label: "all spending lines" }, section: "spending" })}>
-            <Wand2 className="mr-1 h-4 w-4" /> Fill budgets
+          <Button size="sm" onClick={() => setFill({ scope: { kind: "all", label: t("allSpendingLines") }, section: "spending" })}>
+            <Wand2 className="me-1 h-4 w-4" /> {t("fillBudgets")}
           </Button>
         </div>
       </div>
 
       <div className="inline-flex items-center gap-1 rounded-xl border bg-card px-1.5 py-1">
-        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
+        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t("previousMonth")} onClick={() => setMonth(shiftMonth(month, -1))}>
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <h2 className="min-w-28 text-center text-sm font-semibold">{getMonthLabel(month)}</h2>
-        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
+        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t("nextMonth")} onClick={() => setMonth(shiftMonth(month, 1))}>
           <ChevronRight className="h-4 w-4" />
         </Button>
         {month !== getCurrentMonth() && (
           <Button variant="ghost" size="sm" className="h-8" onClick={() => setMonth(getCurrentMonth())}>
-            This month
+            {t("thisMonth")}
           </Button>
         )}
       </div>
@@ -325,16 +328,16 @@ export default function BudgetsPage() {
 
       {data.structure.kind === "leaf" && attributes.length > 0 && (
         <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">View by</span>
+          <span className="text-muted-foreground">{t("viewBy")}</span>
           <Select
             value={viewAttr && attributes.some((a) => a.id === viewAttr) ? String(viewAttr) : "categories"}
             onValueChange={(v) => chooseView(!v || v === "categories" ? null : Number(v))}
           >
-            <SelectTrigger className="h-8 w-56" aria-label="View the budget by">
+            <SelectTrigger className="h-8 w-56" aria-label={t("viewByAria")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="categories">Categories</SelectItem>
+              <SelectItem value="categories">{t("categories")}</SelectItem>
               {attributes.map((a) => (
                 <SelectItem key={a.id} value={String(a.id)}>
                   {a.name}
@@ -349,25 +352,25 @@ export default function BudgetsPage() {
         <div className="flex items-start justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
           <span>{notice}</span>
           <button type="button" className="text-xs underline" onClick={() => setNotice("")}>
-            Dismiss
+            {t("dismiss")}
           </button>
         </div>
       )}
       {fillOffer && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-          <span>The new lines start empty. Fill them from what you actually spent?</span>
+          <span>{t("fillOffer")}</span>
           <span className="flex gap-2">
             <Button
               size="sm"
               onClick={() => {
                 setFillOffer(false);
-                setFill({ scope: { kind: "all", label: "all spending lines" }, section: "spending" });
+                setFill({ scope: { kind: "all", label: t("allSpendingLines") }, section: "spending" });
               }}
             >
-              Fill from actuals
+              {t("fillFromActuals")}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setFillOffer(false)}>
-              Not now
+              {t("notNow")}
             </Button>
           </span>
         </div>
@@ -398,7 +401,7 @@ export default function BudgetsPage() {
 
       {data.excluded.length > 0 && (
         <button type="button" onClick={() => setSettingsOpen(true)} className="text-xs text-muted-foreground hover:underline">
-          {data.excluded.length} categor{data.excluded.length === 1 ? "y is" : "ies are"} left out of the budget
+          {t("excludedCount", { count: data.excluded.length })}
         </button>
       )}
 
@@ -427,13 +430,13 @@ export default function BudgetsPage() {
         open={structureOpen}
         onOpenChange={setStructureOpen}
         data={data}
-        onChanged={(label) => {
+        onChanged={(label, byAttribute) => {
           setStructureOpen(false);
           if (label) {
-            setNotice(`Your budget is now built on ${label}.`);
+            setNotice(t("structureNotice", { label }));
             // Category budgets carry over to the other structures; only an
             // attribute's value lines start empty.
-            setFillOffer(label !== "categories" && label !== "category groups");
+            setFillOffer(byAttribute);
           }
           void reload(true);
         }}
@@ -443,15 +446,9 @@ export default function BudgetsPage() {
       <ConfirmDialog
         open={valueToMerge != null}
         onOpenChange={(o) => !o && setValueToMerge(null)}
-        title={`Budget ${valueToMerge?.name ?? ""} as one line`}
-        description={
-          <>
-            Its categories and the values under it stop having budgets of their own; their money adds up into one budget (money
-            the other way nets against it). Budgets from {getMonthLabel(month)} on are added together into the new line, and
-            earlier months stay as they are.
-          </>
-        }
-        confirmLabel="Budget as one line"
+        title={t("mergeTitle", { name: valueToMerge?.name ?? "" })}
+        description={t("mergeValueDescription", { month: getMonthLabel(month) })}
+        confirmLabel={t("mergeConfirm")}
         busy={merging}
         onConfirm={confirmValueMerge}
       />
@@ -466,14 +463,9 @@ export default function BudgetsPage() {
       <ConfirmDialog
         open={groupToMerge != null}
         onOpenChange={(o) => !o && setGroupToMerge(null)}
-        title={`Budget ${groupToMerge?.label ?? ""} as one line`}
-        description={
-          <>
-            Its categories stop having budgets of their own; their spending adds up into one group budget. Category budgets
-            from {getMonthLabel(month)} on are added together into the group&apos;s, and earlier months stay as they are.
-          </>
-        }
-        confirmLabel="Budget as one line"
+        title={t("mergeTitle", { name: groupToMerge?.label ?? "" })}
+        description={t("mergeGroupDescription", { month: getMonthLabel(month) })}
+        confirmLabel={t("mergeConfirm")}
         busy={merging}
         onConfirm={confirmMerge}
       />

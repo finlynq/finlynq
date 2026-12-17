@@ -17,9 +17,10 @@
  */
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { ColumnFilterPopover as SharedColumnFilterPopover } from "@/components/ui/column-filter";
 import type { FilterOption } from "@/lib/table-filters";
-import { labelForSource, SOURCES } from "@/lib/tx-source";
+import { SOURCES } from "@/lib/tx-source";
 import type { ColumnId as SharedColumnId, FilterType } from "@/lib/transactions/columns";
 import type { ColFilterShape } from "../_types";
 import { NO_CATEGORY_FILTER_LABEL, NO_CATEGORY_FILTER_VALUE } from "@/lib/transactions/category-filter";
@@ -39,13 +40,14 @@ export function ColumnFilterPopover({
   accounts: Array<{ id: number; name: string; type?: string | null; alias?: string | null }>;
   categories: Array<{ id: number; name: string }>;
 }) {
+  const tr = useTranslations("transactions");
   // The four enum columns the transactions table offers. Values stay strings
   // and keep their exact prior meaning (ids for account/category, the raw
   // source token, the account type) because they feed buildTransactionQuery.
   const options: FilterOption[] = useMemo(() => {
     switch (columnId) {
       case "source":
-        return SOURCES.map((s) => ({ value: s, label: labelForSource(s) }));
+        return SOURCES.map((s) => ({ value: s, label: tr(`sources.${s}`) }));
       case "category":
         // GH #454 — "(Blank)" first: rows with no category at all.
         return [
@@ -61,7 +63,7 @@ export function ColumnFilterPopover({
       default:
         return [];
     }
-  }, [columnId, accounts, categories]);
+  }, [columnId, accounts, categories, tr]);
 
   return (
     <SharedColumnFilterPopover

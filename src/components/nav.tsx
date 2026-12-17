@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import { useTranslations, type Messages } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -44,56 +45,59 @@ import type { LucideIcon } from "lucide-react";
 import { FinlynqLogo } from "@/components/FinlynqLogo";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; color: string; mode?: "prod" | "dev" };
+type NavItemKey = keyof Messages["nav"]["items"];
+type NavGroupKey = keyof Messages["nav"]["groups"];
+
+type NavItem = { href: string; label: NavItemKey; icon: LucideIcon; color: string; mode?: "prod" | "dev" };
 
 // Single-accent system: active items glow amber (`text-primary`) to match the
 // landing's restraint. Inactive icons use the sidebar-foreground muted tones.
 const ACTIVE_ACCENT = "text-primary";
 
-const navGroups: { label: string; items: NavItem[] }[] = [
+const navGroups: { label: NavGroupKey | ""; items: NavItem[] }[] = [
   {
     label: "",
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/whats-new", label: "What's New", icon: Megaphone, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/connect", label: "MCP Guide", icon: Bot, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/chat", label: "AI Chat", icon: MessageSquare, color: ACTIVE_ACCENT, mode: "dev" },
+      { href: "/dashboard", label: "dashboard", icon: LayoutDashboard, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/whats-new", label: "whatsNew", icon: Megaphone, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/connect", label: "mcpGuide", icon: Bot, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/chat", label: "aiChat", icon: MessageSquare, color: ACTIVE_ACCENT, mode: "dev" },
     ],
   },
   {
-    label: "Tracking",
+    label: "tracking",
     items: [
-      { href: "/transactions", label: "Transactions", icon: ArrowLeftRight, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/budgets", label: "Budgets", icon: PiggyBank, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/goals", label: "Goals", icon: Target, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/transactions", label: "transactions", icon: ArrowLeftRight, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/budgets", label: "budgets", icon: PiggyBank, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/goals", label: "goals", icon: Target, color: ACTIVE_ACCENT, mode: "prod" },
       // Subscriptions + Bill Calendar merged (2026-10): the calendar is a view
       // of this page (/calendar redirects to ?view=calendar). Out of dev mode.
-      { href: "/subscriptions", label: "Subscriptions", icon: CreditCard, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/subscriptions", label: "subscriptions", icon: CreditCard, color: ACTIVE_ACCENT, mode: "prod" },
     ],
   },
   {
-    label: "Wealth",
+    label: "wealth",
     items: [
-      { href: "/accounts", label: "Accounts", icon: Wallet, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/portfolio", label: "Portfolio", icon: TrendingUp, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/loans", label: "Loans & Debt", icon: Landmark, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/accounts", label: "accounts", icon: Wallet, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/portfolio", label: "portfolio", icon: TrendingUp, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/loans", label: "loans", icon: Landmark, color: ACTIVE_ACCENT, mode: "prod" },
     ],
   },
   {
-    label: "Analysis",
+    label: "analysis",
     items: [
-      { href: "/reports", label: "Reports", icon: FileText, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/categories", label: "Categories", icon: ChartPie, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/tax", label: "Tax", icon: Calculator, color: ACTIVE_ACCENT, mode: "dev" },
+      { href: "/reports", label: "reports", icon: FileText, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/categories", label: "categories", icon: ChartPie, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/tax", label: "tax", icon: Calculator, color: ACTIVE_ACCENT, mode: "dev" },
     ],
   },
   {
-    label: "Planning",
+    label: "planning",
     items: [
       // Forecast (plan/forecast-scenarios.md): budget + loans projected over years. Out of dev mode.
-      { href: "/forecast", label: "Forecast", icon: LineChartIcon, color: ACTIVE_ACCENT, mode: "prod" },
-      { href: "/scenarios", label: "Scenarios", icon: GitBranch, color: ACTIVE_ACCENT, mode: "dev" },
-      { href: "/fire", label: "FIRE Calculator", icon: FlameKindling, color: ACTIVE_ACCENT, mode: "dev" },
+      { href: "/forecast", label: "forecast", icon: LineChartIcon, color: ACTIVE_ACCENT, mode: "prod" },
+      { href: "/scenarios", label: "scenarios", icon: GitBranch, color: ACTIVE_ACCENT, mode: "dev" },
+      { href: "/fire", label: "fire", icon: FlameKindling, color: ACTIVE_ACCENT, mode: "dev" },
     ],
   },
 ];
@@ -103,26 +107,26 @@ const toolLinks: NavItem[] = [
   // account-anchored money-in surface (upload + staging + reconcile tabs).
   // The standalone /reconcile link was folded in (it's the Reconcile tab);
   // /reconcile + /inbox + /import/reconcile redirect here (next.config.ts).
-  { href: "/import", label: "Import", icon: Upload, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/api-docs", label: "API Docs", icon: FileText, color: ACTIVE_ACCENT, mode: "dev" },
-  { href: "/admin", label: "Admin", icon: ShieldCheck, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/admin/inbox", label: "Admin Inbox", icon: Inbox, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/admin/email-inbox", label: "Email Oversight", icon: Mailbox, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/admin/price-cache", label: "Rate Cache", icon: Database, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/admin/api-log", label: "API Log", icon: Activity, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/admin/system", label: "Server Health", icon: Server, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/admin/diagnostics", label: "Diagnostics", icon: ScrollText, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/admin/announcements", label: "Announcements", icon: Megaphone, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/admin/feedback", label: "Feedback", icon: MessageCircle, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/feedback", label: "Your feedback", icon: MessageCircle, color: ACTIVE_ACCENT, mode: "prod" },
-  { href: "/settings", label: "Settings", icon: Settings, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/import", label: "import", icon: Upload, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/api-docs", label: "apiDocs", icon: FileText, color: ACTIVE_ACCENT, mode: "dev" },
+  { href: "/admin", label: "admin", icon: ShieldCheck, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/admin/inbox", label: "adminInbox", icon: Inbox, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/admin/email-inbox", label: "emailOversight", icon: Mailbox, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/admin/price-cache", label: "rateCache", icon: Database, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/admin/api-log", label: "apiLog", icon: Activity, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/admin/system", label: "serverHealth", icon: Server, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/admin/diagnostics", label: "diagnostics", icon: ScrollText, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/admin/announcements", label: "announcements", icon: Megaphone, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/admin/feedback", label: "feedback", icon: MessageCircle, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/feedback", label: "yourFeedback", icon: MessageCircle, color: ACTIVE_ACCENT, mode: "prod" },
+  { href: "/settings", label: "settings", icon: Settings, color: ACTIVE_ACCENT, mode: "prod" },
 ];
 
 const mobileBarItems: NavItem[] = [
-  { href: "/dashboard", label: "Home", icon: LayoutDashboard, color: ACTIVE_ACCENT },
-  { href: "/transactions", label: "Txns", icon: ArrowLeftRight, color: ACTIVE_ACCENT },
-  { href: "/import", label: "Import", icon: Upload, color: ACTIVE_ACCENT },
-  { href: "/budgets", label: "Budgets", icon: PiggyBank, color: ACTIVE_ACCENT },
+  { href: "/dashboard", label: "home", icon: LayoutDashboard, color: ACTIVE_ACCENT },
+  { href: "/transactions", label: "txns", icon: ArrowLeftRight, color: ACTIVE_ACCENT },
+  { href: "/import", label: "import", icon: Upload, color: ACTIVE_ACCENT },
+  { href: "/budgets", label: "budgets", icon: PiggyBank, color: ACTIVE_ACCENT },
 ];
 
 const allFlatItems = navGroups.flatMap((g) => g.items).concat(toolLinks);
@@ -138,6 +142,7 @@ export function Nav() {
   const [unread, setUnread] = useState(0);
   const [feedbackUnread, setFeedbackUnread] = useState(0);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const t = useTranslations("nav");
 
   const handleSignOut = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -212,7 +217,7 @@ export function Nav() {
       <Link
         key={item.href}
         href={item.href}
-        title={!showLabel ? item.label : undefined}
+        title={!showLabel ? t(`items.${item.label}`) : undefined}
         aria-current={isActive ? "page" : undefined}
         onClick={() => setMobileOpen(false)}
         className={cn(
@@ -224,7 +229,7 @@ export function Nav() {
         )}
       >
         {isActive && (
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-sidebar-primary shadow-[0_0_8px_2px] shadow-sidebar-primary/30" />
+          <div className="absolute start-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-sidebar-primary shadow-[0_0_8px_2px] shadow-sidebar-primary/30" />
         )}
         <item.icon className={cn(
           "h-[18px] w-[18px] shrink-0 transition-all duration-200",
@@ -232,15 +237,15 @@ export function Nav() {
         )} />
         {/* Collapsed-sidebar unread dot (What's New + Your feedback) */}
         {!showLabel && badge > 0 && (
-          <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary" />
+          <span className="absolute end-1 top-1 h-2 w-2 rounded-full bg-primary" />
         )}
-        {showLabel && <span className="truncate">{item.label}</span>}
+        {showLabel && <span className="truncate">{t(`items.${item.label}`)}</span>}
         {showLabel && badge > 0 ? (
-          <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
+          <span className="ms-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
             {badge}
           </span>
         ) : (
-          showLabel && isActive && <div className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary animate-pulse" />
+          showLabel && isActive && <div className="ms-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary animate-pulse" />
         )}
       </Link>
     );
@@ -248,9 +253,9 @@ export function Nav() {
 
   const sidebar = (
     <nav
-      aria-label="Main navigation"
+      aria-label={t("mainNavigation")}
       className={cn(
-        "hidden md:flex flex-col bg-sidebar h-screen sticky top-0 border-r border-sidebar-border/50 transition-[width] duration-200 ease-in-out overflow-hidden",
+        "hidden md:flex flex-col bg-sidebar h-screen sticky top-0 border-e border-sidebar-border/50 transition-[width] duration-200 ease-in-out overflow-hidden",
         collapsed ? "w-14" : "w-60"
       )}
     >
@@ -262,7 +267,7 @@ export function Nav() {
         {!collapsed && (
           <div className="overflow-hidden">
             <span className="text-base font-semibold text-sidebar-foreground whitespace-nowrap tracking-tight">Finlynq</span>
-            <p className="text-[10px] text-sidebar-foreground/50 leading-none whitespace-nowrap">Track here, analyze anywhere</p>
+            <p className="text-[10px] text-sidebar-foreground/50 leading-none whitespace-nowrap">{t("tagline")}</p>
           </div>
         )}
       </Link>
@@ -281,11 +286,11 @@ export function Nav() {
               >
                 <ChevronDown
                   className={cn(
-                    "h-3 w-3 mr-1 transition-transform duration-200",
+                    "h-3 w-3 me-1 transition-transform duration-200",
                     !openGroups[group.label] && "-rotate-90"
                   )}
                 />
-                {group.label}
+                {t(`groups.${group.label}`)}
               </button>
             )}
             {collapsed && group.label && (
@@ -303,7 +308,7 @@ export function Nav() {
         {toolLinks.filter((item) => (devMode || item.mode !== "dev") && (!item.href.startsWith("/admin") || isAdmin)).map((item) => renderLink(item, !collapsed))}
         <button
           onClick={() => setFeedbackOpen(true)}
-          title={collapsed ? "Send feedback" : undefined}
+          title={collapsed ? t("sendFeedback") : undefined}
           className={cn(
             "group/link relative flex items-center gap-3 rounded-lg text-[13px] font-medium transition-all duration-200 w-full",
             collapsed ? "px-0 py-2 justify-center" : "px-3 py-2",
@@ -311,11 +316,11 @@ export function Nav() {
           )}
         >
           <MessageCircle className="h-[18px] w-[18px] shrink-0 text-sidebar-foreground/40 group-hover/link:text-sidebar-foreground/70 group-hover/link:scale-110 transition-all duration-200" />
-          {!collapsed && <span className="truncate">Send feedback</span>}
+          {!collapsed && <span className="truncate">{t("sendFeedback")}</span>}
         </button>
         <button
           onClick={handleSignOut}
-          title={collapsed ? "Sign out" : undefined}
+          title={collapsed ? t("signOut") : undefined}
           className={cn(
             "group/link relative flex items-center gap-3 rounded-lg text-[13px] font-medium transition-all duration-200 w-full",
             collapsed ? "px-0 py-2 justify-center" : "px-3 py-2",
@@ -323,15 +328,15 @@ export function Nav() {
           )}
         >
           <LogOut className="h-[18px] w-[18px] shrink-0 text-sidebar-foreground/40 group-hover/link:text-sidebar-foreground/70 group-hover/link:scale-110 transition-all duration-200" />
-          {!collapsed && <span className="truncate">Sign out</span>}
+          {!collapsed && <span className="truncate">{t("signOut")}</span>}
         </button>
         <div className={cn("flex items-center mt-2", collapsed ? "justify-center" : "justify-between px-1")}>
           <ThemeToggle />
           <button
             onClick={toggleCollapsed}
             className="p-1.5 rounded-lg text-sidebar-foreground/40 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-all duration-200 hover:scale-110"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
+            title={collapsed ? t("expandSidebar") : t("collapseSidebar")}
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -342,7 +347,7 @@ export function Nav() {
 
   // Mobile bottom bar
   const mobileBar = (
-    <nav aria-label="Mobile navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-sidebar border-t border-sidebar-border">
+    <nav aria-label={t("mobileNavigation")} className="md:hidden fixed bottom-0 start-0 end-0 z-50 bg-sidebar border-t border-sidebar-border">
       <div className="flex items-center justify-around h-14">
         {mobileBarItems.map((item) => {
           const isActive = pathname.startsWith(item.href);
@@ -356,21 +361,21 @@ export function Nav() {
               )}
             >
               <item.icon className={cn("h-5 w-5", isActive && item.color)} />
-              {item.label}
+              {t(`items.${item.label}`)}
             </Link>
           );
         })}
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-expanded={mobileOpen}
-          aria-label="Show all pages"
+          aria-label={t("showAllPages")}
           className={cn(
             "flex flex-col items-center gap-0.5 py-1 px-3 text-[10px] font-medium transition-colors",
             mobileOpen ? "text-sidebar-primary" : "text-sidebar-foreground/50"
           )}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
-          More
+          {t("more")}
         </button>
       </div>
     </nav>
@@ -380,9 +385,9 @@ export function Nav() {
   const mobilePanel = mobileOpen && (
     <div className="md:hidden fixed inset-0 z-40">
       <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} aria-hidden="true" />
-      <div className="absolute bottom-14 left-0 right-0 bg-sidebar border-t border-sidebar-border rounded-t-xl max-h-[70vh] overflow-y-auto p-4 space-y-1 animate-in slide-in-from-bottom duration-200">
+      <div className="absolute bottom-14 start-0 end-0 bg-sidebar border-t border-sidebar-border rounded-t-xl max-h-[70vh] overflow-y-auto p-4 space-y-1 animate-in slide-in-from-bottom duration-200">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-sm font-semibold text-sidebar-foreground">All Pages</span>
+          <span className="text-sm font-semibold text-sidebar-foreground">{t("allPages")}</span>
           <ThemeToggle />
         </div>
         {allFlatItems
@@ -395,14 +400,14 @@ export function Nav() {
           className="group/link relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-sidebar-foreground/50 hover:bg-white/[0.05] hover:text-sidebar-foreground transition-all duration-200 w-full"
         >
           <MessageCircle className="h-[18px] w-[18px] shrink-0 text-sidebar-foreground/40 group-hover/link:text-sidebar-foreground/70 transition-all duration-200" />
-          <span className="truncate">Send feedback</span>
+          <span className="truncate">{t("sendFeedback")}</span>
         </button>
         <button
           onClick={() => { setMobileOpen(false); handleSignOut(); }}
           className="group/link relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-sidebar-foreground/50 hover:bg-white/[0.05] hover:text-sidebar-foreground transition-all duration-200 w-full"
         >
           <LogOut className="h-[18px] w-[18px] shrink-0 text-sidebar-foreground/40 group-hover/link:text-sidebar-foreground/70 transition-all duration-200" />
-          <span className="truncate">Sign out</span>
+          <span className="truncate">{t("signOut")}</span>
         </button>
       </div>
     </div>

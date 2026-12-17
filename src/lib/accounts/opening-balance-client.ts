@@ -35,20 +35,25 @@ export async function loadOpeningBalance(
  * - otherwise (changed)            → PUT amount/date
  *
  * Returns `{ ok: true, skipped }` when no write was needed / it succeeded, or
- * `{ ok: false, error }` so the caller can surface it inline.
+ * `{ ok: false, error }` so the caller can surface it inline. `code` names this
+ * helper's own English errors (`serverMessages.openingBalance.<code>`) so the
+ * dialog can show them in the user's language; a server error has none.
  */
 export async function saveOpeningBalance(
   accountId: number,
   isInvestment: boolean,
   form: { amount: string; date: string },
   original: OpeningBalance | null,
-): Promise<{ ok: true; skipped: boolean } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; skipped: boolean }
+  | { ok: false; error: string; code?: "notANumber" | "saveFailed" }
+> {
   if (isInvestment) return { ok: true, skipped: true };
 
   const amtStr = form.amount.trim();
   const newAmount: number | null = amtStr === "" ? null : Number(amtStr);
   if (amtStr !== "" && !Number.isFinite(newAmount as number)) {
-    return { ok: false, error: "Opening balance must be a number" };
+    return { ok: false, error: "Opening balance must be a number", code: "notANumber" };
   }
   const newDate = form.date || new Date().toISOString().slice(0, 10);
 
@@ -68,10 +73,12 @@ export async function saveOpeningBalance(
     });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
-      return { ok: false, error: d.error ?? "Failed to update the opening balance" };
+      return d.error
+        ? { ok: false, error: d.error }
+        : { ok: false, error: "Failed to update the opening balance", code: "saveFailed" };
     }
     return { ok: true, skipped: false };
   } catch {
-    return { ok: false, error: "Failed to update the opening balance" };
+    return { ok: false, error: "Failed to update the opening balance", code: "saveFailed" };
   }
 }

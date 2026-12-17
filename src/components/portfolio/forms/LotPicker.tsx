@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { formatCurrency } from "@/lib/currency";
 
 interface OpenLot {
@@ -46,6 +47,7 @@ export default function LotPicker({
   selection,
   onChange,
 }: LotPickerProps) {
+  const t = useTranslations("portfolioForms.lotPicker");
   const [state, setState] = useState<{
     forHoldingId: number;
     lots: OpenLot[] | null;
@@ -121,20 +123,20 @@ export default function LotPicker({
 
   if (loading) {
     return (
-      <p className="text-xs text-muted-foreground">Loading open lots…</p>
+      <p className="text-xs text-muted-foreground">{t("loading")}</p>
     );
   }
   if (unavailable || !lots) {
     return (
       <p className="text-xs text-muted-foreground">
-        Lot picker not available — using FIFO.
+        {t("unavailable")}
       </p>
     );
   }
   if (lots.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        No open lots for this holding.
+        {t("empty")}
       </p>
     );
   }
@@ -157,7 +159,10 @@ export default function LotPicker({
                 <div className="flex-1 flex items-center justify-between gap-2">
                   <span className="font-mono">{lot.openDate}</span>
                   <span className="text-muted-foreground">
-                    {lot.qty} open · {formatCurrency(lot.costPerShare, currency)}/sh
+                    {t("lotOpen", {
+                      qty: String(lot.qty),
+                      price: formatCurrency(lot.costPerShare, currency),
+                    })}
                   </span>
                 </div>
                 <input
@@ -170,7 +175,7 @@ export default function LotPicker({
                     updateQty(lot.lotId, Number.isFinite(v) && v > 0 ? v : 0);
                   }}
                   placeholder="0"
-                  className={`h-7 w-20 rounded border bg-background px-2 text-right text-xs ${
+                  className={`h-7 w-20 rounded border bg-background px-2 text-end text-xs ${
                     overflow
                       ? "border-amber-500/60 text-amber-600 dark:text-amber-400"
                       : "border-border/60"
@@ -182,15 +187,19 @@ export default function LotPicker({
         </ul>
       </div>
       <p className="text-xs text-muted-foreground">
-        Total to sell:{" "}
-        <span className="font-mono font-medium text-foreground">
-          {totalSelected}
-        </span>
-        {" / "}
-        <span className="font-mono">{totalAvailable}</span> open.
+        {t.rich("totalToSell", {
+          selected: String(totalSelected),
+          available: String(totalAvailable),
+          strong: (chunks) => (
+            <span className="font-mono font-medium text-foreground">
+              {chunks}
+            </span>
+          ),
+          mono: (chunks) => <span className="font-mono">{chunks}</span>,
+        })}
         {totalSelected > totalAvailable && (
-          <span className="ml-2 text-amber-600 dark:text-amber-400">
-            Excess {totalSelected - totalAvailable} will open a short position.
+          <span className="ms-2 text-amber-600 dark:text-amber-400">
+            {t("excess", { excess: String(totalSelected - totalAvailable) })}
           </span>
         )}
       </p>

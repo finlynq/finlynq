@@ -18,6 +18,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,7 +30,10 @@ import { chooseLogoTile, type LogoTile } from "@/lib/accounts/logo-tile";
 const LOGO_MAX = 128;
 
 /** Draw an image (data/blob URL) onto a square transparent canvas; return a PNG data URL. */
-export function toLogoPng(src: string): Promise<string> {
+export function toLogoPng(
+  src: string,
+  unreadableMessage = "Couldn't read that image. Try a PNG or JPEG.",
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -49,10 +53,10 @@ export function toLogoPng(src: string): Promise<string> {
         ctx.drawImage(img, (side - dw) / 2, (side - dh) / 2, dw, dh);
         resolve(canvas.toDataURL("image/png"));
       } catch {
-        reject(new Error("Couldn't read that image. Try a PNG or JPEG."));
+        reject(new Error(unreadableMessage));
       }
     };
-    img.onerror = () => reject(new Error("Couldn't read that image. Try a PNG or JPEG."));
+    img.onerror = () => reject(new Error(unreadableMessage));
     img.src = src;
   });
 }
@@ -169,19 +173,20 @@ export function AccountLogoEditor({
   logoVersion?: number;
   onChange: () => void;
 }) {
+  const t = useTranslations("accounts.logo");
   const [domain, setDomain] = useState("");
   const [busy, setBusy] = useState<"fetch" | "upload" | "remove" | null>(null);
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function save(dataUrl: string, source: "upload" | "domain", fromDomain?: string) {
-    const png = await toLogoPng(dataUrl);
+    const png = await toLogoPng(dataUrl, t("unreadableImage"));
     const res = await fetch(`/api/accounts/${accountId}/logo`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ image: png, source, domain: fromDomain ?? null }),
     });
-    if (!res.ok) throw new Error(await parseSaveError(res, "Couldn't save the logo"));
+    if (!res.ok) throw new Error(await parseSaveError(res, t("saveFailed")));
     onChange();
   }
 
@@ -194,9 +199,9 @@ export function AccountLogoEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ domain }),
       });
-      if (!res.ok) throw new Error(await parseSaveError(res, "Couldn't get a logo from that website"));
+      if (!res.ok) throw new Error(await parseSaveError(res, t("fetchFailed")));
       const json = (await res.json()) as { data?: { dataUrl?: string; domain?: string } };
-      if (!json.data?.dataUrl) throw new Error("Couldn't get a logo from that website");
+      if (!json.data?.dataUrl) throw new Error(t("fetchFailed"));
       await save(json.data.dataUrl, "domain", json.data.domain);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -208,7 +213,7 @@ export function AccountLogoEditor({
   async function uploadFile(file: File) {
     setError("");
     if (file.size > 5 * 1024 * 1024) {
-      setError("That file is too large. Use an image under 5 MB.");
+      setError(t("fileTooLarge"));
       return;
     }
     setBusy("upload");
@@ -229,7 +234,7 @@ export function AccountLogoEditor({
     setBusy("remove");
     try {
       const res = await fetch(`/api/accounts/${accountId}/logo`, { method: "DELETE" });
-      if (!res.ok) throw new Error(await parseSaveError(res, "Couldn't remove the logo"));
+      if (!res.ok) throw new Error(await parseSaveError(res, t("removeFailed")));
       onChange();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -249,9 +254,9 @@ export function AccountLogoEditor({
           letterClassName="bg-muted text-muted-foreground"
         />
         <div className="min-w-0">
-          <Label>Logo</Label>
+          <Label>{t("label")}</Label>
           <p className="text-xs text-muted-foreground">
-            Shown instead of the letter. Fetched once and stored with your account; pages never load it from the bank.
+            {t("help")}
           </p>
         </div>
       </div>
@@ -259,7 +264,7 @@ export function AccountLogoEditor({
         <Input
           value={domain}
           onChange={(e) => setDomain(e.target.value)}
-          placeholder="Bank website, e.g. examplebank.com"
+          placeholder={t("domainPlaceholder")}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -269,7 +274,7 @@ export function AccountLogoEditor({
         />
         <Button type="button" variant="outline" size="sm" className="gap-1.5 shrink-0" disabled={!domain.trim() || !!busy} onClick={() => void fetchFromDomain()}>
           {busy === "fetch" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe className="h-3.5 w-3.5" />}
-          Get logo
+          {t("getLogo")}
         </Button>
       </div>
       <div className="flex gap-2">
@@ -285,12 +290,12 @@ export function AccountLogoEditor({
         />
         <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={!!busy} onClick={() => fileRef.current?.click()}>
           {busy === "upload" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-          Upload image
+          {t("upload")}
         </Button>
         {logoVersion ? (
           <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-destructive" disabled={!!busy} onClick={() => void remove()}>
             {busy === "remove" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-            Remove
+            {t("remove")}
           </Button>
         ) : null}
       </div>

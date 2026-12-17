@@ -17,6 +17,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -73,6 +74,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 const TAX_YEARS = Array.from({ length: 11 }, (_, i) => CURRENT_YEAR - i);
 
 export default function DividendsPage() {
+  const t = useTranslations("portfolio");
   const [groupBy, setGroupBy] = useState<GroupBy>("year");
   const [reporting, setReporting] = useState(false);
   const [from, setFrom] = useState("");
@@ -123,7 +125,7 @@ export default function DividendsPage() {
   }, [data, reporting]);
 
   const reportingCcy = data?.reportingCurrency ?? "USD";
-  const firstHeader = groupBy === "holding" ? "Holding" : "Period";
+  const firstHeader = groupBy === "holding" ? t("dividends.colHolding") : t("dividends.colPeriod");
   const hasFilters = Boolean(from || to || taxYear);
 
   function clearFilters() {
@@ -136,21 +138,20 @@ export default function DividendsPage() {
     <div className="container mx-auto space-y-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Dividend income</h1>
+          <h1 className="text-2xl font-semibold">{t("dividends.title")}</h1>
           <p className="text-sm text-muted-foreground">
-            Every transaction categorized as Dividends, including reinvestments and
-            withholding-tax entries.
+            {t("dividends.subtitle")}
           </p>
         </div>
         <div className="flex gap-2">
           <Link href="/portfolio" className="text-sm text-muted-foreground hover:underline self-center">
-            ← Overview
+            <span className="inline-block rtl-mirror">←</span> {t("dividends.overview")}
           </Link>
           <a
             href={csvHref}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            <Download className="mr-2 h-4 w-4" /> CSV
+            <Download className="me-2 h-4 w-4" /> CSV
           </a>
         </div>
       </div>
@@ -158,7 +159,7 @@ export default function DividendsPage() {
       {/* Controls: group-by + reporting toggle */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">Group by:</span>
+          <span className="text-sm text-muted-foreground">{t("dividends.groupBy")}</span>
           {(["year", "quarter", "holding"] as const).map((g) => (
             <Button
               key={g}
@@ -166,25 +167,25 @@ export default function DividendsPage() {
               variant={groupBy === g ? "default" : "outline"}
               onClick={() => setGroupBy(g)}
             >
-              {g[0].toUpperCase() + g.slice(1)}
+              {t(`dividends.group.${g}`)}
             </Button>
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Show in:</span>
+          <span className="text-sm text-muted-foreground">{t("dividends.showIn")}</span>
           <Button
             size="sm"
             variant={reporting ? "outline" : "default"}
             onClick={() => setReporting(false)}
           >
-            Native currency
+            {t("dividends.nativeCurrency")}
           </Button>
           <Button
             size="sm"
             variant={reporting ? "default" : "outline"}
             onClick={() => setReporting(true)}
           >
-            Reporting currency
+            {t("dividends.reportingCurrency")}
           </Button>
         </div>
       </div>
@@ -192,7 +193,7 @@ export default function DividendsPage() {
       {/* Date filters — apply across all three views */}
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">Tax year</label>
+          <label className="text-xs text-muted-foreground">{t("dividends.taxYear")}</label>
           <select
             value={taxYear}
             onChange={(e) => {
@@ -205,7 +206,7 @@ export default function DividendsPage() {
             }}
             className="h-8 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
           >
-            <option value="">All years</option>
+            <option value="">{t("dividends.allYears")}</option>
             {TAX_YEARS.map((y) => (
               <option key={y} value={String(y)}>
                 {y}
@@ -214,7 +215,7 @@ export default function DividendsPage() {
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">From</label>
+          <label className="text-xs text-muted-foreground">{t("dividends.from")}</label>
           <Input
             type="date"
             value={from}
@@ -226,7 +227,7 @@ export default function DividendsPage() {
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">To</label>
+          <label className="text-xs text-muted-foreground">{t("dividends.to")}</label>
           <Input
             type="date"
             value={to}
@@ -239,7 +240,7 @@ export default function DividendsPage() {
         </div>
         {hasFilters && (
           <Button size="sm" variant="ghost" onClick={clearFilters}>
-            Clear
+            {t("dividends.clear")}
           </Button>
         )}
       </div>
@@ -248,9 +249,9 @@ export default function DividendsPage() {
         <CardHeader>
           <CardTitle>
             {loading
-              ? "Loading…"
+              ? t("dividends.loading")
               : data
-                ? `${data.totals.rowCount} dividend row${data.totals.rowCount === 1 ? "" : "s"}`
+                ? t("dividends.rowCount", { count: data.totals.rowCount })
                 : "—"}
           </CardTitle>
         </CardHeader>
@@ -281,18 +282,15 @@ export default function DividendsPage() {
 
           {reporting && data && (data.totals.unratedCount ?? 0) > 0 && (
             <p className="mb-3 text-xs text-amber-600 dark:text-amber-500">
-              Re-rating in progress: {data.totals.unratedCount} row
-              {data.totals.unratedCount === 1 ? "" : "s"} not yet converted to{" "}
-              {reportingCcy} and excluded from the totals. Reload shortly.
+              {t("dividends.reRating", { count: data.totals.unratedCount ?? 0, currency: reportingCcy })}
             </p>
           )}
 
           {loading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <p className="text-sm text-muted-foreground">{t("dividends.loading")}</p>
           ) : !data || !data.groups || data.groups.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No dividend transactions yet. Tag dividend payouts with a category named
-              &quot;Dividends&quot; for them to show up here.
+              {t("dividends.empty")}
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -300,14 +298,14 @@ export default function DividendsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>{firstHeader}</TableHead>
-                    <TableHead className="text-right">Rows</TableHead>
-                    <TableHead className="text-right">Reinvested</TableHead>
-                    <TableHead className="text-right">Withholding</TableHead>
+                    <TableHead className="text-end">{t("dividends.colRows")}</TableHead>
+                    <TableHead className="text-end">{t("dividends.colReinvested")}</TableHead>
+                    <TableHead className="text-end">{t("dividends.colWithholding")}</TableHead>
                     {reporting ? (
-                      <TableHead className="text-right">Total ({reportingCcy})</TableHead>
+                      <TableHead className="text-end">{t("dividends.colTotal", { currency: reportingCcy })}</TableHead>
                     ) : (
                       currencyColumns.map((c) => (
-                        <TableHead key={c} className="text-right">
+                        <TableHead key={c} className="text-end">
                           {c}
                         </TableHead>
                       ))
@@ -317,13 +315,13 @@ export default function DividendsPage() {
                 <TableBody>
                   {data.groups.map((g) => (
                     <TableRow key={g.bucket}>
-                      <TableCell>{g.label}</TableCell>
-                      <TableCell className="text-right">{g.rowCount}</TableCell>
-                      <TableCell className="text-right">{g.reinvestedCount}</TableCell>
-                      <TableCell className="text-right">{g.withholdingCount}</TableCell>
+                      <TableCell><bdi>{g.label}</bdi></TableCell>
+                      <TableCell className="text-end">{g.rowCount}</TableCell>
+                      <TableCell className="text-end">{g.reinvestedCount}</TableCell>
+                      <TableCell className="text-end">{g.withholdingCount}</TableCell>
                       {reporting ? (
                         <TableCell
-                          className={`text-right font-mono ${
+                          className={`text-end font-mono ${
                             g.amount >= 0 ? "text-green-600" : "text-red-600"
                           }`}
                         >
@@ -335,7 +333,7 @@ export default function DividendsPage() {
                           return (
                             <TableCell
                               key={c}
-                              className={`text-right font-mono ${
+                              className={`text-end font-mono ${
                                 cell
                                   ? cell.amount >= 0
                                     ? "text-green-600"

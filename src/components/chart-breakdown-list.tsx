@@ -18,6 +18,7 @@
  * holdings list behind an inner scrollbar was the reported bug.
  */
 
+import { useTranslations } from "next-intl";
 import { formatCurrency } from "@/lib/currency";
 
 export interface BreakdownRow {
@@ -29,6 +30,8 @@ export interface BreakdownRow {
    * Omitted = no dot (legacy consumers stay byte-identical).
    */
   color?: string;
+  /** The collapsed "Other" residual row (`rankBreakdown`); shown translated. */
+  isOther?: boolean;
 }
 
 export function TooltipBreakdownList({
@@ -57,6 +60,7 @@ export function TooltipBreakdownList({
   uncapped?: boolean;
   wide?: boolean;
 }) {
+  const t = useTranslations("charts");
   if (!rows || rows.length === 0) return null;
   return (
     <div className="mt-2 border-t border-border/40 pt-2">
@@ -67,8 +71,10 @@ export function TooltipBreakdownList({
       )}
       {/* Cap height so a long list scrolls instead of running off small screens,
           UNLESS `uncapped` — then auto-size to show the full list (FINLYNQ-181). */}
-      <div className={uncapped ? "pr-1 space-y-0.5" : "max-h-40 overflow-y-auto pr-1 space-y-0.5"}>
-        {rows.map((r, i) => (
+      <div className={uncapped ? "pe-1 space-y-0.5" : "max-h-40 overflow-y-auto pe-1 space-y-0.5"}>
+        {rows.map((r, i) => {
+          const name = r.isOther ? t("other") : r.name;
+          return (
           <div key={`${r.name}-${i}`} className="flex items-center gap-3 text-xs">
             {/* FINLYNQ-192 — colored dot only when a color is supplied; set via
                 ref-callback so no inline style attribute hits the HTML (CSP). */}
@@ -86,15 +92,16 @@ export function TooltipBreakdownList({
                   ? "text-muted-foreground"
                   : "text-muted-foreground truncate max-w-[140px]"
               }
-              title={r.name}
+              title={name}
             >
-              {r.name}
+              <bdi>{name}</bdi>
             </span>
-            <span className="font-medium tabular-nums ml-auto whitespace-nowrap">
+            <span className="font-medium tabular-nums ms-auto whitespace-nowrap">
               {formatCurrency(Number(r.value), currency)}
             </span>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

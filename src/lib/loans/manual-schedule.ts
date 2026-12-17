@@ -13,6 +13,7 @@
  */
 
 import {
+  LoanValidationError,
   MAX_SCHEDULE_ROWS,
   normalizeManualSchedule,
   type AmortizationRow,
@@ -23,9 +24,29 @@ import {
 export const SCHEDULE_CSV_COLUMNS = ["date", "payment", "interest", "principal", "balance"] as const;
 const REQUIRED_COLUMNS = ["date", "payment", "interest"] as const;
 
+/**
+ * One problem as a catalog key under `serverMessages` (+ values), next to its
+ * English line in `errors`, so the page can show it in the user's language.
+ */
+export interface ScheduleCsvProblem {
+  key: string;
+  values?: Record<string, string | number>;
+}
+
 export type ScheduleCsvResult =
   | { ok: true; rows: ManualScheduleRow[] }
-  | { ok: false; errors: string[] };
+  | { ok: false; errors: string[]; problems: ScheduleCsvProblem[] };
+
+type Problem = { error: string; problem: ScheduleCsvProblem };
+const problem = (error: string, key: string, values?: ScheduleCsvProblem["values"]): Problem => ({
+  error,
+  problem: values ? { key, values } : { key },
+});
+const failed = (list: Problem[]): ScheduleCsvResult => ({
+  ok: false,
+  errors: list.map((p) => p.error),
+  problems: list.map((p) => p.problem),
+});
 
 /** Template rows for the current schedule, in `SCHEDULE_CSV_COLUMNS` order. */
 export function scheduleTemplateRows(
@@ -106,10 +127,12 @@ const dayOf = (ymd: string) => Math.round(Date.parse(`${ymd}T00:00:00Z`) / 86_40
  * refused rather than guessed: a schedule with the wrong dates is worse than
  * an upload that asks for YYYY-MM-DD.
  */
-function parseDateColumn(cells: string[]): { dates: string[] } | { error: string } {
+function parseDateColumn(cells: string[]): { dates: string[] } | { error: Problem } {
   const unreadable = {
-    error:
+    error: problem(
       "The date column could not be read. Use YYYY-MM-DD (for example 2026-09-07), one payment per line, earliest first.",
+      "loanSchedule.datesUnreadable",
+    ),
   };
   if (cells.every((c) => ISO_RE.test(c))) {
     const iso = cells.map((c) => {
@@ -137,8 +160,10 @@ function parseDateColumn(cells: string[]): { dates: string[] } | { error: string
   if (readings.length === 0) return unreadable;
   if (readings.length === 2 && readings[0].join() !== readings[1].join()) {
     return {
-      error:
+      error: problem(
         "The dates could be read day-first or month-first. Write them as YYYY-MM-DD (for example 2026-09-07) so there is no doubt.",
+        "loanSchedule.datesAmbiguous",
+      ),
     };
   }
   return { dates: readings[0] };
@@ -154,7 +179,7 @@ export function parseScheduleCsv(text: string): ScheduleCsvResult {
     .split(/\r\n|\n|\r/)
     .map((line, i) => ({ line, n: i + 1 }))
     .filter((l) => l.line.trim() !== "");
-  if (!lines.length) return { ok: false, errors: ["The file is empty."] };
+  if (!lines.length) return failed([problem("The file is empty.", "loanSchedule.empty")]);
 
   const header = splitCsvLine(lines[0].line).map((h) => h.toLowerCase());
   const col = Object.fromEntries(REQUIRED_COLUMNS.map((c) => [c, header.indexOf(c)])) as Record<
@@ -163,22 +188,27 @@ export function parseScheduleCsv(text: string): ScheduleCsvResult {
   >;
   const missing = REQUIRED_COLUMNS.filter((c) => col[c] < 0);
   if (missing.length) {
-    return {
-      ok: false,
-      errors: [
+    return failed([
+      problem(
         `The first line must name the columns date, payment and interest (missing: ${missing.join(", ")}). Download the template and keep its first line.`,
-      ],
-    };
+        "loanSchedule.missingColumns",
+        { missing: missing.join(", ") },
+      ),
+    ]);
   }
 
   const body = lines.slice(1);
-  if (!body.length) return { ok: false, errors: ["The file has a header but no rows."] };
+  if (!body.length) return failed([problem("The file has a header but no rows.", "loanSchedule.noRows")]);
   if (body.length > MAX_SCHEDULE_ROWS) {
-    return { ok: false, errors: [`A schedule can have at most ${MAX_SCHEDULE_ROWS} rows.`] };
+    return failed([
+      problem(`A schedule can have at most ${MAX_SCHEDULE_ROWS} rows.`, "loanSchedule.tooManyRows", {
+        max: MAX_SCHEDULE_ROWS,
+      }),
+    ]);
   }
 
   const cells = body.map((l) => ({ n: l.n, f: splitCsvLine(l.line) }));
-  const errors: string[] = [];
+  const errors: Problem[] = [];
   const dateColumn = parseDateColumn(cells.map((c) => c.f[col.date] ?? ""));
   const dates = "dates" in dateColumn ? dateColumn.dates : null;
   if ("error" in dateColumn) errors.push(dateColumn.error);
@@ -186,15 +216,26 @@ export function parseScheduleCsv(text: string): ScheduleCsvResult {
   cells.forEach((c, i) => {
     const payment = parseAmount(c.f[col.payment] ?? "");
     const interest = parseAmount(c.f[col.interest] ?? "");
-    if (!Number.isFinite(payment) || payment < 0) errors.push(`Line ${c.n}: payment must be a number, 0 or more.`);
-    if (!Number.isFinite(interest) || interest < 0) errors.push(`Line ${c.n}: interest must be a number, 0 or more.`);
+    if (!Number.isFinite(payment) || payment < 0)
+      errors.push(
+        problem(`Line ${c.n}: payment must be a number, 0 or more.`, "loanSchedule.linePayment", { line: c.n }),
+      );
+    if (!Number.isFinite(interest) || interest < 0)
+      errors.push(
+        problem(`Line ${c.n}: interest must be a number, 0 or more.`, "loanSchedule.lineInterest", { line: c.n }),
+      );
     if (dates) rows.push({ date: dates[i], payment, interest });
   });
-  if (errors.length) return { ok: false, errors: errors.slice(0, 20) };
+  if (errors.length) return failed(errors.slice(0, 20));
 
   try {
     return { ok: true, rows: normalizeManualSchedule(rows) };
   } catch (e) {
-    return { ok: false, errors: [e instanceof Error ? e.message : "The schedule is not valid."] };
+    if (e instanceof LoanValidationError && e.code) {
+      return failed([problem(e.message, `loanErrors.${e.code}`, e.params)]);
+    }
+    return failed([
+      problem(e instanceof Error ? e.message : "The schedule is not valid.", "loanSchedule.invalid"),
+    ]);
   }
 }

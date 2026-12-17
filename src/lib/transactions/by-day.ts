@@ -14,6 +14,7 @@ import { formatCurrency } from "@/lib/currency";
 import { round2 } from "@/lib/utils/number";
 import type { TxSortPref } from "@/lib/transactions/build-query";
 import { buildCalendarMonth, type CalendarSlice } from "@/lib/transactions/calendar";
+import { intlTag } from "../i18n/format-locale";
 
 /** One day's totals for the whole day, whatever page its rows are on. */
 export type DayTotal = { date: string; income: number; spending: number; count: number };
@@ -85,7 +86,7 @@ export function signedMoney(n: number, currency: string): string {
 
 /** "Fri, Nov 27, 2026" for an ISO day (read as a calendar date, not a moment). */
 export function formatDayHeading(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(intlTag(null), {
     weekday: "short",
     month: "short",
     day: "numeric",

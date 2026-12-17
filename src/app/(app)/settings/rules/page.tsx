@@ -25,7 +25,9 @@
  *    fetch the FK option lists once for the editor.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -58,78 +60,80 @@ type RuleRow = {
   };
 };
 
-function summarizeConditions(group: { all: Condition[] }, fkNames?: RuleRow["actionFKNames"]): string {
-  if (group.all.length === 0) return "(no conditions)";
-  return group.all.map((c) => describeCondition(c, fkNames)).join(" AND ");
+type RulesT = ReturnType<typeof useTranslations<"settingsTools.rules">>;
+
+function summarizeConditions(t: RulesT, group: { all: Condition[] }, fkNames?: RuleRow["actionFKNames"]): string {
+  if (group.all.length === 0) return t("summary.noConditions");
+  return group.all.map((c) => describeCondition(t, c, fkNames)).join(t("summary.andSeparator"));
 }
 
-function describeCondition(c: Condition, fkNames?: RuleRow["actionFKNames"]): string {
+function describeCondition(t: RulesT, c: Condition, fkNames?: RuleRow["actionFKNames"]): string {
   switch (c.field) {
     case "payee":
     case "note":
     case "tags":
-      return `${c.field} ${c.op} "${c.value}"`;
+      return t("summary.cond.text", { field: c.field, op: t("summary.op", { op: c.op }), value: c.value });
     case "amount":
-      if (isAnyAmountCondition(c)) return "any amount";
-      if (c.op === "between") return `amount between ${c.min}-${c.max}`;
-      return `amount ${c.op} ${c.value}`;
+      if (isAnyAmountCondition(c)) return t("summary.cond.anyAmount");
+      if (c.op === "between") return t("summary.cond.amountBetween", { min: String(c.min), max: String(c.max) });
+      return t("summary.cond.amount", { op: t("summary.op", { op: c.op }), value: String(c.value) });
     case "account": {
       const name = fkNames?.accounts?.[String(c.accountId)] ?? `#${c.accountId}`;
-      return `account ${c.op} ${name}`;
+      return t("summary.cond.account", { op: t("summary.op", { op: c.op }), name });
     }
     case "currency":
-      return `currency ${c.op} ${c.value}`;
+      return t("summary.cond.currency", { op: t("summary.op", { op: c.op }), value: c.value });
     case "date":
-      if (c.op === "weekday") return `date weekday=${c.weekday}`;
-      if (c.op === "day_of_month") return `date day=${c.day}`;
-      return `date in ${c.from}…${c.to}`;
+      if (c.op === "weekday") return t("summary.cond.weekday", { weekday: String(c.weekday) });
+      if (c.op === "day_of_month") return t("summary.cond.dayOfMonth", { day: String(c.day) });
+      return t("summary.cond.dateRange", { from: ltrIsolate(String(c.from ?? "")), to: ltrIsolate(String(c.to ?? "")) });
     case "ticker":
-      return `ticker ${c.op} "${c.value}"`;
+      return t("summary.cond.ticker", { op: t("summary.op", { op: c.op }), value: c.value });
     case "security_name":
-      return `security name ${c.op} "${c.value}"`;
+      return t("summary.cond.securityName", { op: t("summary.op", { op: c.op }), value: c.value });
     case "quantity":
-      if (c.op === "between") return `quantity between ${c.min}-${c.max}`;
-      return `quantity ${c.op} ${c.value}`;
+      if (c.op === "between") return t("summary.cond.quantityBetween", { min: String(c.min), max: String(c.max) });
+      return t("summary.cond.quantity", { op: t("summary.op", { op: c.op }), value: String(c.value) });
     case "merchant_category_code":
-      return `merchant category ${c.op === "starts_with" ? "starts with" : c.op === "in" ? "is one of" : "is"} ${c.value}`;
+      return t("summary.cond.mcc", { op: c.op, value: c.value });
   }
 }
 
-function summarizeActions(actions: Action[], fkNames?: RuleRow["actionFKNames"]): string {
-  if (actions.length === 0) return "(no actions)";
-  return actions.map((a) => describeAction(a, fkNames)).join(", ");
+function summarizeActions(t: RulesT, actions: Action[], fkNames?: RuleRow["actionFKNames"]): string {
+  if (actions.length === 0) return t("summary.noActions");
+  return actions.map((a) => describeAction(t, a, fkNames)).join(t("summary.actionSeparator"));
 }
 
-function describeAction(a: Action, fkNames?: RuleRow["actionFKNames"]): string {
+function describeAction(t: RulesT, a: Action, fkNames?: RuleRow["actionFKNames"]): string {
   switch (a.kind) {
     case "set_category": {
       const name = fkNames?.categories?.[String(a.categoryId)] ?? `#${a.categoryId}`;
-      return `set category → ${name}`;
+      return t("summary.action.setCategory", { name });
     }
     case "set_tags":
-      return `set tags → "${a.tags}"`;
+      return t("summary.action.setTags", { tags: a.tags });
     case "rename_payee":
-      return `rename payee → "${a.to}"`;
+      return t("summary.action.renamePayee", { to: a.to });
     case "set_account": {
       const name = fkNames?.accounts?.[String(a.accountId)] ?? `#${a.accountId}`;
-      return `set account → ${name}`;
+      return t("summary.action.setAccount", { name });
     }
     case "set_entered_currency":
-      return `set entered currency → ${a.currency}`;
+      return t("summary.action.setEnteredCurrency", { currency: a.currency });
     case "set_portfolio_holding": {
       const name = fkNames?.holdings?.[String(a.holdingId)] ?? `#${a.holdingId}`;
-      return `set holding → ${name}`;
+      return t("summary.action.setHolding", { name });
     }
     case "create_transfer": {
       const name = fkNames?.accounts?.[String(a.destAccountId)] ?? `#${a.destAccountId}`;
-      return `create transfer → ${name}`;
+      return t("summary.action.createTransfer", { name });
     }
     case "skip_row":
-      return "skip the row (don't record it)";
+      return t("summary.action.skipRow");
     case "record_investment_op": {
       const acct = fkNames?.accounts?.[String(a.investmentAccountId)] ?? `#${a.investmentAccountId}`;
       const target = a.useRowTicker
-        ? "row ticker"
+        ? t("summary.action.rowTicker")
         : a.holdingId != null
           ? (fkNames?.holdings?.[String(a.holdingId)] ?? `#${a.holdingId}`)
           : "—";
@@ -137,14 +141,16 @@ function describeAction(a: Action, fkNames?: RuleRow["actionFKNames"]): string {
         const other = a.counterpartyAccountId != null
           ? (fkNames?.accounts?.[String(a.counterpartyAccountId)] ?? `#${a.counterpartyAccountId}`)
           : "—";
-        return `${a.op} (${acct} ↔ ${other})`;
+        return t("summary.action.cashMove", { op: a.op, acct, other });
       }
-      return `record ${a.op} → ${target} in ${acct}`;
+      return t("summary.action.recordOp", { op: a.op, target, acct });
     }
   }
 }
 
 export default function RulesSettingsPage() {
+  const t = useTranslations("settingsTools.rules");
+  const tc = useTranslations("common");
   const [rules, setRules] = useState<RuleRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -191,16 +197,14 @@ export default function RulesSettingsPage() {
       const res = await fetch("/api/rules/catch-all", { method: "POST" });
       if (!res.ok) {
         const msg = res.status === 423
-          ? "Your session is locked. Sign in again to add the rule."
-          : ((await res.json().catch(() => ({})))?.error ?? "Failed to add the catch-all rule");
+          ? t("errors.locked")
+          : ((await res.json().catch(() => ({})))?.error ?? t("errors.addCatchAll"));
         setError(msg);
         return;
       }
       const body = await res.json().catch(() => ({}));
-      const made = body?.data?.categoryCreated ? " and the Uncategorized category" : "";
       setCatchAllNotice(
-        `Added the catch-all rule${made}. New rows no other rule matches are now recorded under Uncategorized; ` +
-        "rows already waiting on Auto-pilot accounts are picked up on the next sync.",
+        body?.data?.categoryCreated ? t("catchAll.addedWithCategory") : t("catchAll.added"),
       );
       await load();
     } catch (e) {
@@ -219,7 +223,7 @@ export default function RulesSettingsPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        setError(d.error ?? "Failed to toggle");
+        setError(d.error ?? t("errors.toggle"));
         return;
       }
       load();
@@ -229,7 +233,7 @@ export default function RulesSettingsPage() {
   }
 
   async function handleDelete(rule: RuleRow) {
-    if (!confirm(`Delete rule "${rule.name}"?`)) return;
+    if (!confirm(t("confirmDelete", { name: rule.name }))) return;
     try {
       await fetch(`/api/rules?id=${rule.id}`, { method: "DELETE" });
       load();
@@ -246,10 +250,11 @@ export default function RulesSettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Rules</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Auto-categorize and transform transactions with multi-condition rules.
-          See <a href="/docs/transaction-rules-v2" className="underline hover:text-foreground">the docs</a> for the full action list.
+          {t.rich("intro", {
+            link: (c) => <a href="/docs/transaction-rules-v2" className="underline hover:text-foreground">{c}</a>,
+          })}
         </p>
       </div>
 
@@ -260,16 +265,13 @@ export default function RulesSettingsPage() {
               <Inbox className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">Record everything else as Uncategorized</p>
+              <p className="text-sm font-medium">{t("catchAll.title")}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Adds one rule, listed last, that files every row no other rule matches under an
-                {" "}&quot;Uncategorized&quot; category (made if you don&apos;t have one). On Auto-pilot
-                accounts those rows then reach your transactions instead of waiting in Import.
-                Edit, disable or delete it like any rule.
+                {t("catchAll.description")}
               </p>
             </div>
             <Button size="sm" onClick={handleAddCatchAll} disabled={addingCatchAll} className="shrink-0">
-              {addingCatchAll ? "Adding…" : "Add catch-all rule"}
+              {addingCatchAll ? t("catchAll.adding") : t("catchAll.add")}
             </Button>
           </CardContent>
         </Card>
@@ -278,7 +280,7 @@ export default function RulesSettingsPage() {
       {catchAllNotice && (
         <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
           {catchAllNotice}
-          <button className="ml-2 text-xs underline" onClick={() => setCatchAllNotice("")}>dismiss</button>
+          <button className="ms-2 text-xs underline" onClick={() => setCatchAllNotice("")}>{t("dismiss")}</button>
         </div>
       )}
 
@@ -290,12 +292,12 @@ export default function RulesSettingsPage() {
                 <Zap className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-base">Transaction Rules</CardTitle>
-                <CardDescription>Sorted by priority DESC. First match wins.</CardDescription>
+                <CardTitle className="text-base">{t("list.title")}</CardTitle>
+                <CardDescription>{t("list.description")}</CardDescription>
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={() => startEditor()}>
-              <Plus className="h-4 w-4 mr-1" /> Add Rule
+              <Plus className="h-4 w-4 me-1" /> {t("list.addRule")}
             </Button>
           </div>
         </CardHeader>
@@ -304,12 +306,12 @@ export default function RulesSettingsPage() {
             <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-lg">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               {error}
-              <button className="ml-auto text-xs underline" onClick={() => setError("")}>dismiss</button>
+              <button className="ms-auto text-xs underline" onClick={() => setError("")}>{t("dismiss")}</button>
             </div>
           )}
 
           {rules.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-6">No rules yet. Add a rule to auto-categorize transactions.</p>
+            <p className="text-sm text-muted-foreground text-center py-6">{t("list.empty")}</p>
           )}
 
           {rules.map((rule) => (
@@ -320,24 +322,24 @@ export default function RulesSettingsPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-sm truncate">{rule.name}</span>
-                    {rule.priority > 0 && <Badge variant="secondary" className="text-[10px]">P{rule.priority}</Badge>}
-                    {isCatchAllRule(rule) && <Badge variant="outline" className="text-[10px]">catch-all</Badge>}
-                    {!rule.isActive && <Badge variant="outline" className="text-[10px]">disabled</Badge>}
+                    <span className="font-medium text-sm truncate"><bdi>{rule.name}</bdi></span>
+                    {rule.priority > 0 && <Badge variant="secondary" className="text-[10px]">{t("list.priorityBadge", { priority: String(rule.priority) })}</Badge>}
+                    {isCatchAllRule(rule) && <Badge variant="outline" className="text-[10px]">{t("list.catchAllBadge")}</Badge>}
+                    {!rule.isActive && <Badge variant="outline" className="text-[10px]">{t("list.disabledBadge")}</Badge>}
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    <strong>When:</strong> {summarizeConditions(rule.conditions ?? { all: [] }, rule.actionFKNames)}
+                    <strong>{t("list.when")}</strong> {summarizeConditions(t, rule.conditions ?? { all: [] }, rule.actionFKNames)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    <strong>Then:</strong> {summarizeActions(rule.actions ?? [], rule.actionFKNames)}
+                    <strong>{t("list.then")}</strong> {summarizeActions(t, rule.actions ?? [], rule.actionFKNames)}
                   </p>
                 </div>
                 <div className="flex gap-1 shrink-0">
                   <Button variant="ghost" size="sm" onClick={() => handleToggle(rule)}>
-                    {rule.isActive ? "Disable" : "Enable"}
+                    {rule.isActive ? t("list.disable") : t("list.enable")}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => startEditor(rule)}>
-                    Edit
+                    {tc("edit")}
                   </Button>
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(rule)}>
                     <Trash2 className="h-3 w-3" />
@@ -374,7 +376,7 @@ export default function RulesSettingsPage() {
               });
               if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
-                return { ok: false, error: data?.error ?? "Failed to save rule" };
+                return { ok: false, error: data?.error ?? t("errors.save") };
               }
               return { ok: true };
             } catch (e) {

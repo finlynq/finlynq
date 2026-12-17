@@ -36,6 +36,7 @@
  */
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, X, PlusCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,8 @@ export function UnresolvedCategoriesBanner({
   onRuleApplied,
   onDismiss,
 }: Props) {
+  const t = useTranslations("import.staging.unresolved");
+  const tc = useTranslations("common");
   // Which row's dialog is open (null = none). One dialog open at a time.
   const [dialogRowId, setDialogRowId] = useState<string | null>(null);
   // Per-banner-instance lazy cache for the 3 FK option lists.
@@ -99,7 +102,7 @@ export function UnresolvedCategoriesBanner({
         fetch("/api/portfolio"),
       ]);
       if (!catsRes.ok || !acctsRes.ok || !holdRes.ok) {
-        setLoadError("Failed to load category / account / holding lists.");
+        setLoadError(t("listsFailed"));
         return;
       }
       const catsRaw = (await catsRes.json()) as Array<{
@@ -127,7 +130,7 @@ export function UnresolvedCategoriesBanner({
       setCache({ categories, accounts, holdings });
       setDialogRowId(rowId);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "Failed to load");
+      setLoadError(e instanceof Error ? e.message : t("loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -148,7 +151,7 @@ export function UnresolvedCategoriesBanner({
   // `transaction_rules.name` length cap. `Match "<payee>"` adds 9 chars of
   // surround, so cap the payee slice at 100 to stay well inside.
   const initialName = dialogRow
-    ? `Match "${(dialogRow.payee || "").trim().slice(0, 100)}"`
+    ? t("ruleName", { payee: (dialogRow.payee || "").trim().slice(0, 100) })
     : "";
   const initialConditions: Condition[] = dialogRow
     ? [{ field: "payee", op: "contains", value: (dialogRow.payee || "").trim() }]
@@ -161,19 +164,19 @@ export function UnresolvedCategoriesBanner({
           <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-400 mt-0.5 shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
-              {rowIds.length} row{rowIds.length === 1 ? "" : "s"} need a category before import
+              {t("title", { count: rowIds.length })}
             </p>
             <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
-              Assign a category to each row (expand the row below) or create a rule that covers a payee pattern. Transfers don&apos;t need one.
+              {t("body")}
             </p>
             <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
-              If you added a transfer or account rule recently, click <strong>Re-apply rules</strong> at the top of the page.
+              {t.rich("reapplyHint", { b: (chunks) => <strong>{chunks}</strong> })}
             </p>
           </div>
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Dismiss banner"
+            aria-label={t("dismiss")}
             className="text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-200 p-1 -m-1 shrink-0"
           >
             <X className="h-4 w-4" />
@@ -181,17 +184,17 @@ export function UnresolvedCategoriesBanner({
         </div>
 
         {loadError && (
-          <p className="ml-6 text-[11px] text-rose-700">{loadError}</p>
+          <p className="ms-6 text-[11px] text-rose-700">{loadError}</p>
         )}
 
-        <ul className="space-y-1.5 ml-6">
+        <ul className="space-y-1.5 ms-6">
           {rowIds.map((rid, idx) => {
-            const payee = payees[idx] ?? "(no payee)";
+            const payee = payees[idx] ?? t("noPayee");
             return (
               <li key={rid} className="text-xs">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-mono text-amber-900 dark:text-amber-200 break-all">
-                    {payee || <span className="italic text-muted-foreground">(empty payee)</span>}
+                    {payee ? <bdi>{payee}</bdi> : <span className="italic text-muted-foreground">{t("emptyPayee")}</span>}
                   </span>
                   <Button
                     type="button"
@@ -201,8 +204,8 @@ export function UnresolvedCategoriesBanner({
                     onClick={() => openDialogForRow(rid)}
                     disabled={loading}
                   >
-                    <PlusCircle className="h-3 w-3 mr-1" />
-                    {loading && dialogRowId === null ? "Loading…" : "Create rule"}
+                    <PlusCircle className="h-3 w-3 me-1" />
+                    {loading && dialogRowId === null ? tc("loading") : t("createRule")}
                   </Button>
                 </div>
               </li>
@@ -219,8 +222,8 @@ export function UnresolvedCategoriesBanner({
           categories={cache.categories}
           accounts={cache.accounts}
           holdings={cache.holdings}
-          submitLabel="Create rule + apply"
-          title="Create rule from row"
+          submitLabel={t("submitLabel")}
+          title={t("dialogTitle")}
           onClose={(saved) => {
             setDialogRowId(null);
             if (saved) onRuleApplied();
@@ -234,11 +237,11 @@ export function UnresolvedCategoriesBanner({
               });
               if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
-                return { ok: false, error: data?.error ?? "Rule creation failed" };
+                return { ok: false, error: data?.error ?? t("createFailed") };
               }
               return { ok: true };
             } catch (e) {
-              return { ok: false, error: e instanceof Error ? e.message : "Rule creation failed" };
+              return { ok: false, error: e instanceof Error ? e.message : t("createFailed") };
             }
           }}
         />

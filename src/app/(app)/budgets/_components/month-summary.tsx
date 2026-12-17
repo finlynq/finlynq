@@ -1,14 +1,16 @@
 "use client";
 
 import { Clock } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { formatCurrency } from "@/lib/currency";
 import type { BudgetMonth } from "@/lib/budgets/month";
 import { incomeAllocation, monthProgress, type AllocationKey } from "@/lib/budgets/month-view";
 
-const SEGMENTS: Record<AllocationKey, { color: string; label: string }> = {
-  spending: { color: "bg-primary", label: "Spending" },
-  debt: { color: "bg-chart-4", label: "Debt payments" },
-  left: { color: "bg-chart-2", label: "Left to plan" },
+/** Segment colours; each label is `budgets.summary.segments.<key>`. */
+const SEGMENTS: Record<AllocationKey, { color: string }> = {
+  spending: { color: "bg-primary" },
+  debt: { color: "bg-chart-4" },
+  left: { color: "bg-chart-2" },
 };
 
 function StatRow({
@@ -30,6 +32,7 @@ function StatRow({
   note?: string;
   overIsBad?: boolean;
 }) {
+  const t = useTranslations("budgets.summary");
   const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0;
   const over = target > 0 && value > target + 0.005;
   return (
@@ -38,7 +41,7 @@ function StatRow({
         <span className="text-muted-foreground">{label}</span>
         <span className="font-mono tabular-nums">
           {formatCurrency(value, currency)}
-          {target > 0 && <span className="text-muted-foreground"> of {formatCurrency(target, currency)}</span>}
+          {target > 0 && <span className="text-muted-foreground"> {t("ofTarget", { amount: formatCurrency(target, currency) })}</span>}
         </span>
       </div>
       <div className="relative mt-1.5 h-1.5">
@@ -51,9 +54,9 @@ function StatRow({
         {/* Sticks out above and below the bar so it reads against either colour. */}
         {pace != null && pace > 0 && pace < 1 && (
           <div
-            className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
-            style={{ left: `${pace * 100}%` }}
-            title="Today"
+            className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rtl:translate-x-1/2 rounded-full bg-foreground"
+            style={{ insetInlineStart: `${pace * 100}%` }}
+            title={t("today")}
           />
         )}
       </div>
@@ -67,6 +70,7 @@ function StatRow({
  * that income goes, and how much has come in, been spent and been paid so far.
  */
 export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMoney: number | null }) {
+  const t = useTranslations("budgets.summary");
   const cur = data.currency;
   const s = data.summary;
   const fmt = (n: number) => formatCurrency(n, cur);
@@ -77,24 +81,24 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
   const tone = !hasIncome ? "" : s.leftToPlan < -0.005 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400";
 
   let sentence: React.ReactNode;
-  if (!hasIncome) sentence = "Set expected income in the Income section to see how much of it is left to plan.";
-  else if (balanced) sentence = `Every dollar of the ${fmt(s.plannedIncome)} you expect is planned.`;
-  else if (s.leftToPlan > 0) sentence = `of the ${fmt(s.plannedIncome)} you expect isn't planned yet.`;
-  else sentence = <span className="text-rose-600 dark:text-rose-400">more planned than the {fmt(s.plannedIncome)} you expect.</span>;
+  if (!hasIncome) sentence = t("noIncome");
+  else if (balanced) sentence = t("balanced", { amount: fmt(s.plannedIncome) });
+  else if (s.leftToPlan > 0) sentence = t("notPlannedYet", { amount: fmt(s.plannedIncome) });
+  else sentence = <span className="text-rose-600 dark:text-rose-400">{t("overPlannedSentence", { amount: fmt(s.plannedIncome) })}</span>;
 
   const spentNote =
     progress.state === "current"
-      ? `Day ${progress.day} of ${progress.days}; the mark is today`
+      ? t("dayOf", { day: progress.day, days: progress.days })
       : progress.state === "future"
-        ? "This month hasn't started"
+        ? t("notStarted")
         : undefined;
   const showDebt = data.debt.length > 0 || s.plannedDebt > 0;
 
   return (
-    <section className="rounded-xl border bg-card p-3.5" aria-label="Month summary">
+    <section className="rounded-xl border bg-card p-3.5" aria-label={t("aria")}>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-8">
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{hasIncome && s.leftToPlan < -0.005 ? "Over-planned" : "Left to plan"}</p>
+          <p className="text-xs text-muted-foreground">{hasIncome && s.leftToPlan < -0.005 ? t("overPlanned") : t("leftToPlan")}</p>
           <p className={`hero-number text-3xl font-semibold ${tone}`}>
             {hasIncome && s.leftToPlan < -0.005 ? fmt(-s.leftToPlan) : fmt(hasIncome ? s.leftToPlan : 0)}
           </p>
@@ -108,14 +112,14 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
                     key={seg.key}
                     className={`h-full ${SEGMENTS[seg.key].color}`}
                     style={{ width: `${seg.share * 100}%` }}
-                    title={`${SEGMENTS[seg.key].label}: ${fmt(seg.amount)}`}
+                    title={`${t(`segments.${seg.key}`)}: ${fmt(seg.amount)}`}
                   />
                 ))}
                 {alloc.overPlanned > 0 && alloc.incomeMark > 0 && (
                   <div
                     className="absolute inset-y-0 w-0.5 bg-rose-500"
-                    style={{ left: `${alloc.incomeMark * 100}%` }}
-                    title={`Expected income ends here: ${fmt(s.plannedIncome)}`}
+                    style={{ insetInlineStart: `${alloc.incomeMark * 100}%` }}
+                    title={t("incomeEndsHere", { amount: fmt(s.plannedIncome) })}
                   />
                 )}
               </div>
@@ -123,14 +127,14 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
                 {alloc.segments.map((seg) => (
                   <span key={seg.key} className="inline-flex items-center gap-1.5">
                     <span className={`h-2 w-2 rounded-full ${SEGMENTS[seg.key].color}`} />
-                    <span className="text-muted-foreground">{SEGMENTS[seg.key].label}</span>
+                    <span className="text-muted-foreground">{t(`segments.${seg.key}`)}</span>
                     <span className="font-mono tabular-nums">{fmt(seg.amount)}</span>
                   </span>
                 ))}
                 {alloc.overPlanned > 0 && hasIncome && (
                   <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
                     <span className="h-2 w-0.5 bg-rose-500" />
-                    Over by <span className="font-mono tabular-nums">{fmt(alloc.overPlanned)}</span>
+                    {t.rich("overBy", { amount: fmt(alloc.overPlanned), num: (c) => <span className="font-mono tabular-nums">{c}</span> })}
                   </span>
                 )}
               </div>
@@ -138,10 +142,10 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
           )}
         </div>
 
-        <div className="min-w-0 space-y-2.5 md:border-l md:pl-8">
-          <StatRow label="Income received" value={s.receivedIncome} target={s.plannedIncome} currency={cur} />
+        <div className="min-w-0 space-y-2.5 md:border-s md:ps-8">
+          <StatRow label={t("incomeReceived")} value={s.receivedIncome} target={s.plannedIncome} currency={cur} />
           <StatRow
-            label="Spent"
+            label={t("spent")}
             value={s.spent}
             target={s.plannedSpending}
             currency={cur}
@@ -149,10 +153,10 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
             note={spentNote}
             overIsBad
           />
-          {showDebt && <StatRow label="Debt paid" value={s.paidDebt} target={s.plannedDebt} currency={cur} />}
+          {showDebt && <StatRow label={t("debtPaid")} value={s.paidDebt} target={s.plannedDebt} currency={cur} />}
           <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 text-xs text-muted-foreground">
             <span>
-              Net so far{" "}
+              {t("netSoFar")}{" "}
               <span
                 className={`font-mono tabular-nums ${s.netCashFlow < -0.005 ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}
               >
@@ -161,18 +165,18 @@ export function MonthSummary({ data, ageOfMoney }: { data: BudgetMonth; ageOfMon
               </span>
             </span>
             {Math.abs(s.notInBudget ?? 0) > 0.005 && (
-              <span title="Spending in categories that have no value in the budget's attribute. It counts in Net so far but has no budget.">
-                incl. <span className="font-mono tabular-nums text-foreground">{fmt(s.notInBudget)}</span> not in this budget
+              <span title={t("notInBudgetTitle")}>
+                {t.rich("notInBudget", { amount: fmt(s.notInBudget), num: (c) => <span className="font-mono tabular-nums text-foreground">{c}</span> })}
               </span>
             )}
             {s.upcoming > 0.005 && (
               <span>
-                <span className="font-mono tabular-nums text-foreground">{fmt(s.upcoming)}</span> still due this month
+                {t.rich("stillDue", { amount: fmt(s.upcoming), num: (c) => <span className="font-mono tabular-nums text-foreground">{c}</span> })}
               </span>
             )}
             {ageOfMoney != null && (
               <span className="inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" /> Age of money {ageOfMoney} days
+                <Clock className="h-3 w-3" /> {t("ageOfMoney", { count: ageOfMoney })}
               </span>
             )}
           </div>

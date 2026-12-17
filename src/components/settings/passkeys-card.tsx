@@ -10,12 +10,13 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Fingerprint, Pencil, Trash2, Check } from "lucide-react";
-import { DEK_LOCKED_MESSAGE } from "@/lib/save-error";
+import { dekLockedMessage } from "@/lib/save-error";
 import { DEMO_PASSKEY_MESSAGE } from "@/lib/auth/demo-accounts";
 import {
   enablePasskeyUnlock,
@@ -24,6 +25,8 @@ import {
   registerPasskey,
   type UnlockOutcome,
 } from "@/lib/auth/passkey-client";
+import { intlTag } from "@/lib/i18n/format-locale";
+import { localizedServerText } from "@/lib/i18n/server-message";
 
 type Passkey = {
   id: number;
@@ -34,26 +37,34 @@ type Passkey = {
   lastUsedAt: string | null;
 };
 
-function shortDate(iso: string | null): string {
-  if (!iso) return "never";
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+type PasskeyMsg = (key: "never" | "unlockEverywhere" | "unlockThisDevice" | "unlockAskPassword" | "promptCancelled") => string;
+
+function shortDate(iso: string | null, msg: PasskeyMsg): string {
+  if (!iso) return msg("never");
+  return new Date(iso).toLocaleDateString(intlTag(null), { year: "numeric", month: "short", day: "numeric" });
 }
 
-function unlockMessage(outcome: UnlockOutcome | null): string {
-  if (outcome === "everywhere") return "Signing in with this passkey now unlocks your data on any device it syncs to.";
-  if (outcome === "this-device")
-    return "This passkey can't carry an unlock key, so signing in with it unlocks your data on this browser only. On another device you'll enter your password once.";
-  return "Passkey added. Signing in with it will ask for your password once to unlock your data.";
+function unlockMessage(outcome: UnlockOutcome | null, msg: PasskeyMsg): string {
+  if (outcome === "everywhere") return msg("unlockEverywhere");
+  if (outcome === "this-device") return msg("unlockThisDevice");
+  return msg("unlockAskPassword");
 }
 
-function friendlyError(err: unknown, fallback: string): string {
-  if (isPasskeyCancel(err)) return "The passkey prompt was cancelled.";
+function friendlyError(err: unknown, fallback: string, m: PasskeyMsg, demoMessage?: string): string {
+  if (isPasskeyCancel(err)) return m("promptCancelled");
   const msg = err instanceof Error ? err.message : "";
-  if (/session_locked|423/.test(msg)) return DEK_LOCKED_MESSAGE;
+  // The register route refuses the demo accounts with DEMO_PASSKEY_MESSAGE.
+  if (demoMessage && msg === DEMO_PASSKEY_MESSAGE) return demoMessage;
+  if (/session_locked|423/.test(msg)) return dekLockedMessage();
   return msg || fallback;
 }
 
 export function PasskeysCard() {
+  const t = useTranslations("settings.passkeys");
+  const tc = useTranslations("common");
+  const tsm = useTranslations("serverMessages");
+  const demoMessage = localizedServerText(tsm, useLocale() === "en", DEMO_PASSKEY_MESSAGE, "demoPasskey");
+  const msg: PasskeyMsg = (key) => t(key);
   const [supported, setSupported] = useState(true);
   const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
   const [thisDevice, setThisDevice] = useState(false);
@@ -96,13 +107,13 @@ export function PasskeysCard() {
     setNotice("");
     try {
       const outcome = await registerPasskey(password, name);
-      setNotice(unlockMessage(outcome.unlock));
+      setNotice(unlockMessage(outcome.unlock, msg));
       setAdding(false);
       setName("");
       setPassword("");
       await load();
     } catch (err) {
-      setError(friendlyError(err, "Could not add the passkey."));
+      setError(friendlyError(err, t("addFailed"), msg, demoMessage));
     } finally {
       setBusy(false);
     }
@@ -114,10 +125,10 @@ export function PasskeysCard() {
     setError("");
     setNotice("");
     try {
-      setNotice(unlockMessage(await enablePasskeyUnlock()));
+      setNotice(unlockMessage(await enablePasskeyUnlock(), msg));
       await load();
     } catch (err) {
-      setError(friendlyError(err, "Could not turn on unlock."));
+      setError(friendlyError(err, t("unlockOnFailed"), msg));
     } finally {
       setBusy(false);
     }
@@ -130,11 +141,11 @@ export function PasskeysCard() {
     setNotice("");
     try {
       const res = await fetch("/api/auth/passkey/unlock", { method: "DELETE" });
-      if (!res.ok) throw new Error("Could not turn off unlock for this browser.");
-      setNotice("This browser no longer unlocks your data with a passkey.");
+      if (!res.ok) throw new Error(t("unlockOffFailed"));
+      setNotice(t("unlockOffDone"));
       await load();
     } catch (err) {
-      setError(friendlyError(err, "Could not turn off unlock for this browser."));
+      setError(friendlyError(err, t("unlockOffFailed"), msg));
     } finally {
       setBusy(false);
     }
@@ -151,11 +162,11 @@ export function PasskeysCard() {
         body: JSON.stringify({ id, name: renameText }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Could not rename the passkey.");
+      if (!res.ok) throw new Error(data.error || t("renameFailed"));
       setRenameId(null);
       await load();
     } catch (err) {
-      setError(friendlyError(err, "Could not rename the passkey."));
+      setError(friendlyError(err, t("renameFailed"), msg));
     } finally {
       setBusy(false);
     }
@@ -169,11 +180,11 @@ export function PasskeysCard() {
     try {
       const res = await fetch(`/api/auth/passkey?id=${removeTarget.id}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Could not remove the passkey.");
+      if (!res.ok) throw new Error(data.error || t("removeFailed"));
       setRemoveTarget(null);
       await load();
     } catch (err) {
-      setError(friendlyError(err, "Could not remove the passkey."));
+      setError(friendlyError(err, t("removeFailed"), msg));
     } finally {
       setBusy(false);
     }
@@ -189,28 +200,28 @@ export function PasskeysCard() {
             <Fingerprint className="h-5 w-5" />
           </div>
           <div>
-            <CardTitle className="text-base">Passkeys</CardTitle>
-            <CardDescription>Sign in with your fingerprint, face or device PIN instead of your password</CardDescription>
+            <CardTitle className="text-base">{t("title")}</CardTitle>
+            <CardDescription>{t("description")}</CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {!supported && (
-          <p className="text-sm text-muted-foreground">This browser does not support passkeys.</p>
+          <p className="text-sm text-muted-foreground">{t("unsupported")}</p>
         )}
         {loadFailed && (
           <p className="text-sm text-destructive">
-            Could not load your passkeys.{" "}
+            {t("loadFailed")}{" "}
             <button type="button" className="underline" onClick={() => void load()}>
-              Try again
+              {tc("retry")}
             </button>
           </p>
         )}
 
-        {passkeys && !canAdd && <p className="text-sm text-muted-foreground">{DEMO_PASSKEY_MESSAGE}</p>}
+        {passkeys && !canAdd && <p className="text-sm text-muted-foreground">{demoMessage}</p>}
 
         {passkeys && passkeys.length === 0 && !adding && canAdd && (
-          <p className="text-sm text-muted-foreground">No passkeys yet.</p>
+          <p className="text-sm text-muted-foreground">{t("empty")}</p>
         )}
 
         {passkeys && passkeys.length > 0 && (
@@ -231,21 +242,21 @@ export function PasskeysCard() {
                         onChange={(e) => setRenameText(e.target.value)}
                         maxLength={60}
                         className="h-8"
-                        aria-label="Passkey name"
+                        aria-label={t("nameLabel")}
                       />
                       <Button type="submit" size="sm" disabled={busy || !renameText.trim()}>
-                        Save
+                        {tc("save")}
                       </Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setRenameId(null)}>
-                        Cancel
+                        {tc("cancel")}
                       </Button>
                     </form>
                   ) : (
                     <>
-                      <p className="truncate text-sm font-medium">{p.name}</p>
+                      <p className="truncate text-sm font-medium"><bdi>{p.name}</bdi></p>
                       <p className="text-xs text-muted-foreground">
-                        Added {shortDate(p.createdAt)} · last used {shortDate(p.lastUsedAt)}
-                        {p.unlocksEverywhere ? " · unlocks your data on any device" : ""}
+                        {t("addedLastUsed", { added: shortDate(p.createdAt, msg), lastUsed: shortDate(p.lastUsedAt, msg) })}
+                        {p.unlocksEverywhere ? ` · ${t("unlocksAnyDevice")}` : ""}
                       </p>
                     </>
                   )}
@@ -256,7 +267,7 @@ export function PasskeysCard() {
                       type="button"
                       size="icon-sm"
                       variant="ghost"
-                      aria-label={`Rename ${p.name}`}
+                      aria-label={t("renameName", { name: p.name })}
                       onClick={() => {
                         setRenameId(p.id);
                         setRenameText(p.name);
@@ -268,7 +279,7 @@ export function PasskeysCard() {
                       type="button"
                       size="icon-sm"
                       variant="ghost"
-                      aria-label={`Remove ${p.name}`}
+                      aria-label={t("removeName", { name: p.name })}
                       onClick={() => setRemoveTarget(p)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -283,7 +294,7 @@ export function PasskeysCard() {
         {thisDevice && (
           <p className="flex items-center gap-1.5 text-sm text-emerald-600">
             <Check className="h-3.5 w-3.5" />
-            Passkey sign-in unlocks your data on this browser.
+            {t("thisBrowserUnlocks")}
           </p>
         )}
 
@@ -291,19 +302,19 @@ export function PasskeysCard() {
           <form onSubmit={add} className="max-w-sm space-y-3">
             <div>
               <label htmlFor="passkey-name" className="mb-1 block text-sm font-medium">
-                Name
+                {t("name")}
               </label>
               <Input
                 id="passkey-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. My phone"
+                placeholder={t("namePlaceholder")}
                 maxLength={60}
               />
             </div>
             <div>
               <label htmlFor="passkey-password" className="mb-1 block text-sm font-medium">
-                Current password
+                {t("currentPassword")}
               </label>
               <Input
                 id="passkey-password"
@@ -316,10 +327,10 @@ export function PasskeysCard() {
             </div>
             <div className="flex gap-2">
               <Button type="submit" disabled={busy || !password}>
-                {busy ? "Waiting for your device…" : "Continue"}
+                {busy ? t("waitingForDevice") : t("continue")}
               </Button>
               <Button type="button" variant="ghost" onClick={() => setAdding(false)} disabled={busy}>
-                Cancel
+                {tc("cancel")}
               </Button>
             </div>
           </form>
@@ -339,16 +350,16 @@ export function PasskeysCard() {
               }}
               disabled={busy}
             >
-              Add a passkey
+              {t("add")}
             </Button>
             {hasPasskeys && (
               <Button type="button" variant="outline" onClick={unlockHere} disabled={busy}>
-                Unlock with a passkey here
+                {t("unlockHere")}
               </Button>
             )}
             {thisDevice && (
               <Button type="button" variant="ghost" onClick={forgetDevice} disabled={busy}>
-                Stop unlocking on this browser
+                {t("stopUnlocking")}
               </Button>
             )}
           </div>
@@ -360,10 +371,10 @@ export function PasskeysCard() {
         onOpenChange={(open) => {
           if (!open) setRemoveTarget(null);
         }}
-        title="Remove this passkey?"
-        description={`"${removeTarget?.name ?? ""}" will no longer sign you in. Remove it from your device's password manager too. Your password still works.`}
-        confirmLabel="Remove"
-        busyLabel="Removing…"
+        title={t("removeTitle")}
+        description={t("removeBody", { name: removeTarget?.name ?? "" })}
+        confirmLabel={t("remove")}
+        busyLabel={t("removing")}
         busy={busy}
         onConfirm={remove}
       />

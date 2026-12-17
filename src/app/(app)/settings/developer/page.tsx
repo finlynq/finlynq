@@ -6,11 +6,13 @@
  */
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ToggleLeft, ToggleRight } from "lucide-react";
 
 export default function DeveloperSettingsPage() {
+  const t = useTranslations("settings.developer");
   const [devMode, setDevMode] = useState(false);
   const [devModeLoading, setDevModeLoading] = useState(false);
   const [devModeStatus, setDevModeStatus] = useState("");
@@ -36,12 +38,12 @@ export default function DeveloperSettingsPage() {
       const data = await res.json();
       if (res.ok) {
         setDevMode(data.devMode);
-        setDevModeStatus(data.devMode ? "Dev mode enabled" : "Dev mode disabled");
+        setDevModeStatus(data.devMode ? t("enabledStatus") : t("disabledStatus"));
       } else {
-        setDevModeStatus(data.error || "Failed to update");
+        setDevModeStatus(data.error || t("updateFailed"));
       }
     } catch {
-      setDevModeStatus("Failed to update dev mode");
+      setDevModeStatus(t("updateDevModeFailed"));
     }
     setDevModeLoading(false);
   }
@@ -49,8 +51,8 @@ export default function DeveloperSettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Developer</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Advanced and experimental features</p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">{t("subtitle")}</p>
       </div>
 
       <Card>
@@ -60,8 +62,8 @@ export default function DeveloperSettingsPage() {
               {devMode ? <ToggleRight className="h-5 w-5" /> : <ToggleLeft className="h-5 w-5" />}
             </div>
             <div>
-              <CardTitle className="text-base">Dev Mode</CardTitle>
-              <CardDescription>Show advanced and experimental features in the navigation</CardDescription>
+              <CardTitle className="text-base">{t("devModeTitle")}</CardTitle>
+              <CardDescription>{t("devModeDescription")}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -69,12 +71,12 @@ export default function DeveloperSettingsPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium">
-                {devMode ? "Dev mode is ON" : "Dev mode is OFF"}
+                {devMode ? t("isOn") : t("isOff")}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {devMode
-                  ? "All 17 advanced features are visible in the nav. Toggle off to see the production view."
-                  : "Showing production feature set only (20 features). Toggle on to see all 17 additional features."}
+                  ? t("onHelp")
+                  : t("offHelp")}
               </p>
             </div>
             <Button
@@ -83,8 +85,8 @@ export default function DeveloperSettingsPage() {
               onClick={handleDevModeToggle}
               disabled={devModeLoading}
             >
-              {devMode ? <ToggleRight className="h-4 w-4 mr-1.5" /> : <ToggleLeft className="h-4 w-4 mr-1.5" />}
-              {devMode ? "Disable" : "Enable"}
+              {devMode ? <ToggleRight className="h-4 w-4 me-1.5" /> : <ToggleLeft className="h-4 w-4 me-1.5" />}
+              {devMode ? t("disable") : t("enable")}
             </Button>
           </div>
           {devModeStatus && (

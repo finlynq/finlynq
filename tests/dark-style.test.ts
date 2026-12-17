@@ -22,7 +22,7 @@ describe("dark styles", () => {
   it("the before-paint script reads the same key and sets every non-default style", () => {
     expect(layout).toContain(`localStorage.getItem("${DARK_STYLE_STORAGE_KEY}")`);
     for (const k of nonDefault) expect(layout).toContain(`k==="${k}"`);
-    expect(layout).toMatch(/FONT_FOUC_SCRIPT \+ THEME_FOUC_SCRIPT/);
+    expect(layout).toMatch(/fontBootScript\(localeDef\) \+ THEME_FOUC_SCRIPT/);
   });
 
   it("each non-default style has its colours, scoped to dark mode", () => {
@@ -38,6 +38,8 @@ describe("dark styles", () => {
   it("the setting lives in Settings → General next to the font", () => {
     const page = readFileSync("src/app/(app)/settings/general/page.tsx", "utf8");
     expect(page).toMatch(/useDarkStyle\(\)/);
-    expect(page).toMatch(/<Label>Dark style<\/Label>/);
+    expect(page).toMatch(/<Label>\{t\("darkStyle"\)\}<\/Label>/);
+    const en = JSON.parse(readFileSync("messages/en.json", "utf8"));
+    expect(en.settings.general.darkStyle).toBe("Dark style");
   });
 });

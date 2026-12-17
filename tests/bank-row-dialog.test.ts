@@ -121,7 +121,7 @@ describe("wiring", () => {
   it.each(tabs)("%s opens and links through the shared helper", (path) => {
     const code = source(path);
     expect(code).toMatch(/setDialogInitial\(\s*bankRowDialogState\(snap/);
-    expect(code).toMatch(/linkSavedToBankRow\(materializeBank, txId, ctx\)/);
+    expect(code).toMatch(/linkSavedToBankRow\(materializeBank, txId, ctx(, \w+)?\)/);
     // No hand-built prefill or link POST left behind.
     expect(code).not.toMatch(/kind: "transaction-prefill"/);
     expect(code).not.toMatch(/transactionId: txId/);

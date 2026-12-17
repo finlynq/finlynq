@@ -159,4 +159,13 @@ describe("describeIncrease", () => {
     expect(describeIncrease({ mode: "amount", value: -25, every: "month" }, fmt)).toBe("−$25 every month");
     expect(describeIncrease(null, fmt)).toBe("");
   });
+  it("takes a translated UI's words (English by default)", () => {
+    const words = {
+      monthNames: ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12"],
+      everyMonth: (size: string) => `[${size}]/month`,
+      everyYear: (size: string, month: string) => `[${size}]/${month}`,
+    };
+    expect(describeIncrease({ mode: "percent", value: 3, every: "year", stepMonth: 4 }, fmt, words)).toBe("[+3%]/M4");
+    expect(describeIncrease({ mode: "amount", value: -25, every: "month" }, fmt, words)).toBe("[−$25]/month");
+  });
 });

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { useDisplayCurrency } from "@/components/currency-provider";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -17,6 +17,9 @@ import {
 } from "recharts";
 import { Flame, Target, TrendingUp, Calendar, Wallet, Dice5 } from "lucide-react";
 import { CHART_COLORS } from "@/lib/chart-colors";
+import { useTranslations } from "next-intl";
+import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { formatCompactNumber } from "@/lib/utils/number";
 
 type FireResult = {
   fireNumber: number;
@@ -70,6 +73,7 @@ function ResultCard({ label, value, icon, color }: { label: string; value: strin
 }
 
 function FirePageContent() {
+  const t = useTranslations("fire");
   const { displayCurrency } = useDisplayCurrency();
   const [form, setForm] = useState({
     currentAge: "30",
@@ -200,13 +204,13 @@ function FirePageContent() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Flame className="h-6 w-6 text-orange-500" /> FIRE Calculator
+          <Flame className="h-6 w-6 text-orange-500" /> {t("title")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Calculate your Financial Independence, Retire Early number and timeline
+          {t("subtitle")}
         </p>
         {dashboardLoaded && (
-          <p className="text-xs text-emerald-600 mt-1">Some values pre-filled from your dashboard data.</p>
+          <p className="text-xs text-emerald-600 mt-1">{t("prefilled")}</p>
         )}
       </div>
 
@@ -214,47 +218,47 @@ function FirePageContent() {
         {/* Inputs */}
         <Card className="lg:col-span-1">
           <CardHeader>
-            <CardTitle className="text-base">Your Details</CardTitle>
+            <CardTitle className="text-base">{t("form.title")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Current Age</Label>
+                <Label>{t("form.currentAge")}</Label>
                 <Input type="number" value={form.currentAge} onChange={(e) => setForm({ ...form, currentAge: e.target.value })} />
               </div>
               <div>
-                <Label>Target Retirement Age</Label>
+                <Label>{t("form.targetRetirementAge")}</Label>
                 <Input type="number" value={form.targetRetirementAge} onChange={(e) => setForm({ ...form, targetRetirementAge: e.target.value })} />
               </div>
             </div>
             <div>
-              <Label>Current Investments ($)</Label>
+              <Label>{t("form.currentInvestments", { currency: displayCurrency })}</Label>
               <Input type="number" value={form.currentInvestments} onChange={(e) => setForm({ ...form, currentInvestments: e.target.value })} />
             </div>
             <div>
-              <Label>Monthly Savings ($)</Label>
+              <Label>{t("form.monthlySavings", { currency: displayCurrency })}</Label>
               <Input type="number" value={form.monthlySavings} onChange={(e) => setForm({ ...form, monthlySavings: e.target.value })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Annual Return (%)</Label>
+                <Label>{t("form.annualReturn")}</Label>
                 <Input type="number" step="0.5" value={form.annualReturn} onChange={(e) => setForm({ ...form, annualReturn: e.target.value })} />
               </div>
               <div>
-                <Label>Inflation (%)</Label>
+                <Label>{t("form.inflation")}</Label>
                 <Input type="number" step="0.5" value={form.inflation} onChange={(e) => setForm({ ...form, inflation: e.target.value })} />
               </div>
             </div>
             <div>
-              <Label>Annual Expenses in Retirement ($)</Label>
+              <Label>{t("form.annualExpenses", { currency: displayCurrency })}</Label>
               <Input type="number" value={form.annualExpenses} onChange={(e) => setForm({ ...form, annualExpenses: e.target.value })} />
             </div>
             <div>
-              <Label>Safe Withdrawal Rate (%)</Label>
+              <Label>{t("form.withdrawalRate")}</Label>
               <Input type="number" step="0.25" value={form.withdrawalRate} onChange={(e) => setForm({ ...form, withdrawalRate: e.target.value })} />
             </div>
             <Button onClick={calculate} disabled={loading} className="w-full">
-              <Flame className="h-4 w-4 mr-1" /> {loading ? "Calculating..." : "Calculate FIRE"}
+              <Flame className="h-4 w-4 me-1" /> {loading ? t("form.calculating") : t("form.calculate")}
             </Button>
           </CardContent>
         </Card>
@@ -265,38 +269,38 @@ function FirePageContent() {
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 <ResultCard
-                  label="FIRE Number"
+                  label={t("results.fireNumber")}
                   value={formatCurrency(result.fireNumber, displayCurrency)}
                   icon={<Target className="h-5 w-5 text-orange-600 dark:text-orange-400" />}
                   color="bg-orange-100 dark:bg-orange-950/60"
                 />
                 <ResultCard
-                  label="Years to FIRE"
-                  value={`${result.yearsToFire} years`}
+                  label={t("results.yearsToFire")}
+                  value={t("results.yearsValue", { count: result.yearsToFire })}
                   icon={<Calendar className="h-5 w-5 text-primary" />}
                   color="bg-primary/10"
                 />
                 <ResultCard
-                  label="FIRE Age"
-                  value={`Age ${result.fireAge}`}
+                  label={t("results.fireAge")}
+                  value={t("results.ageValue", { age: String(result.fireAge) })}
                   icon={<Flame className="h-5 w-5 text-rose-600 dark:text-rose-400" />}
                   color="bg-rose-100 dark:bg-rose-950/60"
                 />
                 <ResultCard
-                  label="Projected FIRE Date"
-                  value={result.fireDate}
+                  label={t("results.fireDate")}
+                  value={ltrIsolate(result.fireDate)}
                   icon={<Calendar className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />}
                   color="bg-cyan-100 dark:bg-cyan-950/60"
                 />
                 <ResultCard
-                  label="Coast FIRE Number"
+                  label={t("results.coastFireNumber")}
                   value={formatCurrency(result.coastFireNumber, displayCurrency)}
                   icon={<Wallet className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />}
                   color="bg-emerald-100 dark:bg-emerald-950/60"
                 />
                 <ResultCard
-                  label="Coast FIRE Age"
-                  value={`Age ${result.coastFireAge}`}
+                  label={t("results.coastFireAge")}
+                  value={t("results.ageValue", { age: String(result.coastFireAge) })}
                   icon={<TrendingUp className="h-5 w-5 text-violet-600 dark:text-violet-400" />}
                   color="bg-violet-100 dark:bg-violet-950/60"
                 />
@@ -306,24 +310,27 @@ function FirePageContent() {
               <Card className="bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900/50">
                 <CardContent className="py-3">
                   <p className="text-sm text-emerald-700 dark:text-emerald-300">
-                    <strong>Coast FIRE:</strong> If you already have {formatCurrency(result.coastFireNumber, displayCurrency)} invested,
-                    you could stop saving entirely and still reach your FIRE number by age {parseInt(form.targetRetirementAge)} through investment growth alone.
-                    At your current savings rate, you will reach Coast FIRE at age {result.coastFireAge}.
+                    {t.rich("results.coastExplanation", {
+                      strong: (chunks) => <strong>{chunks}</strong>,
+                      amount: formatCurrency(result.coastFireNumber, displayCurrency),
+                      targetAge: String(parseInt(form.targetRetirementAge)),
+                      coastAge: String(result.coastFireAge),
+                    })}
                   </p>
                 </CardContent>
               </Card>
 
               {/* Net Worth Projection Chart */}
               <Card>
-                <CardHeader><CardTitle className="text-sm">Projected Net Worth vs FIRE Number</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-sm">{t("chart.title")}</CardTitle></CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={350}>
                     <AreaChart data={result.projections}>
                       <XAxis dataKey="age" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}`} />
-                      <YAxis fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
+                      <YAxis fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactNumber(Number(v))} />
                       <Tooltip
                         formatter={(v) => formatCurrency(Number(v), displayCurrency)}
-                        labelFormatter={(label) => `Age ${label}`}
+                        labelFormatter={(label) => t("results.ageValue", { age: String(label) })}
                       />
                       <Legend />
                       <ReferenceLine
@@ -331,7 +338,7 @@ function FirePageContent() {
                         stroke="#f97316"
                         strokeWidth={2}
                         strokeDasharray="8 4"
-                        label={{ value: `FIRE: ${formatCurrency(result.fireNumber, displayCurrency)}`, position: "insideTopRight", fill: "#f97316", fontSize: 12 }}
+                        label={{ value: t("chart.fireLine", { amount: formatCurrency(result.fireNumber, displayCurrency) }), position: "insideTopRight", fill: "#f97316", fontSize: 12 }}
                       />
                       {result.fireAge <= parseInt(form.targetRetirementAge) + 10 && (
                         <ReferenceLine
@@ -339,7 +346,7 @@ function FirePageContent() {
                           stroke="#10b981"
                           strokeWidth={1}
                           strokeDasharray="4 4"
-                          label={{ value: `FIRE Age ${result.fireAge}`, position: "top", fill: "#10b981", fontSize: 11 }}
+                          label={{ value: t("chart.fireAgeLine", { age: String(result.fireAge) }), position: "top", fill: "#10b981", fontSize: 11 }}
                         />
                       )}
                       <Area
@@ -349,7 +356,7 @@ function FirePageContent() {
                         fill="#6366f1"
                         fillOpacity={0.15}
                         strokeWidth={2}
-                        name="Projected Net Worth"
+                        name={t("chart.netWorthSeries")}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -362,7 +369,7 @@ function FirePageContent() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Dice5 className="h-5 w-5 text-violet-500" />
-                      <CardTitle className="text-sm">Monte Carlo Analysis</CardTitle>
+                      <CardTitle className="text-sm">{t("monteCarlo.title")}</CardTitle>
                     </div>
                     {mcResult && (
                       <Badge
@@ -375,19 +382,19 @@ function FirePageContent() {
                             : "bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
                         }`}
                       >
-                        {mcResult.successProbability}% success
+                        {t("monteCarlo.success", { pct: formatPercent(mcResult.successProbability) })}
                       </Badge>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    1,000 simulations with random market returns to stress-test your plan
+                    {t("monteCarlo.description")}
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Monte Carlo parameters */}
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="space-y-1">
-                      <Label className="text-xs">Volatility (%)</Label>
+                      <Label className="text-xs">{t("monteCarlo.volatility")}</Label>
                       <Input
                         type="number"
                         step="1"
@@ -399,7 +406,7 @@ function FirePageContent() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">Years to Simulate</Label>
+                      <Label className="text-xs">{t("monteCarlo.yearsToSimulate")}</Label>
                       <Input
                         type="number"
                         step="5"
@@ -417,8 +424,8 @@ function FirePageContent() {
                       size="sm"
                       className="h-8"
                     >
-                      <Dice5 className="h-3.5 w-3.5 mr-1" />
-                      {mcLoading ? "Running..." : "Run Simulation"}
+                      <Dice5 className="h-3.5 w-3.5 me-1" />
+                      {mcLoading ? t("monteCarlo.running") : t("monteCarlo.run")}
                     </Button>
                   </div>
 
@@ -432,20 +439,17 @@ function FirePageContent() {
                             fontSize={10}
                             tickLine={false}
                             axisLine={false}
-                            tickFormatter={(v) => `Yr ${v}`}
+                            tickFormatter={(v) => t("monteCarlo.yearTick", { year: String(v) })}
                           />
                           <YAxis
                             fontSize={10}
                             tickLine={false}
                             axisLine={false}
-                            tickFormatter={(v) => {
-                              if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
-                              return `$${(v / 1000).toFixed(0)}k`;
-                            }}
+                            tickFormatter={(v) => formatCompactNumber(Number(v))}
                           />
                           <Tooltip
                             formatter={(v) => formatCurrency(Number(v), displayCurrency)}
-                            labelFormatter={(label) => `Year ${label}`}
+                            labelFormatter={(label) => t("monteCarlo.yearLabel", { year: String(label) })}
                           />
                           <Legend />
                           <ReferenceLine
@@ -453,7 +457,7 @@ function FirePageContent() {
                             stroke="#f97316"
                             strokeWidth={2}
                             strokeDasharray="8 4"
-                            label={{ value: "FIRE Target", position: "insideTopRight", fill: "#f97316", fontSize: 11 }}
+                            label={{ value: t("monteCarlo.fireTarget"), position: "insideTopRight", fill: "#f97316", fontSize: 11 }}
                           />
                           {/* p10-p90 band (lightest) */}
                           <Area
@@ -462,7 +466,7 @@ function FirePageContent() {
                             stroke="none"
                             fill="#6366f1"
                             fillOpacity={0.08}
-                            name="90th Percentile"
+                            name={t("monteCarlo.p90Series")}
                             stackId="band"
                           />
                           <Area
@@ -470,7 +474,7 @@ function FirePageContent() {
                             dataKey="p10"
                             stroke="none"
                             fill="transparent"
-                            name="10th Percentile"
+                            name={t("monteCarlo.p10Series")}
                           />
                           {/* p25-p75 band (medium) */}
                           <Area
@@ -479,7 +483,7 @@ function FirePageContent() {
                             stroke="none"
                             fill="#6366f1"
                             fillOpacity={0.15}
-                            name="75th Percentile"
+                            name={t("monteCarlo.p75Series")}
                           />
                           <Area
                             type="monotone"
@@ -487,7 +491,7 @@ function FirePageContent() {
                             stroke="none"
                             fill="#6366f1"
                             fillOpacity={0.08}
-                            name="25th Percentile"
+                            name={t("monteCarlo.p25Series")}
                           />
                           {/* Median line */}
                           <Area
@@ -497,7 +501,7 @@ function FirePageContent() {
                             strokeWidth={2.5}
                             fill="#6366f1"
                             fillOpacity={0.05}
-                            name="Median (50th)"
+                            name={t("monteCarlo.medianSeries")}
                           />
                         </AreaChart>
                       </ResponsiveContainer>
@@ -505,18 +509,16 @@ function FirePageContent() {
                       {/* Final value percentiles */}
                       <div className="grid grid-cols-5 gap-2 text-center">
                         {([
-                          { label: "Worst Case (P10)", value: mcResult.finalValues.p10, color: "text-rose-600 dark:text-rose-400" },
-                          { label: "P25", value: mcResult.finalValues.p25, color: "text-amber-600 dark:text-amber-400" },
-                          { label: "Median (P50)", value: mcResult.finalValues.p50, color: "text-primary" },
-                          { label: "P75", value: mcResult.finalValues.p75, color: "text-emerald-600 dark:text-emerald-400" },
-                          { label: "Best Case (P90)", value: mcResult.finalValues.p90, color: "text-emerald-700 dark:text-emerald-300" },
+                          { label: t("monteCarlo.worstCase"), value: mcResult.finalValues.p10, color: "text-rose-600 dark:text-rose-400" },
+                          { label: t("monteCarlo.p25"), value: mcResult.finalValues.p25, color: "text-amber-600 dark:text-amber-400" },
+                          { label: t("monteCarlo.median"), value: mcResult.finalValues.p50, color: "text-primary" },
+                          { label: t("monteCarlo.p75"), value: mcResult.finalValues.p75, color: "text-emerald-600 dark:text-emerald-400" },
+                          { label: t("monteCarlo.bestCase"), value: mcResult.finalValues.p90, color: "text-emerald-700 dark:text-emerald-300" },
                         ]).map((item) => (
                           <div key={item.label} className="space-y-1">
                             <p className="text-xs text-muted-foreground">{item.label}</p>
                             <p className={`text-sm font-mono font-bold ${item.color}`}>
-                              {item.value >= 1_000_000
-                                ? `$${(item.value / 1_000_000).toFixed(1)}M`
-                                : formatCurrency(item.value, displayCurrency)}
+                              {formatCurrency(item.value, displayCurrency)}
                             </p>
                           </div>
                         ))}
@@ -527,8 +529,8 @@ function FirePageContent() {
                   {!mcResult && !mcLoading && (
                     <div className="text-center py-8 text-muted-foreground">
                       <Dice5 className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                      <p className="text-sm">Click &quot;Run Simulation&quot; to see probabilistic outcomes</p>
-                      <p className="text-xs mt-1">Uses 1,000 random market scenarios based on your parameters</p>
+                      <p className="text-sm">{t("monteCarlo.emptyTitle")}</p>
+                      <p className="text-xs mt-1">{t("monteCarlo.emptyHint")}</p>
                     </div>
                   )}
                 </CardContent>
@@ -537,18 +539,18 @@ function FirePageContent() {
               {/* Sensitivity Table */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-sm">Sensitivity Analysis: Years to FIRE</CardTitle>
-                  <p className="text-xs text-muted-foreground">How different return rates and savings amounts affect your timeline</p>
+                  <CardTitle className="text-sm">{t("sensitivity.title")}</CardTitle>
+                  <p className="text-xs text-muted-foreground">{t("sensitivity.description")}</p>
                 </CardHeader>
                 <CardContent>
                   <div className="overflow-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="font-bold">Return Rate</TableHead>
+                          <TableHead className="font-bold">{t("sensitivity.returnRate")}</TableHead>
                           {savingsAdj.map((s) => (
                             <TableHead key={s} className="text-center font-mono text-xs">
-                              {formatCurrency(s, displayCurrency)}/mo
+                              {t("sensitivity.perMonth", { amount: formatCurrency(s, displayCurrency) })}
                             </TableHead>
                           ))}
                         </TableRow>
@@ -556,7 +558,7 @@ function FirePageContent() {
                       <TableBody>
                         {returnRates.map((rr) => (
                           <TableRow key={rr}>
-                            <TableCell className="font-bold">{rr}%</TableCell>
+                            <TableCell className="font-bold">{formatPercent(rr)}</TableCell>
                             {savingsAdj.map((s) => {
                               const entry = result.sensitivityTable.find(
                                 (e) => e.returnRate === rr && e.savings === s
@@ -578,7 +580,7 @@ function FirePageContent() {
                                       : "text-amber-600 dark:text-amber-400"
                                   }`}
                                 >
-                                  {years === -1 ? "50+" : `${years} yr`}
+                                  {years === -1 ? ltrIsolate(t("sensitivity.fiftyPlus")) : t("sensitivity.yearsShort", { count: years })}
                                 </TableCell>
                               );
                             })}
@@ -595,8 +597,8 @@ function FirePageContent() {
             <Card className="flex items-center justify-center h-96">
               <div className="text-center">
                 <Flame className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-muted-foreground">Enter your details and click Calculate FIRE</p>
-                <p className="text-xs text-muted-foreground mt-1">to see your path to financial independence</p>
+                <p className="text-muted-foreground">{t("empty.title")}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("empty.hint")}</p>
               </div>
             </Card>
           )}

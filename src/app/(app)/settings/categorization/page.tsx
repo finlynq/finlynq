@@ -12,6 +12,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,8 @@ import { Tag, Plus, AlertTriangle, Pencil, Trash2, Check, X } from "lucide-react
 type Category = { id: number; type: string; group: string; name: string; note: string };
 
 export default function CategorizationSettingsPage() {
+  const t = useTranslations("settingsTools.categorization");
+  const tc = useTranslations("common");
   // Category management
   const [categories, setCategories] = useState<Category[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -39,9 +42,9 @@ export default function CategorizationSettingsPage() {
       .then((d) => setCategories(Array.isArray(d) ? d : []))
       .catch(() => {
         setCategories([]);
-        setCatError("Failed to load categories");
+        setCatError(t("errors.load"));
       });
-  }, []);
+  }, [t]);
 
   useEffect(() => { loadCategories(); }, [loadCategories]);
 
@@ -57,14 +60,14 @@ export default function CategorizationSettingsPage() {
       });
       if (!res.ok) {
         const data = await res.json();
-        setCatError(data.error || "Failed to update");
+        setCatError(data.error || t("errors.updateShort"));
         return;
       }
       setEditingId(null);
       setEditName("");
       loadCategories();
     } catch {
-      setCatError("Failed to update category");
+      setCatError(t("errors.update"));
     }
   }
 
@@ -74,20 +77,20 @@ export default function CategorizationSettingsPage() {
       const res = await fetch(`/api/categories?id=${id}`, { method: "DELETE" });
       const data = await res.json();
       if (!res.ok) {
-        setCatError(data.error || "Failed to delete");
+        setCatError(data.error || t("errors.deleteShort"));
         return;
       }
       loadCategories();
     } catch {
-      setCatError("Failed to delete category");
+      setCatError(t("errors.delete"));
     }
   }
 
   async function handleAddCategory(e: React.FormEvent) {
     e.preventDefault();
     const errs: { name?: string; group?: string } = {};
-    if (!newCatForm.name.trim()) errs.name = "Name is required";
-    if (!newCatForm.group.trim()) errs.group = "Group is required";
+    if (!newCatForm.name.trim()) errs.name = t("errors.nameRequired");
+    if (!newCatForm.group.trim()) errs.group = t("errors.groupRequired");
     setNewCatErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
@@ -100,7 +103,7 @@ export default function CategorizationSettingsPage() {
       });
       if (!res.ok) {
         const data = await res.json();
-        setCatError(data.error || "Failed to create");
+        setCatError(data.error || t("errors.createShort"));
         return;
       }
       setNewCatForm({ name: "", type: "E", group: "" });
@@ -108,14 +111,14 @@ export default function CategorizationSettingsPage() {
       setShowAddCat(false);
       loadCategories();
     } catch {
-      setCatError("Failed to create category");
+      setCatError(t("errors.create"));
     }
   }
 
   // Group categories by group
   const grouped = new Map<string, Category[]>();
   categories.forEach((c) => {
-    const group = c.group || "Ungrouped";
+    const group = c.group || t("ungrouped");
     grouped.set(group, [...(grouped.get(group) ?? []), c]);
   });
 
@@ -125,8 +128,12 @@ export default function CategorizationSettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Categorization</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Manage transaction categories. Auto-categorization rules live in <a href="/settings/rules" className="underline hover:text-foreground">Rules</a>.</p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          {t.rich("intro", {
+            link: (c) => <a href="/settings/rules" className="underline hover:text-foreground">{c}</a>,
+          })}
+        </p>
       </div>
 
       {/* Category Management */}
@@ -138,12 +145,12 @@ export default function CategorizationSettingsPage() {
                 <Tag className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-base">Category Management</CardTitle>
-                <CardDescription>Manage transaction categories</CardDescription>
+                <CardTitle className="text-base">{t("card.title")}</CardTitle>
+                <CardDescription>{t("card.description")}</CardDescription>
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={() => setShowAddCat(!showAddCat)}>
-              <Plus className="h-4 w-4 mr-1" /> Add
+              <Plus className="h-4 w-4 me-1" /> {tc("add")}
             </Button>
           </div>
         </CardHeader>
@@ -160,16 +167,16 @@ export default function CategorizationSettingsPage() {
             <form onSubmit={handleAddCategory} className="space-y-3 p-3 rounded-lg border bg-muted/30">
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <Label>Name</Label>
-                  <Input value={newCatForm.name} onChange={(e) => { setNewCatForm({ ...newCatForm, name: e.target.value }); setNewCatErrors({ ...newCatErrors, name: "" }); }} placeholder="Category name" />
+                  <Label>{t("form.name")}</Label>
+                  <Input value={newCatForm.name} onChange={(e) => { setNewCatForm({ ...newCatForm, name: e.target.value }); setNewCatErrors({ ...newCatErrors, name: "" }); }} placeholder={t("form.namePlaceholder")} />
                   {newCatErrors.name && <p className="text-xs text-destructive mt-1">{newCatErrors.name}</p>}
                 </div>
                 <div>
-                  <Label>Group</Label>
+                  <Label>{t("form.group")}</Label>
                   <Input
                     value={newCatForm.group}
                     onChange={(e) => { setNewCatForm({ ...newCatForm, group: e.target.value }); setNewCatErrors({ ...newCatErrors, group: "" }); }}
-                    placeholder="e.g. Housing"
+                    placeholder={t("form.groupPlaceholder")}
                     list="cat-groups"
                   />
                   <datalist id="cat-groups">
@@ -178,20 +185,20 @@ export default function CategorizationSettingsPage() {
                   {newCatErrors.group && <p className="text-xs text-destructive mt-1">{newCatErrors.group}</p>}
                 </div>
                 <div>
-                  <Label>Type</Label>
+                  <Label>{t("form.type")}</Label>
                   <Select value={newCatForm.type} onValueChange={(v) => setNewCatForm({ ...newCatForm, type: v ?? "E" })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="E">Expense</SelectItem>
-                      <SelectItem value="I">Income</SelectItem>
-                      <SelectItem value="R">Reconciliation</SelectItem>
+                      <SelectItem value="E">{t("types.E")}</SelectItem>
+                      <SelectItem value="I">{t("types.I")}</SelectItem>
+                      <SelectItem value="R">{t("types.R")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button type="submit" size="sm">Add Category</Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => { setShowAddCat(false); setNewCatErrors({}); }}>Cancel</Button>
+                <Button type="submit" size="sm">{t("form.submit")}</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => { setShowAddCat(false); setNewCatErrors({}); }}>{tc("cancel")}</Button>
               </div>
             </form>
           )}
@@ -199,7 +206,7 @@ export default function CategorizationSettingsPage() {
           {/* Category list grouped */}
           {Array.from(grouped.entries()).map(([group, cats]) => (
             <div key={group}>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{group}</h4>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2"><bdi>{group}</bdi></h4>
               <div className="space-y-1">
                 {cats.map((cat) => (
                   <div key={cat.id} className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-muted/50 transition-colors group">
@@ -215,26 +222,26 @@ export default function CategorizationSettingsPage() {
                             if (e.key === "Escape") { setEditingId(null); setEditName(""); }
                           }}
                         />
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditCategory(cat.id)} aria-label="Save category name">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditCategory(cat.id)} aria-label={t("aria.saveName")}>
                           <Check className="h-3 w-3" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingId(null); setEditName(""); }} aria-label="Cancel editing">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingId(null); setEditName(""); }} aria-label={t("aria.cancelEdit")}>
                           <X className="h-3 w-3" />
                         </Button>
                       </div>
                     ) : (
                       <>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm">{cat.name}</span>
+                          <span className="text-sm"><bdi>{cat.name}</bdi></span>
                           <Badge variant="secondary" className="text-[10px]">
-                            {cat.type === "E" ? "Expense" : cat.type === "I" ? "Income" : "Reconciliation"}
+                            {cat.type === "E" ? t("types.E") : cat.type === "I" ? t("types.I") : t("types.R")}
                           </Badge>
                         </div>
                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingId(cat.id); setEditName(cat.name); setCatError(""); }} aria-label="Edit category">
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingId(cat.id); setEditName(cat.name); setCatError(""); }} aria-label={t("aria.edit")}>
                             <Pencil className="h-3 w-3" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteCategory(cat.id)} aria-label="Delete category">
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteCategory(cat.id)} aria-label={t("aria.delete")}>
                             <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>
@@ -247,7 +254,7 @@ export default function CategorizationSettingsPage() {
           ))}
 
           {categories.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">No categories found</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{t("empty")}</p>
           )}
         </CardContent>
       </Card>

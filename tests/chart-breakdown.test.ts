@@ -35,6 +35,9 @@ describe("rankBreakdown", () => {
     expect(rows).toHaveLength(10);
     expect(other).not.toBeNull();
     expect(other!.name).toBe("Other");
+    // Flagged so a translated tooltip shows its own word for it.
+    expect(other!.isOther).toBe(true);
+    expect(rows.some((r) => r.isOther)).toBe(false);
     // Tail = values 1 + 2 + 3 = 6.
     expect(other!.value).toBe(6);
     // top-10 + Other preserves the grand total (1..13 = 91).

@@ -9,16 +9,19 @@
  */
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Settings2 } from "lucide-react";
 
 export default function DisplaySettingsPage() {
+  const t = useTranslations("settings.display");
+  const tc = useTranslations("common");
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Display & Ordering</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Customize how lists and pickers are ordered</p>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">{t("subtitle")}</p>
       </div>
 
       <Card>
@@ -29,12 +32,12 @@ export default function DisplaySettingsPage() {
                 <Settings2 className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle className="text-base">Dropdown Ordering</CardTitle>
-                <CardDescription>Pin frequently-used items to the top of category, account, holding, and currency pickers</CardDescription>
+                <CardTitle className="text-base">{t("dropdownTitle")}</CardTitle>
+                <CardDescription>{t("dropdownDescription")}</CardDescription>
               </div>
             </div>
             <Link href="/settings/dropdown-order">
-              <Button variant="outline" size="sm">Open</Button>
+              <Button variant="outline" size="sm">{tc("open")}</Button>
             </Link>
           </div>
         </CardHeader>

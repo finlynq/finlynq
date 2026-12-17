@@ -154,7 +154,7 @@ export default function AdminEmailInboxPage() {
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-4 w-4 me-1.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
@@ -179,10 +179,10 @@ export default function AdminEmailInboxPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>User</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="text-right">Needs review</TableHead>
-                <TableHead className="text-right">Unparseable</TableHead>
-                <TableHead className="text-right">Unparseable rate</TableHead>
+                <TableHead className="text-end">Total</TableHead>
+                <TableHead className="text-end">Needs review</TableHead>
+                <TableHead className="text-end">Unparseable</TableHead>
+                <TableHead className="text-end">Unparseable rate</TableHead>
                 <TableHead className="w-24" />
               </TableRow>
             </TableHeader>
@@ -190,25 +190,25 @@ export default function AdminEmailInboxPage() {
               {data?.byUser.map((g) => (
                 <TableRow key={g.userId} className={userId === g.userId ? "bg-primary/5" : ""}>
                   <TableCell className="text-sm font-medium">{who(g)}</TableCell>
-                  <TableCell className="text-right font-mono text-sm">{g.total}</TableCell>
-                  <TableCell className="text-right font-mono text-sm">
+                  <TableCell className="text-end font-mono text-sm">{g.total}</TableCell>
+                  <TableCell className="text-end font-mono text-sm">
                     {g.needsReview > 0 ? (
                       <span className="text-amber-600">{g.needsReview}</span>
                     ) : (
                       g.needsReview
                     )}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm">
+                  <TableCell className="text-end font-mono text-sm">
                     {g.unparseable > 0 ? (
                       <span className="text-destructive">{g.unparseable}</span>
                     ) : (
                       g.unparseable
                     )}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm text-muted-foreground">
+                  <TableCell className="text-end font-mono text-sm text-muted-foreground">
                     {(g.unparseableRate * 100).toFixed(0)}%
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -285,7 +285,7 @@ export default function AdminEmailInboxPage() {
         {selectedUserLabel && (
           <Badge variant="outline" className="gap-1">
             user: {selectedUserLabel}
-            <button className="ml-1 text-muted-foreground hover:text-foreground" onClick={() => setUserId("")}>
+            <button className="ms-1 text-muted-foreground hover:text-foreground" onClick={() => setUserId("")}>
               ×
             </button>
           </Badge>

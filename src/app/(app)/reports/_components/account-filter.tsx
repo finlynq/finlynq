@@ -20,6 +20,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -48,6 +49,7 @@ export function AccountFilter({
   selected: number[];
   onChange: (ids: number[]) => void;
 }) {
+  const t = useTranslations("reports.accountFilter");
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
 
   useEffect(() => {
@@ -72,7 +74,12 @@ export function AccountFilter({
     onChange(next.length === accounts.length ? [] : next);
   };
 
-  const label = accountFilterLabel(selected, accounts.length);
+  // accountFilterLabel decides "all" vs a count (same reading as the parser);
+  // the words come from the catalog.
+  const label =
+    accountFilterLabel(selected, accounts.length) === "All accounts"
+      ? t("allAccounts")
+      : t("accountCount", { count: selected.length });
   const isFiltered = selected.length > 0;
 
   return (
@@ -91,9 +98,9 @@ export function AccountFilter({
       />
       <DropdownMenuContent align="start" className="min-w-60 max-h-96 overflow-y-auto">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Filter by account</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("title")}</DropdownMenuLabel>
           {accounts.length === 0 ? (
-            <div className="px-2 py-1.5 text-xs text-muted-foreground">No accounts</div>
+            <div className="px-2 py-1.5 text-xs text-muted-foreground">{t("noAccounts")}</div>
           ) : (
             accounts.map((a) => (
               <DropdownMenuCheckboxItem
@@ -103,8 +110,8 @@ export function AccountFilter({
                 closeOnClick={false}
               >
                 <span className={a.archived ? "text-muted-foreground" : undefined}>
-                  {safeAccountName(a)}
-                  {a.archived ? " (archived)" : ""}
+                  <bdi>{safeAccountName(a)}</bdi>
+                  {a.archived ? t("archivedSuffix") : ""}
                 </span>
               </DropdownMenuCheckboxItem>
             ))
@@ -113,9 +120,9 @@ export function AccountFilter({
             <button
               type="button"
               onClick={() => onChange([])}
-              className="w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted/50 transition-colors mt-1 border-t"
+              className="w-full text-start px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted/50 transition-colors mt-1 border-t"
             >
-              Clear (all accounts)
+              {t("clear")}
             </button>
           )}
         </DropdownMenuGroup>

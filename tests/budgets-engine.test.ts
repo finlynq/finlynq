@@ -10,7 +10,7 @@ import { applyAdjust, planFill, sourceAmount, yearlySteps, type FillLine } from 
 import { rolloverOnIn, walkCarryover } from "@/lib/budgets/carryover";
 import { debtStatus, scheduledInMonth } from "@/lib/budgets/debt-line";
 import { automaticBudgetRole, monthRange, parseLineKey, resolveBudgetRole } from "@/lib/budgets/lines";
-import { buildBudgetMonth, type BuildMonthInput, type MonthCategoryInput } from "@/lib/budgets/month";
+import { buildBudgetMonth, isUnnamedGroupLine, type BuildMonthInput, type MonthCategoryInput } from "@/lib/budgets/month";
 import { incomeAllocation, monthProgress, spendingHasCarry } from "@/lib/budgets/month-view";
 
 describe("fill", () => {
@@ -296,5 +296,14 @@ describe("month model", () => {
     });
     expect(m.counts).toEqual({ notBudgeted: 1, overspent: 1, withUpcoming: 1 });
     expect(m.income[0].lines[0]).toMatchObject({ name: "Salary", budgeted: 5000, actual: 5000, status: "received" });
+  });
+});
+
+describe("isUnnamedGroupLine", () => {
+  it("is the blank group's line only, not a group someone named Other", () => {
+    expect(isUnnamedGroupLine({ key: "g:", name: "Other" })).toBe(true);
+    expect(isUnnamedGroupLine({ key: "g:income:", name: "Other" })).toBe(true);
+    expect(isUnnamedGroupLine({ key: "g:Other", name: "Other" })).toBe(false);
+    expect(isUnnamedGroupLine({ key: "c:5", name: "Other" })).toBe(false);
   });
 });

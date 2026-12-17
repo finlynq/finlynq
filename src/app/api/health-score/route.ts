@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
     userId,
     dek: dek ?? null,
     reportingCurrency,
+    // The dashboard shows each sentence translated outside English.
+    withText: true,
   });
 
   return NextResponse.json(payload);

@@ -3,98 +3,87 @@
 /**
  * FontProvider — user-selectable UI font preference (FINLYNQ-225).
  *
- * Persists the chosen font to localStorage (browser-specific — no server sync,
- * no cross-device; the Settings UI says so explicitly).
+ * The choice is stored per script group in localStorage (`pf-font`, browser
+ * only, no server sync; the Settings UI says so), so picking a font in Arabic
+ * doesn't change English and back. The fonts offered, the default and the
+ * groups all come from src/lib/fonts/registry.ts and each language's
+ * `scripts` / `fontGroup` / `defaultFont` (src/lib/i18n/locales.ts).
  *
- * FOUC prevention: the companion inline script in layout.tsx reads the same
- * storageKey and sets `data-font` on <html> before first paint. This provider
- * syncs React state with that attribute on the client after hydration.
+ * FOUC prevention: the root layout's inline script (fontBootScript) sets
+ * `data-font` on <html> before first paint; LocaleSync re-applies it when the
+ * language changes on client navigation. This provider reads the same state.
  *
  * Usage:
- *   const { font, setFont } = useFont();
- *   setFont("inter"); // applies immediately + persists
+ *   const { font, fonts, setFont } = useFont();
+ *   setFont("inter"); // applies immediately + persists for this script group
  */
 
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useLocale } from "next-intl";
+import { DEFAULT_LOCALE, getLocaleDef, type LocaleDef } from "@/lib/i18n/locales";
+import { isLocalizedPath } from "@/lib/i18n/scope";
+import {
+  applyStoredFont,
+  fontsForLocale,
+  writeStoredFont,
+  type FontDef,
+  type FontKey,
+} from "@/lib/fonts/registry";
 
-export type FontKey = "geist" | "inter" | "ibm-plex-sans" | "atkinson" | "system";
-
-export type FontOption = {
-  key: FontKey;
-  label: string;
-};
-
-export const FONT_OPTIONS: FontOption[] = [
-  { key: "geist",         label: "Geist" },
-  { key: "inter",         label: "Inter" },
-  { key: "ibm-plex-sans", label: "IBM Plex Sans" },
-  { key: "atkinson",      label: "Atkinson Hyperlegible" },
-  { key: "system",        label: "System UI" },
-];
-
-export const FONT_STORAGE_KEY = "pf-font";
-const DEFAULT_FONT: FontKey = "geist";
+export type { FontKey } from "@/lib/fonts/registry";
 
 type FontContextValue = {
+  /** The font in use for the current language. */
   font: FontKey;
+  /** The fonts that cover the current language's script, in picker order. */
+  fonts: FontDef[];
+  /** The current language (its `fontFallback` says the script comes from the device). */
+  locale: LocaleDef;
   setFont: (key: FontKey) => void;
 };
 
 const FontContext = createContext<FontContextValue | null>(null);
 
-function applyFont(key: FontKey): void {
-  const el = document.documentElement;
-  if (key === DEFAULT_FONT) {
-    el.removeAttribute("data-font");
-  } else {
-    el.setAttribute("data-font", key);
-  }
+/** The language the page renders in (English on the pages that are never translated). */
+function useEffectiveLocale(): LocaleDef {
+  const locale = useLocale();
+  const pathname = usePathname();
+  return getLocaleDef(!pathname || isLocalizedPath(pathname) ? locale : DEFAULT_LOCALE);
 }
 
 export function FontProvider({ children }: { children: ReactNode }) {
-  const [font, setFontState] = useState<FontKey>(DEFAULT_FONT);
+  const locale = useEffectiveLocale();
+  const [font, setFontState] = useState<FontKey>(locale.defaultFont);
+  const fonts = useMemo(() => fontsForLocale(locale), [locale]);
 
-  // Read the persisted value (or the value already set by the FOUC script)
-  // after hydration so we don't get a server/client mismatch.
+  // After hydration (and whenever the language changes), read what the boot
+  // script / LocaleSync applied, so server and client render the same first.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(FONT_STORAGE_KEY) as FontKey | null;
-      if (stored && FONT_OPTIONS.some((o) => o.key === stored)) {
-        setFontState(stored);
-        // The FOUC script already set data-font; just sync state.
-      }
-    } catch {
-      // localStorage blocked — keep default.
-    }
-  }, []);
+    setFontState(applyStoredFont(locale));
+  }, [locale]);
 
-  const setFont = useCallback((key: FontKey) => {
-    setFontState(key);
-    applyFont(key);
-    try {
-      if (key === DEFAULT_FONT) {
-        localStorage.removeItem(FONT_STORAGE_KEY);
-      } else {
-        localStorage.setItem(FONT_STORAGE_KEY, key);
-      }
-    } catch {
-      // Storage blocked — preference applies for the session only.
-    }
-  }, []);
-
-  return (
-    <FontContext.Provider value={{ font, setFont }}>
-      {children}
-    </FontContext.Provider>
+  const setFont = useCallback(
+    (key: FontKey) => {
+      if (!fonts.some((f) => f.key === key)) return;
+      writeStoredFont(locale, key);
+      setFontState(applyStoredFont(locale));
+    },
+    [fonts, locale],
   );
+
+  return <FontContext.Provider value={{ font, fonts, locale, setFont }}>{children}</FontContext.Provider>;
 }
 
 export function useFont(): FontContextValue {
   const ctx = useContext(FontContext);
+  const fallbackLocale = getLocaleDef(DEFAULT_LOCALE);
   if (!ctx) {
     // Outside provider — return a no-op stub.
     return {
-      font: DEFAULT_FONT,
+      font: fallbackLocale.defaultFont,
+      fonts: fontsForLocale(fallbackLocale),
+      locale: fallbackLocale,
       setFont: () => {},
     };
   }

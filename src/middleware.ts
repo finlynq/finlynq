@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getRequestOrigins } from "@/lib/request-origins";
+import { PATHNAME_HEADER } from "@/lib/i18n/scope";
 
 /**
  * Allowed origins for managed (hosted) mode.
@@ -299,6 +300,10 @@ export function middleware(request: NextRequest) {
   const nonce = generateNonce();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // The request path, for the root layout's locale resolution (pages outside
+  // the app always render English; see src/lib/i18n/scope.ts). Always
+  // overwritten here, so a client can't supply its own.
+  requestHeaders.set(PATHNAME_HEADER, request.nextUrl.pathname);
 
   const response = NextResponse.next({
     request: {

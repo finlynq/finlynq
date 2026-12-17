@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useLocale, useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,7 +73,8 @@ import {
   AlertTriangle,
   DollarSign,
 } from "lucide-react";
-import { resolveTickerAdvisory } from "@/lib/securities/ticker-advisories";
+import { resolveTickerAdvisory, type TickerAdvisory } from "@/lib/securities/ticker-advisories";
+import { localizedServerText } from "@/lib/i18n/server-message";
 import { ManagePricesDialog } from "./_components/manage-prices-dialog";
 
 type SecurityAccount = {
@@ -113,11 +115,6 @@ type Account = {
   archived?: boolean;
 };
 
-// base-ui Select needs an items value→label map so the trigger shows the label
-// (not the raw value). FINLYNQ-201: user-settable asset type for tradable
-// securities. Cosmetic — never re-clusters.
-const ASSET_TYPE_LABELS: Record<string, string> = { stock: "Stock", etf: "ETF" };
-
 function symbolLabel(s: Security): string {
   return s.symbol?.trim() || s.name?.trim() || "—";
 }
@@ -154,6 +151,17 @@ type LinkDialogState =
   | null;
 
 export default function InvestmentsSettingsPage() {
+  const t = useTranslations("settingsTools.investments");
+  const tc = useTranslations("common");
+  const tAdv = useTranslations("serverMessages.tickerAdvisories");
+  const english = useLocale() === "en";
+  // English keeps the advisory's own sentence; other languages use its key.
+  const advisoryText = (a: TickerAdvisory): string =>
+    localizedServerText(tAdv, english, a.message, a.messageKey, a.messageValues);
+  // base-ui Select needs an items value→label map so the trigger shows the label
+  // (not the raw value). FINLYNQ-201: user-settable asset type for tradable
+  // securities. Cosmetic — never re-clusters.
+  const assetTypeLabels: Record<string, string> = { stock: t("assetTypes.stock"), etf: t("assetTypes.etf") };
   const [securities, setSecurities] = useState<Security[] | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -240,16 +248,16 @@ export default function InvestmentsSettingsPage() {
         fetch("/api/securities"),
         fetch("/api/accounts"),
       ]);
-      if (!sRes.ok) throw new Error("Failed to load securities");
+      if (!sRes.ok) throw new Error(t("errors.loadSecurities"));
       const json: { data: Security[] } = await sRes.json();
       setSecurities(json.data ?? []);
       setAccounts(aRes.ok ? ((await aRes.json()) as Account[]) : []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load");
+      setError(e instanceof Error ? e.message : t("errors.load"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -398,11 +406,11 @@ export default function InvestmentsSettingsPage() {
         if (d?.resolvedFromIsin && d.symbol) {
           setAddSymbol(d.symbol);
           setAddIsin({ isin: d.resolvedFromIsin, symbol: d.symbol });
-          setAddIsinNote(`Found ISIN ${d.resolvedFromIsin} as ${d.symbol}.`);
+          setAddIsinNote(t("add.isinFound", { isin: d.resolvedFromIsin, symbol: d.symbol }));
         } else {
           setAddIsinNote(
             d?.isinNotFound
-              ? "This looks like an ISIN, but Yahoo Finance has no listing for it. Enter the ticker instead."
+              ? t("add.isinNotFound")
               : null,
           );
         }
@@ -432,7 +440,7 @@ export default function InvestmentsSettingsPage() {
     if (cashAccountId == null) return;
     const currency = cashCurrency.trim().toUpperCase();
     if (!/^[A-Z]{3,4}$/.test(currency)) {
-      setCashError("Enter a 3-4 letter currency code");
+      setCashError(t("errors.currencyCode"));
       return;
     }
     setCashSubmitting(true);
@@ -443,15 +451,15 @@ export default function InvestmentsSettingsPage() {
         body: JSON.stringify({ accountId: cashAccountId, currency }),
       });
       if (!res.ok) {
-        const msg = await parseSaveError(res, "Failed to add cash sleeve");
+        const msg = await parseSaveError(res, t("errors.addCash"));
         setCashError(msg);
         return;
       }
       setCashAccountId(null);
-      showToast("success", "Cash sleeve added");
+      showToast("success", t("toasts.cashAdded"));
       await load();
     } catch (e) {
-      setCashError(e instanceof Error ? e.message : "Failed");
+      setCashError(e instanceof Error ? e.message : t("errors.failed"));
     } finally {
       setCashSubmitting(false);
     }
@@ -461,8 +469,8 @@ export default function InvestmentsSettingsPage() {
     const symbol = addSymbol.trim();
     const currency = addCurrency.trim().toUpperCase();
     const errs: Record<string, string> = {};
-    if (!symbol) errs.symbol = "Ticker is required";
-    if (!/^[A-Z]{3,4}$/.test(currency)) errs.currency = "Enter a 3-4 letter currency code";
+    if (!symbol) errs.symbol = t("errors.tickerRequired");
+    if (!/^[A-Z]{3,4}$/.test(currency)) errs.currency = t("errors.currencyCode");
     setAddErrors(errs);
     if (Object.keys(errs).length > 0) return;
     setAdding(true);
@@ -481,7 +489,7 @@ export default function InvestmentsSettingsPage() {
         }),
       });
       if (!res.ok) {
-        const msg = await parseSaveError(res, "Failed to add security");
+        const msg = await parseSaveError(res, t("errors.addSecurity"));
         setAddErrors({ symbol: msg });
         return;
       }
@@ -489,12 +497,12 @@ export default function InvestmentsSettingsPage() {
       showToast(
         "success",
         addPriceSource === "manual"
-          ? "Security added — add a price under “Prices”."
-          : "Security added",
+          ? t("toasts.securityAddedManual")
+          : t("toasts.securityAdded"),
       );
       await load();
     } catch (e) {
-      setAddErrors({ symbol: e instanceof Error ? e.message : "Failed" });
+      setAddErrors({ symbol: e instanceof Error ? e.message : t("errors.failed") });
     } finally {
       setAdding(false);
     }
@@ -514,7 +522,7 @@ export default function InvestmentsSettingsPage() {
     if (!renameSecurity) return;
     const name = renameValue.trim();
     if (!name) {
-      setRenameErrors({ name: "Name is required" });
+      setRenameErrors({ name: t("errors.nameRequired") });
       return;
     }
     const symbol = renameSymbol.trim();
@@ -537,7 +545,7 @@ export default function InvestmentsSettingsPage() {
           body: JSON.stringify({ id: renameSecurity.id, symbol }),
         });
         if (!symRes.ok) {
-          setRenameErrors({ symbol: await parseSaveError(symRes, "Failed to change ticker") });
+          setRenameErrors({ symbol: await parseSaveError(symRes, t("errors.changeTicker")) });
           return;
         }
         const symJson = await symRes.json().catch(() => null);
@@ -563,15 +571,15 @@ export default function InvestmentsSettingsPage() {
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        const msg = await parseSaveError(res, "Failed to update security");
+        const msg = await parseSaveError(res, t("errors.updateSecurity"));
         setRenameErrors({ name: msg });
         return;
       }
       setRenameSecurity(null);
-      showToast("success", symbolChanged ? `Ticker changed to ${symbol}` : "Security updated");
+      showToast("success", symbolChanged ? t("toasts.tickerChanged", { symbol }) : t("toasts.securityUpdated"));
       await load();
     } catch (e) {
-      setRenameErrors({ name: e instanceof Error ? e.message : "Update failed" });
+      setRenameErrors({ name: e instanceof Error ? e.message : t("errors.updateFailed") });
     } finally {
       setRenaming(false);
     }
@@ -588,15 +596,15 @@ export default function InvestmentsSettingsPage() {
         body: JSON.stringify({ id: tickerTarget.security.id, symbol: tickerTarget.toSymbol }),
       });
       if (!res.ok) {
-        const msg = await parseSaveError(res, "Failed to change ticker");
+        const msg = await parseSaveError(res, t("errors.changeTicker"));
         showToast("error", msg);
         return;
       }
-      showToast("success", `Ticker changed to ${tickerTarget.toSymbol}`);
+      showToast("success", t("toasts.tickerChanged", { symbol: tickerTarget.toSymbol }));
       setTickerTarget(null);
       await load();
     } catch (e) {
-      showToast("error", e instanceof Error ? e.message : "Failed to change ticker");
+      showToast("error", e instanceof Error ? e.message : t("errors.changeTicker"));
     } finally {
       setTickerBusy(false);
     }
@@ -618,13 +626,13 @@ export default function InvestmentsSettingsPage() {
         body: JSON.stringify({ id: s.id, priceSource: "manual" }),
       });
       if (!res.ok) {
-        showToast("error", await parseSaveError(res, "Failed to switch to manual pricing"));
+        showToast("error", await parseSaveError(res, t("errors.switchManual")));
         return;
       }
-      showToast("success", `${symbolLabel(s)} now uses manual pricing — add a price with "Prices".`);
+      showToast("success", t("toasts.nowManual", { symbol: symbolLabel(s) }));
       await load();
     } catch (e) {
-      showToast("error", e instanceof Error ? e.message : "Failed to switch to manual pricing");
+      showToast("error", e instanceof Error ? e.message : t("errors.switchManual"));
     } finally {
       setManualBusyId(null);
     }
@@ -637,15 +645,15 @@ export default function InvestmentsSettingsPage() {
     try {
       const res = await fetch(`/api/securities/define?id=${deleteTarget.id}`, { method: "DELETE" });
       if (!res.ok) {
-        const msg = await parseSaveError(res, "Failed to delete security");
+        const msg = await parseSaveError(res, t("errors.deleteSecurity"));
         showToast("error", msg);
         return;
       }
-      showToast("success", "Security deleted");
+      showToast("success", t("toasts.securityDeleted"));
       setDeleteTarget(null);
       await load();
     } catch (e) {
-      showToast("error", e instanceof Error ? e.message : "Delete failed");
+      showToast("error", e instanceof Error ? e.message : t("errors.deleteFailed"));
     } finally {
       setDeleting(false);
     }
@@ -695,7 +703,7 @@ export default function InvestmentsSettingsPage() {
     if (!linkDialog) return;
     const picked = parseInt(linkValue, 10);
     if (!Number.isFinite(picked) || picked <= 0) {
-      setLinkError(linkDialog.mode === "account" ? "Pick an account" : "Pick a security");
+      setLinkError(linkDialog.mode === "account" ? t("errors.pickAccount") : t("errors.pickSecurity"));
       return;
     }
     const securityId = linkDialog.mode === "account" ? linkDialog.securityId : picked;
@@ -708,15 +716,15 @@ export default function InvestmentsSettingsPage() {
         body: JSON.stringify({ securityId, accountId }),
       });
       if (!res.ok) {
-        const msg = await parseSaveError(res, "Failed to link");
+        const msg = await parseSaveError(res, t("errors.link"));
         setLinkError(msg);
         return;
       }
       setLinkDialog(null);
-      showToast("success", "Linked");
+      showToast("success", t("toasts.linked"));
       await load();
     } catch (e) {
-      setLinkError(e instanceof Error ? e.message : "Failed");
+      setLinkError(e instanceof Error ? e.message : t("errors.failed"));
     } finally {
       setLinking(false);
     }
@@ -726,14 +734,14 @@ export default function InvestmentsSettingsPage() {
     try {
       const res = await fetch(`/api/securities?positionId=${positionId}`, { method: "DELETE" });
       if (!res.ok) {
-        const msg = await parseSaveError(res, "Failed to unlink");
+        const msg = await parseSaveError(res, t("errors.unlink"));
         showToast("error", msg);
         return;
       }
-      showToast("success", "Unlinked");
+      showToast("success", t("toasts.unlinked"));
       await load();
     } catch (e) {
-      showToast("error", e instanceof Error ? e.message : "Unlink failed");
+      showToast("error", e instanceof Error ? e.message : t("errors.unlinkFailed"));
     }
   }
 
@@ -765,7 +773,7 @@ export default function InvestmentsSettingsPage() {
   if (error && !securities) {
     return (
       <div className="max-w-5xl">
-        <ErrorState title="Couldn't load investments" message={error} onRetry={load} />
+        <ErrorState title={t("errors.loadTitle")} message={error} onRetry={load} />
       </div>
     );
   }
@@ -796,9 +804,9 @@ export default function InvestmentsSettingsPage() {
     <Input
       value={filters[col]}
       onChange={(e) => setFilters((p) => ({ ...p, [col]: e.target.value }))}
-      placeholder="Filter…"
+      placeholder={t("table.filterPlaceholder")}
       className="h-7 text-xs"
-      aria-label={`Filter by ${col}`}
+      aria-label={t("table.filterBy", { col })}
     />
   );
 
@@ -808,9 +816,9 @@ export default function InvestmentsSettingsPage() {
     <div className="max-w-5xl space-y-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Investments</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Your securities, and how they map to your accounts.
+            {t("subtitle")}
           </p>
         </div>
       </div>
@@ -831,19 +839,19 @@ export default function InvestmentsSettingsPage() {
 
       <Tabs defaultValue="securities" className="w-full">
         <TabsList>
-          <TabsTrigger value="securities">Securities</TabsTrigger>
-          <TabsTrigger value="by-security">By security</TabsTrigger>
-          <TabsTrigger value="by-account">By account</TabsTrigger>
+          <TabsTrigger value="securities">{t("tabs.securities")}</TabsTrigger>
+          <TabsTrigger value="by-security">{t("tabs.bySecurity")}</TabsTrigger>
+          <TabsTrigger value="by-account">{t("tabs.byAccount")}</TabsTrigger>
         </TabsList>
 
         {/* ── Tab 1: Securities catalog ─────────────────────────────────── */}
         <TabsContent value="securities" className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              Every security you hold or track appears once. Filter by any column.
+              {t("catalog.intro")}
             </p>
             <Button onClick={openAdd} size="sm">
-              <Plus className="h-4 w-4 mr-1.5" /> Add security
+              <Plus className="h-4 w-4 me-1.5" /> {t("addSecurity")}
             </Button>
           </div>
 
@@ -855,7 +863,7 @@ export default function InvestmentsSettingsPage() {
                 <CardContent className="space-y-2 py-3">
                   <div className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
                     <AlertTriangle className="h-4 w-4" />
-                    {flagged.length === 1 ? "A ticker can't be priced" : "Some tickers can't be priced"}
+                    {t("advisory.heading", { count: flagged.length })}
                   </div>
                   <ul className="space-y-1 text-xs text-amber-800/90 dark:text-amber-200/80">
                     {flagged.map((s) => {
@@ -870,7 +878,7 @@ export default function InvestmentsSettingsPage() {
                                 <span className="font-mono font-semibold">{a.suggestedSymbol}</span>
                               </>
                             )}
-                            {`: ${a.message}`}
+                            {`: ${advisoryText(a)}`}
                           </span>
                           {a.suggestedSymbol ? (
                             <Button
@@ -879,7 +887,7 @@ export default function InvestmentsSettingsPage() {
                               className="h-6 shrink-0 border-amber-400 px-2 text-[11px] text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-200 dark:hover:bg-amber-900/40"
                               onClick={() => setTickerTarget({ security: s, toSymbol: a.suggestedSymbol! })}
                             >
-                              Change to {a.suggestedSymbol}
+                              {t("advisory.changeTo", { symbol: a.suggestedSymbol })}
                             </Button>
                           ) : (
                             // No replacement ticker to suggest (detected/unknown
@@ -891,7 +899,7 @@ export default function InvestmentsSettingsPage() {
                                 className="h-6 shrink-0 border-amber-400 px-2 text-[11px] text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-200 dark:hover:bg-amber-900/40"
                                 onClick={() => openRename(s)}
                               >
-                                Fix symbol
+                                {t("advisory.fixSymbol")}
                               </Button>
                               <Button
                                 variant="outline"
@@ -901,9 +909,9 @@ export default function InvestmentsSettingsPage() {
                                 onClick={() => switchToManualPricing(s)}
                               >
                                 {manualBusyId === s.id && (
-                                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                  <Loader2 className="me-1 h-3 w-3 animate-spin" />
                                 )}
-                                Use manual price
+                                {t("advisory.useManual")}
                               </Button>
                             </div>
                           )}
@@ -912,8 +920,7 @@ export default function InvestmentsSettingsPage() {
                     })}
                   </ul>
                   <p className="text-[11px] text-amber-700/80 dark:text-amber-300/70">
-                    Until this is resolved these holdings have no market price, so they don&apos;t
-                    contribute to your portfolio value.
+                    {t("advisory.footer")}
                   </p>
                 </CardContent>
               </Card>
@@ -923,21 +930,21 @@ export default function InvestmentsSettingsPage() {
           {allSecurities.length === 0 ? (
             <EmptyState
               icon={Briefcase}
-              title="No securities yet"
-              description="Add a security (a ticker, cash, or crypto), then link it to your accounts under “By security” or “By account”."
-              action={{ label: "Add security", onClick: openAdd }}
+              title={t("empty.noSecuritiesTitle")}
+              description={t("empty.noSecuritiesCatalog")}
+              action={{ label: t("addSecurity"), onClick: openAdd }}
             />
           ) : (
             <div className="rounded-md border overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{sortHeader("symbol", "Symbol")}</TableHead>
-                    <TableHead>{sortHeader("description", "Description")}</TableHead>
-                    <TableHead>{sortHeader("type", "Type")}</TableHead>
-                    <TableHead>{sortHeader("currency", "Currency")}</TableHead>
-                    <TableHead>Pricing</TableHead>
-                    <TableHead className="text-right" />
+                    <TableHead>{sortHeader("symbol", t("table.symbol"))}</TableHead>
+                    <TableHead>{sortHeader("description", t("table.description"))}</TableHead>
+                    <TableHead>{sortHeader("type", t("table.type"))}</TableHead>
+                    <TableHead>{sortHeader("currency", t("table.currency"))}</TableHead>
+                    <TableHead>{t("table.pricing")}</TableHead>
+                    <TableHead className="text-end" />
                   </TableRow>
                   <TableRow>
                     <TableHead className="py-1">{filterInput("symbol")}</TableHead>
@@ -952,7 +959,7 @@ export default function InvestmentsSettingsPage() {
                   {rows.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
-                        {hasActiveFilter ? "No securities match the current filters." : "No securities."}
+                        {hasActiveFilter ? t("table.noMatch") : t("table.none")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -966,25 +973,25 @@ export default function InvestmentsSettingsPage() {
                             </span>
                           )}
                           {r.s.isCash && (
-                            <Badge variant="outline" className="ml-1.5 text-[10px]">
-                              cash
+                            <Badge variant="outline" className="ms-1.5 text-[10px]">
+                              {t("table.cashBadge")}
                             </Badge>
                           )}
                           {advisoryFor(r.s) && (
                             <span
-                              className="ml-1.5 inline-flex align-text-bottom"
-                              title={advisoryFor(r.s)!.message}
+                              className="ms-1.5 inline-flex align-text-bottom"
+                              title={advisoryText(advisoryFor(r.s)!)}
                             >
                               <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                             </span>
                           )}
                         </TableCell>
                         <TableCell className="text-sm">
-                          {r.description || <span className="text-muted-foreground">--</span>}
+                          {r.description ? <bdi>{r.description}</bdi> : <span className="text-muted-foreground">--</span>}
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-[10px]">
-                            {r.type}
+                            {t.has(`assetTypeBadge.${r.type}` as "assetTypeBadge.stock") ? t(`assetTypeBadge.${r.type}` as "assetTypeBadge.stock") : r.type}
                           </Badge>
                         </TableCell>
                         <TableCell>
@@ -999,7 +1006,7 @@ export default function InvestmentsSettingsPage() {
                                 variant="secondary"
                                 className="w-fit text-[10px] border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
                               >
-                                Manual
+                                {t("pricing.manual")}
                               </Badge>
                               {r.s.latestPrice ? (
                                 <span className="text-[11px] text-muted-foreground tabular-nums">
@@ -1007,32 +1014,32 @@ export default function InvestmentsSettingsPage() {
                                 </span>
                               ) : (
                                 <span className="text-[11px] text-amber-600 dark:text-amber-400">
-                                  No price yet
+                                  {t("table.noPriceYet")}
                                 </span>
                               )}
                             </div>
                           ) : (
                             <Badge variant="outline" className="text-[10px]">
-                              Auto
+                              {t("pricing.auto")}
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <div className="inline-flex gap-1">
                             {r.s.priceSource === "manual" && (
                               <Button variant="ghost" size="sm" onClick={() => setPricesTarget(r.s)}>
-                                <DollarSign className="h-3.5 w-3.5 mr-1" /> Prices
+                                <DollarSign className="h-3.5 w-3.5 me-1" /> {t("table.prices")}
                               </Button>
                             )}
                             <Button variant="ghost" size="sm" onClick={() => openRename(r.s)}>
-                              <Pencil className="h-3.5 w-3.5 mr-1" /> Edit
+                              <Pencil className="h-3.5 w-3.5 me-1" /> {tc("edit")}
                             </Button>
                             {r.s.accounts.length === 0 && (
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setDeleteTarget(r.s)}
-                                title="Delete this unused security"
+                                title={t("table.deleteUnused")}
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                               </Button>
@@ -1048,8 +1055,8 @@ export default function InvestmentsSettingsPage() {
           )}
           {allSecurities.length > 0 && (
             <p className="text-[11px] text-muted-foreground">
-              {rows.length} of {allSecurities.length} securities
-              {hasActiveFilter ? " (filtered)" : ""}.
+              {t("table.count", { shown: rows.length, total: allSecurities.length })}
+              {hasActiveFilter ? t("table.filtered") : ""}.
             </p>
           )}
         </TabsContent>
@@ -1057,13 +1064,13 @@ export default function InvestmentsSettingsPage() {
         {/* ── Tab 2: By security → accounts ─────────────────────────────── */}
         <TabsContent value="by-security" className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Expand a security to see (and change) which accounts hold it.
+            {t("bySecurity.intro")}
           </p>
           {allSecurities.length === 0 ? (
             <EmptyState
               icon={Briefcase}
-              title="No securities yet"
-              description="Add a security on the Securities tab first."
+              title={t("empty.noSecuritiesTitle")}
+              description={t("empty.addOnSecuritiesTab")}
             />
           ) : (
             <div className="rounded-md border divide-y">
@@ -1074,7 +1081,7 @@ export default function InvestmentsSettingsPage() {
                     <button
                       type="button"
                       onClick={() => toggleSecurity(s.id)}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted/40"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start hover:bg-muted/40"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {open ? (
@@ -1084,17 +1091,17 @@ export default function InvestmentsSettingsPage() {
                         )}
                         <span className="font-mono text-sm font-medium">{symbolLabel(s)}</span>
                         {descriptionOf(s) && (
-                          <span className="truncate text-xs text-muted-foreground">{descriptionOf(s)}</span>
+                          <span className="truncate text-xs text-muted-foreground"><bdi>{descriptionOf(s)}</bdi></span>
                         )}
                       </div>
                       <Badge variant="outline" className="text-[10px] shrink-0">
-                        {s.accounts.length} {s.accounts.length === 1 ? "account" : "accounts"}
+                        {t("bySecurity.accountCount", { count: s.accounts.length })}
                       </Badge>
                     </button>
                     {open && (
-                      <div className="px-3 pb-3 pl-9 space-y-1.5">
+                      <div className="px-3 pb-3 ps-9 space-y-1.5">
                         {s.accounts.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">Not in any account yet.</p>
+                          <p className="text-xs text-muted-foreground">{t("bySecurity.notInAccount")}</p>
                         ) : (
                           s.accounts.map((a) => (
                             <div
@@ -1102,9 +1109,9 @@ export default function InvestmentsSettingsPage() {
                               className="flex items-center justify-between gap-2 rounded-md border bg-card px-2.5 py-1.5"
                             >
                               <span className="text-sm">
-                                {a.accountName ?? "(account)"}
+                                <bdi>{a.accountName ?? t("bySecurity.accountFallback")}</bdi>
                                 {a.isCash && (
-                                  <span className="ml-1.5 text-[10px] text-muted-foreground">cash sleeve</span>
+                                  <span className="ms-1.5 text-[10px] text-muted-foreground">{t("cashSleeve")}</span>
                                 )}
                               </span>
                               <Button
@@ -1112,7 +1119,7 @@ export default function InvestmentsSettingsPage() {
                                 size="sm"
                                 className="h-7 px-2 text-xs"
                                 onClick={() => unlinkPosition(a.positionId)}
-                                title="Unlink (transaction-free positions only)"
+                                title={t("unlinkTitle")}
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                               </Button>
@@ -1120,7 +1127,7 @@ export default function InvestmentsSettingsPage() {
                           ))
                         )}
                         <Button variant="outline" size="sm" onClick={() => openLinkAccount(s.id)}>
-                          <Plus className="h-3.5 w-3.5 mr-1" /> Account
+                          <Plus className="h-3.5 w-3.5 me-1" /> {t("bySecurity.addAccount")}
                         </Button>
                       </div>
                     )}
@@ -1134,13 +1141,13 @@ export default function InvestmentsSettingsPage() {
         {/* ── Tab 3: By account → securities ────────────────────────────── */}
         <TabsContent value="by-account" className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            Expand an account to see (and change) which securities it holds.
+            {t("byAccount.intro")}
           </p>
           {byAccount.length === 0 ? (
             <EmptyState
               icon={Briefcase}
-              title="No investment accounts"
-              description="Create an investment account first, then add securities to it here."
+              title={t("empty.noAccountsTitle")}
+              description={t("empty.noAccountsDescription")}
             />
           ) : (
             <div className="rounded-md border divide-y">
@@ -1151,7 +1158,7 @@ export default function InvestmentsSettingsPage() {
                     <button
                       type="button"
                       onClick={() => toggleAccount(account.id)}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted/40"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start hover:bg-muted/40"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {open ? (
@@ -1159,19 +1166,19 @@ export default function InvestmentsSettingsPage() {
                         ) : (
                           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                         )}
-                        <span className="text-sm font-medium truncate">{account.name}</span>
+                        <span className="text-sm font-medium truncate"><bdi>{account.name}</bdi></span>
                         <Badge variant="outline" className="font-mono text-[10px] shrink-0">
                           {account.currency}
                         </Badge>
                       </div>
                       <Badge variant="outline" className="text-[10px] shrink-0">
-                        {items.length} {items.length === 1 ? "security" : "securities"}
+                        {t("byAccount.securityCount", { count: items.length })}
                       </Badge>
                     </button>
                     {open && (
-                      <div className="px-3 pb-3 pl-9 space-y-1.5">
+                      <div className="px-3 pb-3 ps-9 space-y-1.5">
                         {items.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">No securities in this account yet.</p>
+                          <p className="text-xs text-muted-foreground">{t("byAccount.empty")}</p>
                         ) : (
                           items.map(({ security, positionId, isCash }) => (
                             <div
@@ -1181,8 +1188,8 @@ export default function InvestmentsSettingsPage() {
                               <span className="text-sm font-mono">
                                 {symbolLabel(security)}
                                 {isCash && (
-                                  <span className="ml-1.5 font-sans text-[10px] text-muted-foreground">
-                                    cash sleeve
+                                  <span className="ms-1.5 font-sans text-[10px] text-muted-foreground">
+                                    {t("cashSleeve")}
                                   </span>
                                 )}
                               </span>
@@ -1191,7 +1198,7 @@ export default function InvestmentsSettingsPage() {
                                 size="sm"
                                 className="h-7 px-2 text-xs"
                                 onClick={() => unlinkPosition(positionId)}
-                                title="Unlink (transaction-free positions only)"
+                                title={t("unlinkTitle")}
                               >
                                 <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                               </Button>
@@ -1200,10 +1207,10 @@ export default function InvestmentsSettingsPage() {
                         )}
                         <div className="flex flex-wrap gap-2">
                           <Button variant="outline" size="sm" onClick={() => openLinkSecurity(account.id)}>
-                            <Plus className="h-3.5 w-3.5 mr-1" /> Security
+                            <Plus className="h-3.5 w-3.5 me-1" /> {t("byAccount.addSecurity")}
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => openCash(account.id)}>
-                            <Plus className="h-3.5 w-3.5 mr-1" /> Cash
+                            <Plus className="h-3.5 w-3.5 me-1" /> {t("byAccount.addCash")}
                           </Button>
                         </div>
                       </div>
@@ -1220,15 +1227,14 @@ export default function InvestmentsSettingsPage() {
       <Dialog open={addOpen} onOpenChange={(o) => { if (!o) setAddOpen(false); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add security</DialogTitle>
+            <DialogTitle>{t("addSecurity")}</DialogTitle>
             <DialogDescription>
-              Define a security by its ticker. Link it to an account later under “By
-              security” / “By account”.
+              {t("add.description")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Ticker</Label>
+              <Label>{t("fields.ticker")}</Label>
               <div className="relative">
                 <Input
                   value={addSymbol}
@@ -1239,33 +1245,33 @@ export default function InvestmentsSettingsPage() {
                     if (!nameTouchedRef.current) setAddName(""); // drop stale auto-name
                   }}
                   onBlur={() => lookupTicker(addSymbol, addIsCrypto)}
-                  placeholder="e.g. AAPL, VTI, BTC, or an ISIN"
+                  placeholder={t("add.tickerPlaceholder")}
                   autoFocus
                 />
                 {lookupLoading && (
-                  <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                  <Loader2 className="absolute end-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
                 )}
               </div>
               {addErrors.symbol && <p className="text-xs text-rose-600 mt-1">{addErrors.symbol}</p>}
               {addIsinNote && <p className="text-[11px] text-muted-foreground mt-1">{addIsinNote}</p>}
               <p className="text-[11px] text-muted-foreground mt-1">
-                We’ll try to fill the name + currency from the ticker; edit them if needed.
+                {t("add.autofillHint")}
               </p>
             </div>
             <div>
-              <Label>Name</Label>
+              <Label>{t("fields.name")}</Label>
               <Input
                 value={addName}
                 onChange={(e) => {
                   setAddName(e.target.value);
                   nameTouchedRef.current = true;
                 }}
-                placeholder="auto-filled from the ticker, or type it"
+                placeholder={t("add.namePlaceholder")}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Holding currency</Label>
+                <Label>{t("fields.holdingCurrency")}</Label>
                 <Input
                   value={addCurrency}
                   onChange={(e) => {
@@ -1287,11 +1293,11 @@ export default function InvestmentsSettingsPage() {
                     lookupTicker(addSymbol, e.target.checked);
                   }}
                 />
-                Crypto asset
+                {t("add.crypto")}
               </label>
             </div>
             <div>
-              <Label>Pricing</Label>
+              <Label>{t("table.pricing")}</Label>
               <div className="mt-1 inline-flex rounded-lg border p-0.5">
                 {(["auto", "manual"] as const).map((mode) => (
                   <button
@@ -1308,7 +1314,7 @@ export default function InvestmentsSettingsPage() {
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {mode === "auto" ? "Auto-fetch" : "Manual"}
+                    {mode === "auto" ? t("pricing.autoFetch") : t("pricing.manual")}
                   </button>
                 ))}
               </div>
@@ -1321,21 +1327,21 @@ export default function InvestmentsSettingsPage() {
                 )}
               >
                 {addPriceSource === "manual"
-                  ? "Custom holding — prices aren’t fetched. Add them under “Prices” after creating it."
+                  ? t("add.pricingManual")
                   : addLookupFound === true
-                    ? "✓ A live price was found — it’ll update automatically."
+                    ? t("add.pricingFound")
                     : addLookupFound === false
-                      ? "No live price was found for this ticker — switch to Manual if it can’t be priced."
-                      : "Prices are fetched automatically from the market."}
+                      ? t("add.pricingNotFound")
+                      : t("add.pricingAuto")}
               </p>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)} disabled={adding}>
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button onClick={submitAddSecurity} disabled={adding}>
-              {adding ? "Adding…" : "Add security"}
+              {adding ? t("adding") : t("addSecurity")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1345,24 +1351,24 @@ export default function InvestmentsSettingsPage() {
       <Dialog open={linkDialog != null} onOpenChange={(o) => { if (!o) setLinkDialog(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{linkDialog?.mode === "account" ? "Add to an account" : "Add a security"}</DialogTitle>
+            <DialogTitle>{linkDialog?.mode === "account" ? t("link.titleAccount") : t("link.titleSecurity")}</DialogTitle>
             <DialogDescription>
               {linkDialog?.mode === "account"
-                ? "Choose an account to hold this security. Quantity and cost basis come from a transaction."
-                : "Choose a security to add to this account. Quantity and cost basis come from a transaction."}
+                ? t("link.descriptionAccount")
+                : t("link.descriptionSecurity")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>{linkDialog?.mode === "account" ? "Account" : "Security"}</Label>
+              <Label>{linkDialog?.mode === "account" ? t("link.account") : t("link.security")}</Label>
               <Select items={linkItems} value={linkValue} onValueChange={(v) => setLinkValue(v ?? "")}>
                 <SelectTrigger>
-                  <SelectValue placeholder={linkDialog?.mode === "account" ? "Choose an account" : "Choose a security"} />
+                  <SelectValue placeholder={linkDialog?.mode === "account" ? t("link.chooseAccount") : t("link.chooseSecurity")} />
                 </SelectTrigger>
                 <SelectContent>
                   {linkEligible.length === 0 ? (
                     <SelectItem value="__none__" disabled>
-                      {linkDialog?.mode === "account" ? "No eligible accounts" : "No eligible securities"}
+                      {linkDialog?.mode === "account" ? t("link.noAccounts") : t("link.noSecurities")}
                     </SelectItem>
                   ) : (
                     linkEligible.map((e) => (
@@ -1378,10 +1384,10 @@ export default function InvestmentsSettingsPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setLinkDialog(null)} disabled={linking}>
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button onClick={submitLink} disabled={linking}>
-              {linking ? "Adding…" : "Add"}
+              {linking ? t("adding") : tc("add")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1391,19 +1397,18 @@ export default function InvestmentsSettingsPage() {
       <Dialog open={cashAccountId != null} onOpenChange={(o) => { if (!o) setCashAccountId(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add cash sleeve</DialogTitle>
+            <DialogTitle>{t("cash.title")}</DialogTitle>
             <DialogDescription>
-              Add a per-currency cash position to this account (e.g. a USD sleeve in a
-              CAD account). One sleeve per currency.
+              {t("cash.description")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Currency</Label>
+              <Label>{t("table.currency")}</Label>
               <Input
                 value={cashCurrency}
                 onChange={(e) => setCashCurrency(e.target.value.toUpperCase())}
-                placeholder="e.g. USD, EUR, XAU"
+                placeholder={t("cash.placeholder")}
                 maxLength={4}
                 autoFocus
               />
@@ -1412,10 +1417,10 @@ export default function InvestmentsSettingsPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCashAccountId(null)} disabled={cashSubmitting}>
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button onClick={submitCash} disabled={cashSubmitting}>
-              {cashSubmitting ? "Adding…" : "Add cash sleeve"}
+              {cashSubmitting ? t("adding") : t("cash.title")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1425,10 +1430,11 @@ export default function InvestmentsSettingsPage() {
       <Dialog open={renameSecurity != null} onOpenChange={(o) => { if (!o) setRenameSecurity(null); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Edit security</DialogTitle>
+            <DialogTitle>{t("edit.title")}</DialogTitle>
             <DialogDescription>
-              Update the display label for {renameSecurity ? symbolLabel(renameSecurity) : "this security"}.
-              This applies across every account that holds it.
+              {renameSecurity
+                ? t("edit.description", { symbol: symbolLabel(renameSecurity) })
+                : t("edit.descriptionGeneric")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -1438,11 +1444,11 @@ export default function InvestmentsSettingsPage() {
                 reuses an existing security for that symbol if there is one. */}
             {renameSecurity && !renameSecurity.isCash && (
               <div>
-                <Label>Ticker</Label>
+                <Label>{t("fields.ticker")}</Label>
                 <Input
                   value={renameSymbol}
                   onChange={(e) => setRenameSymbol(e.target.value)}
-                  placeholder="e.g. AMZN"
+                  placeholder={t("edit.tickerPlaceholder")}
                   className="font-mono"
                 />
                 {renameErrors.symbol ? (
@@ -1450,18 +1456,18 @@ export default function InvestmentsSettingsPage() {
                 ) : (
                   <p className="text-[11px] text-muted-foreground mt-1">
                     {advisoryFor(renameSecurity)
-                      ? "This ticker can't be priced. Correct it here, or switch Pricing to Manual below."
-                      : "Changing this re-points the holding and its history to the new ticker."}
+                      ? t("edit.tickerUnpriced")
+                      : t("edit.tickerHint")}
                   </p>
                 )}
               </div>
             )}
             <div>
-              <Label>Display name</Label>
+              <Label>{t("edit.displayName")}</Label>
               <Input
                 value={renameValue}
                 onChange={(e) => setRenameValue(e.target.value)}
-                placeholder="e.g. Apple Inc."
+                placeholder={t("edit.displayNamePlaceholder")}
               />
               {renameErrors.name && <p className="text-xs text-rose-600 mt-1">{renameErrors.name}</p>}
             </div>
@@ -1471,22 +1477,22 @@ export default function InvestmentsSettingsPage() {
                 a display override (never re-clusters). */}
             {renameSecurity && !renameSecurity.isCash && !renameSecurity.isCrypto && (
               <div>
-                <Label>Asset type</Label>
+                <Label>{t("edit.assetType")}</Label>
                 <Select
-                  items={ASSET_TYPE_LABELS}
+                  items={assetTypeLabels}
                   value={assetTypeValue}
                   onValueChange={(v) => setAssetTypeValue(v ?? "stock")}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Asset type" />
+                    <SelectValue placeholder={t("edit.assetType")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="stock">Stock</SelectItem>
-                    <SelectItem value="etf">ETF</SelectItem>
+                    <SelectItem value="stock">{t("assetTypes.stock")}</SelectItem>
+                    <SelectItem value="etf">{t("assetTypes.etf")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-[11px] text-muted-foreground mt-1">
-                  Overrides the automatic classification (from Yahoo) for the badge.
+                  {t("edit.assetTypeHint")}
                 </p>
               </div>
             )}
@@ -1495,7 +1501,7 @@ export default function InvestmentsSettingsPage() {
                 sleeves (always priced at 1). */}
             {renameSecurity && !renameSecurity.isCash && (
               <div>
-                <Label>Pricing</Label>
+                <Label>{t("table.pricing")}</Label>
                 <div className="mt-1 inline-flex rounded-lg border p-0.5">
                   {(["auto", "manual"] as const).map((mode) => (
                     <button
@@ -1509,24 +1515,24 @@ export default function InvestmentsSettingsPage() {
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {mode === "auto" ? "Auto-fetch" : "Manual"}
+                      {mode === "auto" ? t("pricing.autoFetch") : t("pricing.manual")}
                     </button>
                   ))}
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-1">
                   {editPriceSource === "manual"
-                    ? "Not fetched from the market — set prices under “Prices”."
-                    : "Prices are fetched automatically from Yahoo/CoinGecko."}
+                    ? t("edit.pricingManual")
+                    : t("edit.pricingAuto")}
                 </p>
               </div>
             )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRenameSecurity(null)} disabled={renaming}>
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button onClick={submitRename} disabled={renaming}>
-              {renaming ? "Saving…" : "Save"}
+              {renaming ? tc("saving") : tc("save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1536,14 +1542,14 @@ export default function InvestmentsSettingsPage() {
       <ConfirmDialog
         open={deleteTarget != null}
         onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}
-        title="Delete security"
+        title={t("deleteDialog.title")}
         description={
           deleteTarget
-            ? `Remove ${symbolLabel(deleteTarget)} from your catalog? It isn't held in any account. This can't be undone.`
+            ? t("deleteDialog.description", { symbol: symbolLabel(deleteTarget) })
             : ""
         }
-        confirmLabel="Delete"
-        busyLabel="Deleting…"
+        confirmLabel={tc("delete")}
+        busyLabel={t("deleteDialog.busy")}
         busy={deleting}
         onConfirm={confirmDelete}
       />
@@ -1552,14 +1558,17 @@ export default function InvestmentsSettingsPage() {
       <ConfirmDialog
         open={tickerTarget != null}
         onOpenChange={(o) => { if (!o) setTickerTarget(null); }}
-        title="Change ticker"
+        title={t("tickerDialog.title")}
         description={
           tickerTarget
-            ? `Change ${symbolLabel(tickerTarget.security)} to ${tickerTarget.toSymbol}? This re-points the holding (and its full history) to the new ticker — prices will use ${tickerTarget.toSymbol} going forward. Positions, lots, and transactions are unchanged.`
+            ? t("tickerDialog.description", {
+                from: symbolLabel(tickerTarget.security),
+                to: tickerTarget.toSymbol,
+              })
             : ""
         }
-        confirmLabel="Change ticker"
-        busyLabel="Changing…"
+        confirmLabel={t("tickerDialog.title")}
+        busyLabel={t("tickerDialog.busy")}
         busy={tickerBusy}
         onConfirm={confirmTickerChange}
       />

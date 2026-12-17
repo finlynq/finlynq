@@ -14,6 +14,7 @@
  * second click shows it again; the axis fits what is shown.
  */
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
@@ -51,8 +52,9 @@ export function SeriesLegend({
   hidden: ReadonlySet<string>;
   onToggle: (key: string) => void;
 }) {
+  const t = useTranslations("forecast.charts");
   return (
-    <div role="group" aria-label="Show or hide lines" className="flex flex-wrap justify-center gap-x-1 gap-y-1 pt-1">
+    <div role="group" aria-label={t("showOrHide")} className="flex flex-wrap justify-center gap-x-1 gap-y-1 pt-1">
       {items.map((it) => {
         const shown = !hidden.has(it.key);
         return (
@@ -60,7 +62,7 @@ export function SeriesLegend({
             key={it.key}
             type="button"
             aria-pressed={shown}
-            title={shown ? `Hide ${it.label}` : `Show ${it.label}`}
+            title={shown ? t("hideSeries", { label: it.label }) : t("showSeries", { label: it.label })}
             onClick={() => onToggle(it.key)}
             className={cn(
               "flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted",
@@ -127,13 +129,14 @@ export function BalancesChart({
   compareLabel?: string;
   height?: number;
 }) {
+  const t = useTranslations("forecast.charts");
   const { hidden, toggle } = useHidden();
   const hasCompare = !!compareLabel && points.some((p) => p.compare != null);
   const series: Array<LegendItem & { key: keyof BalancePoint; width: number; dash?: string }> = [
-    { key: "cash", label: "Cash", color: C[2], width: 1.5 },
-    { key: "investments", label: "Investments", color: C[4], width: 1.5 },
-    { key: "loans", label: "Loans owed", color: C[3], width: 1.5, dashed: true, dash: "6 4" },
-    { key: "netWorth", label: "Net worth", color: C[0], width: 2.75 },
+    { key: "cash", label: t("cash"), color: C[2], width: 1.5 },
+    { key: "investments", label: t("investments"), color: C[4], width: 1.5 },
+    { key: "loans", label: t("loansOwed"), color: C[3], width: 1.5, dashed: true, dash: "6 4" },
+    { key: "netWorth", label: t("netWorth"), color: C[0], width: 2.75 },
     ...(hasCompare ? [{ key: "compare" as const, label: compareLabel!, color: "#71717a", width: 2, dashed: true, dash: "2 4" }] : []),
   ];
   const shownKeys = series.filter((s) => !hidden.has(s.key)).map((s) => s.key);
@@ -183,11 +186,11 @@ export function BalancesChart({
       </ResponsiveContainer>
       <SeriesLegend items={series} hidden={hidden} onToggle={toggle} />
       {markerKey.length > 0 && (
-        <ol aria-label="Events on the chart" className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <ol aria-label={t("eventsOnChart")} className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {markerKey.map((k) => (
             <li key={k.n} className="flex items-center gap-1.5">
               <span className="font-semibold text-primary">{k.n}</span>
-              <span>{k.text}</span>
+              <span><bdi>{k.text}</bdi></span>
               <span className="opacity-70">({k.at})</span>
             </li>
           ))}
@@ -198,11 +201,12 @@ export function BalancesChart({
 }
 
 export function CashFlowChart({ points, currency, height = 300 }: { points: FlowPoint[]; currency: string; height?: number }) {
+  const t = useTranslations("forecast.charts");
   const { hidden, toggle } = useHidden();
   const items: LegendItem[] = [
-    { key: "income", label: "Income", color: C[2], bar: true },
-    { key: "spending", label: "Spending", color: C[3], bar: true },
-    { key: "debt", label: "Debt payments", color: C[1], bar: true },
+    { key: "income", label: t("income"), color: C[2], bar: true },
+    { key: "spending", label: t("spending"), color: C[3], bar: true },
+    { key: "debt", label: t("debtPayments"), color: C[1], bar: true },
   ];
   return (
     <div>
@@ -212,10 +216,10 @@ export function CashFlowChart({ points, currency, height = 300 }: { points: Flow
           <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={16} />
           <YAxis tickFormatter={(v) => formatCompactNumber(Number(v))} tick={{ fontSize: 11 }} width={48} />
           <Tooltip formatter={(v) => formatCurrency(Number(v), currency)} />
-          <Bar dataKey="income" name="Income" fill={C[2]} hide={hidden.has("income")} />
+          <Bar dataKey="income" name={t("income")} fill={C[2]} hide={hidden.has("income")} />
           {/* Money out as one bar: spending with debt payments stacked on top. */}
-          <Bar dataKey="spending" name="Spending" stackId="out" fill={C[3]} hide={hidden.has("spending")} />
-          <Bar dataKey="debt" name="Debt payments" stackId="out" fill={C[1]} hide={hidden.has("debt")} />
+          <Bar dataKey="spending" name={t("spending")} stackId="out" fill={C[3]} hide={hidden.has("spending")} />
+          <Bar dataKey="debt" name={t("debtPayments")} stackId="out" fill={C[1]} hide={hidden.has("debt")} />
         </BarChart>
       </ResponsiveContainer>
       <SeriesLegend items={items} hidden={hidden} onToggle={toggle} />

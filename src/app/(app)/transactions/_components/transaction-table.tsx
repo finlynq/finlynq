@@ -15,7 +15,6 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { formatCurrency, formatDate } from "@/lib/currency";
 import { formatAccountLabel } from "@/lib/account-label";
-import { labelForSource } from "@/lib/tx-source";
 import { Trash2, Pencil, Copy, Receipt, Scissors, Link2, ArrowUp, ArrowDown, Check, Inbox } from "lucide-react";
 import { isBackdated } from "@/lib/transactions/review-inbox";
 import {
@@ -31,8 +30,12 @@ import { ColumnFilterPopover } from "./column-filter-popover";
 import { SplitBadge } from "./split-badge";
 import { opensRow } from "@/lib/utils/row-click";
 import type { Transaction, Account, Category, ColFilterShape, SortPref, ColumnPref } from "../_types";
+import { intlTag, flowArrow } from "@/lib/i18n/format-locale";
+import { useTranslations } from "next-intl";
 
-const COLUMN_LABELS = SHARED_COLUMN_LABELS;
+// Column ids map 1:1 to `transactions.columns.*` (the English values are
+// SHARED_COLUMN_LABELS, kept as the source of truth for non-UI callers).
+void SHARED_COLUMN_LABELS;
 const TOGGLEABLE_COLUMNS = new Set<ColumnId>(SHARED_TOGGLEABLE_COLUMN_IDS);
 
 const categoryColorMap: Record<string, string> = {
@@ -57,7 +60,7 @@ function TableSkeleton() {
           <div className="h-5 w-16 rounded-full bg-muted animate-pulse" />
           <div className="h-4 w-28 rounded bg-muted animate-pulse" />
           <div className="h-4 w-32 rounded bg-muted animate-pulse flex-1" />
-          <div className="h-4 w-20 rounded bg-muted animate-pulse ml-auto" />
+          <div className="h-4 w-20 rounded bg-muted animate-pulse ms-auto" />
           <div className="h-6 w-14 rounded bg-muted animate-pulse" />
         </div>
       ))}
@@ -123,13 +126,14 @@ export function TransactionTable({
   // GH #455: the same icon as the Accounts page, next to each row's account.
   // One fetch per table; no logo (or no key to read it) = the letter avatar.
   const { versions: logoVersions } = useAccountLogos();
+  const tr = useTranslations("transactions");
   if (loading) return <TableSkeleton />;
   if (txns.length === 0 && review) {
     return (
       <EmptyState
         icon={Inbox}
-        title="Nothing new to review"
-        description="Rows that arrive by bank feed, statement import, an Auto-pilot rule or an AI assistant show up here until you mark them reviewed."
+        title={tr("table.reviewEmptyTitle")}
+        description={tr("table.reviewEmptyDescription")}
       />
     );
   }
@@ -137,9 +141,9 @@ export function TransactionTable({
     return (
       <EmptyState
         icon={Receipt}
-        title="No transactions yet"
-        description="Add your first transaction or import bank statements to get started."
-        action={{ label: "Import data", href: "/import" }}
+        title={tr("table.emptyTitle")}
+        description={tr("table.emptyDescription")}
+        action={{ label: tr("table.importData"), href: "/import" }}
       />
     );
   }
@@ -163,7 +167,7 @@ export function TransactionTable({
             return (
               <TableHead
                 key={c.id}
-                className={`${widthClass} ${isAmount ? "text-right" : ""} ${isDraggable ? "select-none" : ""} ${isDragging ? "opacity-50" : ""}`}
+                className={`${widthClass} ${isAmount ? "text-end" : ""} ${isDraggable ? "select-none" : ""} ${isDragging ? "opacity-50" : ""}`}
                 draggable={isDraggable}
                 onDragStart={isDraggable ? onColDragStart(c.id) : undefined}
                 onDragOver={isDraggable ? onColDragOver(c.id) : undefined}
@@ -175,7 +179,7 @@ export function TransactionTable({
                     checked={allSelected}
                     onChange={toggleAll}
                     className="h-4 w-4 rounded border-input cursor-pointer"
-                    title="Select all"
+                    title={tr("table.selectAll")}
                   />
                 ) : c.id === "actions" ? (
                   ""
@@ -186,14 +190,14 @@ export function TransactionTable({
                         type="button"
                         onClick={() => cycleSort(c.id as SortableColumnId)}
                         className="inline-flex items-center gap-0.5 hover:text-foreground transition-colors"
-                        title="Click to sort"
+                        title={tr("table.clickToSort")}
                       >
-                        <span>{COLUMN_LABELS[c.id]}</span>
+                        <span>{tr(`columns.${c.id}`)}</span>
                         {sortActive === "asc" && <ArrowUp className="h-3 w-3 text-primary" />}
                         {sortActive === "desc" && <ArrowDown className="h-3 w-3 text-primary" />}
                       </button>
                     ) : (
-                      <span>{COLUMN_LABELS[c.id]}</span>
+                      <span>{tr(`columns.${c.id}`)}</span>
                     )}
                     {filterType && (
                       <ColumnFilterPopover
@@ -234,7 +238,7 @@ export function TransactionTable({
                           type="checkbox"
                           checked={selected.has(t.id)}
                           onChange={() => toggleOne(t.id)}
-                          aria-label={`Select ${t.payee || "transaction"}`}
+                          aria-label={tr("table.selectRow", { name: t.payee || tr("table.transactionFallback") })}
                           className="h-4 w-4 rounded border-input cursor-pointer"
                         />
                       </label>
@@ -246,10 +250,10 @@ export function TransactionTable({
                       {formatDate(t.date)}
                       {review && t.createdAt && (
                         <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-                          Arrived {formatDate(t.createdAt.split("T")[0])}
+                          {tr("table.arrived", { date: formatDate(t.createdAt.split("T")[0]) })}
                           {isBackdated(t.date, t.createdAt) && (
                             <Badge variant="outline" className="h-4 border-amber-500/50 px-1 text-[10px] text-amber-600 dark:text-amber-400">
-                              Backdated
+                              {tr("table.backdated")}
                             </Badge>
                           )}
                         </span>
@@ -268,7 +272,7 @@ export function TransactionTable({
                           letterClassName="bg-muted text-muted-foreground"
                         />
                         <span className="truncate">
-                          {formatAccountLabel({ name: t.accountName, alias: t.accountAlias, type: t.accountType })}
+                          <bdi>{formatAccountLabel({ name: t.accountName, alias: t.accountAlias, type: t.accountType })}</bdi>
                         </span>
                       </span>
                     </TableCell>
@@ -276,17 +280,17 @@ export function TransactionTable({
                 case "accountType":
                   return (
                     <TableCell key={c.id} className="text-sm text-muted-foreground">
-                      {t.accountType || "-"}
+                      {t.accountType ? <bdi>{t.accountType}</bdi> : "-"}
                     </TableCell>
                   );
                 case "accountName":
                   return (
-                    <TableCell key={c.id} className="text-sm">{t.accountName || "-"}</TableCell>
+                    <TableCell key={c.id} className="text-sm">{t.accountName ? <bdi>{t.accountName}</bdi> : "-"}</TableCell>
                   );
                 case "accountAlias":
                   return (
                     <TableCell key={c.id} className="text-sm text-muted-foreground">
-                      {t.accountAlias || "-"}
+                      {t.accountAlias ? <bdi>{t.accountAlias}</bdi> : "-"}
                     </TableCell>
                   );
                 case "category":
@@ -294,23 +298,23 @@ export function TransactionTable({
                     <TableCell key={c.id} className="text-sm">
                       <span className="flex items-center gap-1">
                         {t.categoryName && (
-                          <Badge variant="outline" className={`text-xs ${getCategoryBadgeClass(t.categoryType)}`}>{t.categoryName}</Badge>
+                          <Badge variant="outline" className={`text-xs ${getCategoryBadgeClass(t.categoryType)}`}><bdi>{t.categoryName}</bdi></Badge>
                         )}
                         <SplitBadge transactionId={t.id} />
                         {t.linkId && (
-                          <Link2 className="h-3 w-3 text-sky-500 shrink-0" aria-label="Linked transaction" />
+                          <Link2 className="h-3 w-3 text-sky-500 shrink-0" aria-label={tr("table.linkedTransaction")} />
                         )}
                       </span>
                     </TableCell>
                   );
                 case "payee":
                   return (
-                    <TableCell key={c.id} className="text-sm">{t.payee || "-"}</TableCell>
+                    <TableCell key={c.id} className="text-sm">{t.payee ? <bdi>{t.payee}</bdi> : "-"}</TableCell>
                   );
                 case "portfolio":
                   return (
                     <TableCell key={c.id} className="text-sm text-muted-foreground">
-                      {t.portfolioHolding || "-"}
+                      {t.portfolioHolding ? <bdi>{t.portfolioHolding}</bdi> : "-"}
                     </TableCell>
                   );
                 case "portfolioTicker":
@@ -322,7 +326,7 @@ export function TransactionTable({
                 case "note":
                   return (
                     <TableCell key={c.id} className="text-sm text-muted-foreground max-w-60">
-                      {t.note ? <span className="truncate block">{t.note}</span> : <span>-</span>}
+                      {t.note ? <bdi className="truncate block">{t.note}</bdi> : <span>-</span>}
                     </TableCell>
                   );
                 case "tags":
@@ -340,9 +344,9 @@ export function TransactionTable({
                                 setPage(0);
                               }}
                               className="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300 px-1.5 py-0 text-[10px] font-mono hover:border-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900 transition-colors"
-                              title={`Filter by tag: ${tagValue}`}
+                              title={tr("table.filterByTag", { tag: tagValue })}
                             >
-                              {tagValue}
+                              <bdi>{tagValue}</bdi>
                             </button>
                           ))}
                         </div>
@@ -353,9 +357,9 @@ export function TransactionTable({
                   );
                 case "quantity":
                   return (
-                    <TableCell key={c.id} className="text-right font-mono text-xs text-muted-foreground">
+                    <TableCell key={c.id} className="text-end font-mono text-xs text-muted-foreground">
                       {t.quantity != null && t.quantity !== 0
-                        ? t.quantity.toLocaleString("en-CA", {
+                        ? t.quantity.toLocaleString(intlTag("en-CA"), {
                             minimumFractionDigits: 0,
                             maximumFractionDigits: t.quantity % 1 === 0 ? 0 : 4,
                           })
@@ -372,12 +376,12 @@ export function TransactionTable({
                   const enteredCcy = t.enteredCurrency ?? t.currency;
                   const showSecondary = enteredCcy !== t.currency;
                   return (
-                    <TableCell key={c.id} className={`text-right font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                    <TableCell key={c.id} className={`text-end font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                       <div className="flex flex-col items-end">
                         <span>{formatCurrency(enteredAmt, enteredCcy)}</span>
                         {showSecondary && (
                           <span className="text-[10px] font-normal text-muted-foreground">
-                            → {formatCurrency(t.amount, t.currency)}
+                            {flowArrow()} {formatCurrency(t.amount, t.currency)}
                           </span>
                         )}
                       </div>
@@ -401,7 +405,7 @@ export function TransactionTable({
                     <TableCell key={c.id} className="text-sm">
                       {t.source ? (
                         <Badge variant="outline" className="text-[10px]">
-                          {labelForSource(t.source)}
+                          {tr(`sources.${t.source}`)}
                         </Badge>
                       ) : (
                         "-"
@@ -460,7 +464,7 @@ export function TransactionTable({
                           title={
                             isCanonical
                               ? t.kind
-                              : `${t.kind} — pending canonicalization, visit /settings/backfill`
+                              : tr("table.kindPendingTitle", { kind: t.kind })
                           }
                         >
                           {t.kind}
@@ -502,22 +506,22 @@ export function TransactionTable({
                         <Badge
                           variant="outline"
                           className="text-[10px] border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                          title="Row has a canonical Phase-2 shape — kind set AND (pair-less kind OR trade_link_id OR link_id)."
+                          title={tr("table.canonicalTitle")}
                         >
-                          canonical
+                          {tr("table.canonical")}
                         </Badge>
                       ) : status === "pending" ? (
                         <Badge
                           variant="outline"
                           className="text-[10px] border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 border-dashed"
-                          title={`Kind is '${t.kind}' but row lacks the canonical pair shape — visit /settings/backfill to canonicalize.`}
+                          title={tr("table.pendingTitle", { kind: t.kind ?? "" })}
                         >
-                          pending
+                          {tr("table.pending")}
                         </Badge>
                       ) : (
                         <span
                           className="text-muted-foreground/50"
-                          title="No kind set — row predates Phase-2 portfolio ops or has no portfolio-op classification."
+                          title={tr("table.noKindTitle")}
                         >
                           —
                         </span>
@@ -535,13 +539,13 @@ export function TransactionTable({
                             size="icon"
                             className="h-7 w-7 text-emerald-600 dark:text-emerald-400"
                             onClick={() => review.onReviewed(t)}
-                            title="Mark reviewed"
-                            aria-label="Mark reviewed"
+                            title={tr("table.markReviewed")}
+                            aria-label={tr("table.markReviewed")}
                           >
                             <Check className="h-3.5 w-3.5" />
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-7 w-7 group-hover:text-primary" onClick={() => startEdit(t)} title="Edit" aria-label="Edit">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 group-hover:text-primary" onClick={() => startEdit(t)} title={tr("table.edit")} aria-label={tr("table.edit")}>
                           <Pencil className="h-3 w-3" />
                         </Button>
                         {!t.linkId && !t.kind && t.quantity == null && !t.portfolioHolding && (
@@ -550,16 +554,16 @@ export function TransactionTable({
                             size="icon"
                             className="h-7 w-7"
                             onClick={() => duplicateTransaction(t)}
-                            title="Duplicate"
-                            aria-label="Duplicate transaction"
+                            title={tr("table.duplicate")}
+                            aria-label={tr("table.duplicateTransaction")}
                           >
                             <Copy className="h-3 w-3" />
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-violet-500" onClick={() => openSplitDialog(t)} title="Split">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-violet-500" onClick={() => openSplitDialog(t)} title={tr("table.split")}>
                           <Scissors className="h-3 w-3" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => confirmDelete(t)} title="Delete">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => confirmDelete(t)} title={tr("table.delete")}>
                           <Trash2 className="h-3 w-3" />
                         </Button>
                       </div>

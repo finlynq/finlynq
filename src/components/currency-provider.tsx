@@ -21,6 +21,7 @@
  */
 
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 type CurrencyContextValue = {
   displayCurrency: string;
@@ -42,6 +43,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   const [displayCurrency, setDisplayCurrencyState] = useState(DEFAULT_CURRENCY);
   const [isLoading, setIsLoading] = useState(true);
   const [fxRatesInverted, setFxRatesInvertedState] = useState(false);
+  const t = useTranslations("shell.currency");
 
   useEffect(() => {
     let cancelled = false;
@@ -76,13 +78,13 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       if (!res.ok) {
         setDisplayCurrencyState(previous); // rollback
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? `Failed to update display currency (HTTP ${res.status})`);
+        throw new Error(body?.error ?? t("updateFailed", { status: String(res.status) }));
       }
     } catch (err) {
       setDisplayCurrencyState(previous);
       throw err;
     }
-  }, [displayCurrency]);
+  }, [displayCurrency, t]);
 
   const setFxRatesInverted = useCallback(async (inverted: boolean) => {
     const previous = fxRatesInverted;
@@ -93,12 +95,12 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ inverted }),
       });
-      if (!res.ok) throw new Error(`Failed to save the rate view (HTTP ${res.status})`);
+      if (!res.ok) throw new Error(t("rateViewFailed", { status: String(res.status) }));
     } catch (err) {
       setFxRatesInvertedState(previous);
       throw err;
     }
-  }, [fxRatesInverted]);
+  }, [fxRatesInverted, t]);
 
   return (
     <CurrencyContext.Provider

@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "next-intl";
 import {
   SPEND_MONTH_STORAGE_KEY,
   parseSpendMonthMode,
@@ -40,7 +41,8 @@ export function useSpendMonthMode(storageKey: string = SPEND_MONTH_STORAGE_KEY):
 
 /** Small switch icon with the month shown written next to it. */
 export function MonthSwitch({ showingCurrent, onToggle }: { showingCurrent: boolean; onToggle: () => void }) {
-  const switchLabel = showingCurrent ? "Show last month" : "Show this month";
+  const t = useTranslations("dashboard.monthSwitch");
+  const switchLabel = showingCurrent ? t("showLast") : t("showThis");
   return (
     <div className="flex items-center gap-1">
       <Button
@@ -54,7 +56,7 @@ export function MonthSwitch({ showingCurrent, onToggle }: { showingCurrent: bool
         <ArrowLeftRight />
       </Button>
       <span className="text-[11px] font-medium text-muted-foreground" data-testid="spend-month-shown">
-        {showingCurrent ? "This month" : "Last month"}
+        {showingCurrent ? t("thisMonth") : t("lastMonth")}
       </span>
     </div>
   );

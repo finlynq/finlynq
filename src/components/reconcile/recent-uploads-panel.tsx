@@ -26,6 +26,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Trash2, RefreshCcw, ChevronDown, ChevronRight } from "lucide-react";
 
@@ -55,8 +56,8 @@ interface ConfirmState {
 export function RecentUploadsPanel({
   accountId,
   onChange,
-  title = "Recent uploads",
-  emptyLabel = "No uploads yet for this account.",
+  title: titleProp,
+  emptyLabel: emptyLabelProp,
   onOpenBatch,
 }: {
   accountId: number | null;
@@ -72,6 +73,10 @@ export function RecentUploadsPanel({
    *  review for that import. When unset, the row is non-interactive. */
   onOpenBatch?: (stagedImportId: string | null) => void;
 }) {
+  const t = useTranslations("import.reconcile.recentUploads");
+  const tc = useTranslations("common");
+  const title = titleProp ?? t("title");
+  const emptyLabel = emptyLabelProp ?? t("empty");
   const [collapsed, setCollapsed] = useState(false);
   const [batches, setBatches] = useState<BatchRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -92,11 +97,11 @@ export function RecentUploadsPanel({
       const data = (await res.json()) as BatchRow[];
       setBatches(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load recent uploads");
+      setError(e instanceof Error ? e.message : t("loadFailed"));
     } finally {
       setLoading(false);
     }
-  }, [accountId]);
+  }, [accountId, t]);
 
   useEffect(() => {
     void load();
@@ -134,12 +139,12 @@ export function RecentUploadsPanel({
         await load();
         onChange?.();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to delete batch");
+        setError(e instanceof Error ? e.message : t("deleteFailed"));
       } finally {
         setDeletingId(null);
       }
     },
-    [batches, load, onChange],
+    [batches, load, onChange, t],
   );
 
   if (accountId == null) return null;
@@ -177,7 +182,7 @@ export function RecentUploadsPanel({
           className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <RefreshCcw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          {loading ? "Loading…" : "Refresh"}
+          {loading ? tc("loading") : t("refresh")}
         </span>
       </button>
 
@@ -203,22 +208,22 @@ export function RecentUploadsPanel({
                         {dateLabel}
                       </span>
                       <span className="inline-block rounded border border-border bg-muted/40 px-1.5 py-0 text-[10px] uppercase">
-                        {b.mode}
+                        {t(`mode.${b.mode}`)}
                       </span>
                       <span className="inline-block rounded border border-border bg-muted/40 px-1.5 py-0 text-[10px] uppercase">
-                        {b.source}
+                        {t(`source.${b.source}`)}
                       </span>
                       {b.hasLinkedTransactions && (
                         <span className="inline-block rounded border border-amber-200 bg-amber-50 px-1.5 py-0 text-[10px] text-amber-800">
-                          has linked tx
+                          {t("hasLinkedTx")}
                         </span>
                       )}
                     </span>
                     <span className="mt-0.5 block truncate text-xs">
-                      {b.filename ?? "(no filename)"}{" "}
+                      {b.filename != null ? <bdi>{b.filename}</bdi> : t("noFilename")}{" "}
                       <span className="text-muted-foreground">
-                        · {b.currentRowCount}/{b.rowCount} rows
-                        {b.anchorCount > 0 && ` · ${b.anchorCount} anchor${b.anchorCount === 1 ? "" : "s"}`}
+                        {t("rows", { current: b.currentRowCount, total: b.rowCount })}
+                        {b.anchorCount > 0 && t("anchors", { count: b.anchorCount })}
                       </span>
                     </span>
                   </span>
@@ -230,8 +235,8 @@ export function RecentUploadsPanel({
                         <button
                           type="button"
                           onClick={() => onOpenBatch(b.stagedImportId)}
-                          className="min-w-0 flex-1 text-left hover:opacity-80"
-                          title="Open the staging review for this import"
+                          className="min-w-0 flex-1 text-start hover:opacity-80"
+                          title={t("openTitle")}
                         >
                           {meta}
                         </button>
@@ -245,8 +250,8 @@ export function RecentUploadsPanel({
                         onClick={() => void deleteBatch(b.id, false)}
                         disabled={deletingId === b.id}
                       >
-                        <Trash2 className="h-4 w-4 mr-1.5" />
-                        {deletingId === b.id ? "Deleting…" : "Delete batch"}
+                        <Trash2 className="h-4 w-4 me-1.5" />
+                        {deletingId === b.id ? t("deleting") : t("deleteBatch")}
                       </Button>
                     </div>
                   </li>
@@ -261,15 +266,17 @@ export function RecentUploadsPanel({
       {confirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="w-full max-w-md rounded-lg border bg-card p-5 shadow-lg">
-            <h3 className="text-base font-semibold">Delete batch with linked transactions?</h3>
+            <h3 className="text-base font-semibold">{t("confirmTitle")}</h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              This batch has <strong>{confirm.bankRowCount}</strong> bank-ledger row{confirm.bankRowCount === 1 ? "" : "s"},
-              of which <strong>{confirm.linkedTransactionCount}</strong> {confirm.linkedTransactionCount === 1 ? "is" : "are"} already linked
-              to {confirm.linkedTransactionCount === 1 ? "a transaction" : "transactions"} in your ledger
-              {confirm.anchorCount > 0 && `, plus ${confirm.anchorCount} balance anchor${confirm.anchorCount === 1 ? "" : "s"}`}.
+              {t.rich("confirmBody", {
+                rows: confirm.bankRowCount,
+                linked: confirm.linkedTransactionCount,
+                anchors: confirm.anchorCount,
+                b: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
             <p className="mt-3 text-sm text-muted-foreground">
-              How do you want to handle the linked {confirm.linkedTransactionCount === 1 ? "transaction" : "transactions"}?
+              {t("howHandle", { count: confirm.linkedTransactionCount })}
             </p>
             <div className="mt-4 flex flex-col gap-2">
               <Button
@@ -277,21 +284,21 @@ export function RecentUploadsPanel({
                 disabled={deletingId === confirm.batch.id}
                 className="bg-rose-700 hover:bg-rose-800 text-white"
               >
-                Delete all (bank rows + transactions)
+                {t("deleteAll")}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => void deleteBatch(confirm.batch.id, false)}
                 disabled={deletingId === confirm.batch.id}
               >
-                Keep transactions (drop bank lineage)
+                {t("keep")}
               </Button>
               <Button
                 variant="ghost"
                 onClick={() => setConfirm(null)}
                 disabled={deletingId === confirm.batch.id}
               >
-                Cancel
+                {tc("cancel")}
               </Button>
             </div>
           </div>

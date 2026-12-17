@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/currency";
 import { matchRowClass, type PaneMatchStatus } from "./match-status";
@@ -104,12 +105,14 @@ export function DbPane({
    *  file. Absent (out-of-window / no batch) → no tint. */
   matchStatus?: ReadonlyMap<string, PaneMatchStatus>;
 }) {
+  const t = useTranslations("import.pane");
+  const tc = useTranslations("common");
   if (loading) {
     return (
       <>
         {header}
         <p className="p-6 text-sm text-muted-foreground text-center">
-          Loading…
+          {tc("loading")}
         </p>
       </>
     );
@@ -120,7 +123,7 @@ export function DbPane({
       <>
         {header}
         <p className="p-6 text-sm text-muted-foreground text-center">
-          No bank-ledger entries for this account yet.
+          {t("dbEmpty")}
         </p>
       </>
     );
@@ -149,26 +152,26 @@ export function DbPane({
         <Table className="min-w-[27rem] [&_td]:px-1.5 [&_th]:px-1.5">
           <TableHeader>
             <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Payee</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>{t("date")}</TableHead>
+              <TableHead>{t("payee")}</TableHead>
+              <TableHead className="text-end">{t("amount")}</TableHead>
               <TableHead
-                className="text-right"
-                title="System's running balance — derived by walking bank rows from the latest loaded anchor"
+                className="text-end"
+                title={t("calculatedHeaderTitle")}
               >
-                Calculated
+                {t("calculated")}
                 {/* In a narrow pane the bank's own figure goes under ours. */}
                 <span className="block text-[10px] leading-none font-normal text-muted-foreground @[36rem]/pane:hidden">
-                  Loaded
+                  {t("loaded")}
                 </span>
               </TableHead>
               <TableHead
-                className="hidden text-right @[36rem]/pane:table-cell"
-                title="Bank's reported balance — the actual value loaded from a statement anchor for that exact date"
+                className="hidden text-end @[36rem]/pane:table-cell"
+                title={t("loadedHeaderTitle")}
               >
-                Loaded
+                {t("loaded")}
               </TableHead>
-              {rowActions && <TableHead className="text-right">Actions</TableHead>}
+              {rowActions && <TableHead className="text-end">{t("actions")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -224,36 +227,36 @@ export function DbPane({
                     title={[r.payee, r.category].filter(Boolean).join(" · ")}
                   >
                     <div className="truncate">
-                      {r.payee || <span className="text-muted-foreground">—</span>}
+                      {r.payee ? <bdi>{r.payee}</bdi> : <span className="text-muted-foreground">—</span>}
                     </div>
                     <div className="flex items-center gap-1">
                       {r.txType === "R" ? (
                         <Badge variant="outline" className="text-[10px]">
-                          Transfer
+                          {t("typeTransfer")}
                         </Badge>
                       ) : r.txType === "I" ? (
                         <Badge
                           variant="outline"
                           className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
                         >
-                          Income
+                          {t("typeIncome")}
                         </Badge>
                       ) : r.txType === "T" ? (
                         <Badge variant="outline" className="text-[10px]">
-                          True-up
+                          {t("typeTrueUp")}
                         </Badge>
                       ) : r.txType === "E" ? (
                         <Badge variant="outline" className="text-[10px]">
-                          Expense
+                          {t("typeExpense")}
                         </Badge>
                       ) : null}
                       {r.linkedStagedRowId != null && (
                         <Badge
                           variant="outline"
                           className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200"
-                          title={`Linked to staged row ${r.linkedStagedRowId}`}
+                          title={t("linkedToStaged", { id: r.linkedStagedRowId })}
                         >
-                          linked
+                          {t("linked")}
                         </Badge>
                       )}
                       {r.reconciliationFlag && (
@@ -262,26 +265,26 @@ export function DbPane({
                           className="text-[10px] bg-rose-50 text-rose-700 border-rose-200"
                           title={r.reconciliationFlag.note ?? undefined}
                         >
-                          missing from statement
+                          {t("missingFromStatement")}
                         </Badge>
                       )}
                       {r.category && (
                         <span className="min-w-0 truncate text-[11px] text-muted-foreground">
-                          {r.category}
+                          <bdi>{r.category}</bdi>
                         </span>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-end font-mono text-xs">
                     {formatCurrency(r.amount, r.currency || "CAD")}
                   </TableCell>
                   <TableCell
-                    className="text-right font-mono text-xs"
+                    className="text-end font-mono text-xs"
                     title={
                       showCalc
-                        ? `Calculated end-of-day balance for ${r.date} (anchor + transactions)`
+                        ? t("calculatedCellTitle", { date: r.date })
                         : isFirstOfDayCalcEmpty
-                          ? "No anchor loaded yet — calculated balance can't be derived"
+                          ? t("noAnchorCalculated")
                           : undefined
                     }
                   >
@@ -293,19 +296,21 @@ export function DbPane({
                     {showLoaded && r.anchorBalance != null && (
                       <span
                         className="block text-muted-foreground @[36rem]/pane:hidden"
-                        title={`Bank-reported balance for ${r.date}`}
+                        title={t("bankReportedFor", { date: r.date })}
                       >
                         {formatCurrency(r.anchorBalance, r.currency || "CAD")}
                       </span>
                     )}
                   </TableCell>
                   <TableCell
-                    className="hidden text-right font-mono text-xs @[36rem]/pane:table-cell"
+                    className="hidden text-end font-mono text-xs @[36rem]/pane:table-cell"
                     title={
                       showLoaded && r.anchorBalance != null
-                        ? `Bank-reported balance for ${r.date}${r.anchorSource ? ` (${r.anchorSource})` : ""}`
+                        ? r.anchorSource
+                          ? t("bankReportedForSource", { date: r.date, source: r.anchorSource })
+                          : t("bankReportedFor", { date: r.date })
                         : isFirstOfDayLoadedEmpty
-                          ? "No bank-reported anchor for this date"
+                          ? t("noBankAnchor")
                           : undefined
                     }
                   >
@@ -316,7 +321,7 @@ export function DbPane({
                         : ""}
                   </TableCell>
                   {rowActions && (
-                    <TableCell className="text-right">{rowActions(r)}</TableCell>
+                    <TableCell className="text-end">{rowActions(r)}</TableCell>
                   )}
                 </TableRow>
               );

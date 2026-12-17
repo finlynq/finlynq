@@ -9,8 +9,10 @@
 
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { useTranslations } from "next-intl";
 
 export function SplitBadge({ transactionId }: { transactionId: number }) {
+  const tr = useTranslations("transactions");
   const [hasSplits, setHasSplits] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -22,8 +24,8 @@ export function SplitBadge({ transactionId }: { transactionId: number }) {
 
   if (!hasSplits) return null;
   return (
-    <Badge variant="outline" className="text-[10px] border-violet-300 bg-violet-50 text-violet-700 ml-1">
-      split
+    <Badge variant="outline" className="text-[10px] border-violet-300 bg-violet-50 text-violet-700 ms-1">
+      {tr("table.splitBadge")}
     </Badge>
   );
 }

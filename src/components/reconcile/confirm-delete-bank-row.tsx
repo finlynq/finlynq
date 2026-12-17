@@ -20,6 +20,8 @@
  * pure presentation + a 3-way callback.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/currency";
 
@@ -50,37 +52,40 @@ export function ConfirmDeleteBankRow({
   onConfirm,
   onCancel,
 }: ConfirmDeleteBankRowProps) {
+  const t = useTranslations("import.reconcile.confirmDelete");
+  const tc = useTranslations("common");
   if (!open) return null;
 
-  const isPlural = linkedTransactionCount !== 1;
+  const count = linkedTransactionCount;
+  const b = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
+  const amount = formatCurrency(bankAmount, bankCurrency || "CAD");
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
       <div className="w-full max-w-md rounded-lg border bg-card p-5 shadow-lg">
         <h3 className="text-base font-semibold">
-          Delete bank-ledger row with linked {isPlural ? "transactions" : "transaction"}?
+          {t("title", { count })}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          You&rsquo;re deleting{" "}
-          <strong>
-            {formatCurrency(bankAmount, bankCurrency || "CAD")}
-          </strong>{" "}
-          on <strong>{bankDate}</strong>
-          {bankPayee ? (
-            <>
-              {" "}— <span className="italic">{bankPayee}</span>
-            </>
-          ) : null}
-          .
+          {bankPayee
+            ? t.rich("deletingWithPayee", {
+                amount,
+                date: bankDate,
+                payee: bankPayee,
+                b,
+                i: (chunks) => (
+                  <span className="italic">
+                    <bdi>{chunks}</bdi>
+                  </span>
+                ),
+              })
+            : t.rich("deleting", { amount, date: ltrIsolate(bankDate), b })}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          This bank-ledger row is linked to{" "}
-          <strong>{linkedTransactionCount}</strong>{" "}
-          {isPlural ? "transactions" : "transaction"} in your ledger.
+          {t.rich("linkedTo", { count, b })}
         </p>
         <p className="mt-3 text-sm text-muted-foreground">
-          How do you want to handle the linked{" "}
-          {isPlural ? "transactions" : "transaction"}?
+          {t("howHandle", { count })}
         </p>
         <div className="mt-4 flex flex-col gap-2">
           <Button
@@ -88,17 +93,17 @@ export function ConfirmDeleteBankRow({
             disabled={busy}
             className="bg-rose-700 hover:bg-rose-800 text-white"
           >
-            Delete all (bank row + {isPlural ? "transactions" : "transaction"})
+            {t("deleteAll", { count })}
           </Button>
           <Button
             variant="outline"
             onClick={() => onConfirm(false)}
             disabled={busy}
           >
-            Keep {isPlural ? "transactions" : "transaction"} (drop bank lineage)
+            {t("keep", { count })}
           </Button>
           <Button variant="ghost" onClick={onCancel} disabled={busy}>
-            Cancel
+            {tc("cancel")}
           </Button>
         </div>
       </div>

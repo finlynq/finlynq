@@ -13,6 +13,8 @@
 import { Fragment, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 export type TableLine = { key: string; label: string; type: string; group: string; amounts: Array<number | null> };
 export type TableModel = {
@@ -25,13 +27,14 @@ export type TableModel = {
 
 // Whole amounts with no currency sign (the currency is named once above the
 // table), so more columns fit.
-const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+// Built per call: the UI language is known only once the app renders.
+const whole = () => new Intl.NumberFormat(intlTag("en-US"), { maximumFractionDigits: 0 });
 
 /** A table amount: whole number, grouped, no currency sign; "–" for blank. */
 export function formatTableAmount(v: number | null): string {
   if (v == null) return "–";
   const r = Math.round(v);
-  return r === 0 ? "0" : WHOLE.format(r).replace("-", "−");
+  return r === 0 ? "0" : whole().format(r).replace("-", "−");
 }
 
 /** Per column, the sum of the lines' amounts; null where every line is blank. */
@@ -68,6 +71,10 @@ export function ForecastTable({
   selected: { key: string; column: string } | null;
   onSelect: ((key: string, column: string) => void) | null;
 }) {
+  const t = useTranslations("forecast.table");
+  // Lines and groups the forecast itself names (not your categories) show in the UI language.
+  const lineName = (l: TableLine) => (l.key === "nib" ? t("notInBudget") : l.label);
+  const groupName = (g: string) => (g === "Other" ? t("otherGroup") : g === "Not in this budget" ? t("notInBudget") : g);
   // Collapsed sections ("s:income", "s:spending", "s:debt") and spending groups ("g:<name>").
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
@@ -84,12 +91,12 @@ export function ForecastTable({
   const allIds = ["s:income", "s:spending", ...(debt.length ? ["s:debt"] : []), ...[...groups.keys()].map((g) => `g:${g}`)];
   const allCollapsed = allIds.every((id) => collapsed.has(id));
 
-  const headCell = "sticky left-0 z-10 bg-card px-3 py-1.5 text-left text-sm font-medium whitespace-nowrap";
-  const numCell = "px-2 py-1.5 text-right text-xs tabular-nums whitespace-nowrap";
+  const headCell = "sticky start-0 z-10 bg-card px-3 py-1.5 text-start text-sm font-medium whitespace-nowrap";
+  const numCell = "px-2 py-1.5 text-end text-xs tabular-nums whitespace-nowrap";
 
-  const lineRow = (l: TableLine, indent = "pl-6") => (
+  const lineRow = (l: TableLine, indent = "ps-6") => (
     <tr key={l.key} className="border-t border-border/40">
-      <td className={cn(headCell, "font-normal", indent)}>{l.label}</td>
+      <td className={cn(headCell, "font-normal", indent)}><bdi>{lineName(l)}</bdi></td>
       {l.amounts.map((v, i) => {
         const col = model.columns[i];
         const clickable = !!onSelect && l.type !== "debt";
@@ -135,14 +142,14 @@ export function ForecastTable({
     const totals = groupTotals(lines, model.columns.length);
     return (
       <tr className="border-t border-border/40">
-        <td className={cn(headCell, "pl-3")}>
+        <td className={cn(headCell, "ps-3")}>
           <button
             type="button"
             aria-expanded={open}
             onClick={() => toggle(id)}
             className="flex items-center gap-1 font-medium hover:text-primary"
           >
-            <Chevron open={open} /> {name}
+            <Chevron open={open} /> <bdi>{groupName(name)}</bdi>
             <span className="text-xs font-normal text-muted-foreground">({lines.length})</span>
           </button>
         </td>
@@ -163,58 +170,58 @@ export function ForecastTable({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">Amounts in {currency}</span>
+        <span className="text-xs text-muted-foreground">{t("amountsIn", { currency })}</span>
         <button
           type="button"
           className="text-xs text-muted-foreground hover:text-foreground hover:underline"
           onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(allIds))}
         >
-          {allCollapsed ? "Expand all" : "Collapse all"}
+          {allCollapsed ? t("expandAll") : t("collapseAll")}
         </button>
       </div>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full">
           <thead>
             <tr className="bg-muted/40">
-              <th className={cn(headCell, "bg-muted/40")}>Line</th>
+              <th className={cn(headCell, "bg-muted/40")}>{t("line")}</th>
               {model.columnLabels.map((c, i) => <th key={model.columns[i]} className={cn(numCell, "font-medium")}>{c}</th>)}
             </tr>
           </thead>
           <tbody>
-            {section("s:income", "Income")}
+            {section("s:income", t("income"))}
             {!collapsed.has("s:income") && income.map((l) => lineRow(l))}
-            {totalRow("Total income", model.totals.income, true)}
+            {totalRow(t("totalIncome"), model.totals.income, true)}
 
-            {section("s:spending", "Spending")}
+            {section("s:spending", t("spending"))}
             {!collapsed.has("s:spending") && [...groups.entries()].map(([g, ls]) => (
               <Fragment key={g}>
                 {groupRow(g, ls)}
-                {!collapsed.has(`g:${g}`) && ls.map((l) => lineRow(l, "pl-9"))}
+                {!collapsed.has(`g:${g}`) && ls.map((l) => lineRow(l, "ps-9"))}
               </Fragment>
             ))}
-            {totalRow("Total spending", model.totals.expense, true)}
+            {totalRow(t("totalSpending"), model.totals.expense, true)}
 
             {debt.length > 0 && (
               <>
-                {section("s:debt", "Debt payments")}
+                {section("s:debt", t("debtPayments"))}
                 {!collapsed.has("s:debt") && debt.map((l) => lineRow(l))}
-                {totalRow("Total debt payments", model.totals.debtPayment, true)}
+                {totalRow(t("totalDebtPayments"), model.totals.debtPayment, true)}
               </>
             )}
 
             <tr className="border-t border-border bg-muted/40">
-              <td className={cn(headCell, "bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground")}>Result</td>
+              <td className={cn(headCell, "bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground")}>{t("result")}</td>
               {model.columns.map((c) => <td key={c} />)}
             </tr>
-            {totalRow("Net cash flow", model.totals.net, true)}
-            {model.totals.borrowed?.some((v) => Math.abs(v) >= 0.5) && totalRow("Borrowed (into cash)", model.totals.borrowed)}
-            {model.totals.purchases?.some((v) => Math.abs(v) >= 0.5) && totalRow("Down payments (cash into a home)", model.totals.purchases)}
-            {model.totals.toInvestments?.some((v) => Math.abs(v) >= 0.5) && totalRow("Moved to investments", model.totals.toInvestments)}
-            {model.totals.withdrawn?.some((v) => Math.abs(v) >= 0.5) && totalRow("Paid from investments (retirement)", model.totals.withdrawn)}
-            {totalRow("Cash at end", model.balances.cash)}
-            {totalRow("Investments at end", model.balances.investments)}
-            {totalRow("Loans owed at end", model.balances.loans)}
-            {totalRow("Net worth at end", model.balances.netWorth, true)}
+            {totalRow(t("netCashFlow"), model.totals.net, true)}
+            {model.totals.borrowed?.some((v) => Math.abs(v) >= 0.5) && totalRow(t("borrowed"), model.totals.borrowed)}
+            {model.totals.purchases?.some((v) => Math.abs(v) >= 0.5) && totalRow(t("downPayments"), model.totals.purchases)}
+            {model.totals.toInvestments?.some((v) => Math.abs(v) >= 0.5) && totalRow(t("movedToInvestments"), model.totals.toInvestments)}
+            {model.totals.withdrawn?.some((v) => Math.abs(v) >= 0.5) && totalRow(t("paidFromInvestments"), model.totals.withdrawn)}
+            {totalRow(t("cashAtEnd"), model.balances.cash)}
+            {totalRow(t("investmentsAtEnd"), model.balances.investments)}
+            {totalRow(t("loansOwedAtEnd"), model.balances.loans)}
+            {totalRow(t("netWorthAtEnd"), model.balances.netWorth, true)}
           </tbody>
         </table>
       </div>

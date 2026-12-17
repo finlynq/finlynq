@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ import { GUIDE_MODULES } from "@/lib/guides/registry";
 import { checkNote, NOTE_MAX_TOKENS } from "@/lib/guides/notes-rules";
 import { estimateTokens } from "@/lib/guides/registry";
 import { Bot, BookOpen, History, NotebookPen, Plus, User } from "lucide-react";
+import { intlTag } from "@/lib/i18n/format-locale";
 
 interface NoteSummary {
   id: number;
@@ -50,24 +52,21 @@ interface NoteRevision {
 
 type Draft = { path: string; title: string; summary: string; body: string; expectedVersion: number; isNew: boolean };
 
-function who(by: "user" | "assistant") {
-  return by === "assistant" ? "your assistant" : "you";
-}
-
 function when(iso: string) {
   try {
-    return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    return new Date(iso).toLocaleString(intlTag(null), { dateStyle: "medium", timeStyle: "short" });
   } catch {
     return iso;
   }
 }
 
-const UNREADABLE = "Can't be read in this session";
-
 const TEXTAREA =
   "min-h-[240px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export default function AiGuidanceSettingsPage() {
+  const t = useTranslations("settings.aiGuidance");
+  const tc = useTranslations("common");
+  const UNREADABLE = t("unreadable");
   const [notes, setNotes] = useState<NoteSummary[] | null>(null);
   const [locked, setLocked] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -85,13 +84,13 @@ export default function AiGuidanceSettingsPage() {
     try {
       const res = await fetch("/api/guidance/notes");
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error ?? "Couldn't load your notes.");
+      if (!res.ok) throw new Error(json?.error ?? t("loadFailed"));
       setLocked(!!json.data?.locked);
       setNotes(json.data?.notes ?? null);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "Couldn't load your notes.");
+      setLoadError(e instanceof Error ? e.message : t("loadFailed"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadNotes();
@@ -103,7 +102,7 @@ export default function AiGuidanceSettingsPage() {
     setShowHistory(false);
     const res = await fetch(`/api/guidance/notes/${id}`);
     if (!res.ok) {
-      setFormError(await parseSaveError(res, "Couldn't open that note."));
+      setFormError(await parseSaveError(res, t("openFailed")));
       return;
     }
     const json = await res.json();
@@ -140,7 +139,7 @@ export default function AiGuidanceSettingsPage() {
       });
       if (!res.ok) {
         // Keep the form open with the user's text; a 409 says someone saved in between.
-        setFormError(await parseSaveError(res, "Couldn't save the note."));
+        setFormError(await parseSaveError(res, t("saveFailed")));
         return;
       }
       const json = await res.json();
@@ -148,7 +147,7 @@ export default function AiGuidanceSettingsPage() {
       await loadNotes();
       await openNote(json.data.note.id);
     } catch {
-      setFormError("Couldn't reach Finlynq. Your text is still here; try again.");
+      setFormError(t("networkErrorKeepText"));
     } finally {
       setSaving(false);
     }
@@ -164,14 +163,14 @@ export default function AiGuidanceSettingsPage() {
         body: JSON.stringify({ expectedVersion: selected.version }),
       });
       if (!res.ok) {
-        setFormError(await parseSaveError(res, "Couldn't retire the note."));
+        setFormError(await parseSaveError(res, t("retireFailed")));
         return;
       }
       setSelected(null);
       setHistory(null);
       await loadNotes();
     } catch {
-      setFormError("Couldn't reach Finlynq. Try again.");
+      setFormError(t("networkError"));
     } finally {
       setSaving(false);
       setRetireOpen(false);
@@ -183,35 +182,32 @@ export default function AiGuidanceSettingsPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">AI guidance</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          What an AI assistant connected to Finlynq reads before it starts: Finlynq&apos;s own guides, and notes about your
-          money that you or your assistant saved.
+          {t("subtitle")}
         </p>
       </div>
 
       <Tabs defaultValue="notes" className="w-full">
         <TabsList>
           <TabsTrigger value="notes">
-            <NotebookPen className="mr-1.5 h-4 w-4" /> Your notes
+            <NotebookPen className="me-1.5 h-4 w-4" /> {t("tabNotes")}
           </TabsTrigger>
           <TabsTrigger value="guides">
-            <BookOpen className="mr-1.5 h-4 w-4" /> Finlynq guides
+            <BookOpen className="me-1.5 h-4 w-4" /> {t("tabGuides")}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="notes" className="mt-4 space-y-4">
           <p className="text-sm text-muted-foreground">
-            Notes are facts that save your assistant work, like a bank whose file has its signs reversed or a payee that
-            always means one category. They are information, not permission: your assistant still asks before acting.
-            Never put passwords, keys or account numbers in a note.
+            {t("notesIntro")}
           </p>
 
           {loadError && <p className="text-sm text-destructive">{loadError}</p>}
           {locked && (
             <Card>
               <CardContent className="py-6 text-sm">
-                Your notes are encrypted and this session is locked. Sign in again to see and edit them.
+                {t("locked")}
               </CardContent>
             </Card>
           )}
@@ -220,15 +216,15 @@ export default function AiGuidanceSettingsPage() {
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                  <CardTitle className="text-base">Notes ({notes.length})</CardTitle>
+                  <CardTitle className="text-base">{t("notesCount", { count: notes.length })}</CardTitle>
                   <Button size="sm" onClick={startNew}>
-                    <Plus className="mr-1 h-4 w-4" /> New note
+                    <Plus className="me-1 h-4 w-4" /> {t("newNote")}
                   </Button>
                 </CardHeader>
                 <CardContent className="space-y-1">
                   {notes.length === 0 && (
                     <p className="text-sm text-muted-foreground">
-                      No notes yet. Your assistant can add them as it learns, or you can write one.
+                      {t("noNotes")}
                     </p>
                   )}
                   {notes.map((n) => (
@@ -236,20 +232,20 @@ export default function AiGuidanceSettingsPage() {
                       key={n.id}
                       type="button"
                       onClick={() => openNote(n.id)}
-                      className={`w-full rounded-md px-2 py-2 text-left hover:bg-muted ${selected?.id === n.id ? "bg-muted" : ""}`}
+                      className={`w-full rounded-md px-2 py-2 text-start hover:bg-muted ${selected?.id === n.id ? "bg-muted" : ""}`}
                     >
                       <div className="flex items-center gap-2">
                         <span className={`truncate text-sm font-medium ${n.unreadable ? "italic text-muted-foreground" : ""}`}>
-                          {n.unreadable ? UNREADABLE : n.title}
+                          {n.unreadable ? UNREADABLE : <bdi>{n.title}</bdi>}
                         </span>
                         {n.updatedBy === "assistant" && (
                           <Badge variant="secondary" className="shrink-0">
-                            <Bot className="mr-1 h-3 w-3" /> assistant
+                            <Bot className="me-1 h-3 w-3" /> {t("assistantBadge")}
                           </Badge>
                         )}
                       </div>
                       <div className="truncate font-mono text-xs text-muted-foreground">{n.path}</div>
-                      {n.summary && <div className="truncate text-xs text-muted-foreground">{n.summary}</div>}
+                      {n.summary && <div className="truncate text-xs text-muted-foreground"><bdi>{n.summary}</bdi></div>}
                     </button>
                   ))}
                 </CardContent>
@@ -259,14 +255,15 @@ export default function AiGuidanceSettingsPage() {
                 {draft ? (
                   <>
                     <CardHeader>
-                      <CardTitle className="text-base">{draft.isNew ? "New note" : `Edit ${draft.path}`}</CardTitle>
+                      <CardTitle className="text-base">{draft.isNew ? t("newNote") : t("editNote", { path: draft.path })}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                       {draft.isNew && (
                         <div className="space-y-1">
-                          <Label htmlFor="note-path">File name</Label>
+                          <Label htmlFor="note-path">{t("fileName")}</Label>
                           <Input
                             id="note-path"
+                            // i18n-ignore: sample file path
                             placeholder="banks/rbc-chequing.md"
                             value={draft.path}
                             onChange={(e) => setDraft({ ...draft, path: e.target.value })}
@@ -274,11 +271,11 @@ export default function AiGuidanceSettingsPage() {
                         </div>
                       )}
                       <div className="space-y-1">
-                        <Label htmlFor="note-title">Title</Label>
+                        <Label htmlFor="note-title">{t("noteTitle")}</Label>
                         <Input id="note-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="note-summary">One-line summary (optional)</Label>
+                        <Label htmlFor="note-summary">{t("noteSummary")}</Label>
                         <Input
                           id="note-summary"
                           value={draft.summary}
@@ -286,7 +283,7 @@ export default function AiGuidanceSettingsPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="note-body">Note (Markdown)</Label>
+                        <Label htmlFor="note-body">{t("noteBody")}</Label>
                         <textarea
                           id="note-body"
                           className={TEXTAREA}
@@ -294,16 +291,16 @@ export default function AiGuidanceSettingsPage() {
                           onChange={(e) => setDraft({ ...draft, body: e.target.value })}
                         />
                         <p className={`text-xs ${bodyTokens > NOTE_MAX_TOKENS ? "text-destructive" : "text-muted-foreground"}`}>
-                          About {bodyTokens} of {NOTE_MAX_TOKENS} tokens
+                          {t("tokens", { count: bodyTokens, max: NOTE_MAX_TOKENS })}
                         </p>
                       </div>
                       {formError && <p className="text-sm text-destructive">{formError}</p>}
                       <div className="flex gap-2">
                         <Button onClick={save} disabled={saving}>
-                          {saving ? "Saving…" : "Save"}
+                          {saving ? tc("saving") : tc("save")}
                         </Button>
                         <Button variant="outline" onClick={() => setDraft(null)} disabled={saving}>
-                          Cancel
+                          {tc("cancel")}
                         </Button>
                       </div>
                     </CardContent>
@@ -311,21 +308,20 @@ export default function AiGuidanceSettingsPage() {
                 ) : selected ? (
                   <>
                     <CardHeader>
-                      <CardTitle className="text-base">{selected.unreadable ? UNREADABLE : selected.title}</CardTitle>
+                      <CardTitle className="text-base">{selected.unreadable ? UNREADABLE : <bdi>{selected.title}</bdi>}</CardTitle>
                       <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-mono">{selected.path}</span>
-                        <span>· version {selected.version}</span>
+                        <span>· {t("version", { version: selected.version })}</span>
                         <span className="inline-flex items-center gap-1">
                           · {selected.updatedBy === "assistant" ? <Bot className="h-3 w-3" /> : <User className="h-3 w-3" />}
-                          changed by {who(selected.updatedBy)}, {when(selected.updatedAt)}
+                          {t("changedBy", { by: selected.updatedBy, when: when(selected.updatedAt) })}
                         </span>
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {selected.unreadable ? (
                         <p className="text-sm text-muted-foreground">
-                          {UNREADABLE}. It was saved with an encryption key this session doesn&apos;t have, so it can&apos;t be
-                          shown or edited here. You can retire it.
+                          {t("unreadableBody")}
                         </p>
                       ) : (
                         <MarkdownView markdown={selected.body} />
@@ -333,13 +329,13 @@ export default function AiGuidanceSettingsPage() {
                       {formError && <p className="text-sm text-destructive">{formError}</p>}
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" onClick={() => startEdit(selected)} disabled={selected.unreadable}>
-                          Edit
+                          {tc("edit")}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setShowHistory((v) => !v)}>
-                          <History className="mr-1 h-4 w-4" /> {showHistory ? "Hide history" : "History"}
+                          <History className="me-1 h-4 w-4" /> {showHistory ? t("hideHistory") : t("history")}
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setRetireOpen(true)}>
-                          Retire
+                          {t("retire")}
                         </Button>
                       </div>
                       {showHistory && history && (
@@ -347,8 +343,7 @@ export default function AiGuidanceSettingsPage() {
                           {history.map((h) => (
                             <details key={`${h.version}-${h.action}-${h.createdAt}`} className="rounded-md border px-3 py-2">
                               <summary className="cursor-pointer text-sm">
-                                Version {h.version} · {h.action === "retire" ? "retired" : "saved"} by {who(h.updatedBy)},{" "}
-                                {when(h.createdAt)}
+                                {t("historyEntry", { version: h.version, action: h.action, by: h.updatedBy, when: when(h.createdAt) })}
                               </summary>
                               <div className="pt-2">
                                 <MarkdownView markdown={h.body} />
@@ -361,7 +356,7 @@ export default function AiGuidanceSettingsPage() {
                   </>
                 ) : (
                   <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                    {formError || "Pick a note to read it, or write a new one."}
+                    {formError || t("pickNote")}
                   </CardContent>
                 )}
               </Card>
@@ -371,8 +366,7 @@ export default function AiGuidanceSettingsPage() {
 
         <TabsContent value="guides" className="mt-4 space-y-3">
           <p className="text-sm text-muted-foreground">
-            Finlynq&apos;s guides for each area. Your assistant reads them when a task needs them. They come with the app
-            and can&apos;t be edited here.
+            {t("guidesIntro")}
           </p>
           {GUIDE_MODULES.map((m) => (
             <Card key={m.id}>
@@ -393,9 +387,9 @@ export default function AiGuidanceSettingsPage() {
       <ConfirmDialog
         open={retireOpen}
         onOpenChange={setRetireOpen}
-        title="Retire this note?"
-        description="Your assistant will stop reading it. Its history is kept."
-        confirmLabel="Retire"
+        title={t("retireTitle")}
+        description={t("retireDescription")}
+        confirmLabel={t("retire")}
         onConfirm={retire}
         busy={saving}
       />

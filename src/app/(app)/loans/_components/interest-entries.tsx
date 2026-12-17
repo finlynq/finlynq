@@ -12,15 +12,17 @@
  * from the calculated one.
  */
 
+import { ltrIsolate } from "@/lib/i18n/format-locale";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Combobox, type ComboboxItemShape } from "@/components/ui/combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, formatPercent } from "@/lib/currency";
 import { parseSaveError } from "@/lib/save-error";
 import { todayISO } from "@/lib/utils/date";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
@@ -57,6 +59,8 @@ export function LoanInterestEntries({
   /** Called after the suggested rate is saved, so the page can rebuild the schedule. */
   onRateChanged?: (annualRate: number) => void;
 }) {
+  const t = useTranslations("loans.interest");
+  const tc = useTranslations("common");
   const [entries, setEntries] = useState<InterestTx[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryId, setCategoryId] = useState("");
@@ -71,7 +75,7 @@ export function LoanInterestEntries({
   // Making the interest category from here: the picker only lists existing
   // categories, and a first loan usually has none to pick.
   const [creating, setCreating] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("Loan interest");
+  const [newCategoryName, setNewCategoryName] = useState(() => t("defaultCategoryName"));
   const [creatingBusy, setCreatingBusy] = useState(false);
 
   // `category` previews the ledger under that category; "" uses the loan's own.
@@ -151,20 +155,20 @@ export function LoanInterestEntries({
         body: JSON.stringify({ name, type: "E", group: "Financial" }),
       });
       if (!res.ok) {
-        setError(await parseSaveError(res, "Could not create the category."));
+        setError(await parseSaveError(res, t("errors.createCategory")));
         return;
       }
       const created = await res.json().catch(() => null);
       const id = Number(created?.id);
       if (!Number.isInteger(id) || id <= 0) {
-        setError("Could not create the category.");
+        setError(t("errors.createCategory"));
         return;
       }
       setCategories((cur) => [...cur, { id, name, type: "E" }]);
       setCreating(false);
       await pickCategory(String(id));
     } catch {
-      setError("Could not reach the server. Nothing was saved.");
+      setError(t("errors.networkNothingSaved"));
     } finally {
       setCreatingBusy(false);
     }
@@ -201,12 +205,12 @@ export function LoanInterestEntries({
   async function post(target: InterestScheduleRow[]) {
     if (saving) return;
     if (!categoryId) {
-      setError("Pick the category to book the interest under.");
+      setError(t("errors.pickCategory"));
       return;
     }
     const payload = target.map((r) => ({ periodDate: r.date, amount: amountFor(r) }));
     if (payload.some((e) => !Number.isFinite(e.amount) || e.amount < 0.01)) {
-      setError("Each interest amount must be at least 0.01.");
+      setError(t("errors.minAmount"));
       return;
     }
     setSaving(true);
@@ -218,7 +222,7 @@ export function LoanInterestEntries({
         body: JSON.stringify({ loanId: loan.id, categoryId: Number(categoryId), entries: payload }),
       });
       if (!res.ok) {
-        setError(await parseSaveError(res, "Could not create the interest entry."));
+        setError(await parseSaveError(res, t("errors.createEntry")));
         // Someone may have booked it meanwhile; show what the ledger has now.
         await load(categoryId);
         return;
@@ -227,7 +231,7 @@ export function LoanInterestEntries({
       await load(categoryId);
       onPosted?.();
     } catch {
-      setError("Could not reach the server. Nothing was saved.");
+      setError(t("errors.networkNothingSaved"));
     } finally {
       setSaving(false);
     }
@@ -244,12 +248,12 @@ export function LoanInterestEntries({
         body: JSON.stringify({ id: loan.id, annualRate: rateToApply }),
       });
       if (!res.ok) {
-        setError(await parseSaveError(res, "Could not change the rate."));
+        setError(await parseSaveError(res, t("errors.changeRate")));
         return;
       }
       onRateChanged?.(rateToApply);
     } catch {
-      setError("Could not reach the server. The rate was not changed.");
+      setError(t("errors.networkRate"));
     } finally {
       setRateSaving(false);
       setRateToApply(null);
@@ -259,8 +263,7 @@ export function LoanInterestEntries({
   if (loan.accountId == null) {
     return (
       <p className="text-sm text-muted-foreground">
-        Link this loan to an account (Edit, then Linked account) to book its interest. Interest is
-        recorded as an expense on the loan&apos;s own account, so the account is where it has to go.
+        {t("noAccount")}
       </p>
     );
   }
@@ -274,32 +277,31 @@ export function LoanInterestEntries({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Record each payment as a plain transfer into{" "}
-        <span className="font-medium text-foreground">{loan.accountName ?? "the loan account"}</span>.
-        The interest is a separate expense on that same account, so the balance falls by the
-        principal only and the interest shows in your reports. Interest you entered yourself under
-        the category below is picked up here too.
+        {t.rich("intro", {
+          account: loan.accountName ?? t("theLoanAccount"),
+          name: (c) => <span className="font-medium text-foreground"><bdi>{c}</bdi></span>,
+        })}
       </p>
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-64">
-          <Label className="mb-1 block text-xs text-muted-foreground">Interest category</Label>
+          <Label className="mb-1 block text-xs text-muted-foreground">{t("category")}</Label>
           <Combobox
             value={categoryId}
             onValueChange={(v) => void pickCategory(v)}
             items={categories.map((c): ComboboxItemShape => ({ value: String(c.id), label: c.name }))}
-            placeholder="Pick an expense category"
+            placeholder={t("pickCategory")}
           />
         </div>
         {!creating && (
           <Button variant="outline" onClick={() => { setCreating(true); setError(""); }}>
-            New category
+            {t("newCategory")}
           </Button>
         )}
         <Button onClick={() => post(due)} disabled={saving || !loaded || due.length === 0}>
           {due.length === 0
-            ? "Nothing due"
-            : `Generate ${due.length} due ${due.length === 1 ? "entry" : "entries"} (${formatCurrency(dueTotal, loan.currency)})`}
+            ? t("nothingDue")
+            : t("generateDue", { count: due.length, amount: formatCurrency(dueTotal, loan.currency) })}
         </Button>
       </div>
 
@@ -307,7 +309,7 @@ export function LoanInterestEntries({
         <div className="flex flex-wrap items-end gap-2">
           <div className="w-64">
             <Label htmlFor="new-interest-category" className="mb-1 block text-xs text-muted-foreground">
-              New expense category
+              {t("newExpenseCategory")}
             </Label>
             <Input
               id="new-interest-category"
@@ -318,10 +320,10 @@ export function LoanInterestEntries({
             />
           </div>
           <Button onClick={() => void createCategory()} disabled={creatingBusy || !newCategoryName.trim()}>
-            {creatingBusy ? "Creating…" : "Create and use"}
+            {creatingBusy ? t("creating") : t("createAndUse")}
           </Button>
           <Button variant="ghost" onClick={() => setCreating(false)} disabled={creatingBusy}>
-            Cancel
+            {tc("cancel")}
           </Button>
         </div>
       )}
@@ -332,48 +334,57 @@ export function LoanInterestEntries({
         <div className="rounded-lg border bg-muted/30 p-3 text-sm">
           {assessment.status === "in_line" ? (
             <p>
-              Your last {assessment.periods} booked payments match this schedule (booked{" "}
-              {formatCurrency(assessment.booked, loan.currency)}, calculated{" "}
-              {formatCurrency(assessment.calculated, loan.currency)}).
+              {t("verdict.inLine", {
+                count: assessment.periods,
+                booked: formatCurrency(assessment.booked, loan.currency),
+                calculated: formatCurrency(assessment.calculated, loan.currency),
+              })}
             </p>
           ) : (
             <div className="space-y-2">
               <p className="font-medium">
                 {assessment.status === "inconsistent"
-                  ? "Booked interest does not follow this schedule."
-                  : `Your lender charged ${assessment.status === "over" ? "more" : "less"} than this schedule calculates.`}
+                  ? t("verdict.inconsistent")
+                  : assessment.status === "over"
+                    ? t("verdict.chargedMore")
+                    : t("verdict.chargedLess")}
               </p>
               <p className="text-muted-foreground">
-                Over your last {assessment.periods} booked payments ({assessment.from} to {assessment.to}): booked{" "}
-                <span className="font-mono text-foreground">{formatCurrency(assessment.booked, loan.currency)}</span>, calculated{" "}
-                <span className="font-mono text-foreground">{formatCurrency(assessment.calculated, loan.currency)}</span>
+                {t.rich("verdict.window", {
+                  count: assessment.periods,
+                  from: ltrIsolate(assessment.from),
+                  to: ltrIsolate(assessment.to),
+                  booked: formatCurrency(assessment.booked, loan.currency),
+                  calculated: formatCurrency(assessment.calculated, loan.currency),
+                  mono: (c) => <bdi className="font-mono text-foreground">{c}</bdi>,
+                })}
                 {assessment.status === "inconsistent"
-                  ? ". The gap is not steady from one payment to the next, so no single rate explains it."
-                  : `, which is ${assessment.ratio.toFixed(2)} times the calculated interest.`}
+                  ? t("verdict.notSteady")
+                  : t("verdict.ratio", { ratio: assessment.ratio.toFixed(2) })}
               </p>
               {assessment.fixedAmount != null && (
                 <p className="text-muted-foreground">
-                  Each of those payments was charged the same{" "}
-                  {formatCurrency(assessment.fixedAmount, loan.currency)}, which looks like a fixed
-                  interest amount rather than a rate.
+                  {t("verdict.fixedAmount", { amount: formatCurrency(assessment.fixedAmount, loan.currency) })}
                 </p>
               )}
               {assessment.suggestedRate != null && (
                 <div className="flex flex-wrap items-center gap-3">
                   <p className="text-muted-foreground">
-                    A rate of about <span className="font-mono text-foreground">{assessment.suggestedRate}%</span>{" "}
-                    would produce what was charged. The loan is set to{" "}
-                    <span className="font-mono text-foreground">{loan.annualRate}%</span>.
+                    {t.rich("verdict.suggestedRate", {
+                      suggested: formatPercent(assessment.suggestedRate, { maxDecimals: 3, grouping: true }),
+                      current: formatPercent(loan.annualRate, { maxDecimals: 3, grouping: true }),
+                      mono: (c) => <bdi className="font-mono text-foreground">{c}</bdi>,
+                    })}
                   </p>
                   <Button size="sm" variant="outline" onClick={() => setRateToApply(assessment.suggestedRate)}>
-                    Use {assessment.suggestedRate}%
+                    {t("useRate", { rate: formatPercent(assessment.suggestedRate, { maxDecimals: 3, grouping: true }) })}
                   </Button>
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                Only the {ASSESSMENT_MAX_PERIODS} most recent booked payments from the last 12 months are
-                compared. An extra payment or a change to the loan shifts every later payment, so older
-                ones can differ from today&apos;s schedule for good reason.
+                {/* The verdict names its window: "Only the N most recent booked payments
+                    from the last 12 months are compared" (loans.interest.verdict.windowNote). */}
+                {t("verdict.windowNote", { max: ASSESSMENT_MAX_PERIODS })}
               </p>
             </div>
           )}
@@ -383,11 +394,11 @@ export function LoanInterestEntries({
       <ConfirmDialog
         open={rateToApply != null}
         onOpenChange={(open) => { if (!open) setRateToApply(null); }}
-        title={`Change the rate to ${rateToApply ?? ""}%?`}
-        description={`This recalculates the whole schedule from ${loan.annualRate}% to ${rateToApply ?? ""}%. Interest and payments already booked are not changed.`}
-        confirmLabel={`Use ${rateToApply ?? ""}%`}
+        title={t("rateDialog.title", { rate: rateToApply == null ? "" : formatPercent(rateToApply, { maxDecimals: 3, grouping: true }) })}
+        description={t("rateDialog.description", { from: formatPercent(loan.annualRate, { maxDecimals: 3, grouping: true }), to: rateToApply == null ? "" : formatPercent(rateToApply, { maxDecimals: 3, grouping: true }) })}
+        confirmLabel={t("useRate", { rate: rateToApply == null ? "" : formatPercent(rateToApply, { maxDecimals: 3, grouping: true }) })}
         busy={rateSaving}
-        busyLabel="Saving…"
+        busyLabel={tc("saving")}
         onConfirm={() => void applyRate()}
       />
 
@@ -395,10 +406,10 @@ export function LoanInterestEntries({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Payment date</TableHead>
-              <TableHead>Calculated interest</TableHead>
-              <TableHead>Booked</TableHead>
-              <TableHead className="text-right">Entry</TableHead>
+              <TableHead>{t("table.paymentDate")}</TableHead>
+              <TableHead>{t("table.calculated")}</TableHead>
+              <TableHead>{t("table.booked")}</TableHead>
+              <TableHead className="text-end">{t("table.entry")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -409,7 +420,7 @@ export function LoanInterestEntries({
                 <TableRow key={r.date}>
                   <TableCell className="font-mono">
                     {r.date}
-                    {r.date > today && <span className="ml-2 text-xs text-muted-foreground">upcoming</span>}
+                    {r.date > today && <span className="ms-2 text-xs text-muted-foreground">{t("table.upcoming")}</span>}
                   </TableCell>
                   <TableCell className="font-mono text-rose-600">{formatCurrency(r.interest, loan.currency)}</TableCell>
                   <TableCell>
@@ -417,8 +428,10 @@ export function LoanInterestEntries({
                       <span className="font-mono">
                         {formatCurrency(got.amount, loan.currency)}
                         {Math.abs(diff) >= 0.01 && (
-                          <span className="ml-2 text-xs text-muted-foreground">
-                            {formatCurrency(Math.abs(diff), loan.currency)} {diff > 0 ? "more" : "less"} than calculated
+                          <span className="ms-2 text-xs text-muted-foreground">
+                            {diff > 0
+                              ? t("table.moreThanCalculated", { amount: formatCurrency(Math.abs(diff), loan.currency) })
+                              : t("table.lessThanCalculated", { amount: formatCurrency(Math.abs(diff), loan.currency) })}
                           </span>
                         )}
                       </span>
@@ -427,24 +440,24 @@ export function LoanInterestEntries({
                         type="number"
                         step="0.01"
                         min="0.01"
-                        aria-label={`Interest to book for ${r.date}`}
+                        aria-label={t("table.interestToBook", { date: r.date })}
                         className="h-8 w-32"
                         value={edits[r.date] ?? String(r.interest)}
                         onChange={(e) => { setEdits((cur) => ({ ...cur, [r.date]: e.target.value })); setError(""); }}
                       />
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     {got ? (
                       <Link
                         href={entriesUrl(got.transactionIds)}
                         className="text-sm text-primary underline-offset-4 hover:underline"
                       >
-                        {got.transactionIds.length === 1 ? "View entry" : `View ${got.transactionIds.length} entries`}
+                        {t("table.viewEntries", { count: got.transactionIds.length })}
                       </Link>
                     ) : (
                       <Button size="sm" variant="outline" onClick={() => post([r])} disabled={saving || !loaded}>
-                        Generate
+                        {t("table.generate")}
                       </Button>
                     )}
                   </TableCell>
@@ -454,7 +467,7 @@ export function LoanInterestEntries({
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4} className="text-center text-sm text-muted-foreground">
-                  No payments on this schedule yet.
+                  {t("table.empty")}
                 </TableCell>
               </TableRow>
             )}
@@ -464,9 +477,7 @@ export function LoanInterestEntries({
 
       {unmatched.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          {unmatched.length} interest {unmatched.length === 1 ? "entry" : "entries"} on this account{" "}
-          {unmatched.length === 1 ? "falls" : "fall"} outside the schedule&apos;s dates and{" "}
-          {unmatched.length === 1 ? "is" : "are"} not counted against any payment.
+          {t("unmatched", { count: unmatched.length })}
         </p>
       )}
     </div>
