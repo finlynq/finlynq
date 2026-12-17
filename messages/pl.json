@@ -48,7 +48,9 @@
       "label": "Język",
       "description": "Język i kierunek tekstu w aplikacji. Zapisywany na Twoim koncie.",
       "saveFailed": "Nie udało się zapisać języka. Spróbuj ponownie.",
-      "beta": "Beta"
+      "beta": "Beta",
+      "betaNote": "To tłumaczenie jest w wersji beta: zostało napisane maszynowo i nie sprawdził go jeszcze rodzimy użytkownik języka. Jeśli jakieś sformułowanie jest błędne, użyj „{feedback}” w menu lub zaproponuj poprawkę na GitHubie.",
+      "reportLink": "Zaproponuj poprawkę na GitHubie"
     },
     "account": {
       "pwTooShort": "Nowe hasło musi mieć co najmniej 12 znaków.",

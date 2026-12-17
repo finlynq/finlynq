@@ -48,7 +48,9 @@
       "label": "语言",
       "description": "应用的语言和文字方向。保存到您的账户。",
       "saveFailed": "无法保存语言，请重试。",
-      "beta": "测试版"
+      "beta": "测试版",
+      "betaNote": "此翻译为测试版：由机器翻译，尚未经母语人士审校。如果某处表述有误，请使用菜单中的“{feedback}”，或在 GitHub 上提出修改建议。",
+      "reportLink": "在 GitHub 上提出修改建议"
     },
     "account": {
       "pwTooShort": "新密码至少需要12个字符。",

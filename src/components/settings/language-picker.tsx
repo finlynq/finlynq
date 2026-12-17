@@ -15,11 +15,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { LOCALES, isLocaleCode } from "@/lib/i18n/locales";
+import { LOCALES, getLocaleDef, isLocaleCode } from "@/lib/i18n/locales";
 import { parseSaveError } from "@/lib/save-error";
+
+/** Opens the "Translation fix" issue form (.github/ISSUE_TEMPLATE/translation.yml). */
+const TRANSLATION_ISSUE_URL = "https://github.com/finlynq/finlynq/issues/new?template=translation.yml";
 
 export function LanguagePicker() {
   const t = useTranslations("settings.language");
+  const tNav = useTranslations("nav");
   const locale = useLocale();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -80,6 +84,19 @@ export function LanguagePicker() {
           </SelectContent>
         </Select>
       </div>
+      {getLocaleDef(locale).beta ? (
+        <p className="text-xs text-muted-foreground">
+          {t("betaNote", { feedback: tNav("sendFeedback") })}{" "}
+          <a
+            href={TRANSLATION_ISSUE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            {t("reportLink")}
+          </a>
+        </p>
+      ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   );

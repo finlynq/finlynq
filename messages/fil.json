@@ -48,7 +48,9 @@
       "label": "Wika",
       "description": "Ang wika at direksyon ng text ng app. Naka-save sa iyong account.",
       "saveFailed": "Hindi na-save ang wika. Subukan ulit.",
-      "beta": "Beta"
+      "beta": "Beta",
+      "betaNote": "Beta pa ang pagsasaling ito: isinulat ito ng makina at hindi pa nasusuri ng katutubong nagsasalita. Kung may maling parirala, gamitin ang “{feedback}” sa menu o magmungkahi ng pagwawasto sa GitHub.",
+      "reportLink": "Magmungkahi ng pagwawasto sa GitHub"
     },
     "account": {
       "pwTooShort": "Dapat hindi bababa sa 12 character ang bagong password.",

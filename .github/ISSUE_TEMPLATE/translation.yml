@@ -1,0 +1,64 @@
+name: Translation fix
+description: Report a phrase that is wrong, awkward or missing in one of the app's languages
+title: "Translation: "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every language except English is in Beta: it was written by machine and has not been reviewed by a native speaker yet. Thank you for helping fix it.
+
+        Please leave out anything personal (account names, payees, amounts). If you would rather send a change yourself, each language is one file, `messages/<code>.json`, and `docs/localization.md` explains it.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Arabic (العربية)
+        - Bengali (বাংলা)
+        - Chinese, Simplified (简体中文)
+        - Chinese, Traditional (繁體中文)
+        - Filipino
+        - French (Français)
+        - German (Deutsch)
+        - Hindi (हिन्दी)
+        - Indonesian (Bahasa Indonesia)
+        - Japanese (日本語)
+        - Korean (한국어)
+        - Malay (Bahasa Melayu)
+        - Polish (Polski)
+        - Portuguese, Brazil (Português)
+        - Russian (Русский)
+        - Spanish (Español)
+        - Turkish (Türkçe)
+        - Urdu (اردو)
+        - English
+        - A language that is not offered yet
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the app
+      description: The page and, if you can, the button, heading or message.
+      placeholder: Budgets page, the button that copies last month
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: What it says now
+      description: Copy the text exactly as the app shows it.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why (optional)
+      description: For example wrong meaning, wrong financial term, too formal, wrong plural, or text that is cut off or runs the wrong way.

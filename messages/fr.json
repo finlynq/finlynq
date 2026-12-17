@@ -48,7 +48,9 @@
       "label": "Langue",
       "description": "La langue et le sens d’écriture de l’application. Enregistrés dans votre compte.",
       "saveFailed": "Impossible d’enregistrer la langue. Réessayez.",
-      "beta": "Bêta"
+      "beta": "Bêta",
+      "betaNote": "Cette traduction est en bêta : elle a été rédigée par une machine et n’a pas encore été relue par un locuteur natif. Si une phrase est incorrecte, utilisez « {feedback} » dans le menu ou proposez une correction sur GitHub.",
+      "reportLink": "Proposer une correction sur GitHub"
     },
     "account": {
       "pwTooShort": "Le nouveau mot de passe doit comporter au moins 12 caractères.",

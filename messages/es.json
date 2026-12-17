@@ -48,7 +48,9 @@
       "label": "Idioma",
       "description": "El idioma y la dirección del texto de la app. Se guarda en tu cuenta.",
       "saveFailed": "No se pudo guardar el idioma. Inténtalo de nuevo.",
-      "beta": "Beta"
+      "beta": "Beta",
+      "betaNote": "Esta traducción está en Beta: fue escrita por una máquina y todavía no la ha revisado un hablante nativo. Si una frase es incorrecta, usa «{feedback}» en el menú o sugiere una corrección en GitHub.",
+      "reportLink": "Sugerir una corrección en GitHub"
     },
     "account": {
       "pwTooShort": "La nueva contraseña debe tener al menos 12 caracteres.",

@@ -254,3 +254,7 @@ npm run i18n:check   # catalogs match en.json
 npx vitest run tests/i18n-catalogs.test.ts tests/i18n-format.test.ts tests/i18n-literal-text.test.ts tests/rtl-logical-classes.test.ts
 npx tsx scripts/rtl-codemod.ts --dry-run   # physical classes left in src/
 ```
+
+## Corrections from users
+
+Every language marked `beta` shows a note under Settings > General > Language (`settings.language.betaNote`) that links to the **Translation fix** issue form (`.github/ISSUE_TEMPLATE/translation.yml`, label `translation`). Send feedback in the app works too. Apply a correction by editing `messages/<code>.json` and running `npm run i18n:check`.

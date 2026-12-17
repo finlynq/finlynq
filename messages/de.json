@@ -48,7 +48,9 @@
       "label": "Sprache",
       "description": "Sprache und Textrichtung der App. Wird in Ihrem Konto gespeichert.",
       "saveFailed": "Die Sprache konnte nicht gespeichert werden. Versuchen Sie es erneut.",
-      "beta": "Beta"
+      "beta": "Beta",
+      "betaNote": "Diese Übersetzung ist in der Beta: Sie wurde maschinell erstellt und noch nicht von Muttersprachlern geprüft. Wenn eine Formulierung falsch ist, nutzen Sie „{feedback}“ im Menü oder schlagen Sie auf GitHub eine Korrektur vor.",
+      "reportLink": "Korrektur auf GitHub vorschlagen"
     },
     "account": {
       "pwTooShort": "Das neue Passwort muss mindestens 12 Zeichen haben.",
