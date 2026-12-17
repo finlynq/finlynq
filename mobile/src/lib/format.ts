@@ -54,6 +54,11 @@ export function currencyDecimals(currency: string): number {
   return CURRENCY_DECIMALS[currency] ?? 2;
 }
 
+/** True when `amount` prints as zero at `decimals` places (also true for -0). */
+export function roundsToZero(amount: number, decimals: number): boolean {
+  return Math.abs(amount) < 0.5 * 10 ** -decimals;
+}
+
 /**
  * Currency formatter. Amounts use the currency's own decimals (2 for most, 0
  * for JPY, 3 for KWD) unless the caller asks otherwise; summary tiles pass 0.
@@ -66,6 +71,10 @@ export function formatCurrency(
   opts?: { decimals?: number }
 ): string {
   const decimals = opts?.decimals ?? currencyDecimals(currency);
+  // GH #536 (mirrors the web): an amount that rounds to zero at the shown
+  // decimals (a stored -0, or -0.001 left over from a sum) prints as zero,
+  // never "-$0.00".
+  if (roundsToZero(amount, decimals)) amount = 0;
   const symbol = DOLLAR_SYMBOLS[currency];
   if (symbol) {
     const num = new Intl.NumberFormat(intlTag(), {

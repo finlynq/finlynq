@@ -107,3 +107,15 @@ describe("formatCurrency", () => {
     expect(formatCurrency(-5, "TEST")).toBe("-TEST 5.00");
   });
 });
+
+describe("GH #536: an amount that rounds to zero has no minus sign", () => {
+  const { formatCurrency, roundsToZero } = require("../lib/format");
+  it("prints -0 and -0.001 as $0.00, keeps real negatives", () => {
+    expect(formatCurrency(-0, "USD")).toBe("$0.00");
+    expect(formatCurrency(-0.001, "USD")).toBe("$0.00");
+    expect(formatCurrency(-0.004, "EUR")).not.toContain("-");
+    expect(formatCurrency(-0.01, "USD")).toBe("-$0.01");
+    expect(roundsToZero(-0.4, 0)).toBe(true);
+    expect(roundsToZero(-0.5, 0)).toBe(false);
+  });
+});

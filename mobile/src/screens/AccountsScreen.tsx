@@ -14,7 +14,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTheme } from "../theme";
 import { endpoints } from "../api/client";
 import { logger } from "../lib/logger";
-import { formatCurrency } from "../lib/format";
+import { formatCurrency, roundsToZero, currencyDecimals } from "../lib/format";
 import {
   parseGroupOrderResponse,
   parseDropdownOrder,
@@ -175,8 +175,10 @@ export default function AccountsScreen({ navigation }: Props) {
           )}
           renderItem={({ item }) => {
             // Big number = the account's NATIVE balance (sign drives the color).
-            const valueColor =
-              item.balance > 0 ? colors.pos : item.balance < 0 ? colors.neg : colors.foreground;
+            // A balance that shows as zero is neutral, never red (GH #536).
+            const valueColor = roundsToZero(item.balance, currencyDecimals(item.currency))
+              ? colors.foreground
+              : item.balance > 0 ? colors.pos : colors.neg;
             // Grayed sub-line = the display-currency translation. Hide it when
             // there's nothing to convert (no rate) or the account is already in
             // the display currency (the two lines would be identical).
