@@ -1209,6 +1209,11 @@ export function TransactionsWorkspace({
           sortAscending={dayView.sort.columnId === "date" && dayView.sort.direction === "asc"}
           sortOverridden={dayView.overridden}
           onEdit={startEdit}
+          showTags={columnPrefs.some((c) => c.id === "tags" && c.visible)}
+          onTagClick={(tag) => {
+            setFilters({ ...filters, tag });
+            setPage(0);
+          }}
         />
       ) : (
       /* Table — extracted to <TransactionTable> (FINLYNQ-111 Phase 2). */

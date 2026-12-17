@@ -301,7 +301,7 @@ export default function AccountsPage() {
             {(() => {
               const total = Math.round(accts.reduce((s, a) => s + (a.convertedBalance ?? a.balance), 0) * 100) / 100;
               return (
-                <span className={`font-mono text-sm font-bold me-2 ${balanceTone(total, isLiability)}`}>
+                <span className={`font-mono text-sm font-bold me-2 ${balanceTone(total, isLiability, displayCurrency)}`}>
                   {formatCurrency(total, displayCurrency)}
                 </span>
               );
@@ -364,7 +364,7 @@ export default function AccountsPage() {
                       remain reporting-only (a cross-currency sum has no native
                       basis). */}
                   <span className="shrink-0 me-2 text-end">
-                    <span className={`font-mono text-sm font-semibold block ${balanceTone(a.balance, isLiability)}`}>
+                    <span className={`font-mono text-sm font-semibold block ${balanceTone(a.balance, isLiability, a.currency)}`}>
                       {formatCurrency(a.balance, a.currency)}
                     </span>
                     {a.convertedBalance != null &&
