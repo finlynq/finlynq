@@ -52,6 +52,7 @@ import { byDaySort } from "@/lib/transactions/by-day";
 import { buildTransactionQuery } from "@/lib/transactions/build-query";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
 import { exportCsv, type CsvColumn } from "@/lib/csv-export";
+import { splitExportLines } from "@/lib/transactions/split-export";
 import { localDateISO, todayISO } from "@/lib/utils/date";
 import { LotReallocationNotice } from "@/components/portfolio/lot-reallocation-notice";
 import type { LotReallocationPreview } from "@/lib/portfolio/lots/types";
@@ -325,6 +326,10 @@ export function TransactionsWorkspace({
     { dayTotals: view === "day", review: view === "new" },
   );
   const reviewInbox = useReviewInbox(!locked);
+  // Opening the New view re-reads its count and assistant badge too.
+  useEffect(() => {
+    if (view === "new") refreshReviewCount();
+  }, [view]);
   // GH #519: the "Include rows added by AI assistants" toggle on the New list.
   const [savingReviewMcp, setSavingReviewMcp] = useState(false);
   const [reviewMcpError, setReviewMcpError] = useState("");
@@ -462,7 +467,8 @@ export function TransactionsWorkspace({
       const res = await fetch(`/api/transactions?${params}`);
       if (!res.ok) return;
       const json: { data?: Transaction[] } = await res.json();
-      const rows = json.data ?? [];
+      // A split transaction exports one line per split part (Reports' rule).
+      const rows = (json.data ?? []).flatMap((t) => splitExportLines(t));
       exportCsv(rows, exportColumns, `transactions-${todayISO()}.csv`);
     } finally {
       setExporting(false);

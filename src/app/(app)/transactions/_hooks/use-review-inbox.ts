@@ -24,7 +24,13 @@ export function refreshReviewCount() {
 }
 
 export function useReviewInbox(enabled: boolean) {
-  const { data } = useSWR<ReviewResponse>(enabled ? KEY : null, jsonFetcher, swrListOptions);
+  // Re-read on window focus: an assistant usually records rows from another
+  // app, and the "N from assistants" badge should show them on return (the
+  // count is one small query).
+  const { data } = useSWR<ReviewResponse>(enabled ? KEY : null, jsonFetcher, {
+    ...swrListOptions,
+    revalidateOnFocus: true,
+  });
 
   const post = useCallback(async (body: unknown): Promise<boolean> => {
     try {
