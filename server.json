@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.finlynq/finlynq",
+  "title": "Finlynq",
+  "description": "Personal finance tracker: ask about spending, budgets, net worth and investments. Bookkeeping only.",
+  "version": "4.1.0",
+  "repository": {
+    "url": "https://github.com/finlynq/finlynq",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://finlynq.com/api/mcp"
+    }
+  ]
+}
