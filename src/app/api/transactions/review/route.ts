@@ -4,7 +4,8 @@
  * src/lib/transactions/review-store.ts. The list itself is
  * GET /api/transactions?review=new.
  *
- *   GET  → { count, reviewedThrough, includeMcp }
+ *   GET  → { count, reviewedThrough, includeMcp, assistantCount }
+ *          assistantCount (GH #533) = waiting assistant rows, counted even while hidden
  *   POST { ids: number[] }          → { marked }           mark these rows reviewed
  *   POST { all: true, upTo?: iso }  → { reviewedThrough }  mark everything shown reviewed
  *   POST { includeMcp: boolean }    → { includeMcp }       GH #519: MCP rows in the list or not
@@ -12,6 +13,7 @@
 import { z } from "zod";
 import { apiHandler } from "@/lib/api-handler";
 import {
+  countAssistantRows,
   countNewTransactions,
   getReviewState,
   markAllReviewed,
@@ -23,10 +25,15 @@ export const dynamic = "force-dynamic";
 
 export const GET = apiHandler({ auth: "auth" }, async ({ userId }) => {
   const state = await getReviewState(userId);
+  const [count, assistantCount] = await Promise.all([
+    countNewTransactions(userId, state),
+    countAssistantRows(userId, state),
+  ]);
   return {
-    count: await countNewTransactions(userId, state),
+    count,
     reviewedThrough: state.reviewedThrough,
     includeMcp: state.includeMcp,
+    assistantCount,
   };
 });
 

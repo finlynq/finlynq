@@ -3084,6 +3084,7 @@
       "summary": "{count, plural, one {# row} other {# rows}} arrived by bank feed, import, an Auto-pilot rule{mcp, select, yes { or an AI assistant} other {}} since you last reviewed, newest first. Editing a row also marks it reviewed.",
       "saveSettingError": "Couldn't save that setting. Please try again.",
       "includeMcp": "Include rows added by AI assistants",
+      "assistantCount": "{count, plural, one {# from assistants} other {# from assistants}}",
       "markAllReviewed": "Mark all reviewed"
     },
     "deleteDialog": {

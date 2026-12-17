@@ -1220,10 +1220,10 @@ export function TransactionsWorkspace({
               {/* `total` can arrive as a string from the route. */}
               {tr("review.summary", { count: Number(total), mcp: reviewInbox.includeMcp ? "yes" : "no" })}
             </span>
-          ) : (
-            <span />
-          )}
-          <div className="flex flex-wrap items-center gap-3">
+          ) : null}
+          {/* GH #533: `ms-auto` pins this group to the end of its line, even when
+              it wraps onto a line of its own, so ticking the box never moves it. */}
+          <div className="ms-auto flex flex-wrap items-center gap-3">
             {/* GH #519: rows an assistant recorded over MCP; on by default. */}
             <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
               <input
@@ -1248,26 +1248,32 @@ export function TransactionsWorkspace({
                 }}
               />
               {tr("review.includeMcp")}
+              {/* GH #533: say assistant rows are waiting, above all while they're hidden. */}
+              {reviewInbox.assistantCount > 0 && (
+                <Badge variant="secondary" className="font-normal">
+                  {tr("review.assistantCount", { count: reviewInbox.assistantCount })}
+                </Badge>
+              )}
             </label>
             {reviewMcpError && <span className="text-destructive">{reviewMcpError}</span>}
-            {txns.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={async () => {
-                  // The newest arrival on screen: rows that arrive after the click stay new.
-                  const upTo = txns.reduce<string | null>(
-                    (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
-                    null,
-                  );
-                  await reviewInbox.markAllReviewed(upTo);
-                  setPage(0);
-                  loadTxns();
-                }}
-              >
-                <CheckCheck className="h-4 w-4" /> {tr("review.markAllReviewed")}
-              </Button>
-            )}
+            {/* Always rendered (disabled when empty) so the toolbar keeps its shape. */}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={txns.length === 0}
+              onClick={async () => {
+                // The newest arrival on screen: rows that arrive after the click stay new.
+                const upTo = txns.reduce<string | null>(
+                  (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
+                  null,
+                );
+                await reviewInbox.markAllReviewed(upTo);
+                setPage(0);
+                loadTxns();
+              }}
+            >
+              <CheckCheck className="h-4 w-4" /> {tr("review.markAllReviewed")}
+            </Button>
           </div>
         </div>
       )}
