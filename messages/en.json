@@ -2867,6 +2867,10 @@
     },
     "table": {
       "splitBadge": "split",
+      "splitCount": "Split ({count})",
+      "splitCountAria": "{count, plural, one {Split into # part} other {Split into # parts}}",
+      "splitNoCategory": "No category",
+      "splitPartOf": "of {total}",
       "reviewEmptyTitle": "Nothing new to review",
       "reviewEmptyDescription": "Rows that arrive by bank feed, statement import, an Auto-pilot rule or an AI assistant show up here until you mark them reviewed.",
       "emptyTitle": "No transactions yet",

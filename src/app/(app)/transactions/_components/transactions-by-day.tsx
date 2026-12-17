@@ -27,6 +27,7 @@ import {
 } from "@/lib/transactions/by-day";
 import { ChevronDown, ChevronRight, Link2, Receipt } from "lucide-react";
 import { getCategoryBadgeClass } from "./transaction-table";
+import { SplitBadge } from "./split-badge";
 import type { Transaction } from "../_types";
 import { useTranslations } from "next-intl";
 
@@ -215,7 +216,9 @@ export function TransactionsByDay({
                             {t.payee || t.portfolioHolding || t.note ? <bdi>{t.payee || t.portfolioHolding || t.note}</bdi> : tr("byDay.noPayee")}
                           </span>
                           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                            {t.categoryName ? (
+                            {t.splits && t.splits.length > 0 ? (
+                              <SplitBadge splits={t.splits} currency={t.currency} />
+                            ) : t.categoryName ? (
                               <Badge variant="outline" className={`shrink-0 text-[10px] ${getCategoryBadgeClass(t.categoryType)}`}>
                                 <bdi>{t.categoryName}</bdi>
                               </Badge>
@@ -226,6 +229,15 @@ export function TransactionsByDay({
                             <bdi className="truncate">{accountLabel}</bdi>
                           </span>
                         </span>
+                        {t.splitMatchAmount != null ? (
+                          // Filtered by category: the split's part first, then the whole (feedback #37).
+                          <span className={`shrink-0 text-end font-mono text-sm font-semibold ${t.splitMatchAmount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                            <span className="block">{formatCurrency(t.splitMatchAmount, t.currency)}</span>
+                            <span className="block text-[10px] font-normal text-muted-foreground">
+                              {tr("table.splitPartOf", { total: formatCurrency(t.amount, t.currency) })}
+                            </span>
+                          </span>
+                        ) : (
                         <span className={`shrink-0 text-end font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                           <span className="block">{formatCurrency(enteredAmt, enteredCcy)}</span>
                           {enteredCcy !== t.currency && (
@@ -234,6 +246,7 @@ export function TransactionsByDay({
                             </span>
                           )}
                         </span>
+                        )}
                       </button>
                     </li>
                   );

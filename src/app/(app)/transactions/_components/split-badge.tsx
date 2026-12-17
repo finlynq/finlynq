@@ -1,31 +1,48 @@
 "use client";
 
 /**
- * SplitBadge (FINLYNQ-111 Phase 2).
- *
- * Shows a small badge if the transaction has splits. Extracted verbatim from
- * transactions/page.tsx so both the page and the TransactionTable can use it.
+ * SplitBadge: "Split (N)" in the Category column for a split transaction
+ * (feedback #37), with its split rows on hover. It takes the place of the
+ * transaction's own category, which only covers part of the money once it is
+ * split. The rows come with the list (`GET /api/transactions` → `splits`), so
+ * there is no request per row.
  */
 
-import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import { formatCurrency } from "@/lib/currency";
+import { Scissors } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { Transaction } from "../_types";
 
-export function SplitBadge({ transactionId }: { transactionId: number }) {
+export function SplitBadge({ splits, currency }: { splits: NonNullable<Transaction["splits"]>; currency: string }) {
   const tr = useTranslations("transactions");
-  const [hasSplits, setHasSplits] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    fetch(`/api/transactions/splits?transactionId=${transactionId}`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((d: unknown[]) => setHasSplits(d.length > 0))
-      .catch(() => setHasSplits(false));
-  }, [transactionId]);
-
-  if (!hasSplits) return null;
   return (
-    <Badge variant="outline" className="text-[10px] border-violet-300 bg-violet-50 text-violet-700 ms-1">
-      {tr("table.splitBadge")}
-    </Badge>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            tabIndex={0}
+            className="inline-flex"
+            aria-label={tr("table.splitCountAria", { count: splits.length })}
+          />
+        }
+      >
+        <Badge variant="outline" className="text-xs gap-1 border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-300">
+          <Scissors className="h-3 w-3" aria-hidden="true" />
+          {tr("table.splitCount", { count: splits.length })}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent>
+        <div className="space-y-0.5">
+          {splits.map((s, i) => (
+            <div key={i} className="flex justify-between gap-4">
+              <bdi>{s.categoryName ?? tr("table.splitNoCategory")}</bdi>
+              <span className="font-mono">{formatCurrency(s.amount, currency)}</span>
+            </div>
+          ))}
+        </div>
+      </TooltipContent>
+    </Tooltip>
   );
 }

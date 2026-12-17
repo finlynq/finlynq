@@ -47,3 +47,65 @@ describe("Split dialog (row button)", () => {
     expect(sd).toMatch(/method: "DELETE" \}\);\s*if \(!res\.ok\)/);
   });
 });
+
+describe("Split (N) in the list and the filtered part (matchedSplitAmount)", () => {
+  // Pure function; importing the module does not touch the database.
+  const load = () => import("@/lib/transactions/split-summary");
+  const splits = [
+    { categoryId: 10, categoryName: "Debt interest", amount: -20000 },
+    { categoryId: 20, categoryName: "Energy", amount: -80000 },
+  ];
+  const parent = { amount: -100000, categoryId: 30 };
+
+  it("is null without a category filter", async () => {
+    const { matchedSplitAmount } = await load();
+    expect(matchedSplitAmount(parent, splits, { sets: [] })).toBeNull();
+  });
+
+  it("is the split's part for the filtered category", async () => {
+    const { matchedSplitAmount } = await load();
+    expect(matchedSplitAmount(parent, splits, { sets: [{ ids: [10], includeNone: false }] })).toBe(-20000);
+    expect(matchedSplitAmount(parent, splits, { sets: [{ ids: [10, 20], includeNone: false }] })).toBe(-100000);
+  });
+
+  it("counts a remainder under the parent's category, like the flows view", async () => {
+    const { matchedSplitAmount } = await load();
+    const partial = [splits[0]];
+    expect(matchedSplitAmount(parent, partial, { sets: [{ ids: [30], includeNone: false }] })).toBe(-80000);
+    // Fully split: the parent's own category holds nothing.
+    expect(matchedSplitAmount(parent, splits, { sets: [{ ids: [30], includeNone: false }] })).toBe(0);
+  });
+
+  it("needs every filter to match (top picker AND column)", async () => {
+    const { matchedSplitAmount } = await load();
+    expect(
+      matchedSplitAmount(parent, splits, {
+        sets: [
+          { ids: [10, 20], includeNone: false },
+          { ids: [20], includeNone: false },
+        ],
+      }),
+    ).toBe(-80000);
+  });
+
+  it("the list route returns split rows and the part; views use them, no per-row fetch", () => {
+    const route = read("src/app/api/transactions/route.ts");
+    expect(route).toContain("loadSplitSummaries(");
+    expect(route).toContain("sets: [topCategory, columnCategories]");
+    const badge = read("src/app/(app)/transactions/_components/split-badge.tsx");
+    expect(badge).not.toMatch(/fetch\(/);
+    for (const f of [
+      "src/app/(app)/transactions/_components/transaction-table.tsx",
+      "src/app/(app)/transactions/_components/transactions-by-day.tsx",
+    ]) {
+      const src = read(f);
+      expect(src).toMatch(/<SplitBadge splits=\{t\.splits\}/);
+      expect(src).toContain('tr("table.splitPartOf"');
+    }
+  });
+
+  it("By day totals count only the filtered categories' parts", () => {
+    const dt = read("src/lib/transactions/day-totals.ts");
+    expect(dt).toContain("...flowCategoryConditions(filters)");
+  });
+});
