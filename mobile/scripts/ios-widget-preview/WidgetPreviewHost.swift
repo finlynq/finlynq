@@ -39,7 +39,11 @@ private let phones = [
 private let scenarios = [
   "sample", "hidden", "locked", "warn", "over", "no-budget", "long", "stale", "nothing-due",
   "payments-passed", "last-month", "empty", "corrupt",
+  // The app's words and direction in the snapshot (widget-snapshot.<code>.sample.json).
+  "ar", "ur", "hi",
 ]
+
+private let languageScenarios: Set<String> = ["ar", "ur", "hi"]
 
 @MainActor
 private enum PreviewRunner {
@@ -69,7 +73,9 @@ private enum PreviewRunner {
     default: break
     }
     guard
-      let url = Bundle.main.url(forResource: "widget-snapshot.sample", withExtension: "json"),
+      let url = Bundle.main.url(
+        forResource: languageScenarios.contains(scenario) ? "widget-snapshot.\(scenario).sample" : "widget-snapshot.sample",
+        withExtension: "json"),
       let data = try? Data(contentsOf: url),
       var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
       var left = json["leftToSpend"] as? [String: Any],

@@ -9,7 +9,7 @@ set -euo pipefail
 BUNDLE_ID=com.finlynq.widgetpreview
 OUT=widget-render-ios
 HOST="$RUNNER_TEMP/WidgetPreview.app"
-EXPECTED_IMAGES=26
+EXPECTED_IMAGES=32
 mkdir -p "$OUT" "$HOST"
 
 sources=()
@@ -26,6 +26,9 @@ xcrun --sdk iphonesimulator swiftc \
   "${sources[@]}"
 
 cp modules/finlynq-widgets/android/src/debug/assets/widget-snapshot.sample.json "$HOST/"
+for code in ar ur hi; do
+  cp "modules/finlynq-widgets/android/src/debug/assets/widget-snapshot.$code.sample.json" "$HOST/"
+done
 cat > "$HOST/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
