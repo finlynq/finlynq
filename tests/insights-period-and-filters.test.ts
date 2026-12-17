@@ -53,7 +53,7 @@ describe("#454 category filter (Blank)", () => {
     expect(route).toContain('parseCategoryFilter(params.get("categoryIds"))');
     const queries = read("src/lib/queries.ts");
     expect(queries).toContain("if (filters?.categoryNone) conditions.push(isNull(transactions.categoryId));");
-    expect(queries).toContain("or(inArray(transactions.categoryId, ids), isNull(transactions.categoryId))");
+    expect(queries).toContain("or(inCategoriesOrSplits(ids), isNull(transactions.categoryId))");
     expect(read("src/app/api/transactions/calendar/route.ts")).toContain("if (categoryNone) conditions.push(isNull(t.categoryId));");
   });
 });

@@ -216,6 +216,20 @@ export type TxSortFilter = {
   offset?: number;
 };
 
+/**
+ * A transaction is "in" a category when its own category matches OR one of
+ * its split rows does. Before this, filtering Transactions by a category a
+ * split row used never showed that transaction, while Reports (which read
+ * `transaction_category_flows`) did count the split.
+ */
+function inCategoriesOrSplits(ids: number[]): SQL {
+  const list = sql.join(ids.map((id) => sql`${id}`), sql`, `);
+  return or(
+    inArray(transactions.categoryId, ids),
+    sql`EXISTS (SELECT 1 FROM transaction_splits ts WHERE ts.transaction_id = ${transactions.id} AND ts.category_id IN (${list}))`,
+  ) as SQL;
+}
+
 function buildTxFilterConditions(userId: string, filters?: TxSortFilter) {
   const conditions = [eq(transactions.userId, userId)];
   // FINLYNQ-177 — single-tx id pushdown. Combined with the user_id predicate
@@ -239,7 +253,7 @@ function buildTxFilterConditions(userId: string, filters?: TxSortFilter) {
     conditions.push(lte(transactions.updatedAt, new Date(filters.updatedAtTo)));
   }
   if (filters?.accountId) conditions.push(eq(transactions.accountId, filters.accountId));
-  if (filters?.categoryId) conditions.push(eq(transactions.categoryId, filters.categoryId));
+  if (filters?.categoryId) conditions.push(inCategoriesOrSplits([filters.categoryId]));
   if (filters?.portfolioHoldingId) conditions.push(eq(transactions.portfolioHoldingId, filters.portfolioHoldingId));
   if (filters?.accountIds && filters.accountIds.length > 0) {
     conditions.push(inArray(transactions.accountId, filters.accountIds));
@@ -250,11 +264,11 @@ function buildTxFilterConditions(userId: string, filters?: TxSortFilter) {
     if (filters?.categoryIdsIncludeNone) {
       conditions.push(
         ids.length > 0
-          ? (or(inArray(transactions.categoryId, ids), isNull(transactions.categoryId)) as SQL)
+          ? (or(inCategoriesOrSplits(ids), isNull(transactions.categoryId)) as SQL)
           : isNull(transactions.categoryId),
       );
     } else if (ids.length > 0) {
-      conditions.push(inArray(transactions.categoryId, ids));
+      conditions.push(inCategoriesOrSplits(ids));
     }
   }
   {

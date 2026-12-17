@@ -1447,7 +1447,6 @@ export function TransactionsWorkspace({
           totalAmount={splitTxn.amount}
           currency={splitTxn.currency}
           categories={categories}
-          accounts={accounts}
           onSaved={afterMutate}
         />
       )}
