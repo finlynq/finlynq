@@ -16,7 +16,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import Constants from "expo-constants";
-import { useTheme, type ThemePreference } from "../theme";
+import { useTheme, type DarkStyle, type ThemePreference } from "../theme";
+import { LanguageSettings } from "../components/LanguageSettings";
+import { useT } from "../i18n";
 import { useAuth } from "../hooks/useAuth";
 import { getServerUrl, endpoints } from "../api/client";
 import { logger } from "../lib/logger";
@@ -35,6 +37,8 @@ const AUTO_LOCK_OPTIONS = [
   { label: "30 min", value: 30 },
 ];
 
+const DARK_STYLE_OPTIONS: DarkStyle[] = ["black", "dim", "midnight"];
+
 const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
   { label: "System", value: "system" },
   { label: "Light", value: "light" },
@@ -43,6 +47,7 @@ const THEME_OPTIONS: Array<{ label: string; value: ThemePreference }> = [
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const tDark = useT("settings.darkStyle");
   const navigation = useNavigation<Nav>();
   const {
     signOut,
@@ -262,6 +267,9 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* Language — the account's language, shared with the web app. */}
+        <LanguageSettings />
+
         {/* General — display currency. Converted screens (Dashboard / Accounts /
             Portfolio / Reports) refetch on focus, so the change is reflected on
             return without an explicit broadcast. */}
@@ -324,6 +332,44 @@ export default function SettingsScreen() {
                 </Text>
               </TouchableOpacity>
             ))}
+          </View>
+        </View>
+
+        {/* Dark style — which dark palette dark mode uses (web's Black / Dim /
+            Midnight). Stored on this device; light mode ignores it. */}
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.settingLabel, { color: colors.foreground }]}>{tDark("label")}</Text>
+          <Text style={[styles.settingDesc, { color: colors.mutedForeground }]}>
+            {tDark("description")}
+          </Text>
+          <View style={styles.chipRow}>
+            {DARK_STYLE_OPTIONS.map((style) => {
+              const selected = (theme.darkStyle ?? "black") === style;
+              return (
+                <TouchableOpacity
+                  key={style}
+                  onPress={() => theme.setDarkStyle?.(style)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.secondary,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: selected ? colors.primaryForeground : colors.foreground },
+                    ]}
+                  >
+                    {tDark(style)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 

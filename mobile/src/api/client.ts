@@ -1136,6 +1136,12 @@ export const endpoints = {
       displayCurrency,
     }),
 
+  // Language — the account's `settings.locale`, shared with the web app.
+  // ENVELOPED `{ success, data: { locale } }`; locale is null until chosen.
+  getLocale: () => api.get<{ locale: string | null }>("/api/settings/locale"),
+  setLocale: (locale: string) =>
+    api.put<{ locale: string }>("/api/settings/locale", { locale }),
+
   // Reconcile thresholds — ENVELOPED `{ success, data: { thresholds, isDefault } }`.
   // request() passes the envelope through, so res.data is the inner object.
   getReconcileThresholds: () =>

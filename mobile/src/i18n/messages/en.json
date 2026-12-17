@@ -1,0 +1,41 @@
+{
+  "common": {
+    "ok": "OK",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "done": "Done",
+    "retry": "Retry",
+    "error": "Error",
+    "loading": "Loading…",
+    "tryAgain": "Please try again.",
+    "none": "None",
+    "search": "Search"
+  },
+  "settings": {
+    "language": {
+      "label": "Language",
+      "description": "The language and text direction of the app. Saved to your account.",
+      "saveFailed": "Couldn't save the language. Try again.",
+      "beta": "Beta",
+      "betaNote": "This translation is in Beta: it was written by machine and has not been reviewed by a native speaker yet. If a phrase is wrong, use “{feedback}” in the menu or suggest a correction on GitHub.",
+      "reportLink": "Suggest a correction on GitHub",
+      "close": "Close",
+      "restartTitle": "Restart needed",
+      "restartBody": "Finlynq will restart to show {language}, which reads in the other direction."
+    },
+    "darkStyle": {
+      "label": "Dark style",
+      "description": "The colours used when the theme is dark: near-black, a softer gray, or deep blue. Applies to this phone only.",
+      "black": "Black",
+      "dim": "Dim gray",
+      "midnight": "Midnight blue"
+    }
+  },
+  "more": {
+    "sendFeedback": "Send feedback"
+  }
+}

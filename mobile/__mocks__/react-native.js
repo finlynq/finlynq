@@ -99,4 +99,14 @@ module.exports = {
   Modal,
   Pressable,
   Linking,
+  I18nManager: {
+    isRTL: false,
+    doLeftAndRightSwapInRTL: true,
+    allowRTL: () => {},
+    forceRTL: () => {},
+    swapLeftAndRightInRTL: () => {},
+    getConstants: () => ({ isRTL: false, doLeftAndRightSwapInRTL: true, localeIdentifier: "en_US" }),
+  },
+  Settings: { get: () => undefined },
+  DevSettings: { reload: () => {} },
 };

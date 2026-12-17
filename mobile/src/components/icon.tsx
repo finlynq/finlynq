@@ -3,6 +3,8 @@
 // icons by semantic name (`<Icon name="accounts" />`) instead of importing
 // lucide components directly, so a glyph swap happens in one place.
 import React from "react";
+import { View } from "react-native";
+import { isRtl } from "../i18n/active";
 import {
   LayoutDashboard,
   LayoutGrid,
@@ -123,6 +125,13 @@ export const Icons = {
 
 export type IconName = keyof typeof Icons;
 
+/**
+ * Icons that point along the reading direction: mirrored right to left, so a
+ * row chevron points to the start edge and "back" points to where you came
+ * from. Up/down/in/out icons and symmetric ones never flip.
+ */
+const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(["back", "chevronRight", "chevronLeft"]);
+
 export function Icon({
   name,
   size = 18,
@@ -135,5 +144,9 @@ export function Icon({
   strokeWidth?: number;
 }) {
   const Cmp = Icons[name];
-  return <Cmp size={size} color={color} strokeWidth={strokeWidth} />;
+  const glyph = <Cmp size={size} color={color} strokeWidth={strokeWidth} />;
+  if (DIRECTIONAL.has(name) && isRtl()) {
+    return <View style={{ transform: [{ scaleX: -1 }] }}>{glyph}</View>;
+  }
+  return glyph;
 }

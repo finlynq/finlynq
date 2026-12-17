@@ -1,4 +1,17 @@
 // Shared formatting helpers used across screens.
+//
+// Localized (docs/localization.md, "Phone app"): every Intl call formats with
+// `intlTag()`, which is "en-CA" in English (output unchanged, pinned by
+// __tests__/i18nFormat.test.ts) and the registry tag in any other language;
+// non-English results get Western digits and, right to left, an LTR isolate.
+
+import { intlTag, isEnglish, latinDigits, ltrIsolate } from "../i18n/active";
+import { compactNumber, formatDateLocale } from "../i18n/format";
+
+/** Non-English output: Western digits, isolated inside right-to-left text. */
+function localized(text: string): string {
+  return isEnglish() ? text : ltrIsolate(latinDigits(text));
+}
 
 /**
  * Custom symbols for the "dollar family" so CAD renders as `C$` and USD as the
@@ -55,22 +68,22 @@ export function formatCurrency(
   const decimals = opts?.decimals ?? currencyDecimals(currency);
   const symbol = DOLLAR_SYMBOLS[currency];
   if (symbol) {
-    const num = new Intl.NumberFormat("en-CA", {
+    const num = new Intl.NumberFormat(intlTag(), {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     }).format(Math.abs(amount));
-    return `${amount < 0 ? "-" : ""}${symbol}${num}`;
+    return localized(`${amount < 0 ? "-" : ""}${symbol}${num}`);
   }
   try {
-    return new Intl.NumberFormat("en-CA", {
+    return localized(new Intl.NumberFormat(intlTag(), {
       style: "currency",
       currency,
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
-    }).format(amount);
+    }).format(amount));
   } catch {
     const sign = amount < 0 ? "-" : "";
-    return `${sign}${currency} ${Math.abs(amount).toFixed(decimals)}`;
+    return localized(`${sign}${currency} ${Math.abs(amount).toFixed(decimals)}`);
   }
 }
 
@@ -83,14 +96,18 @@ const NEAR_ZERO = 0.005;
  * that names its currency once, since "$" alone no longer says which dollar.
  */
 function formatBareWhole(whole: number, currency: string): string {
+  return localized(formatBareWholeRaw(whole, currency));
+}
+
+function formatBareWholeRaw(whole: number, currency: string): string {
   const sign = whole < 0 ? "-" : "";
   if (DOLLAR_SYMBOLS[currency]) {
-    return `${sign}$${new Intl.NumberFormat("en-CA", { maximumFractionDigits: 0 }).format(Math.abs(whole))}`;
+    return `${sign}$${new Intl.NumberFormat(intlTag(), { maximumFractionDigits: 0 }).format(Math.abs(whole))}`;
   }
   // Older Intl data lacks narrowSymbol (or the currency): try the plain symbol, then text.
   for (const currencyDisplay of ["narrowSymbol", "symbol"] as const) {
     try {
-      return new Intl.NumberFormat("en-CA", {
+      return new Intl.NumberFormat(intlTag(), {
         style: "currency",
         currency,
         currencyDisplay,
@@ -120,7 +137,8 @@ export function formatWholeMoney(amount: number, currency = "USD"): string {
   if (!Number.isFinite(amount)) return formatBareWhole(0, currency);
   const whole = roundWhole(amount);
   if (whole === 0 && Math.abs(amount) >= NEAR_ZERO) {
-    return `${amount < 0 ? "-" : ""}<${formatBareWhole(1, currency)}`;
+    // The "<" sits inside the left-to-right isolate so it never mirrors.
+    return localized(`${amount < 0 ? "-" : ""}<${formatBareWholeRaw(1, currency)}`);
   }
   return formatBareWhole(whole, currency);
 }
@@ -134,6 +152,10 @@ export function formatCompactMoney(amount: number, currency = "USD"): string {
   if (!Number.isFinite(amount) || abs < 999.5) return formatWholeMoney(amount, currency);
   const [div, unit] = abs < 999_950 ? [1_000, "k"] : [1_000_000, "M"];
   const short = (Math.round((abs / div) * 10) / 10).toFixed(1).replace(/\.0$/, "");
+  if (!isEnglish()) {
+    // The language's own units (lakh, 万, Mio.), placed where its "1" goes.
+    return localized(`${amount < 0 ? "-" : ""}${formatBareWholeRaw(1, currency).replace("1", compactNumber(abs))}`);
+  }
   return `${amount < 0 ? "-" : ""}${formatBareWhole(1, currency).replace("1", `${short}${unit}`)}`;
 }
 

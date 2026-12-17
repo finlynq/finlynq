@@ -81,3 +81,52 @@ export const darkColors: typeof lightColors = {
 };
 
 export type ThemeColors = typeof lightColors;
+
+/**
+ * Dark styles (the web's Black / Dim / Midnight, GH #478). Only SURFACES
+ * change (page, cards, raised surfaces, muted fills, borders, muted text and
+ * the tab bar); text, amber, chart and money colours stay. Black is the dark
+ * palette above, unchanged. Dim and Midnight are the web's tokens
+ * (`.dark[data-dark-style=…]` in pf-app src/app/globals.css) converted from
+ * OKLCH to sRGB with scripts/oklch.js; __tests__/darkStyles.test.ts converts
+ * the web CSS again and fails if the two apps drift.
+ *
+ * The tab bar follows the style in dark mode (as the web sidebar does: its
+ * `--sidebar` token is the page colour of each style). In light mode it stays
+ * the near-black bar it always was.
+ */
+export type DarkStyle = "black" | "dim" | "midnight";
+
+export const DARK_STYLE_SURFACES: Record<Exclude<DarkStyle, "black">, Partial<ThemeColors>> = {
+  dim: {
+    background: "#1d1e20",
+    card: "#292a2d",
+    elevated: "#303135",
+    secondary: "#303135",
+    muted: "#303135",
+    mutedForeground: "#a5a8ad",
+    accent: "#37393e",
+    border: "#3b3d41",
+    input: "#3b3d41",
+    sidebar: "#1d1e20",
+    sidebarBorder: "#3b3d41",
+  },
+  midnight: {
+    background: "#0f172b",
+    card: "#151f34",
+    elevated: "#1d293d",
+    secondary: "#1d293d",
+    muted: "#1d293d",
+    mutedForeground: "#97a6bb",
+    accent: "#253046",
+    border: "#273347",
+    input: "#273347",
+    sidebar: "#0f172b",
+    sidebarBorder: "#273347",
+  },
+};
+
+/** The dark palette in a style (Black = `darkColors` as is). */
+export function darkColorsFor(style: DarkStyle): ThemeColors {
+  return style === "black" ? darkColors : { ...darkColors, ...DARK_STYLE_SURFACES[style] };
+}

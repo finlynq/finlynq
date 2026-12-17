@@ -8,9 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { lightColors, darkColors, type ThemeColors } from "./colors";
+import { lightColors, darkColors, darkColorsFor, type DarkStyle, type ThemeColors } from "./colors";
 
-export { lightColors, darkColors, type ThemeColors };
+export { lightColors, darkColors, darkColorsFor, type DarkStyle, type ThemeColors };
 
 export type ThemeMode = "light" | "dark";
 
@@ -18,6 +18,9 @@ export type ThemeMode = "light" | "dark";
 export type ThemePreference = "light" | "dark" | "system";
 
 const THEME_PREF_KEY = "pf_theme_preference";
+/** The dark style, stored on the device like the theme (default Black). */
+const DARK_STYLE_KEY = "pf_dark_style";
+const DARK_STYLES: readonly DarkStyle[] = ["black", "dim", "midnight"];
 
 export interface Theme {
   mode: ThemeMode;
@@ -31,6 +34,12 @@ export interface Theme {
 export interface ThemeContextValue extends Theme {
   preference: ThemePreference;
   setPreference: (p: ThemePreference) => void;
+  /**
+   * Which dark palette dark mode uses; ignored in light mode. Optional only so
+   * existing test doubles of the context stay valid; the provider always sets it.
+   */
+  darkStyle?: DarkStyle;
+  setDarkStyle?: (s: DarkStyle) => void;
 }
 
 export const spacing = {
@@ -60,10 +69,10 @@ export const fontSize = {
   "3xl": 30,
 } as const;
 
-function buildTheme(mode: ThemeMode): Theme {
+function buildTheme(mode: ThemeMode, darkStyle: DarkStyle = "black"): Theme {
   return {
     mode,
-    colors: mode === "dark" ? darkColors : lightColors,
+    colors: mode === "dark" ? darkColorsFor(darkStyle) : lightColors,
     spacing,
     borderRadius,
     fontSize,
@@ -81,6 +90,8 @@ export const ThemeContext = createContext<ThemeContextValue>({
   ...buildTheme("light"),
   preference: "system",
   setPreference: () => {},
+  darkStyle: "black",
+  setDarkStyle: () => {},
 });
 
 /**
@@ -92,6 +103,7 @@ export const ThemeContext = createContext<ThemeContextValue>({
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const osScheme = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>("system");
+  const [darkStyle, setDarkStyleState] = useState<DarkStyle>("black");
 
   // Hydrate the persisted preference on mount (default stays "system").
   useEffect(() => {
@@ -102,7 +114,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => {});
+    AsyncStorage.getItem(DARK_STYLE_KEY)
+      .then((stored) => {
+        if (DARK_STYLES.includes(stored as DarkStyle)) setDarkStyleState(stored as DarkStyle);
+      })
+      .catch(() => {});
   }, []);
+
+  const setDarkStyle = (style: DarkStyle) => {
+    setDarkStyleState(style);
+    AsyncStorage.setItem(DARK_STYLE_KEY, style).catch(() => {});
+  };
 
   const setPreference = (p: ThemePreference) => {
     setPreferenceState(p);
@@ -113,9 +135,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     preference === "system" ? (osScheme === "dark" ? "dark" : "light") : preference;
 
   const value: ThemeContextValue = {
-    ...buildTheme(mode),
+    ...buildTheme(mode, darkStyle),
     preference,
     setPreference,
+    darkStyle,
+    setDarkStyle,
   };
 
   return createElement(ThemeContext.Provider, { value }, children);
