@@ -2,7 +2,7 @@
   "expo": {
     "name": "Finlynq",
     "slug": "finlynq-mobile",
-    "version": "1.0.38",
+    "version": "1.0.39",
     "platforms": [
       "ios",
       "android"
