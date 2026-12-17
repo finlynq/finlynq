@@ -126,8 +126,9 @@ describe('"is not" category filter (GH #441)', () => {
   });
   it("uncategorized rows stay unless (Blank) is excluded too", () => {
     const q = read("src/lib/queries.ts");
-    expect(q).toMatch(/or\(isNull\(transactions\.categoryId\), notInArray\(transactions\.categoryId, excluded\)\)/);
-    expect(q).toMatch(/excludeCategoryNone\) conditions\.push\(isNotNull\(transactions\.categoryId\)\)/);
+    // Keeps uncategorized rows unless "(Blank)" is excluded; split parts count (feedback #37).
+    expect(q).toContain("notInCategoriesCond(excluded, filters?.excludeCategoryNone ?? false)");
+    expect(q).toContain("if (excluded.length > 0 || filters?.excludeCategoryNone)");
     expect(read("src/app/api/transactions/route.ts")).toMatch(/parseCategoryFilter\(params\.get\("excludeCategoryIds"\)\)/);
     expect(read("mcp-server/tools/reads.ts")).toMatch(/exclude_category_ids/);
   });

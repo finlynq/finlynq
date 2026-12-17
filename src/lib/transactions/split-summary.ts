@@ -22,6 +22,8 @@ export interface SplitSummaryRow {
 export interface SplitCategoryFilter {
   /** Each entry is one filter (top picker, Category column); a row must match all. */
   sets: Array<{ ids: number[]; includeNone: boolean }>;
+  /** "Is not": these categories (and uncategorized when `includeNone`) don't count. */
+  exclude?: { ids: number[]; includeNone: boolean };
 }
 
 function inSet(categoryId: number | null, set: { ids: number[]; includeNone: boolean }): boolean {
@@ -38,8 +40,11 @@ export function matchedSplitAmount(
   splits: SplitSummaryRow[],
   filter: SplitCategoryFilter,
 ): number | null {
-  if (filter.sets.length === 0 || splits.length === 0) return null;
-  const matches = (categoryId: number | null) => filter.sets.every((s) => inSet(categoryId, s));
+  const excl = filter.exclude;
+  const hasExclude = !!excl && (excl.ids.length > 0 || excl.includeNone);
+  if ((filter.sets.length === 0 && !hasExclude) || splits.length === 0) return null;
+  const matches = (categoryId: number | null) =>
+    filter.sets.every((s) => inSet(categoryId, s)) && !(hasExclude && inSet(categoryId, excl!));
   let total = 0;
   for (const s of splits) if (s.amount !== 0 && matches(s.categoryId)) total += s.amount;
   // Same remainder rule as the flows view: what the splits leave over stays

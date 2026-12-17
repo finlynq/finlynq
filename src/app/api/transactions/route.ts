@@ -416,6 +416,7 @@ export async function GET(request: NextRequest) {
   {
     const splitFilter: SplitCategoryFilter = {
       sets: [topCategory, columnCategories].filter((f): f is NonNullable<typeof f> => !!f),
+      exclude: excludedCategories,
     };
     const splitMap = await loadSplitSummaries(
       userId,

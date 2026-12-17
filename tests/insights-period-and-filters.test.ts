@@ -52,8 +52,9 @@ describe("#454 category filter (Blank)", () => {
     expect(route).toContain('parseCategoryFilter(params.get("categoryId"))');
     expect(route).toContain('parseCategoryFilter(params.get("categoryIds"))');
     const queries = read("src/lib/queries.ts");
-    expect(queries).toContain("if (filters?.categoryNone) conditions.push(isNull(transactions.categoryId));");
-    expect(queries).toContain("or(inCategoriesOrSplits(ids), isNull(transactions.categoryId))");
+    // Through the category-flow rule (feedback #37): "(Blank)" = uncategorized money.
+    expect(queries).toContain("if (filters?.categoryNone) conditions.push(txHasFlowWhere(txFlowCols, inCategoriesCond([], true)));");
+    expect(queries).toContain("inCategoriesCond(ids, filters?.categoryIdsIncludeNone ?? false)");
     expect(read("src/app/api/transactions/calendar/route.ts")).toContain("if (categoryNone) conditions.push(isNull(t.categoryId));");
   });
 });

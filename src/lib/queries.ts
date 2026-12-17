@@ -1,5 +1,6 @@
+import { txHasFlowWhere, inCategoriesCond, notInCategoriesCond } from "@/lib/transactions/category-flow-sql";
 import { db, schema, getDialect } from "@/db";
-import { eq, and, gte, lte, desc, sql, asc, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
+import { eq, and, gte, lte, desc, sql, asc, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import type { SQL, AnyColumn } from "drizzle-orm";
 import { AMOUNT_MATCH_TOLERANCE } from "@/lib/transactions/amount-match";
 import { requireHoldingForInvestmentAccount } from "@/lib/investment-account";
@@ -216,19 +217,11 @@ export type TxSortFilter = {
   offset?: number;
 };
 
-/**
- * A transaction is "in" a category when its own category matches OR one of
- * its split rows does. Before this, filtering Transactions by a category a
- * split row used never showed that transaction, while Reports (which read
- * `transaction_category_flows`) did count the split.
- */
-function inCategoriesOrSplits(ids: number[]): SQL {
-  const list = sql.join(ids.map((id) => sql`${id}`), sql`, `);
-  return or(
-    inArray(transactions.categoryId, ids),
-    sql`EXISTS (SELECT 1 FROM transaction_splits ts WHERE ts.transaction_id = ${transactions.id} AND ts.category_id IN (${list}))`,
-  ) as SQL;
-}
+// Category filters (include, "(Blank)", "is not") test the transaction's
+// category FLOWS, the way Reports count them: a split transaction is in each
+// of its split rows' categories (feedback #37). One SQL rule for the web list
+// and the MCP search: src/lib/transactions/category-flow-sql.ts.
+const txFlowCols = { id: transactions.id, categoryId: transactions.categoryId, amount: transactions.amount };
 
 function buildTxFilterConditions(userId: string, filters?: TxSortFilter) {
   const conditions = [eq(transactions.userId, userId)];
@@ -253,35 +246,24 @@ function buildTxFilterConditions(userId: string, filters?: TxSortFilter) {
     conditions.push(lte(transactions.updatedAt, new Date(filters.updatedAtTo)));
   }
   if (filters?.accountId) conditions.push(eq(transactions.accountId, filters.accountId));
-  if (filters?.categoryId) conditions.push(inCategoriesOrSplits([filters.categoryId]));
+  if (filters?.categoryId) conditions.push(txHasFlowWhere(txFlowCols, inCategoriesCond([filters.categoryId])));
   if (filters?.portfolioHoldingId) conditions.push(eq(transactions.portfolioHoldingId, filters.portfolioHoldingId));
   if (filters?.accountIds && filters.accountIds.length > 0) {
     conditions.push(inArray(transactions.accountId, filters.accountIds));
   }
-  if (filters?.categoryNone) conditions.push(isNull(transactions.categoryId));
+  if (filters?.categoryNone) conditions.push(txHasFlowWhere(txFlowCols, inCategoriesCond([], true)));
   {
     const ids = filters?.categoryIds ?? [];
-    if (filters?.categoryIdsIncludeNone) {
-      conditions.push(
-        ids.length > 0
-          ? (or(inCategoriesOrSplits(ids), isNull(transactions.categoryId)) as SQL)
-          : isNull(transactions.categoryId),
-      );
-    } else if (ids.length > 0) {
-      conditions.push(inCategoriesOrSplits(ids));
+    if (ids.length > 0 || filters?.categoryIdsIncludeNone) {
+      conditions.push(txHasFlowWhere(txFlowCols, inCategoriesCond(ids, filters?.categoryIdsIncludeNone ?? false)));
     }
   }
   {
-    // GH #441. `NOT IN` alone would drop uncategorized rows (NULL NOT IN is
-    // NULL), so they are kept explicitly unless "(Blank)" is excluded too.
+    // GH #441 "is not": keep a transaction that has money OUTSIDE these
+    // categories. Uncategorized money stays unless "(Blank)" is excluded too.
     const excluded = filters?.excludeCategoryIds ?? [];
-    if (filters?.excludeCategoryNone) conditions.push(isNotNull(transactions.categoryId));
-    if (excluded.length > 0) {
-      conditions.push(
-        filters?.excludeCategoryNone
-          ? notInArray(transactions.categoryId, excluded)
-          : (or(isNull(transactions.categoryId), notInArray(transactions.categoryId, excluded)) as SQL),
-      );
+    if (excluded.length > 0 || filters?.excludeCategoryNone) {
+      conditions.push(txHasFlowWhere(txFlowCols, notInCategoriesCond(excluded, filters?.excludeCategoryNone ?? false)));
     }
   }
   // Ticker filter resolved to holding ids (see TxSortFilter doc). An empty

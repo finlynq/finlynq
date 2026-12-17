@@ -19,7 +19,7 @@
  *   3. the pure `buildDayTotals` folds them with the Calendar's money rules.
  */
 import { db, schema } from "@/db";
-import { and, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { getTransactionIdsOnDates, type TxSortFilter } from "@/lib/queries";
 import { getDisplayCurrency, getRateMap } from "@/lib/fx-service";
 import { convertReportingSlice } from "@/lib/fx/reporting-amount";
@@ -35,6 +35,10 @@ import { buildDayTotals, type DayTotalsPayload } from "@/lib/transactions/by-day
 function flowCategoryConditions(filters: TxSortFilter): SQL[] {
   const { categoryId: flowCategory } = schema.transactionCategoryFlows;
   const out: SQL[] = [];
+  // "Is not": those categories' parts drop out; uncategorized stays unless excluded.
+  const excluded = filters.excludeCategoryIds ?? [];
+  if (filters.excludeCategoryNone) out.push(isNotNull(flowCategory));
+  if (excluded.length > 0) out.push(or(isNull(flowCategory), notInArray(flowCategory, excluded)) as SQL);
   if (filters.categoryNone) out.push(isNull(flowCategory));
   if (filters.categoryId) out.push(eq(flowCategory, filters.categoryId));
   const ids = filters.categoryIds ?? [];
