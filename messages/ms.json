@@ -48,7 +48,9 @@
       "label": "Bahasa",
       "description": "Bahasa dan arah teks aplikasi. Disimpan pada akaun anda.",
       "saveFailed": "Tidak dapat menyimpan bahasa. Cuba lagi.",
-      "beta": "Beta"
+      "beta": "Beta",
+      "betaNote": "Terjemahan ini masih Beta: ditulis oleh mesin dan belum disemak oleh penutur asli. Jika ada frasa yang salah, gunakan “{feedback}” dalam menu atau cadangkan pembetulan di GitHub.",
+      "reportLink": "Cadangkan pembetulan di GitHub"
     },
     "account": {
       "pwTooShort": "Kata laluan baharu mestilah sekurang-kurangnya 12 aksara.",

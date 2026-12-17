@@ -38,11 +38,99 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "3.9.0",
+    slug: "v3.9.0",
+    name: "Finlynq v3.9.0",
+    date: "2026-12-16",
+    current: true,
+    tagline:
+      "Finlynq v3.9.0 puts the app in 19 languages, including Arabic and Urdu right to left, and adds passkeys, more fonts, category attributes, budgets built on them, credit limits and payment due dates.",
+    summary: [
+      "Finlynq v3.9.0 collects everything shipped since v3.8.0. The headline is languages: the app now speaks 19 of them, and Arabic and Urdu turn the whole layout right to left.",
+      "Every language except English is in Beta. The translations were written by machine and have not been reviewed by native speakers yet, so we are asking for your help: if a phrase is wrong, tell us and we will fix it.",
+      "Finlynq is an open-source (AGPL v3) personal finance app with a first-party Model Context Protocol (MCP) server, so you can track your money in the app and analyze it from Claude, ChatGPT, Gemini, Cursor, or any MCP-compatible assistant.",
+    ],
+    sections: [
+      {
+        heading: "Languages",
+        items: [
+          "Choose your language in Settings, General, Language: English, Arabic, Urdu, French, Spanish, Portuguese (Brazil), German, Russian, Polish, Turkish, Chinese (Simplified and Traditional), Japanese, Korean, Indonesian, Malay, Filipino, Hindi and Bengali.",
+          "The choice is saved to your account and follows you to every device. Until you choose, the app follows your browser's language.",
+          "Arabic and Urdu run right to left across the sidebar, dialogs, tables and the two-pane Reconcile screen. Amounts, dates and exchange rates stay readable inside right-to-left text, and charts keep time running left to right.",
+          "Numbers, dates, currency and percentages follow the language you chose. English looks exactly as it did.",
+          "Names you typed yourself, such as accounts, payees and categories, are shown as you wrote them.",
+          "Still in English for now: AI chat answers, the MCP guide, the API docs, these release notes and the public website.",
+        ],
+      },
+      {
+        heading: "Help us fix the translations",
+        items: [
+          "Every language except English carries a Beta badge. A machine wrote the translations and no native speaker has reviewed them yet, so some financial terms will be off.",
+          "If a phrase is wrong, awkward or cut off, use Send feedback in the app's menu, or open a Translation fix issue on GitHub. Tell us the language, the page, what it says now and what it should say.",
+          "Each language is a single file in the open-source repository, so you can also send the correction yourself as a pull request.",
+          "Want a language that is not on the list? Ask for it the same way.",
+        ],
+      },
+      {
+        heading: "Fonts",
+        items: [
+          "The font picker now lists only fonts that really cover the language on screen, and remembers one choice for each writing system. Picking a font in Arabic no longer changes English.",
+          "Eleven new fonts, all open-licensed and served by Finlynq itself: Noto Sans, Source Sans 3 and Roboto; Noto Sans Arabic, Cairo and Noto Naskh Arabic; Noto Nastaliq Urdu; Noto Sans Devanagari and Mukta for Hindi; Noto Sans Bengali and Anek Bangla.",
+          "Each font in the list is shown in its own face with a sample in your language. A font downloads only when you use it.",
+        ],
+      },
+      {
+        heading: "Signing in",
+        items: [
+          "Passkeys: add one in Settings, Account, then sign in with your fingerprint, face or device PIN instead of your password and two-factor code. Your data stays encrypted.",
+          "Two-factor sign-in has its own settings page with a QR code and ten one-time recovery codes.",
+          "Forgot password? on the sign-in page emails a reset link. Because your data is encrypted with your password, a reset erases the account's data, and the page says so before you confirm.",
+        ],
+      },
+      {
+        heading: "Budgets and reports",
+        items: [
+          "Category attributes: build your own trees over your categories, such as Needs and Wants or Fixed and Variable, and group reports by them.",
+          "Build your budget on category groups, on single categories, or on one of your attributes.",
+          "Expand all and Collapse all on the Income Statement.",
+        ],
+      },
+      {
+        heading: "Accounts",
+        items: [
+          "Credit limits on cards and lines of credit, with how much of the limit is used.",
+          "A payment due day for each liability. The Accounts list shows the next due date and counts down in the last week.",
+          "A quick note on each liability, stored encrypted.",
+        ],
+      },
+      {
+        heading: "Transactions and subscriptions",
+        items: [
+          "Click any row to edit it.",
+          "Find a charge by its amount: type 42.50 in the search box.",
+          "Look it up opens a web search for a payee you do not recognize. Only the payee text is sent.",
+          "The New list also shows rows your AI assistant added, so you can review them like bank feed rows.",
+          "Filter for transactions that are not in a category, and a rule action that skips a bank row.",
+          "Subscriptions can track recurring income, such as a salary or rent received, without counting it as a cost.",
+        ],
+      },
+      {
+        heading: "Bank feeds, AI and self-hosting",
+        items: [
+          "SimpleFIN investment rows that arrive with only an amount now get a share count, and an estimate says it is one.",
+          "Fixed: AI spending trends and the income statement added different currencies together. Each currency is now converted first.",
+          "Self-hosting: Node 24 is the supported runtime. Pull the new Docker image, or move to Node 24 if you build from source.",
+        ],
+      },
+    ],
+    githubUrl: "https://github.com/finlynq/finlynq/releases/tag/v3.9.0",
+  },
+  {
     version: "3.8.0",
     slug: "v3.8.0",
     name: "Finlynq v3.8.0",
     date: "2026-12-01",
-    current: true,
+    current: false,
     tagline:
       "Finlynq v3.8.0 adds Forecast, a long-range planning page with scenarios and retirement, a loans redesign, a New list for synced transactions and goals that count part of an account.",
     summary: [

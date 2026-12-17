@@ -92,7 +92,7 @@ const PLAN_FEATS = [
 const ROADMAP_POINTS = [
   {
     label: "Live now",
-    desc: "Encrypted finances, a built-in MCP server for any AI, native iOS and Android apps, direct bank connections, multi-currency portfolios, budgets, and imports.",
+    desc: "Encrypted finances, a built-in MCP server for any AI, native iOS and Android apps, direct bank connections, multi-currency portfolios, budgets, imports, and the app in 19 languages.",
   },
   {
     label: "Building",

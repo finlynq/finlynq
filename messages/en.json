@@ -48,7 +48,9 @@
       "label": "Language",
       "description": "The language and text direction of the app. Saved to your account.",
       "saveFailed": "Couldn't save the language. Try again.",
-      "beta": "Beta"
+      "beta": "Beta",
+      "betaNote": "This translation is in Beta: it was written by machine and has not been reviewed by a native speaker yet. If a phrase is wrong, use “{feedback}” in the menu or suggest a correction on GitHub.",
+      "reportLink": "Suggest a correction on GitHub"
     },
     "account": {
       "pwTooShort": "New password must be at least 12 characters.",

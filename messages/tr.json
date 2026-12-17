@@ -48,7 +48,9 @@
       "label": "Dil",
       "description": "Uygulamanın dili ve metin yönü. Hesabınıza kaydedilir.",
       "saveFailed": "Dil kaydedilemedi. Tekrar deneyin.",
-      "beta": "Beta"
+      "beta": "Beta",
+      "betaNote": "Bu çeviri Beta aşamasında: makine tarafından yazıldı ve henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi. Bir ifade yanlışsa menüdeki “{feedback}” seçeneğini kullanın veya GitHub’da bir düzeltme önerin.",
+      "reportLink": "GitHub’da düzeltme önerin"
     },
     "account": {
       "pwTooShort": "Yeni şifre en az 12 karakter olmalıdır.",

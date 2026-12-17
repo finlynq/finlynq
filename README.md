@@ -39,6 +39,7 @@ Before the first `up`, create a sibling `.env` file with three secrets, each gen
 - Self-host or managed cloud
 - REST API + MCP (HTTP & stdio · OAuth 2.1 + DCR)
 - Dark mode, mobile-friendly UI
+- 19 languages, including Arabic and Urdu right to left (all but English are Beta: [suggest a translation fix](https://github.com/finlynq/finlynq/issues/new?template=translation.yml))
 
 ---
 

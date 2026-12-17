@@ -48,7 +48,9 @@
       "label": "Bahasa",
       "description": "Bahasa dan arah teks aplikasi. Disimpan ke akun Anda.",
       "saveFailed": "Tidak dapat menyimpan bahasa. Coba lagi.",
-      "beta": "Beta"
+      "beta": "Beta",
+      "betaNote": "Terjemahan ini masih Beta: ditulis oleh mesin dan belum ditinjau oleh penutur asli. Jika ada frasa yang salah, gunakan “{feedback}” di menu atau usulkan perbaikan di GitHub.",
+      "reportLink": "Usulkan perbaikan di GitHub"
     },
     "account": {
       "pwTooShort": "Kata sandi baru minimal 12 karakter.",
