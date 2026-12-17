@@ -30,14 +30,15 @@ import {
   draftsFromSplits,
   type SplitDraft,
 } from "../lib/splits";
-import type { Account, Category } from "../../../shared/types";
+import type { Category } from "../../../shared/types";
 import type { TransactionsStackParamList } from "../navigation/TransactionsStack";
 import { useT } from "../i18n";
 
 type Props = NativeStackScreenProps<TransactionsStackParamList, "SplitsEditor">;
 
-// Sentinel id for the "None" picker option so category/account can be cleared
-// back to null (both columns are nullable server-side). Real ids are positive
+// Sentinel id for the "None" picker option so a category can be cleared back
+// to null (nullable server-side). A split has no account of its own: it
+// belongs to the transaction's account, same as on the web. Real ids are positive
 // serials, so a negative sentinel never collides.
 const NONE_ID = -1;
 
@@ -47,27 +48,18 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
   const tc = useT("common");
   const { transactionId, totalAmount, currency } = route.params;
 
-  const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [rows, setRows] = useState<SplitDraft[]>([emptySplitDraft(), emptySplitDraft()]);
   const [hadExisting, setHadExisting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Which row's picker is open, if any.
-  const [openPicker, setOpenPicker] = useState<{ index: number; kind: "category" | "account" } | null>(
-    null
-  );
+  // Which row's category picker is open, if any.
+  const [openPicker, setOpenPicker] = useState<{ index: number } | null>(null);
 
   useEffect(() => {
-    Promise.all([
-      endpoints.getAccounts(),
-      endpoints.getCategories(),
-      endpoints.getSplits(transactionId),
-    ])
-      .then(([accRes, catRes, splitRes]) => {
-        if (accRes.success) setAccounts(accRes.data);
-        else logger.warn("splits", "accounts fetch failed", { error: accRes.error });
+    Promise.all([endpoints.getCategories(), endpoints.getSplits(transactionId)])
+      .then(([catRes, splitRes]) => {
         if (catRes.success) setCategories(catRes.data);
         else logger.warn("splits", "categories fetch failed", { error: catRes.error });
         if (splitRes.success && Array.isArray(splitRes.data) && splitRes.data.length > 0) {
@@ -97,23 +89,11 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
     ],
     [categories, tc]
   );
-  const accountOptions: PickerOption[] = useMemo(
-    () => [
-      { id: NONE_ID, label: tc("none") },
-      ...accounts.map((a) => ({ id: a.id, label: safeName(a.name), sublabel: a.currency })),
-    ],
-    [accounts, tc]
-  );
 
   const categoryLabel = (id: number | null) => {
     if (id == null) return null;
     const c = categories.find((x) => x.id === id);
     return c ? safeName(c.name) : t("categoryFallback", { id: String(id) });
-  };
-  const accountLabel = (id: number | null) => {
-    if (id == null) return null;
-    const a = accounts.find((x) => x.id === id);
-    return a ? safeName(a.name) : t("accountFallback", { id: String(id) });
   };
 
   const setRow = (index: number, patch: Partial<SplitDraft>) =>
@@ -273,14 +253,7 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
               <View style={fieldStyles.container}>
                 <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("categoryLabel")}</Text>
                 {renderSelectField(categoryLabel(row.categoryId), tc("none"), () =>
-                  setOpenPicker({ index: i, kind: "category" })
-                )}
-              </View>
-
-              <View style={fieldStyles.container}>
-                <Text style={[fieldStyles.label, { color: colors.mutedForeground }]}>{t("accountLabel")}</Text>
-                {renderSelectField(accountLabel(row.accountId), tc("none"), () =>
-                  setOpenPicker({ index: i, kind: "account" })
+                  setOpenPicker({ index: i })
                 )}
               </View>
 
@@ -349,22 +322,15 @@ export default function SplitsEditorScreen({ route, navigation }: Props) {
           </Text>
         </ScrollView>
 
-        {/* Single shared picker sheet (category OR account for the open row). */}
+        {/* Single shared category picker for the open row. */}
         <PickerSheet
           visible={openPicker !== null}
-          title={openPicker?.kind === "account" ? t("selectAccount") : t("selectCategory")}
-          options={openPicker?.kind === "account" ? accountOptions : categoryOptions}
-          selectedId={
-            pickerRow
-              ? openPicker?.kind === "account"
-                ? pickerRow.accountId
-                : pickerRow.categoryId
-              : null
-          }
+          title={t("selectCategory")}
+          options={categoryOptions}
+          selectedId={pickerRow ? pickerRow.categoryId : null}
           onSelect={(id) => {
             if (!openPicker) return;
-            const value = id === NONE_ID ? null : id;
-            setRow(openPicker.index, openPicker.kind === "account" ? { accountId: value } : { categoryId: value });
+            setRow(openPicker.index, { categoryId: id === NONE_ID ? null : id });
           }}
           onClose={() => setOpenPicker(null)}
         />

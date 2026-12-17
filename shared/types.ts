@@ -116,7 +116,9 @@ export interface Split {
  * entered_* currency trilogy from the parent — so the write shape drops both.
  * Send note/tags as plaintext strings (or omit); the server owns encryption.
  */
-export type SplitInput = Omit<Split, "id" | "transactionId">;
+// A split has no account of its own (it belongs to the transaction's account);
+// the server still accepts one, so it stays optional here.
+export type SplitInput = Omit<Split, "id" | "transactionId" | "accountId"> & { accountId?: number | null };
 
 export interface Budget {
   id: number;

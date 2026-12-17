@@ -55,13 +55,14 @@ describe("buildSplitInputs", () => {
   it("applies the parent's sign to each magnitude and drops blank rows", () => {
     const rows = [
       row({ amount: "60", categoryId: 5 }),
-      row({ amount: "40", accountId: 7 }),
+      row({ amount: "40" }),
       row({ amount: "" }),
     ];
     const out = buildSplitInputs(-100, rows);
     expect(out).toHaveLength(2);
-    expect(out[0]).toEqual({ categoryId: 5, accountId: null, amount: -60, note: undefined, tags: undefined });
-    expect(out[1]).toEqual({ categoryId: null, accountId: 7, amount: -40, note: undefined, tags: undefined });
+    // No account per split: it belongs to the transaction's account.
+    expect(out[0]).toEqual({ categoryId: 5, amount: -60, note: undefined, tags: undefined });
+    expect(out[1]).toEqual({ categoryId: null, amount: -40, note: undefined, tags: undefined });
   });
 
   it("keeps a positive parent's splits positive and sends note/tags as plaintext", () => {
@@ -91,8 +92,8 @@ describe("draftsFromSplits", () => {
       { id: 2, transactionId: 9, categoryId: null, accountId: 7, amount: -40, note: null, tags: "x" },
     ];
     const drafts = draftsFromSplits(splits);
-    expect(drafts[0]).toEqual({ categoryId: 5, accountId: null, amount: "60", note: "rent", tags: "" });
-    expect(drafts[1]).toEqual({ categoryId: null, accountId: 7, amount: "40", note: "", tags: "x" });
+    expect(drafts[0]).toEqual({ categoryId: 5, amount: "60", note: "rent", tags: "" });
+    expect(drafts[1]).toEqual({ categoryId: null, amount: "40", note: "", tags: "x" });
   });
 });
 

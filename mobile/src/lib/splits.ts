@@ -1,8 +1,9 @@
 // Pure balance math + body-building for the transaction split editor.
 //
 // Splits are view metadata on an already-saved parent transaction: they divide
-// the parent's amount across multiple category/account rows without changing
-// the parent itself. The server (POST /api/transactions/splits) does an atomic
+// the parent's amount across multiple category rows without changing the
+// parent itself. A split has no account of its own: it belongs to the parent's
+// account (reports read the parent's), same as the web editors. The server (POST /api/transactions/splits) does an atomic
 // REPLACE (delete-then-insert) and derives each row's entered_* trilogy from
 // the parent, so the client sends only the account-currency `amount`.
 //
@@ -13,17 +14,16 @@
 import type { Split, SplitInput } from "../../../shared/types";
 
 /** A single editable split row in the mobile editor. `amount` is a user-typed
- *  magnitude (unsigned string); category/account are optional (server nullable). */
+ *  magnitude (unsigned string); category is optional (server nullable). */
 export interface SplitDraft {
   categoryId: number | null;
-  accountId: number | null;
   amount: string;
   note: string;
   tags: string;
 }
 
 export function emptySplitDraft(): SplitDraft {
-  return { categoryId: null, accountId: null, amount: "", note: "", tags: "" };
+  return { categoryId: null, amount: "", note: "", tags: "" };
 }
 
 /** Rows whose amount parses to a finite number (blank/garbage rows excluded). */
@@ -63,7 +63,6 @@ export function buildSplitInputs(parentTotal: number, rows: SplitDraft[]): Split
   const sign = parentTotal < 0 ? -1 : 1;
   return filledSplitRows(rows).map((r) => ({
     categoryId: r.categoryId,
-    accountId: r.accountId,
     amount: sign * Math.abs(parseFloat(r.amount)),
     note: r.note.trim() ? r.note.trim() : undefined,
     tags: r.tags.trim() ? r.tags.trim() : undefined,
@@ -75,7 +74,6 @@ export function buildSplitInputs(parentTotal: number, rows: SplitDraft[]): Split
 export function draftsFromSplits(splits: Split[]): SplitDraft[] {
   return splits.map((s) => ({
     categoryId: s.categoryId ?? null,
-    accountId: s.accountId ?? null,
     amount: String(Math.abs(s.amount)),
     note: s.note ?? "",
     tags: s.tags ?? "",
