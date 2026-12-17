@@ -2752,6 +2752,9 @@
       "multiLegHint": "This transaction is part of a multi-leg group; legs are edited individually.",
       "linkedTransactions": "{count, plural, one {Linked transaction} other {Linked transactions}}",
       "hideSplits": "Hide splits",
+      "removeSplits": "Remove splits",
+      "splitsRemovedOnSave": "The splits will be removed when you save. Split this transaction again to keep them.",
+      "tags": "Tags",
       "splitThis": "Split this transaction",
       "splitRowsHint": "Split rows (must sum to total amount)",
       "removeSplitRow": "Remove split row",
@@ -2845,6 +2848,7 @@
         "lotBlockedEdit": "This transaction opened a lot that has since been sold or transferred out. You can still save your edit — the dependent transactions will be re-matched to your other lots.",
         "saveFailed": "Save failed ({status})",
         "splitsFailed": "The splits could not be saved ({status}).",
+        "splitsRemoveFailed": "The splits could not be removed ({status}).",
         "savedSplitsNot": "Transaction saved, but the splits were not: {error}",
         "ruleFailedDetail": "Transaction saved, but the rule could not be created: {error}",
         "ruleFailed": "Transaction saved, but the rule could not be created.",
@@ -2863,6 +2867,10 @@
     },
     "table": {
       "splitBadge": "split",
+      "splitCount": "Split ({count})",
+      "splitCountAria": "{count, plural, one {Split into # part} other {Split into # parts}}",
+      "splitNoCategory": "No category",
+      "splitPartOf": "of {total}",
       "reviewEmptyTitle": "Nothing new to review",
       "reviewEmptyDescription": "Rows that arrive by bank feed, statement import, an Auto-pilot rule or an AI assistant show up here until you mark them reviewed.",
       "emptyTitle": "No transactions yet",
@@ -3084,6 +3092,7 @@
       "summary": "{count, plural, one {# row} other {# rows}} arrived by bank feed, import, an Auto-pilot rule{mcp, select, yes { or an AI assistant} other {}} since you last reviewed, newest first. Editing a row also marks it reviewed.",
       "saveSettingError": "Couldn't save that setting. Please try again.",
       "includeMcp": "Include rows added by AI assistants",
+      "assistantCount": "{count, plural, one {# from assistants} other {# from assistants}}",
       "markAllReviewed": "Mark all reviewed"
     },
     "deleteDialog": {

@@ -49,6 +49,12 @@ export type Transaction = {
   // cash leg in the editor.
   kind?: string | null;
   tradeLinkId?: string | null;
+  // Split rows (feedback #37), returned with the list so a split shows as
+  // "Split (N)" without a request per row. Amounts in the account currency.
+  splits?: Array<{ categoryId: number | null; categoryName: string | null; amount: number }>;
+  // Under a category filter: the part of the amount in those categories
+  // (Reports' split rule). Null when no category filter is set.
+  splitMatchAmount?: number | null;
 };
 
 export type LinkedSibling = {

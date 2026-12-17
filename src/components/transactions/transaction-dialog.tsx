@@ -260,10 +260,15 @@ type FxPreview =
   | { state: "needs-override" }
   | { state: "error"; message: string };
 
+// A split row is a category + amount, with its own note and tags. It has no
+// account: a split always belongs to the transaction's account (reports read
+// the parent's account), so the field the phone app and the Split dialog used
+// to offer did nothing and is gone everywhere.
 interface SplitRow {
   categoryId: string;
   amount: string;
   note: string;
+  tags: string;
 }
 
 interface TransferFormState {
@@ -288,7 +293,7 @@ interface TransferEditState {
   toTxId: number;
 }
 
-const emptySplitRow = (): SplitRow => ({ categoryId: "", amount: "", note: "" });
+const emptySplitRow = (): SplitRow => ({ categoryId: "", amount: "", note: "", tags: "" });
 
 const FORM_DEFAULTS: TransactionFormValues = {
   date: todayISO(),
@@ -344,6 +349,10 @@ export function TransactionDialog({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showSplits, setShowSplits] = useState(false);
   const [splitRows, setSplitRows] = useState<SplitRow[]>([emptySplitRow(), emptySplitRow()]);
+  // The edited transaction already has saved splits (so "Remove splits" applies).
+  const [hasSavedSplits, setHasSavedSplits] = useState(false);
+  // "Remove splits" was clicked: the splits are deleted when the dialog saves.
+  const [removeSplitsOnSave, setRemoveSplitsOnSave] = useState(false);
 
   // Mode + transfer state
   const [dialogMode, setDialogMode] = useState<DialogMode>("transaction");
@@ -432,11 +441,13 @@ export function TransactionDialog({
       setShowAdvanced(t.isBusiness === 1 || t.quantity != null || !!t.portfolioHolding);
       setShowSplits(false);
       setSplitRows([emptySplitRow(), emptySplitRow()]);
+      setHasSavedSplits(false);
+      setRemoveSplitsOnSave(false);
       setLinkedSiblings(initialState.linkedSiblings ?? []);
       // Async load existing splits
       fetch(`/api/transactions/splits?transactionId=${t.id}`)
         .then((r) => (r.ok ? r.json() : []))
-        .then((rows: Array<{ categoryId: number | null; amount: number; enteredAmount?: number | null; note: string | null }>) => {
+        .then((rows: Array<{ categoryId: number | null; amount: number; enteredAmount?: number | null; note: string | null; tags?: string | null }>) => {
           if (Array.isArray(rows) && rows.length > 0) {
             setSplitRows(
               rows.map((r) => ({
@@ -448,8 +459,12 @@ export function TransactionDialog({
                 // a -63.85 purchase's -63.85 of splits as 127.70 short.
                 amount: amountInputValue(Math.abs(r.enteredAmount ?? r.amount), t.enteredCurrency ?? t.currency),
                 note: r.note ?? "",
+                // Loaded so a re-save keeps them: the splits POST replaces
+                // every row, and it used to be sent without tags (wiping them).
+                tags: r.tags ?? "",
               })),
             );
+            setHasSavedSplits(true);
             setShowSplits(true);
           }
         })
@@ -552,6 +567,8 @@ export function TransactionDialog({
     setShowAdvanced(false);
     setShowSplits(false);
     setSplitRows([emptySplitRow(), emptySplitRow()]);
+    setHasSavedSplits(false);
+    setRemoveSplitsOnSave(false);
     setTransferForm({
       ...TRANSFER_DEFAULTS,
       date: todayISO(),
@@ -890,7 +907,13 @@ export function TransactionDialog({
       // transaction itself is already committed, so onSaved (reconcile link,
       // list refresh) still runs — but the dialog stays open with the error.
       let splitsError: string | null = null;
-      if (showSplits && splitRows.some((r) => r.amount) && savedTxId) {
+      if (removeSplitsOnSave && editId) {
+        // "Remove splits": the transaction goes back to one category.
+        const delRes = await fetch(`/api/transactions/splits?transactionId=${editId}`, { method: "DELETE" });
+        if (!delRes.ok) {
+          splitsError = await parseSaveError(delRes, tr("errors.splitsRemoveFailed", { status: delRes.status }));
+        }
+      } else if (showSplits && splitRows.some((r) => r.amount) && savedTxId) {
         const sign = parseFloat(form.amount) < 0 ? -1 : 1;
         const splitRes = await fetch("/api/transactions/splits", {
           method: "POST",
@@ -906,6 +929,7 @@ export function TransactionDialog({
                 categoryId: r.categoryId ? parseInt(r.categoryId) : null,
                 amount: sign * Math.abs(parseFloat(r.amount) || 0),
                 note: r.note,
+                tags: r.tags,
               })),
           }),
         });
@@ -1530,11 +1554,19 @@ export function TransactionDialog({
             <button
               type="button"
               className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors w-full"
-              onClick={() => setShowSplits(!showSplits)}
+              onClick={() => {
+                // Opening the editor again takes back a pending "Remove splits".
+                if (!showSplits) setRemoveSplitsOnSave(false);
+                setShowSplits(!showSplits);
+              }}
             >
               <Scissors className={`h-4 w-4 transition-transform ${showSplits ? "text-violet-500" : ""}`} />
               {showSplits ? tr("hideSplits") : tr("splitThis")}
             </button>
+
+            {removeSplitsOnSave && (
+              <p className="text-xs text-muted-foreground">{tr("splitsRemovedOnSave")}</p>
+            )}
 
             {showSplits && (
               <div className="space-y-2 border rounded-lg p-3 bg-muted/20">
@@ -1542,7 +1574,8 @@ export function TransactionDialog({
                   {tr("splitRowsHint")}
                 </div>
                 {splitRows.map((row, i) => (
-                  <div key={i} className="flex gap-1.5 items-center">
+                  <div key={i} className="space-y-1.5 border-b border-border/60 pb-2 last-of-type:border-b-0">
+                  <div className="flex gap-1.5 items-center">
                     <Combobox
                       value={row.categoryId}
                       onValueChange={(v) => {
@@ -1582,16 +1615,6 @@ export function TransactionDialog({
                         )
                       }
                     />
-                    <Input
-                      className="h-7 text-xs w-24"
-                      placeholder={tr("note")}
-                      value={row.note}
-                      onChange={(e) => {
-                        const next = [...splitRows];
-                        next[i] = { ...next[i], note: e.target.value };
-                        setSplitRows(next);
-                      }}
-                    />
                     <Button
                       type="button"
                       variant="ghost"
@@ -1603,6 +1626,31 @@ export function TransactionDialog({
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>
+                  </div>
+                  {/* Same fields as the phone app's split editor: note + tags per row. */}
+                  <div className="flex gap-1.5 items-start pe-[34px]">
+                    <Input
+                      className="h-7 text-xs flex-1"
+                      placeholder={tr("note")}
+                      value={row.note}
+                      onChange={(e) => {
+                        const next = [...splitRows];
+                        next[i] = { ...next[i], note: e.target.value };
+                        setSplitRows(next);
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <TagInput
+                        value={row.tags}
+                        onValueChange={(v) =>
+                          setSplitRows((rows) => rows.map((r, j) => (j === i ? { ...r, tags: v } : r)))
+                        }
+                        className="min-h-7 py-0.5 text-xs md:text-xs"
+                        placeholder={tr("tags")}
+                        hideNearDuplicateNote
+                      />
+                    </div>
+                  </div>
                   </div>
                 ))}
                 <Button
@@ -1631,6 +1679,21 @@ export function TransactionDialog({
                     </Badge>
                   )}
                 </div>
+                {/* Undo a saved split: back to the transaction's one category on save. */}
+                {hasSavedSplits && editingTx && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full h-7 text-xs text-destructive"
+                    onClick={() => {
+                      setRemoveSplitsOnSave(true);
+                      setShowSplits(false);
+                    }}
+                  >
+                    {tr("removeSplits")}
+                  </Button>
+                )}
               </div>
             )}
 

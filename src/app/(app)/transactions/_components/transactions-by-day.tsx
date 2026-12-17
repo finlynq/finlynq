@@ -27,6 +27,7 @@ import {
 } from "@/lib/transactions/by-day";
 import { ChevronDown, ChevronRight, Link2, Receipt } from "lucide-react";
 import { getCategoryBadgeClass } from "./transaction-table";
+import { SplitBadge } from "./split-badge";
 import type { Transaction } from "../_types";
 import { useTranslations } from "next-intl";
 
@@ -101,6 +102,8 @@ export function TransactionsByDay({
   sortAscending,
   sortOverridden,
   onEdit,
+  showTags = false,
+  onTagClick,
 }: {
   loading: boolean;
   /** The current page of rows, already in date order. */
@@ -112,6 +115,10 @@ export function TransactionsByDay({
   /** The user had a non-date sort, which this view sets aside. */
   sortOverridden: boolean;
   onEdit: (t: Transaction) => void;
+  /** GH #534: show each row's tags, when the Tags column is on in "Visible columns". */
+  showTags?: boolean;
+  /** Filter the list by a tag (a click on its chip), as in the List view. */
+  onTagClick?: (tag: string) => void;
 }) {
   const { versions: logoVersions } = useAccountLogos();
   const tr = useTranslations("transactions");
@@ -215,7 +222,9 @@ export function TransactionsByDay({
                             {t.payee || t.portfolioHolding || t.note ? <bdi>{t.payee || t.portfolioHolding || t.note}</bdi> : tr("byDay.noPayee")}
                           </span>
                           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                            {t.categoryName ? (
+                            {t.splits && t.splits.length > 0 ? (
+                              <SplitBadge splits={t.splits} currency={t.currency} />
+                            ) : t.categoryName ? (
                               <Badge variant="outline" className={`shrink-0 text-[10px] ${getCategoryBadgeClass(t.categoryType)}`}>
                                 <bdi>{t.categoryName}</bdi>
                               </Badge>
@@ -224,8 +233,36 @@ export function TransactionsByDay({
                             )}
                             {t.linkId && <Link2 className="h-3 w-3 shrink-0 text-sky-500" aria-label={tr("table.linkedTransaction")} />}
                             <bdi className="truncate">{accountLabel}</bdi>
+                            {showTags && t.tags && (
+                              <span className="flex min-w-0 shrink items-center gap-1 overflow-hidden">
+                                {t.tags.split(",").map((raw) => raw.trim()).filter(Boolean).map((tagValue) => (
+                                  // A span, not a button: the whole row is already a button.
+                                  <span
+                                    key={tagValue}
+                                    onClick={(e) => {
+                                      if (!onTagClick) return;
+                                      e.stopPropagation();
+                                      onTagClick(tagValue);
+                                    }}
+                                    title={onTagClick ? tr("table.filterByTag", { tag: tagValue }) : undefined}
+                                    className="inline-flex shrink-0 items-center rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0 font-mono text-[10px] text-sky-700 hover:border-sky-400 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300 dark:hover:bg-sky-900"
+                                  >
+                                    <bdi>{tagValue}</bdi>
+                                  </span>
+                                ))}
+                              </span>
+                            )}
                           </span>
                         </span>
+                        {t.splitMatchAmount != null ? (
+                          // Filtered by category: the split's part first, then the whole (feedback #37).
+                          <span className={`shrink-0 text-end font-mono text-sm font-semibold ${t.splitMatchAmount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                            <span className="block">{formatCurrency(t.splitMatchAmount, t.currency)}</span>
+                            <span className="block text-[10px] font-normal text-muted-foreground">
+                              {tr("table.splitPartOf", { total: formatCurrency(t.amount, t.currency) })}
+                            </span>
+                          </span>
+                        ) : (
                         <span className={`shrink-0 text-end font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                           <span className="block">{formatCurrency(enteredAmt, enteredCcy)}</span>
                           {enteredCcy !== t.currency && (
@@ -234,6 +271,7 @@ export function TransactionsByDay({
                             </span>
                           )}
                         </span>
+                        )}
                       </button>
                     </li>
                   );

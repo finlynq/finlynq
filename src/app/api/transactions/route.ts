@@ -7,6 +7,7 @@ import { encryptTxWrite, decryptTxRows, nameLookup, decryptName } from "@/lib/cr
 import { findMatchingTransactionIds, getTransactionsByIds } from "@/lib/transactions/search-scan";
 import { holdingDisplayName } from "@/lib/transactions/search-match";
 import { loadDayTotals } from "@/lib/transactions/day-totals";
+import { loadSplitSummaries, matchedSplitAmount, type SplitCategoryFilter } from "@/lib/transactions/split-summary";
 import { invalidateUser as invalidateUserTxCache } from "@/lib/mcp/user-tx-cache";
 import { rememberPayee, rememberPayeeIfChanged } from "@/lib/payees/store";
 import { buildHoldingResolver } from "@/lib/external-import/portfolio-holding-resolver";
@@ -407,6 +408,36 @@ export async function GET(request: NextRequest) {
     delete row.securitySymbolCt;
     return row;
   });
+
+  // Split transactions (feedback #37): each row carries its split rows so the
+  // list can show "Split (N)" instead of a category that only covers part of
+  // the money, and, under a category filter, the part of the amount that
+  // belongs to the filtered categories (the same split the Reports count).
+  {
+    const splitFilter: SplitCategoryFilter = {
+      sets: [topCategory, columnCategories].filter((f): f is NonNullable<typeof f> => !!f),
+      exclude: excludedCategories,
+    };
+    const splitMap = await loadSplitSummaries(
+      userId,
+      rawRows.map((r) => r.id),
+      dek,
+    );
+    decrypted = decrypted.map((r) => {
+      const row = r as typeof r & { id: number; amount: number; categoryId: number | null };
+      const splits = splitMap.get(row.id);
+      if (!splits) return r;
+      return {
+        ...r,
+        splits,
+        splitMatchAmount: matchedSplitAmount(
+          { amount: Number(row.amount), categoryId: row.categoryId ?? null },
+          splits,
+          splitFilter,
+        ),
+      };
+    });
+  }
 
   // GH #465 — the "By day" view asks for each day's totals with the page.
   // They cover the WHOLE day under the same filters (not just this page's

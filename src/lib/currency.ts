@@ -141,12 +141,20 @@ export function formatPercent(value: number, opts: FormatPercentOptions = {}): s
   return ltrIsolate(text);
 }
 
+/** True when `amount` prints as zero at `decimals` places (also true for -0). */
+export function roundsToZero(amount: number, decimals: number): boolean {
+  return Math.abs(amount) < 0.5 * 10 ** -decimals;
+}
+
 function formatCurrencyRaw(
   amount: number,
   currency: string = "USD",
   opts?: { decimals?: number }
 ): string {
   const decimals = opts?.decimals ?? currencyDecimals(currency);
+  // GH #536: an amount that rounds to zero at the shown decimals (a stored
+  // -0, or -0.001 left over from a sum) is zero, never "-$0.00".
+  if (roundsToZero(amount, decimals)) amount = 0;
   const symbol = DOLLAR_SYMBOLS[currency];
   if (symbol) {
     const num = new Intl.NumberFormat(intlTag(), {

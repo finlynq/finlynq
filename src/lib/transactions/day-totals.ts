@@ -19,13 +19,40 @@
  *   3. the pure `buildDayTotals` folds them with the Calendar's money rules.
  */
 import { db, schema } from "@/db";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { getTransactionIdsOnDates, type TxSortFilter } from "@/lib/queries";
 import { getDisplayCurrency, getRateMap } from "@/lib/fx-service";
 import { convertReportingSlice } from "@/lib/fx/reporting-amount";
 import { flowIdIn } from "@/lib/reports/tag-filter";
 import type { CalendarSlice } from "@/lib/transactions/calendar";
 import { buildDayTotals, type DayTotalsPayload } from "@/lib/transactions/by-day";
+
+/**
+ * Under a category filter a split transaction counts only its parts in those
+ * categories (feedback #37): filtering by "Debt interest" totals the 20 of a
+ * split 100, as Reports do, not the whole transaction.
+ */
+function flowCategoryConditions(filters: TxSortFilter): SQL[] {
+  const { categoryId: flowCategory } = schema.transactionCategoryFlows;
+  const out: SQL[] = [];
+  // "Is not": those categories' parts drop out; uncategorized stays unless excluded.
+  const excluded = filters.excludeCategoryIds ?? [];
+  if (filters.excludeCategoryNone) out.push(isNotNull(flowCategory));
+  if (excluded.length > 0) out.push(or(isNull(flowCategory), notInArray(flowCategory, excluded)) as SQL);
+  if (filters.categoryNone) out.push(isNull(flowCategory));
+  if (filters.categoryId) out.push(eq(flowCategory, filters.categoryId));
+  const ids = filters.categoryIds ?? [];
+  if (ids.length > 0 || filters.categoryIdsIncludeNone) {
+    out.push(
+      ids.length === 0
+        ? isNull(flowCategory)
+        : filters.categoryIdsIncludeNone
+          ? (or(inArray(flowCategory, ids), isNull(flowCategory)) as SQL)
+          : inArray(flowCategory, ids),
+    );
+  }
+  return out;
+}
 
 export async function loadDayTotals(
   userId: string,
@@ -61,7 +88,7 @@ export async function loadDayTotals(
     })
     .from(f)
     .leftJoin(schema.categories, eq(f.categoryId, schema.categories.id))
-    .where(and(eq(f.userId, userId), flowIdIn(rows.map((r) => r.id))))
+    .where(and(eq(f.userId, userId), flowIdIn(rows.map((r) => r.id)), ...flowCategoryConditions(filters)))
     .groupBy(f.date, schema.categories.type, f.currency, f.reportingCurrency)
     .all();
 

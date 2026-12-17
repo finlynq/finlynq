@@ -98,6 +98,16 @@ export function isSupportedCurrency(code: string): boolean {
   return SUPPORTED_SET.has(code.trim().toUpperCase());
 }
 
+/**
+ * True for any real currency code the app can hold or report in: the FX-engine
+ * list (fiat + crypto + metals) or a reportable fiat. The check for a typed or
+ * requested currency, so a typo like "EGY" (for EGP) never reaches the FX
+ * provider. Not the ticker-vs-cash classification.
+ */
+export function isKnownCurrencyCode(code: string): boolean {
+  return isSupportedCurrency(code) || isReportableCurrency(code);
+}
+
 export function isCryptoCurrency(code: string): boolean {
   return CRYPTO_SET.has(code.trim().toUpperCase());
 }

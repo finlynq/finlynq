@@ -8,6 +8,8 @@
 import { listAttributes } from "../../src/lib/category-attributes/store";
 import { assignmentsFor, buildAttributeRollup, rollupTotals } from "../../src/lib/category-attributes/tree";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { txHasFlowWhere, inCategoriesCond, notInCategoriesCond } from "../../src/lib/transactions/category-flow-sql";
+import { loadSplitSummaries, matchedSplitAmount } from "../../src/lib/transactions/split-summary";
 import { loadBudgetMonth } from "../../src/lib/budgets/load-month";
 import { spendingUnits } from "../../src/lib/budgets/month-units";
 import type { BudgetLine, LinePlan } from "../../src/lib/budgets/month";
@@ -246,15 +248,15 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
   // ── search_transactions ────────────────────────────────────────────────────
   server.tool(
     "search_transactions",
-    "Flexible transaction search with partial payee match, amount range, date range, category, and tags. Each row carries both entered (user-typed) and account (settlement) amounts; pass reportingCurrency to also include a converted reporting amount per row. For dedup workflows on blank-payee imports, pass `account_id` (FK fast-path) — a year of activity in one account easily exceeds the default 50-row limit, so raise `limit` accordingly. Each row includes `quantity` (nullable; positive for buys, negative for sells; null for cash-proxy and non-investment transactions) and `merchant_category_code` (the bank's 4-digit merchant category code, or null).",
+    "Flexible transaction search with partial payee match, amount range, date range, category, and tags. Each row carries both entered (user-typed) and account (settlement) amounts; pass reportingCurrency to also include a converted reporting amount per row. For dedup workflows on blank-payee imports, pass `account_id` (FK fast-path) — a year of activity in one account easily exceeds the default 50-row limit, so raise `limit` accordingly. Each row includes `quantity` (nullable; positive for buys, negative for sells; null for cash-proxy and non-investment transactions) and `merchant_category_code` (the bank's 4-digit merchant category code, or null). A split transaction carries `splits` (category + amount per part); `category` and `exclude_category_ids` match parts like Reports do, and then a split row has `category_amount`, the matched part: total that, not `amount`.",
     {
       payee: z.string().optional().describe("Partial payee/merchant name match"),
       min_amount: z.number().optional().describe("Minimum amount"),
       max_amount: z.number().optional().describe("Maximum amount"),
       start_date: ymdDate.optional().describe("Start date (YYYY-MM-DD)"),
       end_date: ymdDate.optional().describe("End date (YYYY-MM-DD)"),
-      category: z.string().optional().describe("Category name (exact)"),
-      exclude_category_ids: z.array(z.number().int().positive()).max(100).optional().describe("Leave out transactions in these category ids; uncategorized rows stay. Ids from get_categories."),
+      category: z.string().optional().describe("Category name (exact). Matches a split transaction with a part in it."),
+      exclude_category_ids: z.array(z.number().int().positive()).max(100).optional().describe("Leave out money in these category ids; uncategorized rows stay, and a split transaction stays if a part is elsewhere. Ids from get_categories."),
       tags: z.string().optional().describe("Tag to search for (partial match)"),
       account_id: z.number().int().optional().describe("Filter to transactions in this accounts.id (FK fast-path; useful for dedup against blank-payee bank-imported transfers where text search misses)."),
       portfolio_holding_id: z.number().int().optional().describe("Filter to transactions bound to this portfolio_holdings.id (FK fast-path; cheaper than substring search)"),
@@ -274,6 +276,9 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
       // plaintext fallback. Without a DEK we cannot compute the lookup, so
       // the filter is dropped (no false matches better than 500).
       const categoryLookup = category && dek ? nameLookup(dek, category) : null;
+      // Category filters test the transaction's category flows, the Reports
+      // rule: a split transaction counts under each part's category (#37).
+      const txCols = { id: sql.raw("t.id"), categoryId: sql.raw("t.category_id"), amount: sql.raw("t.amount") };
       // NOTE: account_id and portfolio_holding_id are independent filters —
       // both are valid alone or combined (e.g. "all VCN.TO dividends in IBKR
       // TFSA"). Do not add an XOR or payee-required guard here; the stdio
@@ -285,13 +290,13 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
                t.currency, t.amount, t.entered_currency, t.entered_amount, t.entered_fx_rate,
                t.payee, t.note, t.tags, t.portfolio_holding_id, t.quantity,
                t.created_at, t.updated_at, t.source, t.external_id,
-               t.merchant_category_code
+               t.merchant_category_code, t.category_id
         FROM transactions t
         LEFT JOIN accounts a ON t.account_id = a.id
         LEFT JOIN categories c ON t.category_id = c.id
         WHERE t.user_id = ${userId}
           ${external_id ? sql`AND t.external_id = ${external_id.trim()}` : sql``}
-          ${exclude_category_ids && exclude_category_ids.length > 0 ? sql`AND (t.category_id IS NULL OR t.category_id NOT IN (${sql.join(exclude_category_ids.map((id) => sql`${id}`), sql`, `)}))` : sql``}
+          ${exclude_category_ids && exclude_category_ids.length > 0 ? sql`AND ${txHasFlowWhere(txCols, notInCategoriesCond(exclude_category_ids))}` : sql``}
           ${merchant_category_code ? sql`AND t.merchant_category_code = ${merchant_category_code}` : sql``}
           ${min_amount !== undefined ? sql`AND t.amount >= ${min_amount}` : sql``}
           ${max_amount !== undefined ? sql`AND t.amount <= ${max_amount}` : sql``}
@@ -299,7 +304,7 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
           ${end_date ? sql`AND t.date <= ${end_date}` : sql``}
           ${account_id !== undefined ? sql`AND t.account_id = ${account_id}` : sql``}
           ${portfolio_holding_id !== undefined ? sql`AND t.portfolio_holding_id = ${portfolio_holding_id}` : sql``}
-          ${category && categoryLookup ? sql`AND c.name_lookup = ${categoryLookup}` : sql``}
+          ${category && categoryLookup ? sql`AND ${txHasFlowWhere(txCols, inCategoriesCond(sql`SELECT cl.id FROM categories cl WHERE cl.user_id = ${userId} AND cl.name_lookup = ${categoryLookup}`))}` : sql``}
         ORDER BY t.date DESC
         LIMIT ${fetchCap}
       `);
@@ -335,7 +340,26 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
         fxToReporting.set(ccy, await getRate(ccy, reporting, today, userId));
       }
 
+      // Split parts (#37): one query for the page. Under a category filter
+      // each split row also gets the part that matched.
+      const splitMap = await loadSplitSummaries(userId, decrypted.map((r) => Number(r.id)), dek);
+      const matchedCategoryIds = category && categoryLookup
+        ? (await q(db, sql`SELECT id FROM categories WHERE user_id = ${userId} AND name_lookup = ${categoryLookup}`)).map((c) => Number(c.id))
+        : null;
+      const splitFilter = {
+        sets: matchedCategoryIds ? [{ ids: matchedCategoryIds, includeNone: false }] : [],
+        exclude: exclude_category_ids && exclude_category_ids.length > 0 ? { ids: exclude_category_ids, includeNone: false } : undefined,
+      };
+
       const tagged = decrypted.map((r) => {
+        const splits = splitMap.get(Number(r.id));
+        const categoryAmount = splits
+          ? matchedSplitAmount(
+              { amount: Number(r.amount), categoryId: r.category_id == null ? null : Number(r.category_id) },
+              splits,
+              splitFilter,
+            )
+          : null;
         const accountAmt = Number(r.amount);
         const accountCcy = String(r.currency);
         const enteredAmt = r.entered_amount != null ? Number(r.entered_amount) : accountAmt;
@@ -352,6 +376,12 @@ export function registerReadsTools(server: McpServer, ctx: PgToolContext) {
           createdAt: r.created_at,
           updatedAt: r.updated_at,
           source: r.source,
+          ...(splits
+            ? {
+                splits: splits.map((p) => ({ category_id: p.categoryId, category: p.categoryName, amount: p.amount })),
+                ...(categoryAmount != null ? { category_amount: categoryAmount } : {}),
+              }
+            : {}),
         };
       });
 

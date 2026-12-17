@@ -13,7 +13,10 @@ import { jsonFetcher, swrListOptions } from "@/lib/swr";
 
 const KEY = "/api/transactions/review";
 
-type ReviewResponse = { success?: boolean; data?: { count: number; reviewedThrough: string; includeMcp?: boolean } };
+type ReviewResponse = {
+  success?: boolean;
+  data?: { count: number; reviewedThrough: string; includeMcp?: boolean; assistantCount?: number };
+};
 
 /** Re-read the New count from anywhere (after an edit, an import...). */
 export function refreshReviewCount() {
@@ -21,7 +24,13 @@ export function refreshReviewCount() {
 }
 
 export function useReviewInbox(enabled: boolean) {
-  const { data } = useSWR<ReviewResponse>(enabled ? KEY : null, jsonFetcher, swrListOptions);
+  // Re-read on window focus: an assistant usually records rows from another
+  // app, and the "N from assistants" badge should show them on return (the
+  // count is one small query).
+  const { data } = useSWR<ReviewResponse>(enabled ? KEY : null, jsonFetcher, {
+    ...swrListOptions,
+    revalidateOnFocus: true,
+  });
 
   const post = useCallback(async (body: unknown): Promise<boolean> => {
     try {
@@ -50,6 +59,8 @@ export function useReviewInbox(enabled: boolean) {
     count: data?.data?.count ?? 0,
     // Default on, same as the server.
     includeMcp: data?.data?.includeMcp ?? true,
+    /** GH #533: waiting assistant rows, counted even while the list hides them. */
+    assistantCount: Number(data?.data?.assistantCount ?? 0),
     markReviewed,
     markAllReviewed,
     setIncludeMcp,

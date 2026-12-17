@@ -641,8 +641,11 @@ export default function AdminSystemPage() {
                             day {r.daysProcessed}/{r.totalDays || "?"}
                           </span>
                         ) : r.lastResult ? (
-                          <span className="text-muted-foreground">
-                            rebuilt {r.lastResult.daysProcessed} days
+                          <span
+                            className="text-muted-foreground"
+                            title="Summed over accounts: each account counts every day it was rebuilt, so 3 accounts over 100 days is 300."
+                          >
+                            rebuilt {r.lastResult.daysProcessed} account-days
                           </span>
                         ) : null}
                         {r.error && <span className="text-rose-600">{r.error}</span>}

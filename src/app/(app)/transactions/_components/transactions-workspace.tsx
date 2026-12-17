@@ -52,6 +52,7 @@ import { byDaySort } from "@/lib/transactions/by-day";
 import { buildTransactionQuery } from "@/lib/transactions/build-query";
 import { buildTxDrillUrl } from "@/lib/transactions/drill-url";
 import { exportCsv, type CsvColumn } from "@/lib/csv-export";
+import { splitExportLines } from "@/lib/transactions/split-export";
 import { localDateISO, todayISO } from "@/lib/utils/date";
 import { LotReallocationNotice } from "@/components/portfolio/lot-reallocation-notice";
 import type { LotReallocationPreview } from "@/lib/portfolio/lots/types";
@@ -325,6 +326,10 @@ export function TransactionsWorkspace({
     { dayTotals: view === "day", review: view === "new" },
   );
   const reviewInbox = useReviewInbox(!locked);
+  // Opening the New view re-reads its count and assistant badge too.
+  useEffect(() => {
+    if (view === "new") refreshReviewCount();
+  }, [view]);
   // GH #519: the "Include rows added by AI assistants" toggle on the New list.
   const [savingReviewMcp, setSavingReviewMcp] = useState(false);
   const [reviewMcpError, setReviewMcpError] = useState("");
@@ -462,7 +467,8 @@ export function TransactionsWorkspace({
       const res = await fetch(`/api/transactions?${params}`);
       if (!res.ok) return;
       const json: { data?: Transaction[] } = await res.json();
-      const rows = json.data ?? [];
+      // A split transaction exports one line per split part (Reports' rule).
+      const rows = (json.data ?? []).flatMap((t) => splitExportLines(t));
       exportCsv(rows, exportColumns, `transactions-${todayISO()}.csv`);
     } finally {
       setExporting(false);
@@ -1209,6 +1215,11 @@ export function TransactionsWorkspace({
           sortAscending={dayView.sort.columnId === "date" && dayView.sort.direction === "asc"}
           sortOverridden={dayView.overridden}
           onEdit={startEdit}
+          showTags={columnPrefs.some((c) => c.id === "tags" && c.visible)}
+          onTagClick={(tag) => {
+            setFilters({ ...filters, tag });
+            setPage(0);
+          }}
         />
       ) : (
       /* Table — extracted to <TransactionTable> (FINLYNQ-111 Phase 2). */
@@ -1220,10 +1231,10 @@ export function TransactionsWorkspace({
               {/* `total` can arrive as a string from the route. */}
               {tr("review.summary", { count: Number(total), mcp: reviewInbox.includeMcp ? "yes" : "no" })}
             </span>
-          ) : (
-            <span />
-          )}
-          <div className="flex flex-wrap items-center gap-3">
+          ) : null}
+          {/* GH #533: `ms-auto` pins this group to the end of its line, even when
+              it wraps onto a line of its own, so ticking the box never moves it. */}
+          <div className="ms-auto flex flex-wrap items-center gap-3">
             {/* GH #519: rows an assistant recorded over MCP; on by default. */}
             <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
               <input
@@ -1248,26 +1259,32 @@ export function TransactionsWorkspace({
                 }}
               />
               {tr("review.includeMcp")}
+              {/* GH #533: say assistant rows are waiting, above all while they're hidden. */}
+              {reviewInbox.assistantCount > 0 && (
+                <Badge variant="secondary" className="font-normal">
+                  {tr("review.assistantCount", { count: reviewInbox.assistantCount })}
+                </Badge>
+              )}
             </label>
             {reviewMcpError && <span className="text-destructive">{reviewMcpError}</span>}
-            {txns.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={async () => {
-                  // The newest arrival on screen: rows that arrive after the click stay new.
-                  const upTo = txns.reduce<string | null>(
-                    (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
-                    null,
-                  );
-                  await reviewInbox.markAllReviewed(upTo);
-                  setPage(0);
-                  loadTxns();
-                }}
-              >
-                <CheckCheck className="h-4 w-4" /> {tr("review.markAllReviewed")}
-              </Button>
-            )}
+            {/* Always rendered (disabled when empty) so the toolbar keeps its shape. */}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={txns.length === 0}
+              onClick={async () => {
+                // The newest arrival on screen: rows that arrive after the click stay new.
+                const upTo = txns.reduce<string | null>(
+                  (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
+                  null,
+                );
+                await reviewInbox.markAllReviewed(upTo);
+                setPage(0);
+                loadTxns();
+              }}
+            >
+              <CheckCheck className="h-4 w-4" /> {tr("review.markAllReviewed")}
+            </Button>
           </div>
         </div>
       )}
@@ -1441,7 +1458,6 @@ export function TransactionsWorkspace({
           totalAmount={splitTxn.amount}
           currency={splitTxn.currency}
           categories={categories}
-          accounts={accounts}
           onSaved={afterMutate}
         />
       )}

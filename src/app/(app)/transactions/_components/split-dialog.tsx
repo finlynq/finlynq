@@ -1,10 +1,12 @@
 "use client";
 
 /**
- * SplitDialog — allows splitting a transaction across multiple categories/accounts.
+ * SplitDialog — allows splitting a transaction across multiple categories.
  *
- * Opens a dialog with rows of (category, account, amount, description, tags). Rows must sum to
+ * Opens a dialog with rows of (category, amount, note, tags). Rows must sum to
  * the transaction total. On confirm, POSTs to /api/transactions/splits.
+ * No account per row: a split belongs to the transaction's account (reports
+ * read the parent's), same as the Edit Transaction editor and the phone app.
  */
 
 import { useEffect, useState } from "react";
@@ -20,11 +22,9 @@ import { Plus, Trash2, Scissors } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 type Category = { id: number; name: string; type: string; group: string };
-type Account = { id: number; name: string; currency: string; archived?: boolean };
 
 type SplitRow = {
   categoryId: string;
-  accountId: string;
   amount: string;
   note: string;
   description: string;
@@ -38,7 +38,6 @@ interface Props {
   totalAmount: number;
   currency: string;
   categories: Category[];
-  accounts: Account[];
   onSaved: () => void;
 }
 
@@ -49,32 +48,29 @@ export function SplitDialog({
   totalAmount,
   currency,
   categories,
-  accounts,
   onSaved,
 }: Props) {
   const tr = useTranslations("transactions");
   const [rows, setRows] = useState<SplitRow[]>([
-    { categoryId: "", accountId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" },
+    { categoryId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" },
   ]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [hasSplits, setHasSplits] = useState(false);
 
   const sortCategory = useDropdownOrder("category");
-  const sortAccount = useDropdownOrder("account");
 
   // Load existing splits when dialog opens
   useEffect(() => {
     if (!open || !transactionId) return;
     fetch(`/api/transactions/splits?transactionId=${transactionId}`)
       .then((r) => (r.ok ? r.json() : []))
-      .then((data: Array<{ categoryId: number | null; accountId: number | null; amount: number; note: string; description: string; tags: string }>) => {
+      .then((data: Array<{ categoryId: number | null; amount: number; note: string; description: string; tags: string }>) => {
         if (data.length > 0) {
           setHasSplits(true);
           setRows(
             data.map((s) => ({
               categoryId: s.categoryId ? String(s.categoryId) : "",
-              accountId: s.accountId ? String(s.accountId) : "",
               amount: amountInputValue(s.amount, currency),
               note: s.note ?? "",
               description: s.description ?? "",
@@ -83,14 +79,14 @@ export function SplitDialog({
           );
         } else {
           setHasSplits(false);
-          setRows([{ categoryId: "", accountId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" }]);
+          setRows([{ categoryId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" }]);
         }
       })
       .catch(() => {});
   }, [open, transactionId, totalAmount, currency]);
 
   function addRow() {
-    setRows([...rows, { categoryId: "", accountId: "", amount: "", note: "", description: "", tags: "" }]);
+    setRows([...rows, { categoryId: "", amount: "", note: "", description: "", tags: "" }]);
   }
 
   function removeRow(index: number) {
@@ -126,7 +122,6 @@ export function SplitDialog({
           transactionId,
           splits: rows.map((r) => ({
             categoryId: r.categoryId ? parseInt(r.categoryId) : null,
-            accountId: r.accountId ? parseInt(r.accountId) : null,
             amount: sign * Math.abs(parseFloat(r.amount) || 0),
             note: r.note,
             description: r.description,
@@ -151,9 +146,13 @@ export function SplitDialog({
   async function handleClearSplits() {
     setSaving(true);
     try {
-      await fetch(`/api/transactions/splits?transactionId=${transactionId}`, { method: "DELETE" });
+      const res = await fetch(`/api/transactions/splits?transactionId=${transactionId}`, { method: "DELETE" });
+      if (!res.ok) {
+        setError(tr("splitDialog.clearFailed"));
+        return;
+      }
       setHasSplits(false);
-      setRows([{ categoryId: "", accountId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" }]);
+      setRows([{ categoryId: "", amount: amountInputValue(Math.abs(totalAmount), currency), note: "", description: "", tags: "" }]);
       onSaved();
       onOpenChange(false);
     } catch {
@@ -182,9 +181,8 @@ export function SplitDialog({
           </div>
 
           {/* Column headers */}
-          <div className="grid grid-cols-[1fr_1fr_80px_1fr_1fr_32px] gap-1.5 text-[10px] text-muted-foreground font-medium uppercase tracking-wide px-0.5">
+          <div className="grid grid-cols-[1.4fr_80px_1fr_1fr_32px] gap-1.5 text-[10px] text-muted-foreground font-medium uppercase tracking-wide px-0.5">
             <span>{tr("columns.category")}</span>
-            <span>{tr("columns.account")}</span>
             <span>{tr("columns.amount")}</span>
             <span>{tr("columns.note")}</span>
             <span>{tr("columns.tags")}</span>
@@ -194,7 +192,7 @@ export function SplitDialog({
           {/* Split rows */}
           <div className="space-y-1.5">
             {rows.map((row, i) => (
-              <div key={i} className="grid grid-cols-[1fr_1fr_80px_1fr_1fr_32px] gap-1.5 items-center">
+              <div key={i} className="grid grid-cols-[1.4fr_80px_1fr_1fr_32px] gap-1.5 items-center">
                 <Combobox
                   value={row.categoryId}
                   onValueChange={(v) => updateRow(i, "categoryId", v)}
@@ -208,25 +206,6 @@ export function SplitDialog({
                   )}
                   placeholder={tr("columns.category")}
                   searchPlaceholder={tr("filters.searchCategories")}
-                  emptyMessage={tr("filters.noMatches")}
-                  size="sm"
-                  className="h-7 w-full text-xs"
-                />
-                <Combobox
-                  value={row.accountId}
-                  onValueChange={(v) => updateRow(i, "accountId", v)}
-                  items={sortAccount(
-                    // Destination picker for a NEW split leg — archived
-                    // accounts excluded (the lookups fetch now includes them
-                    // so the filters can name them).
-                    accounts
-                      .filter((a) => a.archived !== true)
-                      .map((a): ComboboxItemShape => ({ value: String(a.id), label: a.name })),
-                    (a) => Number(a.value),
-                    (a, z) => (a.label ?? "").localeCompare(z.label ?? ""),
-                  )}
-                  placeholder={tr("columns.account")}
-                  searchPlaceholder={tr("filters.searchAccounts")}
                   emptyMessage={tr("filters.noMatches")}
                   size="sm"
                   className="h-7 w-full text-xs"

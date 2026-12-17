@@ -23,14 +23,24 @@ import {
 /** The user's New-list settings: reviewed-through time + whether MCP rows count (GH #519). */
 export type ReviewState = { reviewedThrough: string; includeMcp: boolean };
 
+/** Rows an AI assistant recorded that the New list counts (GH #519). */
+function assistantRowsCondition(): SQL {
+  const t = schema.transactions;
+  return and(inArray(t.source, [...MCP_REVIEW_SOURCES]), gt(t.createdAt, new Date(MCP_REVIEW_START)))!;
+}
+
+/** Not yet reviewed: after the reviewed-through time and never marked on its own. */
+function unreviewedConditions(state: ReviewState): SQL[] {
+  const t = schema.transactions;
+  return [gt(t.createdAt, new Date(state.reviewedThrough)), isNull(t.reviewedAt)];
+}
+
 /** The predicates that make a row "new" for the user's review settings. */
 export function newRowConditions(state: ReviewState): SQL[] {
   const t = schema.transactions;
   const synced = inArray(t.source, [...REVIEW_SOURCES]);
-  const source = state.includeMcp
-    ? or(synced, and(inArray(t.source, [...MCP_REVIEW_SOURCES]), gt(t.createdAt, new Date(MCP_REVIEW_START))))!
-    : synced;
-  return [gt(t.createdAt, new Date(state.reviewedThrough)), isNull(t.reviewedAt), source];
+  const source = state.includeMcp ? or(synced, assistantRowsCondition())! : synced;
+  return [...unreviewedConditions(state), source];
 }
 
 async function readSetting(userId: string, key: string): Promise<string | undefined> {
@@ -74,6 +84,18 @@ export async function countNewTransactions(userId: string, state?: ReviewState):
     .select({ n: sql<number>`COUNT(*)` })
     .from(schema.transactions)
     .where(and(eq(schema.transactions.userId, userId), ...newRowConditions(s)));
+  return Number(rows[0]?.n ?? 0);
+}
+
+/**
+ * GH #533: how many assistant rows are waiting, whether or not the New list
+ * shows them, so the page can say "3 from assistants" next to the checkbox.
+ */
+export async function countAssistantRows(userId: string, state: ReviewState): Promise<number> {
+  const rows = await db
+    .select({ n: sql<number>`COUNT(*)` })
+    .from(schema.transactions)
+    .where(and(eq(schema.transactions.userId, userId), ...unreviewedConditions(state), assistantRowsCondition()));
   return Number(rows[0]?.n ?? 0);
 }
 

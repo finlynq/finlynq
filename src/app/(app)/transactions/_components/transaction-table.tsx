@@ -297,10 +297,15 @@ export function TransactionTable({
                   return (
                     <TableCell key={c.id} className="text-sm">
                       <span className="flex items-center gap-1">
-                        {t.categoryName && (
-                          <Badge variant="outline" className={`text-xs ${getCategoryBadgeClass(t.categoryType)}`}><bdi>{t.categoryName}</bdi></Badge>
+                        {/* A split shows "Split (N)" instead of its own category,
+                            which only covers part of the money (feedback #37). */}
+                        {t.splits && t.splits.length > 0 ? (
+                          <SplitBadge splits={t.splits} currency={t.currency} />
+                        ) : (
+                          t.categoryName && (
+                            <Badge variant="outline" className={`text-xs ${getCategoryBadgeClass(t.categoryType)}`}><bdi>{t.categoryName}</bdi></Badge>
+                          )
                         )}
-                        <SplitBadge transactionId={t.id} />
                         {t.linkId && (
                           <Link2 className="h-3 w-3 text-sky-500 shrink-0" aria-label={tr("table.linkedTransaction")} />
                         )}
@@ -375,6 +380,21 @@ export function TransactionTable({
                   const enteredAmt = t.enteredAmount ?? t.amount;
                   const enteredCcy = t.enteredCurrency ?? t.currency;
                   const showSecondary = enteredCcy !== t.currency;
+                  // Filtered by category, a split transaction shows the part
+                  // in those categories first, then the whole (feedback #37).
+                  const part = t.splitMatchAmount;
+                  if (part != null) {
+                    return (
+                      <TableCell key={c.id} className={`text-end font-mono text-sm font-semibold ${part >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                        <div className="flex flex-col items-end">
+                          <span>{formatCurrency(part, t.currency)}</span>
+                          <span className="text-[10px] font-normal text-muted-foreground">
+                            {tr("table.splitPartOf", { total: formatCurrency(t.amount, t.currency) })}
+                          </span>
+                        </div>
+                      </TableCell>
+                    );
+                  }
                   return (
                     <TableCell key={c.id} className={`text-end font-mono text-sm font-semibold ${t.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                       <div className="flex flex-col items-end">
