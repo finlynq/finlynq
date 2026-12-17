@@ -175,8 +175,11 @@ private struct Sheet: View {
   }
 
   /** The system's margins and background, which containerBackground only asks for inside WidgetKit. */
+  // Each widget's StaticConfiguration sets the app's direction; this host draws the views
+  // directly, so it sets it the same way.
   private func system<V: View>(_ content: V, _ width: CGFloat, _ height: CGFloat) -> some View {
     content
+      .environment(\.layoutDirection, WidgetText.layoutDirection)
       .frame(width: width - 32, height: height - 32)
       .padding(16)
       .background(Palette.of(scheme).background)
@@ -185,6 +188,7 @@ private struct Sheet: View {
 
   private func accessory<V: View>(_ content: V, _ width: CGFloat, _ height: CGFloat) -> some View {
     content
+      .environment(\.layoutDirection, WidgetText.layoutDirection)
       .frame(width: width, height: height)
       .foregroundColor(.white)
       .environment(\.colorScheme, .dark)
