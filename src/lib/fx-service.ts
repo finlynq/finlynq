@@ -22,6 +22,7 @@ import { marketFetch } from "@/lib/market-fetch";
 import {
   SUPPORTED_CURRENCIES,
   isCryptoCurrency,
+  isKnownCurrencyCode,
   isMetalCurrency,
   isReportableCurrency,
 } from "@/lib/fx/supported-currencies";
@@ -147,6 +148,8 @@ for (const k of Object.keys(FALLBACK_RATE_TO_USD)) FALLBACK_CURRENCY_SET.add(k);
  * orphan + `getBaseCurrency()` were dropped; everything resolves here.)
  *
  * Priority: explicit `?currency=` query param → user's `settings.display_currency` → "USD".
+ * The param counts only when it is a real currency code (`isKnownCurrencyCode`):
+ * any three letters used to pass, so a typo ("EGY") went to the FX provider.
  */
 export async function getDisplayCurrency(
   userId: string,
@@ -154,7 +157,7 @@ export async function getDisplayCurrency(
 ): Promise<string> {
   if (queryParam) {
     const trimmed = queryParam.trim().toUpperCase();
-    if (/^[A-Z]{3}$/.test(trimmed)) return trimmed;
+    if (/^[A-Z]{3}$/.test(trimmed) && isKnownCurrencyCode(trimmed)) return trimmed;
   }
   const row = await db
     .select({ value: schema.settings.value })

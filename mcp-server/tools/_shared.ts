@@ -15,7 +15,7 @@ import { z } from "zod";
 import { normalizeDbRows } from "../../src/lib/db-utils";
 import { decryptField } from "../../src/lib/crypto/envelope";
 import { encryptName, nameLookup } from "../../src/lib/crypto/encrypted-columns";
-import { SUPPORTED_CURRENCIES, isReportableCurrency } from "../../src/lib/fx/supported-currencies";
+import { isKnownCurrencyCode } from "../../src/lib/fx/supported-currencies";
 import { resolveOrCreateInvestmentIncomeCategory } from "../../src/lib/investment-income-category";
 import {
   pickInvestmentCategoryByPayee,
@@ -168,11 +168,9 @@ export function suggestionList(
     .join(", ");
 }
 
-const ENGINE_CURRENCY_SET = new Set<string>(SUPPORTED_CURRENCIES);
-
-/** True for any code the MCP tools accept as a record currency. */
+/** True for any code the MCP tools accept as a record currency (same rule as REST). */
 export function isAcceptedCurrencyCode(code: string): boolean {
-  return ENGINE_CURRENCY_SET.has(code) || isReportableCurrency(code);
+  return isKnownCurrencyCode(code);
 }
 
 /**

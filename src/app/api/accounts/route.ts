@@ -12,6 +12,8 @@ import {
 } from "@/lib/crypto/encrypted-columns";
 import { backfillInvestmentAccount } from "@/lib/investment-account";
 import { MAX_REASONABLE_AMOUNT } from "@/lib/utils/number";
+import { currencyCodeSchema, UNKNOWN_CURRENCY_MESSAGE } from "@/lib/schemas/currency-code";
+import { isKnownCurrencyCode } from "@/lib/fx/supported-currencies";
 import { isPgErrorCode, pgErrorConstraint } from "@/lib/db-utils";
 import { db } from "@/db";
 import {
@@ -55,7 +57,7 @@ const postSchema = z.object({
   name: z.string(),
   type: z.string(),
   group: z.string(),
-  currency: z.string(),
+  currency: currencyCodeSchema,
   note: z.string().optional(),
   alias: z.string().max(64).trim().optional(),
   isInvestment: z.boolean().optional(),
@@ -147,6 +149,18 @@ export async function PUT(request: NextRequest) {
     const parsed = validateBody(body, putSchema);
     if (parsed.error) return parsed.error;
     const { id, alias, name, note, ...data } = parsed.data;
+    // A changed currency must be a real code. An unchanged one is let through,
+    // so an account stored with a bad code before this check can still be renamed.
+    if (data.currency !== undefined) {
+      data.currency = data.currency.trim().toUpperCase();
+      if (!isKnownCurrencyCode(data.currency)) {
+        const before = await getAccountById(id, userId);
+        if (!before) return NextResponse.json({ error: "Account not found" }, { status: 404 });
+        if (before.currency.toUpperCase() !== data.currency) {
+          return NextResponse.json({ error: UNKNOWN_CURRENCY_MESSAGE }, { status: 400 });
+        }
+      }
+    }
     // Stream D Phase 4 — plaintext `name`/`alias` are NOT in the schema.
     // Strip them from the update set; only the encrypted siblings persist.
     const normalizedAlias = alias === undefined ? undefined : (alias ? alias : null);
