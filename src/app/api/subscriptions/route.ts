@@ -14,6 +14,8 @@ import { frequencyOrMonthly, isValidIsoDate, normalizeFrequency, SUBSCRIPTION_FR
 import { advanceStaleSubscriptionDatesSafe } from "@/lib/subscriptions/advance-next-dates";
 import { todayISO } from "@/lib/utils/date";
 import { pgErrorConstraint } from "@/lib/db-utils";
+import { currencyCodeSchema, UNKNOWN_CURRENCY_MESSAGE } from "@/lib/schemas/currency-code";
+import { isKnownCurrencyCode } from "@/lib/fx/supported-currencies";
 
 // The Subscriptions page (list + calendar, merged 2026-10) is a regular,
 // non-dev-mode feature on web AND mobile, so none of these handlers are
@@ -51,7 +53,12 @@ const optionalFrequency = z
 const createSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
   amount: nonZeroAmount,
-  currency: z.string().nullable().optional(),
+  // Empty means "pick for me" (account, then display currency); anything else
+  // must be a real code, or a typo ("EGY") is stored and priced forever.
+  currency: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    currencyCodeSchema.nullable().optional(),
+  ),
   frequency: optionalFrequency,
   categoryId: optionalFk,
   accountId: optionalFk,
@@ -69,7 +76,9 @@ const putSchema = z.object({
   id: z.number().int().positive(),
   name: z.string().trim().min(1).optional(),
   amount: nonZeroAmount.optional(),
-  currency: z.string().trim().min(3).optional(),
+  // Checked in the handler: a real code, or the one the row already has (a
+  // legacy code still saves when the form sends it back unchanged).
+  currency: z.string().trim().toUpperCase().min(3).optional(),
   frequency: optionalFrequency,
   categoryId: optionalFk,
   accountId: optionalFk,
@@ -307,7 +316,17 @@ export async function PUT(request: NextRequest) {
     for (const [k, v] of Object.entries(rest)) {
       if (v !== undefined) (set as Record<string, unknown>)[k] = v;
     }
-    if (currency !== undefined) set.currency = currency.toUpperCase();
+    if (currency !== undefined && !isKnownCurrencyCode(currency)) {
+      const current = await db
+        .select({ currency: schema.subscriptions.currency })
+        .from(schema.subscriptions)
+        .where(and(eq(schema.subscriptions.id, id), eq(schema.subscriptions.userId, userId)))
+        .get();
+      if (current?.currency?.toUpperCase() !== currency) {
+        return NextResponse.json({ error: UNKNOWN_CURRENCY_MESSAGE }, { status: 400 });
+      }
+    }
+    if (currency !== undefined) set.currency = currency;
     // Free-text `notes` is user-DEK encrypted at rest (2026-06-01).
     if (notes !== undefined) set.notes = encryptOptional(dek, notes || null);
     // Stream D Phase 4 — plaintext name dropped; rename writes name_ct/lookup.

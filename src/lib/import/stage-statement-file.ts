@@ -56,6 +56,7 @@ import {
 } from "@/lib/import-hash";
 import { normalizeDate } from "@/lib/csv-parser";
 import { normalizeMerchantCategoryCode } from "@/lib/transactions/merchant-category-code";
+import { isKnownCurrencyCode } from "@/lib/fx/supported-currencies";
 import { parseOfx } from "@/lib/ofx-parser";
 import {
   parseCsvWithFallback,
@@ -516,9 +517,32 @@ export async function writeStagedImport(
   };
   const shaped: Shaped[] = [];
   const rowErrors: Array<{ rowIndex: number; message: string }> = [];
+  // A currency cell must be a real code, or one the user priced with a custom
+  // rate; a typo ("EGY") would otherwise be stored and looked up forever.
+  let customRateCodes: Set<string> | null = null;
+  const unknownCurrency = async (code: string | undefined): Promise<string | null> => {
+    const c = code?.trim().toUpperCase();
+    if (!c || isKnownCurrencyCode(c)) return null;
+    if (!customRateCodes) {
+      const rows = await db
+        .select({ currency: schema.fxOverrides.currency })
+        .from(schema.fxOverrides)
+        .where(eq(schema.fxOverrides.userId, userId));
+      customRateCodes = new Set(rows.map((r) => String(r.currency).toUpperCase()));
+    }
+    return customRateCodes.has(c) ? null : c;
+  };
 
   for (let i = 0; i < parseResult.rows.length; i++) {
     const row = parseResult.rows[i];
+    const badCurrency = (await unknownCurrency(row.currency)) ?? (await unknownCurrency(row.enteredCurrency));
+    if (badCurrency) {
+      rowErrors.push({
+        rowIndex: i,
+        message: `Unknown currency code "${badCurrency}". Use an ISO code such as USD, EUR or EGP, or add a custom exchange rate for it first.`,
+      });
+      continue;
+    }
     if (!row.date) {
       rowErrors.push({ rowIndex: i, message: "Missing date" });
       continue;
