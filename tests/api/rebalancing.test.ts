@@ -20,9 +20,7 @@ vi.mock("@/db", () => ({
   }),
   schema: {
     targetAllocations: { id: "id", name: "name", targetPct: "targetPct", category: "category" },
-    portfolioHoldings: { id: "id", name: "name", symbol: "symbol", currency: "currency", accountId: "accountId" },
-    accounts: { id: "id", name: "name" },
-    priceCache: { symbol: "symbol", date: "date", price: "price" },
+    accounts: { id: "id", nameCt: "nameCt", userId: "userId" },
   },
 }));
 
@@ -30,6 +28,14 @@ vi.mock("@/lib/auth/require-auth", () => ({
   requireAuth: vi.fn(async () => ({ authenticated: true, context: { userId: "default", method: "passphrase" as const, mfaVerified: false, dek: Buffer.alloc(32, 0xaa), sessionId: "test-session-jti" } })),
 }));
 vi.mock("drizzle-orm", () => ({ eq: vi.fn() }));
+
+const { valuePortfolio } = vi.hoisted(() => ({ valuePortfolio: vi.fn() }));
+vi.mock("@/lib/portfolio/valuation", () => ({ valuePortfolio }));
+vi.mock("@/lib/fx-service", () => ({
+  getDisplayCurrency: vi.fn(async () => "CAD"),
+  getRateMap: vi.fn(async () => new Map([["CAD", 1], ["USD", 1.5]])),
+  convertWithRateMap: (amount: number, from: string, rates: Map<string, number>) => amount * (rates.get(from) ?? 1),
+}));
 
 import { GET, POST } from "@/app/api/rebalancing/route";
 import { createMockRequest, parseResponse } from "../helpers/api-test-utils";
@@ -40,6 +46,7 @@ describe("API /api/rebalancing", () => {
     for (const m of chainMethods) mockDbChain[m]!.mockReturnValue(mockDbChain);
     mockDbChain.all!.mockReturnValue([]);
     mockDbChain.get!.mockReturnValue(undefined);
+    valuePortfolio.mockResolvedValue({ basis: "market", requestedBasis: "market", byHolding: [] });
   });
 
   describe("GET", () => {
@@ -62,6 +69,33 @@ describe("API /api/rebalancing", () => {
       const d = data as { comparison: unknown[]; targets: unknown[] };
       expect(d.targets).toEqual([]);
       expect(d.comparison).toEqual([]);
+    });
+
+    it("weighs positions by their market value in one currency", async () => {
+      mockDbChain.all!.mockReturnValueOnce([
+        { id: 1, name: "US", targetPct: 50, category: "US" },
+        { id: 2, name: "Canada", targetPct: 50, category: "Canada" },
+      ]);
+      const row = { accountId: 1, isCash: false };
+      valuePortfolio.mockResolvedValue({
+        basis: "market",
+        requestedBasis: "market",
+        byHolding: [
+          // 200 USD is 300 CAD, so the split is 75/25 and not 200/100.
+          { ...row, holdingId: 1, name: "Vanguard US", symbol: "VTI", value: 200, currency: "USD" },
+          { ...row, holdingId: 2, name: "Vanguard Canada", symbol: "VCN.TO", value: 100, currency: "CAD" },
+        ],
+      });
+      const res = await GET(createMockRequest("http://localhost:3000/api/rebalancing"));
+      const { data } = await parseResponse(res);
+      const d = data as { totalValue: number; needsRebalancing: boolean; comparison: unknown[] };
+      expect(valuePortfolio).toHaveBeenCalledWith("default", expect.any(Buffer), { basis: "market" });
+      expect(d.totalValue).toBe(400);
+      expect(d.needsRebalancing).toBe(true);
+      expect(d.comparison).toMatchObject([
+        { category: "US", currentValue: 300, currentPct: 75, drift: 25, adjustmentNeeded: -100, holdings: ["Vanguard US"] },
+        { category: "Canada", currentValue: 100, currentPct: 25, drift: -25, adjustmentNeeded: 100, holdings: ["Vanguard Canada"] },
+      ]);
     });
   });
 
