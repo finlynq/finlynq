@@ -118,6 +118,6 @@ for (( i = 0; i < STOP_WAIT; i++ )); do
 done
 if [ "$(main_pid)" = "$PID" ]; then
   echo "$SERVICE ignored SIGTERM for ${STOP_WAIT}s; killing it"
-  systemctl kill --signal=SIGKILL "$SERVICE"
+  systemctl kill --kill-whom=main --signal=SIGKILL "$SERVICE"
 fi
 rm -f "$FAIL_FILE"

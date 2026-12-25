@@ -19,7 +19,7 @@ const FAKE_SYSTEMCTL = `#!/usr/bin/env bash
 case "$1" in
   show) cat "prop.$4" ;;
   restart) echo "restart $3" >> calls; [ -f ignores-sigterm ] || echo 222 > prop.MainPID ;;
-  kill) echo "kill $2 $3" >> calls; echo 222 > prop.MainPID ;;
+  kill) echo "kill $2 $3 $4" >> calls; echo 222 > prop.MainPID ;;
 esac
 `;
 
@@ -81,7 +81,7 @@ describe.skipIf(!canRun)("finlynq-watchdog.sh", { timeout: 30_000 }, () => {
     put("ignores-sigterm", "");
     twoFailuresSoFar();
     tick();
-    expect(calls()).toEqual(["restart pf-test", "kill --signal=SIGKILL pf-test"]);
+    expect(calls()).toEqual(["restart pf-test", "kill --kill-whom=main --signal=SIGKILL pf-test"]);
   });
 
   it("starts counting again after any answer", () => {
