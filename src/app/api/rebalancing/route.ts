@@ -4,46 +4,35 @@ import { eq } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { safeErrorMessage } from "@/lib/validate";
 import { decryptNamedRows } from "@/lib/crypto/encrypted-columns";
+import { convertWithRateMap, getDisplayCurrency, getRateMap } from "@/lib/fx-service";
+import { valuePortfolio } from "@/lib/portfolio/valuation";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request); if (!auth.authenticated) return auth.response;
   const { userId } = auth.context;
   const targets = await db.select().from(schema.targetAllocations).where(eq(schema.targetAllocations.userId, userId)).all();
 
-  // Stream D Phase 4 — plaintext name/symbol/accountName columns dropped.
-  const rawHoldings = await db
-    .select({
-      id: schema.portfolioHoldings.id,
-      nameCt: schema.portfolioHoldings.nameCt,
-      symbolCt: schema.portfolioHoldings.symbolCt,
-      currency: schema.portfolioHoldings.currency,
-      accountNameCt: schema.accounts.nameCt,
-    })
-    .from(schema.portfolioHoldings)
-    .leftJoin(schema.accounts, eq(schema.portfolioHoldings.accountId, schema.accounts.id))
-    .where(eq(schema.portfolioHoldings.userId, userId))
+  const rawAccounts = await db
+    .select({ id: schema.accounts.id, nameCt: schema.accounts.nameCt })
+    .from(schema.accounts)
+    .where(eq(schema.accounts.userId, userId))
     .all();
-  const holdings = decryptNamedRows(rawHoldings, auth.context.dek, {
-    nameCt: "name",
-    symbolCt: "symbol",
-    accountNameCt: "accountName",
-  }) as Array<typeof rawHoldings[number] & { name: string | null; symbol: string | null; accountName: string | null }>;
+  const accounts = decryptNamedRows(rawAccounts, auth.context.dek, { nameCt: "name" }) as Array<
+    typeof rawAccounts[number] & { name: string | null }
+  >;
+  const accountNameById = new Map(accounts.map((a) => [a.id, a.name]));
 
-  // Get latest cached prices (shared global cache, not per-user)
-  const prices = await db.select().from(schema.priceCache).all();
-  const priceMap = new Map<string, number>();
-  for (const p of prices) {
-    const sym = String(p.symbol);
-    const existing = priceMap.get(sym);
-    if (!existing || String(p.date) > (prices.find((pp) => String(pp.symbol) === sym && Number(pp.price) === existing)?.date ?? "")) {
-      priceMap.set(sym, Number(p.price));
-    }
-  }
-
-  // Calculate current allocation
-  const holdingsWithValue = holdings.map((h) => ({
+  // Value each position through the shared valuation layer (quantity x price,
+  // in the account's currency), then convert so the total never mixes
+  // currencies. Never read `price_cache` whole here: scanning it once per row
+  // blocked the event loop (tests/price-cache-bounded-reads.test.ts).
+  const valuation = await valuePortfolio(userId, auth.context.dek, { basis: "market" });
+  const displayCurrency = await getDisplayCurrency(userId);
+  const rateMap = await getRateMap(displayCurrency, userId);
+  const holdingsWithValue = valuation.byHolding.map((h) => ({
     ...h,
-    value: h.symbol ? priceMap.get(h.symbol) ?? 0 : 0,
+    accountName: accountNameById.get(h.accountId) ?? null,
+    value: convertWithRateMap(h.value, h.currency, rateMap),
   }));
 
   const totalValue = holdingsWithValue.reduce((s, h) => s + h.value, 0);
