@@ -2859,8 +2859,12 @@
         "amountPositive": "Tutar pozitif bir sayı olmalıdır",
         "pickSourceHolding": "Bir kaynak pozisyon seçin — {account} bir yatırım hesabıdır.",
         "pickDestHolding": "Bir hedef pozisyon seçin — {account} bir yatırım hesabıdır.",
-        "investmentQuantity": "Yatırım hesabı transferinde adet (pay) pozitif bir sayı olmalıdır"
-      }
+        "investmentQuantity": "Yatırım hesabı transferinde adet (pay) pozitif bir sayı olmalıdır",
+        "splitsRemoveFailed": "Bölmeler kaldırılamadı ({status})."
+      },
+      "removeSplits": "Bölmeleri kaldır",
+      "splitsRemovedOnSave": "Kaydettiğinizde bölmeler kaldırılacak. Korumak için bu işlemi yeniden bölün.",
+      "tags": "Etiketler"
     },
     "table": {
       "splitBadge": "bölünmüş",
@@ -2888,7 +2892,11 @@
       "duplicate": "Kopyala",
       "duplicateTransaction": "İşlemi kopyala",
       "split": "Böl",
-      "delete": "Sil"
+      "delete": "Sil",
+      "splitCount": "Bölünmüş ({count})",
+      "splitCountAria": "{count, plural, one {# parçaya bölünmüş} other {# parçaya bölünmüş}}",
+      "splitNoCategory": "Kategori yok",
+      "splitPartOf": "/ {total}"
     },
     "splitDialog": {
       "minRows": "Bölme için en az 2 satır gerekir.",
@@ -3085,7 +3093,8 @@
       "summary": "Son incelemenizden bu yana banka bağlantısı, içe aktarma, bir Otomatik pilot kuralı{mcp, select, yes { veya bir yapay zekâ asistanı} other {}} ile {count, plural, one {1 satır} other {# satır}} geldi; en yeniler önce. Bir satırı düzenlemek onu incelendi olarak da işaretler.",
       "saveSettingError": "Bu ayar kaydedilemedi. Lütfen tekrar deneyin.",
       "includeMcp": "Yapay zekâ asistanlarının eklediği satırları dahil et",
-      "markAllReviewed": "Tümünü incelendi olarak işaretle"
+      "markAllReviewed": "Tümünü incelendi olarak işaretle",
+      "assistantCount": "{count, plural, one {# satır asistanlardan} other {# satır asistanlardan}}"
     },
     "deleteDialog": {
       "title": "İşlemi Sil",
@@ -4001,7 +4010,9 @@
         "group": "Grup",
         "groupPlaceholder": "ör. Konut",
         "type": "Tür",
-        "submit": "Kategori Ekle"
+        "submit": "Kategori Ekle",
+        "groupNew": "Yeni grup…",
+        "groupNewName": "Yeni grup adı"
       },
       "types": {
         "E": "Gider",
@@ -4025,6 +4036,17 @@
         "groupRequired": "Grup zorunludur",
         "createShort": "Oluşturulamadı",
         "create": "Kategori oluşturulamadı"
+      },
+      "groupNote": {
+        "one": "Bütçenizde {group} tek bir satır olarak yer alıyor; bu nedenle bu kategorinin parası, geçmiş aylarda da o satıra girer veya o satırdan çıkar.",
+        "both": "Bütçenizde {first} ve {second} birer satır olarak yer alıyor; bu nedenle bu kategorinin parası, geçmiş aylarda da birinden diğerine geçer.",
+        "unknown": "Bütçenizde bu gruplardan biri tek bir satır olarak yer alıyorsa bu kategorinin parası, geçmiş aylarda da o satıra girer veya o satırdan çıkar."
+      },
+      "typeNote": {
+        "transactions": "Bu kategorinin türünü {from} yerine {to} yapmak, {count, plural, one {mevcut # işlemine} other {mevcut # işleminin tümüne}} uygulanır ({amount}).",
+        "unknown": "Bu kategorinin türünü {from} yerine {to} yapmak, mevcut işlemlerinin tümüne uygulanır.",
+        "effect": "Geçmiş aylar dahil, {type, select, I {raporlar ve bütçeler bunu gelir olarak sayar} E {raporlar ve bütçeler bunu gider olarak sayar} other {raporlar ve bütçeler bunu artık gelir veya gider olarak saymaz}}.",
+        "budget": "{type, select, R {Bütçesi artık kullanılmaz; türü geri değiştirirseniz geri gelir.} other {Bütçe tutarları korunur.}}"
       }
     },
     "backfill": {
@@ -6572,6 +6594,658 @@
       "additionalTax": "Ek Yıllık Vergi",
       "incomeIncrease": "Yıllık Gelir Artışı",
       "empty": "Gelir bilgilerini girin ve Etkiyi Hesapla’ya tıklayın"
+    }
+  },
+  "siteShared": {
+    "consent": {
+      "label": "Analiz çerezleri",
+      "text": "Ziyaretçilerin buraya hangi yazılardan geldiğini anlamak için herkese açık tanıtım sayfalarımızda Google Analytics kullanıyoruz. Uygulamanın içinde hiçbir analiz aracı kullanmıyoruz ve verilerinizi asla satmıyoruz. Aşağıdan reddedebilirsiniz, sayfa yine sorunsuz çalışır. <a>Gizlilik politikası</a>.",
+      "decline": "Reddet",
+      "accept": "Kabul et"
+    },
+    "stores": {
+      "appleLabel": "Finlynq’i App Store’dan indirin",
+      "appleSmall": "Şimdi indirin",
+      "googleLabel": "Finlynq’i Google Play’den edinin",
+      "googleSmall": "Hemen edinin"
+    }
+  },
+  "site": {
+    "chrome": {
+      "back": "Geri",
+      "language": "Dil",
+      "chooseLanguage": "Dil seçin",
+      "englishOnly": "İngilizce",
+      "suggest": "Bu sayfa Türkçe olarak da mevcut.",
+      "suggestAction": "Türkçe görüntüle",
+      "dismiss": "Kapat"
+    },
+    "meta": {
+      "landing": {
+        "title": "Finlynq: MCP sunuculu açık kaynak kişisel finans",
+        "description": "Kendi MCP sunucusuyla gelen açık kaynak (AGPL v3) kişisel finans. Paranızı takip edin, Claude veya herhangi bir MCP istemcisinden gündelik dille sorun.",
+        "ogTitle": "Finlynq: paranızı burada takip edin, her yerde analiz edin",
+        "ogDescription": "Kendi MCP sunucusuyla gelen açık kaynak kişisel finans. Claude, Cursor veya herhangi bir yapay zekâ asistanını bağlayın. Kullanıcıya özel zarf şifreleme. Kendiniz barındırın veya ücretsiz bulutu kullanın.",
+        "twitterTitle": "Finlynq: paranızı burada takip edin, her yerde analiz edin",
+        "twitterDescription": "Kendi MCP sunucusuyla gelen açık kaynak kişisel finans. İstediğiniz yapay zekâ asistanını bağlayın. Kendiniz barındırın veya ücretsiz bulutu kullanın."
+      },
+      "cloud": {
+        "title": "Finlynq bulutu: MCP’li ücretsiz kişisel finans",
+        "description": "Finlynq’in ücretsiz yönetilen bulutuna giriş yapın veya kaydolun. Kendi sunucunuzdaki sürümle aynı kod, kendi MCP sunucusu, kullanıcıya özel zarf şifreleme.",
+        "ogTitle": "Finlynq bulutu: ücretsiz, yönetilen kişisel finans",
+        "ogDescription": "Ücretsiz, yönetilen Finlynq; uğraşacağınız bir altyapı yok. Kendi barındırdığınız sürümle aynı özellikler ve kendi MCP sunucusu.",
+        "twitterTitle": "Finlynq bulutu: ücretsiz, yönetilen kişisel finans",
+        "twitterDescription": "Kendi MCP sunucusu ve kullanıcıya özel zarf şifrelemesiyle ücretsiz, yönetilen Finlynq."
+      },
+      "selfHosted": {
+        "title": "Finlynq’i kendiniz barındırın: Docker Compose ve MCP",
+        "description": "Finlynq’i Docker Compose ile kendiniz barındırın. Bulutla aynı kod: kendi MCP sunucusu, zarf şifreleme, PostgreSQL. AGPL v3, lisans ücreti yok.",
+        "ogTitle": "Finlynq’i Docker ile kendiniz barındırın",
+        "ogDescription": "Açık kaynak, MCP öncelikli kişisel finans uygulamasını kendi donanımınızda çalıştırın. Docker Compose + PostgreSQL. Lisans ücreti yok.",
+        "twitterTitle": "Finlynq’i Docker ile kendiniz barındırın",
+        "twitterDescription": "Kendi donanımınızda açık kaynak, MCP öncelikli kişisel finans. Docker Compose + PostgreSQL."
+      },
+      "guide": {
+        "title": "Finlynq MCP rehberi: Claude, Cursor ve Windsurf’ü bağlayın",
+        "description": "Finlynq’in MCP sunucusunu OAuth 2.1, Bearer anahtarı veya stdio ile Claude, Cursor ya da başka bir MCP istemcisine bağlayın. {http} HTTP / {stdio} stdio aracı.",
+        "ogTitle": "Finlynq MCP rehberi: yapay zekâ asistanınızı finansınıza bağlayın",
+        "ogDescription": "Finlynq MCP sunucusunu Claude, ChatGPT, Gemini, Cursor, Windsurf ve daha fazlasında kurun. OAuth 2.1, Bearer anahtarı veya stdio.",
+        "twitterTitle": "Finlynq MCP rehberi",
+        "twitterDescription": "Claude, ChatGPT, Gemini, Cursor, Windsurf ve daha fazlasını Finlynq’teki finansal verilerinize bağlayın."
+      }
+    },
+    "landing": {
+      "nav": {
+        "home": "Finlynq ana sayfası",
+        "primary": "Ana menü",
+        "features": "Özellikler",
+        "how": "Nasıl çalışır",
+        "privacy": "Gizlilik",
+        "roadmap": "Yol haritası",
+        "pricing": "Fiyat",
+        "compare": "Karşılaştır",
+        "guide": "MCP rehberi",
+        "login": "Giriş yap",
+        "signup": "Kaydol"
+      },
+      "hero": {
+        "tools": "{http} HTTP / {stdio} stdio aracı · Claude · ChatGPT · Gemini · Cursor · Windsurf · Cline",
+        "mobileTag": "MOBİL",
+        "mobile": "Artık iOS ve Android’de",
+        "title": "Paranızı<br></br> seçtiğiniz yapay zekâ<br></br> <em>anlasın</em>.",
+        "lede": "Şifreli, gizli ve size ait. Bankanızı bağlayın, Claude veya Cursor’ı ekleyin ve finansınızla ilgili sorularınızı gündelik dille sorun.",
+        "tagline": "Ücretsiz bulutumuzu kullanın veya Docker ile kendiniz barındırın. İkisinde de aynı özellikler.",
+        "ctaCloud": "Bulutu deneyin",
+        "ctaDemo": "Demoyu deneyin (1 tık)",
+        "ctaSelfHost": "Docker ile kendiniz barındırın",
+        "metaTools": "MCP aracı (HTTP)",
+        "metaEncryption": "Şifreleme",
+        "metaFormats": "İçe aktarma biçimi",
+        "metaOpenSource": "Açık kaynak"
+      },
+      "chart": {
+        "netWorth": "NET VARLIK",
+        "portfolio": "PORTFÖY",
+        "spendMtd": "BU AYKİ HARCAMA",
+        "savingsRate": "TASARRUF ORANI",
+        "fireTarget": "FIRE HEDEFİ",
+        "title": "Net varlık · Son 12 ay",
+        "all": "TÜMÜ",
+        "paycheck": "Maaş",
+        "cash": "Nakit",
+        "investments": "Yatırımlar",
+        "liabilities": "Borçlar"
+      },
+      "features": {
+        "tag": "Özellikler",
+        "title": "Finansınıza <em>hâkim</em> olmak<br></br> için gereken her şey.",
+        "lede": "Eksiksiz bir araç seti: bütçeler, portföyler, hedefler, krediler ve yapay zekâ destekli sorular. Gerçekten istemediğiniz sürece başında bekleyeceğiniz bir gösterge paneli yok.",
+        "ai": {
+          "idx": "YAPAY ZEKÂYA HAZIR",
+          "title": "Paranızla gündelik dille konuşun.",
+          "desc": "Claude, Cursor veya herhangi bir MCP istemcisini bağlayın. Ya da hiçbir kurulum yapmadan uygulama içi yapay zekâ sohbetini kullanın. Toplam {http} HTTP / {stdio} stdio aracı. Bir soru sorun, grafikler ve gerçek yanıtlar alın. Özel dışa aktarma yok, BI aracı yok."
+        },
+        "import": {
+          "idx": "İÇE AKTARMA",
+          "title": "Banka bağlayın veya dosya bırakın.",
+          "desc": "Bankanızı bağlayın, işlemler otomatik gelsin; ya da CSV, Excel, OFX, QFX ve PDF içe aktarın. Finlynq sütunları nasıl eşlediğinizi hatırlar ve şablon olarak kaydeder, böylece sonraki içe aktarma tek tık sürer.",
+          "mapped": "eşlendi"
+        },
+        "budgets": {
+          "idx": "BÜTÇELER",
+          "title": "Zarf yöntemiyle, devreden bütçe.",
+          "desc": "Kalanı sonraki aya devreden aylık zarflar. Kartınızı uzatmadan önce Market, Yeme içme veya Seyahat için tam olarak ne kadar kaldığını bilin.",
+          "groceries": "MARKET",
+          "dining": "YEME İÇME"
+        },
+        "portfolio": {
+          "idx": "PORTFÖY",
+          "title": "Pozisyonlar, getiriler, endeksler.",
+          "desc": "Canlı fiyatlar, XIRR, SPX/QQQ/VTI ile karşılaştırma, lot bazında takip edilen maliyet, kur etkisini hesaba katan gerçekleşmiş kârlar ve RRSP/TFSA/RESP katkı payı limiti takibi. Parasını yalnızca izleyenler için değil, gerçekten takip edenler için."
+        },
+        "fire": {
+          "idx": "FIRE",
+          "title": "Özgürlük rakamınızı hesaplayın.",
+          "desc": "Monte Carlo simülasyonları, tasarruf oranı senaryoları ve gerçekçi bir FIRE hedefi. Çalışmayı ne zaman bırakabileceğinizi ve o tarihi gerçekten neyin değiştireceğini görün.",
+          "year": "FİNANSAL ÖZGÜRLÜK YILI"
+        },
+        "privacy": {
+          "idx": "GİZLİLİK",
+          "title": "Kendiniz barındırın. Ya da barındırmayın.",
+          "desc": "Mac’inizde, ev sunucunuzda veya bulutumuzda çalıştırın. Hepsinde aynı özellikler. Kullanıcıya özel zarf şifreleme (AES-256-GCM, scrypt ile türetilen anahtar); DEK’iniz yalnızca girişiniz açıkken bellekte bulunur."
+        }
+      },
+      "steps": {
+        "tag": "Nasıl çalışır",
+        "title": "Kayıttan yapay zekânıza<br></br> <em>sormaya</em> üç adım.",
+        "lede": "Sıfırdan “3. çeyrekte yeme içmeye ne kadar harcadım?” sorusuna beş dakikadan kısa sürede. Yapılandırma yok, entegrasyon derdi yok.",
+        "step": "Adım {n}",
+        "one": {
+          "title": "İşlemlerinizi getirin.",
+          "desc": "Bankanızı bağlayın, işlemler otomatik gelsin; ya da CSV veya OFX yükleyin. Finlynq sütunlarınızı hatırlar, ilkinden sonraki her içe aktarma tek tıktır."
+        },
+        "two": {
+          "title": "Yapay zekânızı bağlayın.",
+          "desc": "Finlynq’i Claude Desktop, Cursor veya uyumlu herhangi bir istemciye MCP sunucusu olarak ekleyin. 60 saniyeden kısa sürer."
+        },
+        "three": {
+          "title": "Ne isterseniz sorun.",
+          "desc": "“Bütçeme uyuyor muyum?” “Net varlığım ne kadar?” “Olağan dışı bir harcama var mı?” Sormanız yeterli."
+        }
+      },
+      "mcp": {
+        "tag": "MCP sunucusu · Dahil",
+        "title": "Asistanınız<br></br> <em>finansınızla</em> tanışıyor.",
+        "lede": "Yerleşik MCP sunucusu, uyumlu her istemciye OAuth 2.1 + DCR üzerinden {http} HTTP finans aracı (stdio ile {stdio}) sunar. Özel kod yok, kırılgan dışa aktarmalar yok, tabloya aktarıp oradan sohbete kopyalamak yok.",
+        "connected": "bağlı",
+        "askGroceries": "Geçen ay markete ne kadar harcadım?",
+        "ansGroceries": "<n>$312.40</n> <m>ekime göre</m> <p>%8</p> <m>artış</m>",
+        "askBudgets": "Bu ay bütçelerime uyuyor muyum?",
+        "ansBudgets": "<n>8 kategoriden 3’ü</n> <m>bütçe içinde</m>",
+        "askNetWorth": "Şu anki net varlığım ne kadar?",
+        "ansNetWorth": "<n>$84,210</n> <m>bu ay</m> <p>$1,240</p> <m>artış</m>",
+        "askUnusual": "Son zamanlardaki olağan dışı işlemleri göster.",
+        "ansUnusual": "<n>2 olağan dışı işlem</n> <m>son 30 günde</m>",
+        "tool1": "Salt okunur bakiye ve işlem sorguları",
+        "tool2": "Bütçe oluşturma, düzenleme ve devretme",
+        "tool3": "Canlı fiyatlarla portföy pozisyonları",
+        "tool4": "İşlem kategorilendirme kuralları",
+        "tool5": "Olağan dışı ve yinelenen işlem tespiti",
+        "tool6": "Hedef takibi ve projeksiyonlar",
+        "tool7": "Streamable HTTP + stdio aktarımları",
+        "tool8": "Grafikler ve yapılandırılmış veriyle yanıt",
+        "read": "OKUMA",
+        "write": "YAZMA",
+        "proto": "PROTOKOL",
+        "format": "BİÇİM",
+        "ctaStart": "Hemen başlayın",
+        "ctaDemo": "Canlı demoyu deneyin (kayıt gerekmez)",
+        "ctaGuide": "MCP rehberini görün",
+        "ctaCatalog": "Tüm araç kataloğu"
+      },
+      "privacy": {
+        "tag": "Önce gizlilik",
+        "title": "Sıfır bilgi.<br></br> <em>Matematiksel</em> gizlilik.",
+        "lede": "Finansal verileriniz* herhangi bir sunucuya ulaşmadan önce şifrenizle şifrelenir. Sistemi, verilerinizi okuyamayacağımız şekilde kurduk. Bu bir pazarlama iddiası değil, matematiksel bir iddia.",
+        "node1": "Şifreniz",
+        "node2": "Anahtar türetme (scrypt)",
+        "node3": "DEK’inizi sarma",
+        "node4": "Depolamada AES-256-GCM",
+        "tile1": {
+          "title": "AES-256 şifreleme.",
+          "desc": "Bankaların ve devletlerin kullandığı standardın aynısı. Her şey depolamaya ulaşmadan önce, hem aktarımda hem depolamada şifrelenir."
+        },
+        "tile2": {
+          "title": "Anahtar, şifrenizin kendisi.",
+          "desc": "Şifreleme anahtarınız, bellek yoğun scrypt ile şifrenizden türetilir (PBKDF2 ayrıca isteğe bağlı yedek dışa aktarma parolalarını sarar). Finlynq parolanızı da şifrelenmemiş verilerinizi* de asla görmez."
+        },
+        "tile3": {
+          "title": "Sıfır bilgi mimarisi.",
+          "desc": "İşlemlerinizi, bakiyelerinizi veya hesaplarınızı göremeyiz.* Şifreniz olmadan verilerinizi okumak matematiksel olarak imkânsızdır."
+        },
+        "tile4": {
+          "title": "Kendiniz barındırın, sonsuza dek ücretsiz.",
+          "desc": "Buluta güvenmiyor musunuz? Uygulamanın tamamını kendi donanımınızda çalıştırın. Tüm özellikler aynı, lisans ücreti yok, hiçbir veri dışarı çıkmaz."
+        },
+        "disclaimer": "Sayısal tutarlar, tarihler ve benzersiz kimlikler şifrelenmeden saklanır, çünkü veritabanının çalışması için gereklidir (toplamlar, sıralama, birleştirmeler, dizinler). Geri kalan her şey (iş yeri adları, hesap adları, alıcılar, notlar, etiketler ve kategoriler) yalnızca şifrenizden türetilen bir anahtarla şifrelenir. <writeup>Sade anlatımı</writeup> veya <design>şifreleme tasarımının tamamını</design> okuyun."
+      },
+      "roadmap": {
+        "tag": "Yol haritası",
+        "title": "Sırada<br></br> <em>ne var</em>?",
+        "lede": "Yayında olanlar, üzerinde çalıştıklarımız ve gelecek olanlar. Bu bir yön, söz değil. Ne de olsa Finlynq açık kaynak.",
+        "live": {
+          "label": "Şimdi yayında",
+          "desc": "Şifreli finans verileri, her yapay zekâ için yerleşik MCP sunucusu, yerel iOS ve Android uygulamaları, doğrudan banka bağlantıları, çok para birimli portföyler, bütçeler, içe aktarma ve {languages} dilde uygulama."
+        },
+        "building": {
+          "label": "Üzerinde çalışıyoruz",
+          "desc": "Otomatik aracı kurum bağlantıları ve uygulama içi yapay zekâ asistanı."
+        },
+        "next": {
+          "label": "Sırada",
+          "desc": "Fişler için OCR, daha akıllı kategorilendirme, daha derin bütçe ve yatırım özellikleri, borç kapatma, emeklilik planlaması, vergi araçları ve özel gösterge panelleri."
+        },
+        "exploring": {
+          "label": "Araştırıyoruz",
+          "desc": "Kapsamlı emeklilik planlaması, bildirimler, serbest çalışanlar için araçlar ve hane içi paylaşım."
+        },
+        "cta": "Tüm yol haritasını görün"
+      },
+      "pricing": {
+        "tag": "Fiyat",
+        "title": "<em>Ücretsiz.</em> Tüm özellikler.<br></br> Ücretli katman yok. Asla.",
+        "lede": "Finlynq, AGPL v3 lisanslı açık kaynaktır. İster kendiniz barındırın ister bulutu kullanın, aynı uygulamayı alırsınız. İşinize yarıyorsa geliştirilmesine sponsor olmayı düşünün.",
+        "eyebrow": "SONSUZA DEK ÜCRETSİZ · TÜM ÖZELLİKLER",
+        "included": "Her şey dahil.",
+        "perMonth": "/ AY",
+        "feat1": "{http} MCP aracı (HTTP) · {stdio} (stdio), okuma ve yazma",
+        "feat2": "Kullanıcıya özel AES-256-GCM zarf şifreleme · işletmeci şifreyi çözemez",
+        "feat3": "Uygulama içi yapay zekâ sohbeti, MCP istemcisi kurulumu gerekmez",
+        "feat4": "Yerel iOS ve Android uygulamaları, şimdi yayında",
+        "feat5": "Doğrudan banka bağlantıları; ayrıca CSV, Excel, OFX/QFX, PDF ve e-posta ile içe aktarma",
+        "feat6": "RRSP, TFSA, RESP katkı payı limiti takibi (CRA limitleri)",
+        "feat7": "Lot bazında takip edilen portföy maliyeti · temettüler · kur etkisi dahil",
+        "feat8": "Nakit akışı tahmini · olağan dışı harcama tespiti",
+        "feat9": "Kural motoru · bütçeler · hedefler · krediler · abonelikler",
+        "feat10": "Kendiniz barındırın veya yönetilen bulut, ikisinde de aynı özellikler",
+        "feat11": "REST API + MCP (HTTP ve stdio · OAuth 2.1 + DCR)",
+        "ctaStart": "Ücretsiz başlayın",
+        "ctaSelfHost": "Barındırma rehberi"
+      },
+      "cta": {
+        "eyebrow": "BUGÜN BAŞLAYIN",
+        "title": "Finansınızı<br></br> <em>nihayet</em> anlayın.",
+        "github": "GitHub’da görün",
+        "fact1": {
+          "title": "LİSANSLI",
+          "desc": "AGPL v3, sonsuza dek açık kaynak"
+        },
+        "fact2": {
+          "title": "ŞİFRELİ",
+          "desc": "AES-256-GCM zarf şifreleme. DEK sizin, asla bizim değil."
+        },
+        "fact3": {
+          "title": "TAŞINABİLİR",
+          "desc": "Hesabınızın tamamını istediğiniz zaman yedek olarak dışa aktarın."
+        },
+        "fact4": {
+          "title": "BAĞIMLILIK YOK",
+          "desc": "Docker’da kendiniz barındırın. Aynı uygulama, aynı özellikler."
+        }
+      },
+      "footer": {
+        "blurb": "Yapay zekâ çağı için tasarlanmış kişisel finans uygulaması. Şifreli, gizli ve size ait.",
+        "product": "Ürün",
+        "about": "Finlynq nedir?",
+        "apiGuide": "MCP ve API rehberi",
+        "releases": "Sürümler",
+        "glossary": "Sözlük",
+        "blog": "Blog",
+        "hosting": "Barındırma",
+        "cloud": "Bulut (ücretsiz)",
+        "selfHosted": "Kendiniz barındırın",
+        "docker": "Docker imajı",
+        "allComparisons": "Tüm karşılaştırmalar",
+        "vs": "Finlynq ve {name}",
+        "community": "Topluluk",
+        "discussions": "Tartışmalar",
+        "terms": "Koşullar",
+        "rights": "© {year} Finlynq · Tüm hakları saklıdır.",
+        "mcpPowered": "MCP destekli"
+      }
+    },
+    "selfHosted": {
+      "title": "Kendi Sunucunuzda Kurulum",
+      "intro": "Finlynq’i kendi altyapınızda çalıştırın. Uygulama da PostgreSQL de Docker’da çalışır; hassas alanlar, hesap şifrenizden türetilen kullanıcıya özel bir anahtarla depolamada şifrelenir.",
+      "quickStart": "Docker Compose ile Hızlı Başlangıç",
+      "thenOpen": "Ardından <c>http://localhost:3000</c> adresini açın ve hesabınızı oluşturun. Önce bir şey: konteyneri localhost dışına açmadan önce varsayılan PostgreSQL şifresini ve <c>PF_JWT_SECRET</c> değerini değiştirin.",
+      "whatYouGet": "Neler Elde Edersiniz",
+      "get1": "Kendi kendine yeten Docker Compose. Yalnızca uygulama ve PostgreSQL, dışarıdan hiçbir şey yok",
+      "get2": "İşlemlerin metin alanlarında zarf şifreleme (alıcılar, notlar, etiketler, pozisyonlar)",
+      "get3": "Yapay zekâ asistanlarını (Claude vb.) bağlamak için MCP sunucusu",
+      "get4": "Konteyner başlarken otomatik şema geçişleri",
+      "envVars": "Ortam Değişkenleri",
+      "envDatabase": "<c>DATABASE_URL</c>, PostgreSQL bağlantı dizenizdir (zorunlu)",
+      "envJwt": "<c>PF_JWT_SECRET</c>, JWT imzalama gizli anahtarıdır; en az 32 karakterlik entropi (zorunlu)",
+      "envPepper": "<c>PF_PEPPER</c>, scrypt için şifrelere eklenen “pepper” değeridir; en az 32 karakter (üretim ortamında zorunlu)",
+      "envStaging": "<c>PF_STAGING_KEY</c>, e-postayla gelip hazırlıkta bekleyen işlemleri şifreler; en az 32 karakter (üretim ortamında zorunlu)",
+      "envPort": "<c>PORT</c>, sunucu bağlantı noktasını belirler (varsayılan <c>3000</c>)",
+      "security": "<b>Güvenlik notu:</b> zarf şifrelemede kullanılan DEK, scrypt ile hesap şifrenizden türetilir. Şifrenizi unutursanız sıfırlama işlemi verilerinizi siler ve yeni bir DEK oluşturur. Arka kapı yoktur. Bu yüzden ara sıra Ayarlar → Gizlilik ve Yedekleme panelinden verilerinizi yedekleyin."
+    },
+    "signIn": {
+      "titleRegister": "Ücretsiz Finlynq hesabınızı oluşturun",
+      "titleForgot": "Şifrenizi sıfırlayın",
+      "titleLogin": "Tekrar hoş geldiniz",
+      "introRegister": "Paranızı burada takip edip her yerde analiz etmek için kaydolun. Verileriniz her cihazda sizinle.",
+      "introForgot": "Hesabınızdaki e-posta adresini girin, yeni şifre belirlemeniz için size bir bağlantı gönderelim.",
+      "introLogin": "Hesabınıza giriş yapın. Verileriniz her cihazda sizinle.",
+      "freeForever": "Sonsuza dek ücretsiz. AGPL v3. Şifrenizle şifrelenir.",
+      "registrationClosed": "Bu sunucuda kayıt kapalı. Hesap için sunucunun yöneticisine başvurun.",
+      "resetDone": "Şifreniz sıfırlandı. Yeniden başlamak için yeni şifrenizle giriş yapın.",
+      "sessionLocked": "Oturumunuz bir süre işlem yapılmadığı için kilitlendi. Verilerinizin kilidini açmak için yeniden giriş yapın.",
+      "mfaTitle": "İki Adımlı Doğrulama",
+      "mfaRecoveryHelp": "Kurtarma kodlarınızdan birini girin. Her kod bir kez çalışır.",
+      "mfaCodeHelp": "Doğrulama uygulamanızdaki 6 haneli kodu girin.",
+      "mfaRecoveryLabel": "Kurtarma kodu",
+      "mfaCodeLabel": "Doğrulama uygulaması kodu",
+      "mfaUseCode": "Doğrulama uygulaması kodu kullan",
+      "mfaUseRecovery": "Bunun yerine kurtarma kodu kullan",
+      "verifying": "Doğrulanıyor...",
+      "verify": "Doğrula",
+      "demoPrefilled": "Demo giriş bilgileri önceden dolduruldu. Herkese açık demoya girmek için <b>Giriş yap</b> düğmesine tıklamanız yeterli. Veriler her gece sıfırlanır.",
+      "signIn": "Giriş yap",
+      "createAccount": "Hesap oluştur",
+      "signingIn": "Giriş yapılıyor...",
+      "creatingAccount": "Hesap oluşturuluyor...",
+      "displayName": "Görünen ad",
+      "displayNamePlaceholder": "Adınız (isteğe bağlı)",
+      "username": "Kullanıcı adı",
+      "usernamePlaceholder": "ör. cool-dragon-99 veya anon@madeup.fake",
+      "usernameHelp": "3 ila 254 karakter. Harfler, rakamlar ve <c>. @ + _ -</c>. Verileriniz bir gün sızarsa kimliğinizi gizleyecek bir ad seçin.",
+      "checking": "Kontrol ediliyor…",
+      "available": "Kullanılabilir",
+      "unavailable": "Kullanılamaz",
+      "identifier": "Kullanıcı adı veya e-posta",
+      "identifierPlaceholder": "kullanıcı adı veya you@example.com",
+      "email": "E-posta",
+      "optional": "(isteğe bağlı)",
+      "emailHelp": "Yalnızca şifre sıfırlama için kullanılır. Tam sıfır bilgi için boş bırakın, ancak o zaman unutulan bir şifreyi kurtarmanın hiçbir yolu olmaz.",
+      "password": "Şifre",
+      "forgot": "Şifrenizi mi unuttunuz?",
+      "passwordPlaceholderNew": "En az 12 karakter",
+      "passwordPlaceholder": "Şifreniz",
+      "acknowledge": "Anlıyorum. Finlynq her şeyi şifremle şifreler ve bir kurtarma anahtarı yoktur. Şifremi unutmak tüm verilerimi kaybetmek demektir. E-posta vermezsem şifremi sıfırlamam da hiçbir şekilde mümkün olmaz.",
+      "passkeyButton": "Geçiş anahtarıyla giriş yap",
+      "passkeyNeedsPassword": "Geçiş anahtarınız doğrulandı. Verilerinizin kilidini bu tarayıcıda açmak için şifrenizi bir kez girin; sonrasında burada yalnızca geçiş anahtarı yeterli olur.",
+      "justLooking": "Sadece göz mü atıyorsunuz? <demo>Tek tıkla demo</demo>. Kayıt gerekmez, her gece sıfırlanır.",
+      "forgotForm": {
+        "sentTitle": "E-postanızı kontrol edin",
+        "sentMessage": "Bu e-posta adresine ait bir hesap varsa şifre sıfırlama bağlantısı gönderildi.",
+        "sentHelp": "Bağlantı bir saat geçerlidir. Bir şey gelmezse spam klasörünüze bakın veya yeni bir bağlantı isteyin.",
+        "back": "Girişe dön",
+        "warning": "Finlynq verilerinizi şifrenizle şifreler, bu yüzden hiç kimse (biz bile) onları kurtaramaz. Şifreyi sıfırlamak <b>hesabınızdaki her şeyi siler</b> ve aynı kullanıcı adı ve e-postayla sıfırdan başlarsınız. Hâlâ giriş yapabiliyorsanız bunun yerine şifrenizi Ayarlar’dan değiştirin.",
+        "emailHelp": "Kaydolurken verdiğiniz e-posta. Yalnızca kullanıcı adıyla, e-postasız oluşturulan hesaplar sıfırlanamaz veya kurtarılamaz; bunun yerine yeni bir hesap oluşturun.",
+        "sending": "Gönderiliyor...",
+        "send": "Sıfırlama bağlantısı gönder"
+      },
+      "errors": {
+        "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+        "loginFailed": "Giriş başarısız",
+        "badCredentials": "Kullanıcı adı veya şifre geçersiz.",
+        "tooManyAttempts": "Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.",
+        "unlockFailed": "Şifrelenmiş verilerinizin kilidi açılamadı. Lütfen destekle iletişime geçin.",
+        "verificationFailed": "Doğrulama başarısız",
+        "badCode": "Doğrulama kodu geçersiz.",
+        "tooManyCodes": "Çok fazla hatalı doğrulama kodu girildi. Lütfen yeniden giriş yapın.",
+        "signInExpired": "Bu girişin süresi doldu. Lütfen yeniden giriş yapın.",
+        "registrationFailed": "Kayıt başarısız",
+        "needAcknowledge": "E-posta olmadan unutulan bir şifreyi kurtarmanın hiçbir yolu yoktur. Devam etmek için onay kutusunu işaretleyin.",
+        "usernameFormat": "Kullanıcı adı 3 ila 254 karakter olmalı ve yalnızca küçük harf, rakam, “.”, “@”, “+”, “_” veya “-” içermelidir.",
+        "usernameReserved": "Bu kullanıcı adı ayrılmış.",
+        "usernameTaken": "Bu kullanıcı adı zaten alınmış.",
+        "emailTaken": "Bu e-posta adresiyle bir hesap zaten var.",
+        "passkeyCancelled": "Geçiş anahtarı istemi iptal edildi.",
+        "passkeyFailed": "Geçiş anahtarıyla giriş yapılamadı. Tekrar deneyin veya şifrenizle giriş yapın.",
+        "resetFailed": "Sıfırlama e-postası gönderilemedi. Lütfen tekrar deneyin.",
+        "passwordShort": "Şifre en az 12 karakter olmalıdır",
+        "passwordWeak": "Bu şifre çok zayıf. Şunlardan en az 3’ünü bir arada kullanın: küçük harf, büyük harf, rakam, simge.",
+        "invalidEmail": "Geçersiz e-posta adresi"
+      }
+    },
+    "guide": {
+      "title": "Yapay Zekânızı Bağlayın",
+      "subtitle": "Finansınızı Claude, ChatGPT, Gemini, Cursor, Windsurf veya herhangi bir MCP istemcisine sorun.",
+      "status": {
+        "checking": "MCP sunucusu kontrol ediliyor…",
+        "connected": "MCP sunucusu çalışıyor, bağlanmaya hazır",
+        "disconnected": "MCP sunucusuna ulaşılamıyor. Uygulama çalışıyor mu?"
+      },
+      "setup": "Kurulum Talimatları",
+      "customTab": "Özel / Yerel LLM’ler",
+      "clickToCopy": "Kopyalamak için tıklayın",
+      "clickToCopyPrompt": "İstemi kopyalamak için tıklayın",
+      "copyToClipboard": "Panoya kopyala",
+      "youreConnected": "Bağlandınız!",
+      "fields": {
+        "name": "Ad",
+        "serverUrl": "Sunucu URL’si",
+        "signIn": "Giriş",
+        "signInHelp": "Claude’un algıladığını olduğu gibi bırakın; gerisini OAuth halleder",
+        "connectionUrl": "Bağlantı (sunucu URL’si)",
+        "authentication": "Kimlik doğrulama",
+        "oauthNoKey": "OAuth, yapıştırılacak API anahtarı yok"
+      },
+      "claude": {
+        "easyTitle": "Bağlanmanın en kolay yolu",
+        "easyText": "Yapılandırma dosyası yok, yapıştırılacak API anahtarı yok. Tıklayın, giriş yapın ve yetki verin. Bir dakikadan kısa sürer. Bir kez bağlayın; claude.ai’da, Claude masaüstü uygulamasında ve Claude iOS / Android uygulamasında çalışsın.",
+        "openTitle": "Claude’un bağlayıcılarını açın",
+        "openText": "<a>claude.ai/customize/connectors</a> adresine gidin veya Claude uygulamasında <b>Customize → Connectors</b> yolunu seçin. Kenar çubuğunda bunun yerine <b>Plugins</b> görünüyorsa onu açın.",
+        "customTitle": "Add’i, ardından Add custom connector’ı seçin",
+        "customText": "Claude’un listesindeki Finlynq girdisi finlynq.com’a bağlanır, bu yüzden kendi sunucunuz URL’siyle eklenir. Claude’un sunucunuza internetten HTTPS üzerinden ulaşabilmesi gerekir.",
+        "detailsTitle": "Bağlayıcı bilgilerini doldurun",
+        "addConnect": "<b>Add</b>, ardından <b>Connect</b> düğmesine tıklayın",
+        "approve": "Finlynq bir yetkilendirme sayfası açar. İstenirse giriş yapın, ardından erişim vermek için <b>Allow</b> düğmesine tıklayın.",
+        "searchTitle": "Finlynq’i arayın ve açın",
+        "searchText": "Finlynq, Claude’un bağlayıcı listesindedir; yapıştırılacak bir URL yoktur.",
+        "cantFind": "Listede bulamıyor musunuz?",
+        "cantFindText": "Aynı sayfada <b>Add</b>, ardından <b>Add custom connector</b> seçeneğini seçin ve şunları girin:",
+        "connectTitle": "<b>Connect to Claude</b> (veya <b>Add</b>) düğmesine tıklayın",
+        "teamNote": "Claude Team veya Enterprise planında, önce bir sahip (owner) Finlynq’i kuruluş için ekler.",
+        "connectedText": "Finlynq araçları artık tüm Claude sohbetlerinde kullanılabilir. Şunlardan birini deneyin:",
+        "tryPerformance": "Yatırım portföyümün performansını göster",
+        "tryRecord": "Dünkü $45’lık Starbucks işlemini kaydet",
+        "tryNetWorth": "Şu anki net varlığım ne kadar?",
+        "privacy": "<b>Gizlilik notu:</b> Claude Web, OAuth 2.1 kullanır; bu sayede Finlynq parolanız ve finansal verileriniz Anthropic ile asla paylaşılmaz. Claude’un sunucularından yalnızca araç yanıtları (sorgu sonuçları) geçer."
+      },
+      "desktop": {
+        "introTitle": "Tek satır, ardından tarayıcıda OAuth",
+        "introText": "Claude Web adımlarıyla eklediğiniz bağlayıcı masaüstü uygulamasında da çalışır, bu yüzden oradan başlayın. Bu yapılandırma dosyasını, ev ağınızdaki bir sunucu gibi Claude’un internetten ulaşamadığı sunucular için kullanın: uygulama, Finlynq’e köprü kuran ve onayınız için bir tarayıcı penceresi açan <c>mcp-remote</c> aracını çalıştırır. <b>Yapılandırma dosyasına API anahtarı girmez</b>: belirteç, onay ekranı tarafından oluşturulur. Aynı yöntem yalnızca stdio destekleyen her istemcide işe yarar.",
+        "openTitle": "Yapılandırma dosyasını açın",
+        "openText": "Claude Desktop’ta <b>Settings → Developer → Edit Config</b> yolunu izleyin; <c>claude_desktop_config.json</c> dosyası açılır.",
+        "addTitle": "Finlynq sunucusunu ekleyin",
+        "httpNote": "Bu kurulum şifresiz <c>http://</c> üzerinden sunulduğu için <c>--allow-http</c> eklendi. HTTPS’e geçince kaldırın.",
+        "httpsNote": "Ek bayrak gerekmez. Artık gerekli olmayan eski geçici çözümler <c>--static-oauth-client-metadata</c> ve <c>--resource</c> bayraklarına ihtiyacınız <b>yok</b>.",
+        "restartTitle": "Claude Desktop’ı yeniden başlatın, ardından onaylayın",
+        "restartText": "Uygulamadan çıkıp yeniden açın (pencereyi yenilemek yetmez). Finlynq yetkilendirme sayfası bir tarayıcı sekmesinde açılır. İstenirse giriş yapın ve <b>Allow</b> düğmesine tıklayın. Onaylanan belirteç <c>~/.mcp-auth</c> içinde saklanır, yani bunu yalnızca bir kez yaparsınız.",
+        "connectedText": "Finlynq araçları, sohbet kutusundaki araçlar simgesinin altında görünür. Görünmezse aşağıdaki sorun giderme bölümüne bakın.",
+        "reconnect": "<b>Yükseltmeden sonra yeniden mi bağlanıyorsunuz?</b> Önce <c>~/.mcp-auth</c> klasörünü silin. Önceki bağlantınızın istemci kaydını saklar ve eskimiş bir girdi, sunucu düzeltildikten sonra bile bozuk eski el sıkışmayı sürdürebilir."
+      },
+      "chatgpt": {
+        "introTitle": "Aynı sunucu, yeniden yazmak yok",
+        "introText": "ChatGPT’nin Apps SDK’sı Claude ile aynı MCP standardı üzerine kuruludur, bu yüzden Finlynq sunucu URL’sinin aynısı burada da çalışır. Finlynq’i web üzerinden özel MCP sunucusu olarak eklersiniz. OpenAI bunu ChatGPT Business, Enterprise ve Edu çalışma alanları için sunuyor; buralarda sizin yerinize bir yöneticinin eklemesi gerekebilir. Seçeneği görmüyorsanız planınız veya çalışma alanınız bunu içermiyor olabilir.",
+        "openTitle": "Plugins’i açın",
+        "openText": "Web’de ChatGPT’de <b>Plugins</b> sayfasını açın (<b>chatgpt.com/plugins</b>).",
+        "addTitle": "Özel MCP sunucusu ekleyin",
+        "addText": "<b>Artı düğmesine</b>, ardından <b>Add custom MCP server</b> seçeneğine tıklayın.",
+        "detailsTitle": "Sunucu bilgilerini doldurun",
+        "createTitle": "Eklentiyi oluşturun, ardından yetki verin",
+        "createText": "ChatGPT’nin özel sunucularla ilgili uyarısını kabul edin ve <b>Create as a plugin</b> düğmesine tıklayın. ChatGPT, Finlynq yetkilendirme sayfasını açtığında istenirse giriş yapın, ardından <b>Allow</b> düğmesine tıklayın. Finlynq araçları artık sohbetlerinizde kullanılabilir.",
+        "directory": "<b>Kendi ChatGPT’nizi bu şekilde bağlamak</b>, Finlynq’i ChatGPT uygulama dizininde <b>yayımlamaktan</b> (incelemeye tabi bir başvuru) farklıdır. Kendiniz kullanmak için yukarıdaki adımlar yeterlidir."
+      },
+      "gemini": {
+        "introTitle": "Aynı sunucu, iki yol",
+        "introText": "Gemini web uygulaması Finlynq’e özel uygulama olarak, Gemini CLI ise terminalinizden bağlanır. İkisi de aynı Finlynq sunucu URL’sini kullanır ve OAuth ile giriş yapar.",
+        "appTitle": "Gemini uygulaması (web’de, ardından telefonunuzda da)",
+        "appText": "Google özel uygulamaları şu anda yalnızca kişisel Google Hesabı ile (iş veya okul hesabı değil), ABD’deki 18 yaş ve üzeri kişilere, İngilizce olarak ve Gemini geçmişi açıkken sunuyor. Uygulamayı web’de eklersiniz; bağlandıktan sonra Gemini mobil uygulamasında da çalışır.",
+        "openTitle": "Connected Apps’i açın",
+        "openText": "<b>gemini.google.com</b> adresinde alttaki <b>Settings</b>, ardından <b>Connected Apps</b> seçeneğine tıklayın. Görmüyorsanız <b>Personal Intelligence</b>, ardından <b>Connected Apps</b> seçeneğine tıklayın.",
+        "pasteTitle": "<b>Custom apps</b> altında <b>Add a custom app</b> seçeneğine tıklayın ve sunucu URL’sini yapıştırın",
+        "pasteText": "<b>Advanced features</b> bölümünü olduğu gibi bırakın: Finlynq, Gemini’yi otomatik kaydeder; girilecek istemci kimliği veya gizli anahtar yoktur.",
+        "nextTitle": "<b>Next</b> düğmesine tıklayın, ardından yetki verin",
+        "nextText": "Gemini bir Finlynq yetkilendirme sayfası açar. İstenirse giriş yapın, ardından <b>Allow</b> düğmesine tıklayın.",
+        "cliAddTitle": "Finlynq’i terminalinizden ekleyin",
+        "cliSignInTitle": "Giriş yapın",
+        "cliSignInText": "<c>gemini</c> komutunu başlatın ve <c>/mcp auth finlynq</c> çalıştırın. Bir tarayıcı penceresinde Finlynq yetkilendirme sayfası açılır; <b>Allow</b> düğmesine tıklayın. Finlynq araçlarını görmek için <c>/mcp</c> çalıştırın.",
+        "cliKeyTitle": "Ya da bunun yerine API anahtarı kullanın: şunu <c>~/.gemini/settings.json</c> dosyasına ekleyin",
+        "cliKeyText": "<c>url</c> değil, <c>httpUrl</c> kullanın: Gemini CLI’da <c>url</c>, daha eski SSE aktarımıdır."
+      },
+      "cursor": {
+        "intro": "Cursor, MCP’yi ayarları üzerinden destekler. Finlynq’i MCP sunucusu olarak ekleyin.",
+        "openTitle": "Cursor ayarlarını açın",
+        "openText": "Şu yolu izleyin: Cursor → Settings → Cursor Settings → MCP",
+        "addTitle": "<c>~/.cursor/mcp.json</c> dosyasına ekleyin",
+        "enableTitle": "Sunucuyu etkinleştirin",
+        "enableText": "Cursor’ın MCP ayarları panelinde “finlynq” anahtarını açın ve pencereyi yenileyin."
+      },
+      "cline": {
+        "intro": "Cline, MCP sunucularını destekleyen bir VS Code uzantısıdır. Claude, GPT-4 ve yerel modellerle çalışır.",
+        "installTitle": "Cline’ı VS Code Marketplace’ten yükleyin",
+        "installText": "VS Code uzantılar panelinde “Cline” araması yapın ve yükleyin.",
+        "openTitle": "Cline’ın MCP Servers panelini açın",
+        "openText": "Kenar çubuğundaki Cline simgesine tıklayın → “MCP Servers” → “Add Server”.",
+        "urlTitle": "HTTP aktarımı için bu URL’yi girin"
+      },
+      "windsurf": {
+        "intro": "Windsurf (Codeium’dan), MCP sunucularını yapılandırma dosyası üzerinden destekler. Finlynq’i ekleyin ve finansınızı yapay zekâ kodlama asistanından sorgulamaya başlayın.",
+        "openTitle": "Windsurf MCP yapılandırmanızı açın",
+        "keyNote": "<c>YOUR_API_KEY</c> yerine <a>Ayarlar → Hesap ve Güvenlik</a> bölümünden oluşturduğunuz anahtarı yazın.",
+        "reloadTitle": "Windsurf’ü yeniden yükleyin",
+        "reloadText": "Command Palette’i açın → <b>Windsurf: Reload MCP Servers</b>. Yeni bir sohbet başlattığınızda Finlynq araçları Cascade’de görünür."
+      },
+      "custom": {
+        "intro": "MCP uyumlu her istemci HTTP veya stdio ile bağlanabilir. Bunu yerel LLM’ler, özel ajanlar veya geliştirici araçları için kullanın.",
+        "httpTitle": "HTTP Aktarımı (önerilen)",
+        "httpText": "Streamable HTTP destekleyen her MCP istemcisiyle çalışır:",
+        "stdioTitle": "Stdio Aktarımı (yalnızca kendi barındırdığınız kurulumlar)",
+        "stdioText": "Kendi barındırdığınız kurulumlar için. Önce MCP sunucusunun derlenmesi gerekir:",
+        "build": "Sunucuyu derleyin: pf-app dizininde <c>npm run build:mcp</c>.",
+        "windsurf": "<b>Windsurf:</b> Adım adım kurulum için ayrı <tab>Windsurf sekmesini</tab> kullanın."
+      },
+      "prompts": {
+        "title": "Örnek İstemler",
+        "text": "Kopyalamak için bir isteme tıklayın, ardından yapay zekâ asistanınıza yapıştırın.",
+        "categories": {
+          "spending": "Harcama",
+          "budget": "Bütçe",
+          "netWorth": "Net varlık",
+          "goals": "Hedefler",
+          "investments": "Yatırımlar",
+          "insights": "İçgörüler",
+          "cashFlow": "Nakit akışı"
+        },
+        "groceries": "Geçen ay markete ne kadar harcadım?",
+        "topCategories": "Bu yıl en çok harcama yaptığım 5 kategori hangileriydi?",
+        "budgetTrack": "Bu ay bütçeme uyuyor muyum?",
+        "budgetOver": "Hangi bütçe kategorilerinde bütçenin üstünde veya altındayım?",
+        "netWorthNow": "Şu anki net varlığım ne kadar?",
+        "netWorthChange": "Net varlığım son 6 ayda nasıl değişti?",
+        "emergencyFund": "Acil durum fonu hedefime ne kadar yaklaştım?",
+        "goalsFirst": "Bu ay hangi hedeflere öncelik vermeliyim?",
+        "return": "Portföyümün bu yılki getirisi ne kadar?",
+        "unusual": "İncelemem gereken olağan dışı işlemler var mı?",
+        "subscriptions": "Hangi aboneliklerimi yeniden değerlendirmek isteyebilirim?",
+        "bills": "Önümüzdeki 30 günde hangi faturaların ödenmesi gerekiyor?"
+      },
+      "flows": {
+        "title": "Baştan sona bir akış deneyin",
+        "text": "Önizleme / onay / uygulama akışını baştan sona izlemek için bunlardan birini Claude’a yapıştırın. Claude, geri alınamayacak bir işlemi kaydetmeden önce her zaman sorar.",
+        "youConfirm": "(siz onaylarsınız)",
+        "onePerStrategy": "(her strateji için bir tane)",
+        "import": {
+          "title": "CSV’den bir aylık işlemi içe aktarın",
+          "prompt": "Aralık ayı BMO ekstremi az önce yükledim. Önizlemesini göster, yinelenenleri işaretle ve her şey temiz görünüyorsa içe aktar."
+        },
+        "subscriptions": {
+          "title": "Abonelikleri tek seferde bulup ekleyin",
+          "prompt": "İşlemlerimi tara ve abonelik listemde eksik olabilecek yinelenen ödemeleri bul. Adayları güven puanlarıyla göster ve en az %80 emin olduklarını ekle."
+        },
+        "refinance": {
+          "title": "Tüm krediler için yeni ödeme planı",
+          "prompt": "Kredilerimi getir, ardından borçlara ayda fazladan $500 ayırabileceğimi varsayarak çığ ve kartopu yöntemlerini karşılaştır. Hangisi beni borçtan daha önce kurtarır?"
+        },
+        "uber": {
+          "title": "Bir yıllık Uber harcamalarını düzeltin",
+          "prompt": "Geçen aydan önceki tüm Uber harcamaları Yeme içme yerine Ulaşım kategorisinde olmalı. Önce önizlemesini göster ve kaç satırın değişeceğini söyle."
+        }
+      },
+      "groups": {
+        "title": "Claude neler yapabilir",
+        "text": "Yetenek grupları aşağıda; tek tek tüm araçların listesi için (her aracın kategorisi, aktarımı ve OAuth kapsamıyla) <a>tam MCP araç kataloğuna</a> bakın. JSON-Schema görünümü için <c>/api-docs</c> / <c>/.well-known/mcp.json</c> adreslerini de kullanabilirsiniz.",
+        "import": {
+          "title": "İşlemleri içe aktarma (CSV / OFX)",
+          "blurb": "Yükle düğmesiyle Finlynq’e bir CSV veya OFX bırakın, ardından gerisini Claude’dan isteyin. Claude bekleyen yüklemeleri listeler, yinelenen tespitiyle birlikte bir önizleme gösterir ve ancak siz onayladıktan sonra kaydeder.",
+          "example": "Bekleyen CSV içe aktarmamın önizlemesini göster ve kaydetmeden önce yinelenenleri göster."
+        },
+        "bulk": {
+          "title": "Toplu düzenleme",
+          "blurb": "Birçok işlemin kategorisini veya etiketini aynı anda değiştirin ya da işlemleri toplu silin. Her toplu işlem iki adımda çalışır: bir örnek ve imzalı onay belirteci döndüren önizleme, ardından değişikliği kaydeden uygulama çağrısı. Belirteç tam olarak o içeriğe bağlı olduğu için Claude onayı atlayamaz.",
+          "example": "Son 90 gündeki tüm Starbucks işlemlerini Kahve kategorisine al."
+        },
+        "subscriptions": {
+          "title": "Abonelikleri bulma ve yönetme",
+          "blurb": "İşlem geçmişinizdeki yinelenen ödemeleri tespit edin, ardından sohbetten çıkmadan abonelik ekleyin, güncelleyin (durum üzerinden duraklatma/sürdürme/iptal) veya silin.",
+          "example": "Aboneliklerimi bul ve emin olduklarını ekle."
+        },
+        "loans": {
+          "title": "Kredileri yönetme ve kapatma planı",
+          "blurb": "Bakiyeleri takip edin, geri ödeme planları oluşturun ve tüm kredileriniz için çığ ve kartopu yöntemlerini karşılaştırın.",
+          "example": "Ayda fazladan $300 ile çığ yöntemine göre bir borç kapatma planı göster."
+        },
+        "fx": {
+          "title": "Döviz çevirme",
+          "blurb": "Canlı veya geçmiş kurları sorun, tutarları para birimleri arasında çevirin ya da kayıtlarınız için kendi kurlarınızı sabitleyin.",
+          "example": "Son maaşımın yattığı gün 1,200 USD kaç CAD ediyordu?"
+        },
+        "splits": {
+          "title": "İşlemleri bölme",
+          "blurb": "Tek bir işlemi birden fazla kategoriye bölün. Ev eşyası da içeren $200’lık market alışverişleri veya gıda ile elektroniğin karıştığı Costco alışverişleri için kullanışlıdır.",
+          "example": "Son Costco alışverişimi böl: $120 market, $60 ev eşyası, $40 elektronik."
+        },
+        "rules": {
+          "title": "Kural yönetimi",
+          "blurb": "Otomatik kategorilendirme kuralları oluşturun, listeleyin, sıralayın, test edin ve silin. Bir kuralı uygulamadan önce geçmişiniz üzerinde deneyin.",
+          "example": "İçinde “SHELL” geçen her şeyi Yakıt kategorisine alan bir kural oluştur ve önce nelerle eşleşeceğini göster."
+        },
+        "portfolio": {
+          "title": "Portföy pozisyonları",
+          "blurb": "Portföy pozisyonlarını elle oluşturun, yeniden adlandırın, taşıyın veya silin (içe aktarma bunları CSV/ZIP’ten otomatik oluşturur, tekil durumlar için ise bu araçlar uygundur). Ayrıca portföy ölçümleri, performans, tek bir pozisyonun ayrıntılı incelemesi ve yeniden dengeleme/endeks içgörüleri için okuma araçları. Ad değişiklikleri tüm işlemlere otomatik yansır; silme ise işlemleri yerinde bırakır, yalnızca pozisyon bağlantısını kaldırır.",
+          "example": "“VEQT.TO”yu RRSP hesabıma yeni pozisyon olarak ekle, ardından Apple pozisyonumu TFSA hesabıma taşı."
+        },
+        "accounts": {
+          "title": "Hesaplar ve takma adlar",
+          "blurb": "Kısa bir takma adla birlikte (ör. kartın son 4 hanesi veya fişteki etiket) hesap ekleyin veya güncelleyin; böylece Claude, kaynak belgede hesabın asıl adı geçmese bile işlemi eşleştirebilir. Her yazma aracındaki hesap parametresi hesap adlarınızla yaklaşık, takma adlarla birebir eşleşir; ikisinden birini verebilirsiniz.",
+          "example": "Sana üzerinde “Visa ending 4242” yazan fişler gönderdiğimde onları Chase Sapphire hesabıma kaydet ve hesabın takma adını “4242” yap."
+        },
+        "suggest": {
+          "title": "Alıcı / kategori önerisi",
+          "blurb": "Bir işlemi kaydetmeden önce Claude’dan kurallarınıza ve geçmişinize göre doğru kategori ve etiketleri tahmin etmesini isteyin.",
+          "example": "“TIM HORTONS #4412” için $7.40 tutarında bir harcama gireceğim. Hangi kategoride olmalı?"
+        },
+        "reads": {
+          "title": "Okuma ve gösterge panelleri",
+          "blurb": "Bakiyeler, net varlık, bütçeler, hedefler, harcama eğilimleri, gelir tabloları, finansal sağlık puanı, öne çıkan uyarılar, haftalık özet, nakit akışı tahmini, olağan dışı işlemler. Her gösterge paneli doğal dille sorgulanabilir. Portföy ölçümleri yukarıdaki Portföy pozisyonları kartındadır.",
+          "example": "Haftamı özetle: harcama, net varlık değişimi ve olağan dışı ne varsa."
+        },
+        "safety": "<b>Geri alınamayan işlemler nasıl güvende kalır:</b> toplu güncellemeler, silmeler, içe aktarmalar ve abonelik tespiti hep önizleme → onay → uygulama düzenini kullanır. Önizleme, tam olarak o içeriğe bağlı imzalı bir belirteç döndürür; belirteç eşleşmezse uygulama adımı reddeder. Claude önizlemeyi atlayamaz ve belirteci geçersiz kılmadan adımlar arasında içeriği değiştiremez."
+      },
+      "help": {
+        "title": "Sorun Giderme",
+        "text": "Bir yapay zekâ asistanını Finlynq’e bağlarken sık karşılaşılan sorunlar ve çözümleri. Genişletmek için bir öğeye tıklayın.",
+        "stuckQ": "“Bağlanılamadı” hatası veya takılan OAuth akışı",
+        "stuckA": "Bağlayıcının bağlantısını kesin (<b>Customize → Connectors → Finlynq → Disconnect</b>), ardından OAuth akışını Claude tarafından yeniden başlatın. En yaygın neden: yeni bir Finlynq sürümü dağıtıldıktan sonra oturumunuzun süresi dolmuştur. Her sürümde <c>DEPLOY_GENERATION</c> değerini değiştiririz; bu, güvenlik için kullanımdaki belirteçlerin oturumunu zorla kapatır. OAuth’u yeniden yapın, saniyeler içinde geri dönersiniz.",
+        "e401Q": "<q>/api/mcp</q> adresinden <q>HTTP 401 Unauthorized</q>",
+        "e401A": "Bearer belirtecinin süresi dolmuş veya belirteç eksik. Claude.ai web için Finlynq’i <b>Customize → Connectors</b> altında yeniden bağlayın. Claude Desktop için (<c>mcp-remote</c> aracılığıyla OAuth ile kimlik doğrular) <c>~/.mcp-auth</c> klasörünü silin ve onayı yeniden çalıştırmak için uygulamayı yeniden başlatın. API anahtarı kullanan Cursor / Windsurf için <a>finlynq.com/settings/account</a> adresinde yeni bir anahtar oluşturun ve istemci yapılandırmanızdaki eskisiyle değiştirin.",
+        "loopQ": "İstemci sürekli yeniden yetki istiyor ve hiç bağlanmıyor",
+        "loopA1": "Belirti: tarayıcı onay sayfasını tekrar tekrar açar, her seferinde başarılı olur ama araçlar hiç görünmez. <c>mcp-remote</c> günlüğünde <c>_startOrAuthSse</c> içinde tekrarlayan <c>UnauthorizedError</c> görülür.",
+        "loopA2": "Bu, 2026-07-24 tarihinde düzeltilen <b>sunucu taraflı bir hataydı</b> (<a>#318</a>). <c>GET /api/mcp</c> her isteğe 401 yanıtı veriyor, istemci de bunu “kimlik bilgileri reddedildi” olarak yorumlayıp sonsuza dek yeniden deniyordu. Artık doğru şekilde <c>405 Method Not Allowed</c> döndürüyor.",
+        "loopA3": "<b>Kendiniz barındırıyorsanız:</b> bu tarihten sonra derlenmiş bir imaja yükseltin, ardından <c>~/.mcp-auth</c> klasörünü silin ve istemcinizi yeniden başlatın. Önbellekteki istemci kaydı düzeltmeden eskidir ve onu gizler. <c>--static-oauth-client-metadata</c> veya <c>--resource</c> bayraklarına ihtiyacınız olmamalı; bir rehber eklemenizi söylediyse artık kaldırabilirsiniz.",
+        "localhostQ": "Kendi sunucunuz: istemci bağlanıyor ama giriş sayfası <q>localhost</q> adresini gösteriyor",
+        "localhostA": "<c>APP_URL</c> değerini herkese açık adresinize ayarlayın ve yeniden başlatın. OAuth yayıncısı için tek doğru kaynak budur; ayarlanmadığında sunucu keşif belgelerinde <c>http://localhost:3000</c> adresini bildirir, bu da aynı makinede çalışır ama başka her yerden başarısız olur. İstemci yapılandırmasındaki hiçbir şey bunu telafi edemez; sunucu tarafında düzeltilmesi gerekir.",
+        "scopesQ": "İstemcim hangi izinleri alır?",
+        "scopesA1": "İki kapsam vardır: salt okunur araçlar için <c>mcp:read</c>, oluşturan, düzenleyen veya silen her şey için <c>mcp:write</c>. Yazma, okumayı da içerir.",
+        "scopesA2": "<b>Kapsam belirtmeyen</b> bir istemci ikisini de alır (varsayılan) ve onay ekranı, siz onaylamadan önce tam olarak neye izin verileceğini her zaman gösterir. Yalnızca <c>mcp:read</c> istemek, verilerinizi görebilen ama asla değiştiremeyen salt okunur bir belirteç sağlar; yalnızca analiz istiyorsanız makul bir seçimdir. Sunucunun tanımadığı kapsamlar reddedilmez, yok sayılır; bu yüzden OIDC varsayılanlarını gönderen bir istemci de bağlanır.",
+        "e403A": "İsteğin <c>Origin</c> üst bilgisi izin verilenler listemizde değil. Özel MCP istemcileri <c>Origin</c> olarak şunlardan birini göndermelidir: <c>claude.ai</c>, <c>claude.com</c>, <c>chatgpt.com</c>, <c>cursor.com</c>, <c>windsurf.dev</c> veya <c>codeium.com</c>. Hiç <c>Origin</c> üst bilgisi göndermeyen CLI istemcilerine izin verilir.",
+        "e423A": "Şifreleme anahtarınız (DEK) geçerli oturum için yüklü değil. Bu, uzun süre işlem yapılmadığında (2 saatten fazla) veya yeni bir Finlynq sürümü dağıtıldığında olur. DEK’i yeniden yüklemek için finlynq.com’dan çıkış yapıp yeniden giriş yapın, ardından araç çağrısını tekrar deneyin.",
+        "holdingsQ": "Portföy analizi çalıştırırken “No holdings tracked”",
+        "holdingsA": "Herkese açık demo hesabındaysanız portföy verileri her gece yeniden yüklenir; bu yüzden yeni bir sürüm dağıtıldıktan hemen sonra yapılan sorgu eskimiş önbellek döndürebilir. Yeni bir sohbet açıp yeniden sorun. Kendi hesabınızda, yatırım hesabındaki her işlemin bir pozisyona bağlı olduğundan emin olun: Finlynq, <c>is_investment=true</c> olan hesaplardaki her satırda <c>portfolio_holding_id</c> ister. Nakit kalemleri, her hesabın kendi nakit bölümüne otomatik bağlanır.",
+        "staleQ": "Araç çağrısı, yazma işleminden sonra “eski veri” döndürüyor",
+        "staleA": "Kullanıcıya özel işlem toplamı önbellekleri her MCP yazma işleminde otomatik geçersiz kılınır. Claude.ai’da gerçekten eski veri görürseniz kendi önbelleğinizi temizlemek için çıkış yapıp yeniden giriş yapın. Uzun süren sohbetler önbelleğe alınmış sonuç tutmaz; her araç çağrısı canlı veritabanına gider.",
+        "stdioQ": "Kendi sunucunuz: stdio MCP başlangıçta kapanıyor",
+        "stdioA": "Hem <c>DATABASE_URL</c> hem de <c>PF_USER_ID</c> değerini ayarlayın (<c>users.id</c> içindeki bir satırla eşleşen UUID). Stdio aktarımında HTTP kimlik doğrulama katmanı yoktur, bu yüzden işlem başlarken tek bir kullanıcıya bağlanır. <c>PF_USER_ID</c> olmadan işlem hemen 1 koduyla kapanır.",
+        "refusesQ": "Kendi sunucunuz: stdio; hesap, kategori, hedef, kredi, abonelik veya pozisyon oluşturmayı / güncellemeyi reddediyor",
+        "refusesA": "Stream D Phase 4 geçişinden (2026-05-03) itibaren bu altı tablodaki şifrelenmemiş ad sütunları fiziksel olarak kaldırıldı ve adlar DEK’inizle şifrelenmiş olarak saklanıyor. Stdio aktarımında DEK bulunmadığından yazma sırasında şifreli ad karşılıklarını hesaplayamaz. Bu tablolarda oluşturma/güncelleme için HTTP MCP aktarımını veya Finlynq web arayüzünü kullanın. Altı tablonun tümündeki okuma araçları stdio’da çalışmaya devam eder (DEK olmadan adlar boş bir çizgi olarak görünür).",
+        "notListed": "Sorununuz listede yok mu? <a>github.com/finlynq/finlynq/issues</a> adresinde bir GitHub issue açın. Her gün inceliyoruz."
+      }
     }
   }
 }

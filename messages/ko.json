@@ -2658,7 +2658,7 @@
             "desc": "거래를 직접 추가하거나 AI 어시스턴트에게 기록을 맡기세요."
           }
         },
-        "demo": "먼저 샘플 데이터로 둘러보고 싶으세요? 로그아웃한 뒤 로그인 페이지에서 <b>원클릭 데모</b>를 선택하세요. 데모는 매일 밤 초기화돼요."
+        "demo": "먼저 샘플 데이터로 둘러보고 싶으세요? 로그아웃한 뒤 로그인 페이지에서 <b>클릭 한 번으로 데모 보기</b>를 선택하세요. 데모는 매일 밤 초기화돼요."
       },
       "mcp": {
         "title": "AI 어시스턴트 연결",
@@ -2859,8 +2859,12 @@
         "amountPositive": "금액은 양수여야 해요",
         "pickSourceHolding": "출발 보유 종목을 선택하세요. {account}은(는) 투자 계좌예요.",
         "pickDestHolding": "도착 보유 종목을 선택하세요. {account}은(는) 투자 계좌예요.",
-        "investmentQuantity": "투자 계좌 이체의 수량(주)은 양수여야 해요"
-      }
+        "investmentQuantity": "투자 계좌 이체의 수량(주)은 양수여야 해요",
+        "splitsRemoveFailed": "분할을 삭제하지 못했어요 ({status})."
+      },
+      "removeSplits": "분할 삭제",
+      "splitsRemovedOnSave": "저장하면 분할이 삭제돼요. 유지하려면 이 거래를 다시 분할하세요.",
+      "tags": "태그"
     },
     "table": {
       "splitBadge": "분할",
@@ -2888,7 +2892,11 @@
       "duplicate": "복제",
       "duplicateTransaction": "거래 복제",
       "split": "분할",
-      "delete": "삭제"
+      "delete": "삭제",
+      "splitCount": "분할 ({count})",
+      "splitCountAria": "{count, plural, other {#개로 분할됨}}",
+      "splitNoCategory": "카테고리 없음",
+      "splitPartOf": "/ {total}"
     },
     "splitDialog": {
       "minRows": "분할에는 최소 2개의 행이 필요해요.",
@@ -3085,7 +3093,8 @@
       "summary": "마지막 검토 이후 은행 연동, 가져오기, 자동 규칙{mcp, select, yes {, AI 어시스턴트} other {}}로 들어온 {count, plural, other {#개 행}}이에요. 최신 순으로 표시해요. 행을 편집해도 검토 완료로 표시돼요.",
       "saveSettingError": "설정을 저장하지 못했어요. 다시 시도하세요.",
       "includeMcp": "AI 어시스턴트가 추가한 행 포함",
-      "markAllReviewed": "모두 검토 완료"
+      "markAllReviewed": "모두 검토 완료",
+      "assistantCount": "{count, plural, other {AI 어시스턴트 추가 #개}}"
     },
     "deleteDialog": {
       "title": "거래 삭제",
@@ -4001,7 +4010,9 @@
         "group": "그룹",
         "groupPlaceholder": "예: 주거",
         "type": "유형",
-        "submit": "카테고리 추가"
+        "submit": "카테고리 추가",
+        "groupNew": "새 그룹…",
+        "groupNewName": "새 그룹 이름"
       },
       "types": {
         "E": "지출",
@@ -4025,6 +4036,17 @@
         "groupRequired": "그룹을 입력하세요",
         "createShort": "만들기 실패",
         "create": "카테고리를 만들지 못했어요"
+      },
+      "groupNote": {
+        "one": "예산에서 {group} 그룹이 한 항목으로 묶여 있어서, 이 카테고리의 금액이 그 항목에 더해지거나 빠져요. 과거의 모든 달에도 적용돼요.",
+        "both": "예산에서 {first} 그룹과 {second} 그룹이 각각 한 항목으로 묶여 있어서, 이 카테고리의 금액이 한쪽에서 다른 쪽으로 옮겨져요. 과거의 모든 달에도 적용돼요.",
+        "unknown": "예산에서 둘 중 한 그룹이 한 항목으로 묶여 있다면, 이 카테고리의 금액이 그 항목에 더해지거나 빠져요. 과거의 모든 달에도 적용돼요."
+      },
+      "typeNote": {
+        "transactions": "이 카테고리를 {from}에서 {to}(으)로 바꾸면 {count, plural, other {기존 거래 #건 모두}}({amount})에 적용돼요.",
+        "unknown": "이 카테고리를 {from}에서 {to}(으)로 바꾸면 기존 거래 모두에 적용돼요.",
+        "effect": "{type, select, I {보고서와 예산에서 수입으로 집계돼요} E {보고서와 예산에서 지출로 집계돼요} other {보고서와 예산에서 더 이상 수입이나 지출로 집계되지 않아요}}. 과거의 모든 달에도 적용돼요.",
+        "budget": "{type, select, R {이 카테고리의 예산은 더 이상 사용되지 않아요. 유형을 되돌리면 예산도 돌아와요.} other {예산 금액은 그대로 유지돼요.}}"
       }
     },
     "backfill": {
@@ -6572,6 +6594,658 @@
       "additionalTax": "연간 추가 세금",
       "incomeIncrease": "연 소득 증가분",
       "empty": "소득 정보를 입력하고 영향 계산을 클릭하세요"
+    }
+  },
+  "siteShared": {
+    "consent": {
+      "label": "분석 쿠키",
+      "text": "어떤 글을 보고 방문하셨는지 파악하기 위해 공개 소개 페이지에서 Google Analytics를 사용해요. 앱 안에서는 분석 도구를 전혀 사용하지 않으며, 데이터를 절대 판매하지 않아요. 아래에서 거부해도 페이지는 문제없이 작동해요. <a>개인정보처리방침</a>.",
+      "decline": "거부",
+      "accept": "동의"
+    },
+    "stores": {
+      "appleLabel": "App Store에서 Finlynq 다운로드",
+      "appleSmall": "다운로드하기",
+      "googleLabel": "Google Play에서 Finlynq 받기",
+      "googleSmall": "지금 받기"
+    }
+  },
+  "site": {
+    "chrome": {
+      "back": "뒤로",
+      "language": "언어",
+      "chooseLanguage": "언어 선택",
+      "englishOnly": "영어",
+      "suggest": "이 페이지는 한국어로도 볼 수 있어요.",
+      "suggestAction": "한국어로 보기",
+      "dismiss": "닫기"
+    },
+    "meta": {
+      "landing": {
+        "title": "Finlynq: MCP 서버를 갖춘 오픈 소스 개인 재무 관리",
+        "description": "공식 MCP 서버를 갖춘 오픈 소스(AGPL v3) 개인 재무 관리 앱. 돈을 기록하고 Claude 등 모든 MCP 클라이언트에서 일상 언어로 물어보세요.",
+        "ogTitle": "Finlynq: 기록은 여기서, 분석은 어디서나",
+        "ogDescription": "공식 MCP 서버를 갖춘 오픈 소스 개인 재무 관리 앱. Claude, Cursor 등 어떤 AI 어시스턴트든 연결하세요. 사용자별 봉투 암호화. 직접 호스팅하거나 무료 클라우드로.",
+        "twitterTitle": "Finlynq: 기록은 여기서, 분석은 어디서나",
+        "twitterDescription": "공식 MCP 서버를 갖춘 오픈 소스 개인 재무 관리 앱. 어떤 AI 어시스턴트든 연결하세요. 직접 호스팅하거나 무료 클라우드로."
+      },
+      "cloud": {
+        "title": "Finlynq 클라우드: MCP를 지원하는 무료 재무 관리",
+        "description": "Finlynq의 무료 관리형 클라우드에 로그인하거나 가입하세요. 셀프 호스팅 버전과 같은 코드에 공식 MCP 서버와 사용자별 봉투 암호화를 갖췄어요.",
+        "ogTitle": "Finlynq 클라우드: 무료 관리형 개인 재무 관리",
+        "ogDescription": "인프라를 관리할 필요 없는 무료 관리형 Finlynq. 셀프 호스팅과 같은 기능에 공식 MCP 서버까지 갖췄어요.",
+        "twitterTitle": "Finlynq 클라우드: 무료 관리형 개인 재무 관리",
+        "twitterDescription": "공식 MCP 서버와 사용자별 봉투 암호화를 갖춘 무료 관리형 Finlynq."
+      },
+      "selfHosted": {
+        "title": "Finlynq 셀프 호스팅: Docker Compose로 쓰는 재무 관리",
+        "description": "Docker Compose로 Finlynq를 직접 호스팅하세요. 관리형 클라우드와 같은 코드: 공식 MCP 서버, 봉투 암호화, PostgreSQL. AGPL v3, 라이선스 비용 없음.",
+        "ogTitle": "Docker로 Finlynq 셀프 호스팅",
+        "ogDescription": "MCP 중심의 오픈 소스 개인 재무 관리 앱을 내 하드웨어에서 실행하세요. Docker Compose + PostgreSQL. 라이선스 비용 없음.",
+        "twitterTitle": "Docker로 Finlynq 셀프 호스팅",
+        "twitterDescription": "내 하드웨어에서 실행하는 MCP 중심의 오픈 소스 개인 재무 관리 앱. Docker Compose + PostgreSQL."
+      },
+      "guide": {
+        "title": "Finlynq MCP 가이드: Claude, Cursor, Windsurf 연결",
+        "description": "OAuth 2.1, Bearer 키, stdio로 Finlynq 공식 MCP 서버를 Claude, Cursor 등 모든 MCP 클라이언트에 연결하세요. HTTP 도구 {http}개, stdio 도구 {stdio}개.",
+        "ogTitle": "Finlynq MCP 가이드: 어떤 AI 어시스턴트든 내 재무 데이터에 연결",
+        "ogDescription": "Claude, ChatGPT, Gemini, Cursor, Windsurf 등에서 Finlynq MCP 서버를 설정하세요. OAuth 2.1, Bearer 키, stdio 지원.",
+        "twitterTitle": "Finlynq MCP 가이드",
+        "twitterDescription": "Claude, ChatGPT, Gemini, Cursor, Windsurf 등을 Finlynq 재무 데이터에 연결하세요."
+      }
+    },
+    "landing": {
+      "nav": {
+        "home": "Finlynq 홈",
+        "primary": "주 메뉴",
+        "features": "기능",
+        "how": "사용 방법",
+        "privacy": "개인정보",
+        "roadmap": "로드맵",
+        "pricing": "요금",
+        "compare": "비교",
+        "guide": "MCP 가이드",
+        "login": "로그인",
+        "signup": "가입하기"
+      },
+      "hero": {
+        "tools": "HTTP 도구 {http}개 / stdio 도구 {stdio}개 · Claude · ChatGPT · Gemini · Cursor · Windsurf · Cline",
+        "mobileTag": "모바일",
+        "mobile": "iOS와 Android에서 만나보세요",
+        "title": "내 돈을<br></br><em>이해하는</em> AI,<br></br>선택은 내가.",
+        "lede": "암호화되고, 비공개이며, 온전히 내 것. 은행을 연결하고 Claude나 Cursor를 추가한 다음, 내 재정에 대해 일상 언어로 물어보세요.",
+        "tagline": "무료 클라우드를 쓰거나 Docker로 직접 호스팅하세요. 어느 쪽이든 기능은 같아요.",
+        "ctaCloud": "클라우드 사용해 보기",
+        "ctaDemo": "데모 체험하기(클릭 한 번)",
+        "ctaSelfHost": "Docker로 셀프 호스팅",
+        "metaTools": "MCP 도구(HTTP)",
+        "metaEncryption": "암호화",
+        "metaFormats": "가져오기 형식",
+        "metaOpenSource": "오픈 소스"
+      },
+      "chart": {
+        "netWorth": "순자산",
+        "portfolio": "포트폴리오",
+        "spendMtd": "이번 달 지출",
+        "savingsRate": "저축률",
+        "fireTarget": "FIRE 목표",
+        "title": "순자산 · 최근 12개월",
+        "all": "전체",
+        "paycheck": "급여",
+        "cash": "현금",
+        "investments": "투자",
+        "liabilities": "부채"
+      },
+      "features": {
+        "tag": "기능",
+        "title": "내 재정을 <em>주도</em>하는 데<br></br>필요한 모든 것.",
+        "lede": "예산, 포트폴리오, 목표, 대출, AI 질문까지 도구를 모두 갖췄어요. 보고 싶을 때가 아니라면 대시보드를 붙들고 있을 필요가 없어요.",
+        "ai": {
+          "idx": "AI 네이티브",
+          "title": "내 돈과 일상 언어로 대화하세요.",
+          "desc": "Claude, Cursor 등 모든 MCP 클라이언트를 연결하세요. 설정이 전혀 필요 없는 앱 내 AI 채팅을 써도 돼요. HTTP 도구 {http}개, stdio 도구 {stdio}개를 제공해요. 질문하면 차트와 제대로 된 답이 돌아와요. 맞춤 내보내기도, BI 도구도 필요 없어요."
+        },
+        "import": {
+          "idx": "가져오기",
+          "title": "은행을 연결하거나, 파일을 끌어다 놓으세요.",
+          "desc": "은행을 연결하면 거래가 자동으로 들어와요. CSV, Excel, OFX, QFX, PDF로 가져올 수도 있어요. Finlynq가 열 매핑을 기억해 템플릿으로 저장하므로 다음 가져오기는 클릭 한 번이면 돼요.",
+          "mapped": "매핑됨"
+        },
+        "budgets": {
+          "idx": "예산",
+          "title": "봉투 예산, 남으면 이월.",
+          "desc": "월별 봉투의 남은 금액이 다음 달로 이월돼요. 카드를 긁기 전에 식료품, 외식, 여행에 얼마가 남았는지 정확히 확인하세요.",
+          "groceries": "식료품",
+          "dining": "외식"
+        },
+        "portfolio": {
+          "idx": "포트폴리오",
+          "title": "보유 종목, 수익률, 벤치마크.",
+          "desc": "실시간 가격, XIRR, SPX/QQQ/VTI 벤치마크 비교, 로트별로 추적하는 매입 원가와 환율을 반영한 실현 손익, RRSP/TFSA/RESP 납입 한도 추적. 바라보기만 하는 게 아니라 실제로 돈을 관리하는 사람을 위해 만들었어요."
+        },
+        "fire": {
+          "idx": "FIRE",
+          "title": "자유를 얻는 금액을 계산해 보세요.",
+          "desc": "몬테카를로 시뮬레이션, 저축률 시나리오, 현실적인 FIRE 목표. 언제 일을 그만둘 수 있는지, 무엇이 그 시점을 실제로 바꾸는지 확인하세요.",
+          "year": "FI 달성 연도"
+        },
+        "privacy": {
+          "idx": "개인정보",
+          "title": "직접 호스팅하세요. 안 해도 되고요.",
+          "desc": "Mac, 홈랩, Finlynq 클라우드 어디서든 실행하세요. 기능은 모두 같아요. 사용자별 봉투 암호화(AES-256-GCM, scrypt로 파생한 키)를 사용하며, DEK는 로그인한 동안에만 메모리에 있어요."
+        }
+      },
+      "steps": {
+        "tag": "사용 방법",
+        "title": "가입부터 AI에게<br></br><em>질문</em>하기까지 세 단계.",
+        "lede": "처음 시작해서 “3분기에 외식비로 얼마나 썼어?”라고 묻기까지 5분도 걸리지 않아요. 복잡한 설정도, 연동 고민도 없어요.",
+        "step": "{n}단계",
+        "one": {
+          "title": "거래를 가져오세요.",
+          "desc": "은행을 연결해 거래를 자동으로 받거나 CSV, OFX 파일을 업로드하세요. Finlynq가 열 설정을 기억하므로 두 번째부터는 클릭 한 번이면 돼요."
+        },
+        "two": {
+          "title": "AI를 연결하세요.",
+          "desc": "Claude Desktop, Cursor 등 호환되는 클라이언트에 Finlynq를 MCP 서버로 추가하세요. 60초도 걸리지 않아요."
+        },
+        "three": {
+          "title": "무엇이든 물어보세요.",
+          "desc": "“예산대로 잘 쓰고 있어?” “내 순자산은 얼마야?” “이상한 결제는 없어?” 그냥 물어보세요."
+        }
+      },
+      "mcp": {
+        "tag": "MCP 서버 · 기본 포함",
+        "title": "AI 어시스턴트,<br></br>내 <em>재정</em>을 만나다.",
+        "lede": "내장 MCP 서버가 OAuth 2.1 + DCR을 통해 호환되는 모든 클라이언트에 {http}개의 HTTP 재무 도구(stdio는 {stdio}개)를 제공해요. 직접 코드를 짤 필요도, 깨지기 쉬운 내보내기도, 스프레드시트로 내보낸 뒤 프롬프트에 붙여 넣을 일도 없어요.",
+        "connected": "연결됨",
+        "askGroceries": "지난달에 식료품에 얼마 썼어?",
+        "ansGroceries": "<n>$312.40</n> <m>10월보다</m> <p>8%</p> <m>증가</m>",
+        "askBudgets": "이번 달 예산대로 잘 쓰고 있어?",
+        "ansBudgets": "<n>8개 중 3개</n> <m>카테고리가 예산 이내</m>",
+        "askNetWorth": "지금 내 순자산은 얼마야?",
+        "ansNetWorth": "<n>$84,210</n> <m>이번 달</m> <p>$1,240</p> <m>증가</m>",
+        "askUnusual": "최근에 이상한 거래가 있으면 보여 줘.",
+        "ansUnusual": "<n>이상 거래 2건</n> <m>(최근 30일)</m>",
+        "tool1": "잔액 및 거래 조회(읽기 전용)",
+        "tool2": "예산 생성, 편집, 이월",
+        "tool3": "실시간 가격이 반영된 보유 종목",
+        "tool4": "거래 분류 규칙",
+        "tool5": "이상 거래 및 중복 감지",
+        "tool6": "목표 추적과 전망",
+        "tool7": "Streamable HTTP + stdio 전송 방식",
+        "tool8": "차트와 구조화된 데이터로 응답",
+        "read": "읽기",
+        "write": "쓰기",
+        "proto": "통신",
+        "format": "형식",
+        "ctaStart": "시작하기",
+        "ctaDemo": "라이브 데모 체험(가입 불필요)",
+        "ctaGuide": "MCP 가이드 보기",
+        "ctaCatalog": "전체 도구 목록"
+      },
+      "privacy": {
+        "tag": "개인정보 우선",
+        "title": "제로 지식.<br></br><em>수학적으로</em> 비공개.",
+        "lede": "재무 데이터*는 서버에 닿기 전에 내 비밀번호로 암호화돼요. 저희도 읽을 수 없도록 만들었어요. 마케팅 문구가 아니라 수학적 사실이에요.",
+        "node1": "내 비밀번호",
+        "node2": "키 파생(scrypt)",
+        "node3": "DEK 래핑",
+        "node4": "저장 시 AES-256-GCM",
+        "tile1": {
+          "title": "AES-256 암호화.",
+          "desc": "은행과 정부가 사용하는 것과 같은 표준이에요. 모든 데이터는 저장소에 닿기 전에 암호화되고, 전송 중에도 저장된 상태에서도 보호돼요."
+        },
+        "tile2": {
+          "title": "비밀번호가 곧 열쇠예요.",
+          "desc": "암호화 키는 메모리 하드 방식인 scrypt를 통해 비밀번호에서 파생돼요(선택 사항인 백업 내보내기 암호문구 래핑에는 PBKDF2도 사용해요). Finlynq는 암호문구나 평문 데이터*를 절대 볼 수 없어요."
+        },
+        "tile3": {
+          "title": "제로 지식 아키텍처.",
+          "desc": "저희는 거래, 잔액, 계좌를 볼 수 없어요.* 비밀번호 없이 데이터를 읽는 것은 수학적으로 불가능해요."
+        },
+        "tile4": {
+          "title": "셀프 호스팅은 영원히 무료.",
+          "desc": "클라우드를 믿기 어렵나요? 앱 전체를 내 하드웨어에서 실행하세요. 기능은 완전히 같고, 라이선스 비용도 없고, 데이터가 밖으로 나가지도 않아요."
+        },
+        "disclaimer": "금액, 날짜, 고유 ID는 데이터베이스가 작동하는 데(합계, 정렬, 조인, 인덱스) 필요하므로 암호화하지 않고 저장해요. 그 외 모든 정보(가맹점 이름, 계좌 이름, 수취인, 메모, 태그, 카테고리)는 오직 내 비밀번호에서 파생된 키로 암호화돼요. <writeup>쉽게 풀어 쓴 설명</writeup>이나 <design>전체 암호화 설계</design>를 읽어 보세요."
+      },
+      "roadmap": {
+        "tag": "로드맵",
+        "title": "Finlynq의<br></br><em>다음 걸음</em>.",
+        "lede": "이미 나온 것, 만들고 있는 것, 앞으로 나올 것. 약속이 아니라 방향이에요. Finlynq는 오픈 소스니까요.",
+        "live": {
+          "label": "제공 중",
+          "desc": "암호화된 재무 데이터, 어떤 AI와도 연결되는 내장 MCP 서버, iOS와 Android 네이티브 앱, 은행 직접 연결, 다중 통화 포트폴리오, 예산, 가져오기, 그리고 {languages}개 언어를 지원하는 앱."
+        },
+        "building": {
+          "label": "개발 중",
+          "desc": "증권사 계좌 자동 연결과 앱 내 AI 어시스턴트."
+        },
+        "next": {
+          "label": "다음 차례",
+          "desc": "영수증 OCR, 더 똑똑한 분류, 더 깊이 있는 예산과 투자 기능, 부채 상환, 은퇴 계획, 세금 도구, 맞춤 대시보드."
+        },
+        "exploring": {
+          "label": "검토 중",
+          "desc": "종합 은퇴 계획, 알림, 프리랜서용 도구, 가족과 함께 쓰기."
+        },
+        "cta": "전체 로드맵 보기"
+      },
+      "pricing": {
+        "tag": "요금",
+        "title": "<em>무료.</em> 모든 기능.<br></br>유료 장벽은 영원히 없음.",
+        "lede": "Finlynq는 AGPL v3 오픈 소스예요. 셀프 호스팅이든 클라우드든 같은 앱을 쓰게 돼요. 유용하다면 개발 후원을 고려해 주세요.",
+        "eyebrow": "영원히 무료 · 모든 기능",
+        "included": "모든 것이 포함돼 있어요.",
+        "perMonth": "/ 월",
+        "feat1": "MCP 도구 {http}개(HTTP) · {stdio}개(stdio), 읽기 및 쓰기",
+        "feat2": "사용자별 AES-256-GCM 봉투 암호화 · 운영자도 복호화 불가",
+        "feat3": "앱 내 AI 채팅, MCP 클라이언트 설정 불필요",
+        "feat4": "iOS와 Android 네이티브 앱, 지금 이용 가능",
+        "feat5": "은행 직접 연결, CSV, Excel, OFX/QFX, PDF, 이메일 가져오기",
+        "feat6": "RRSP, TFSA, RESP 납입 한도 추적(CRA 한도)",
+        "feat7": "로트별 포트폴리오 매입 원가 · 배당금 · 환율 반영",
+        "feat8": "현금 흐름 예측 · 이상 지출 감지",
+        "feat9": "규칙 엔진 · 예산 · 목표 · 대출 · 구독",
+        "feat10": "셀프 호스팅이든 관리형 클라우드든 같은 기능",
+        "feat11": "REST API + MCP(HTTP 및 stdio · OAuth 2.1 + DCR)",
+        "ctaStart": "무료로 시작하기",
+        "ctaSelfHost": "셀프 호스팅 가이드"
+      },
+      "cta": {
+        "eyebrow": "오늘 시작하세요",
+        "title": "<em>드디어</em>,<br></br>내 재정이 보여요.",
+        "github": "GitHub에서 보기",
+        "fact1": {
+          "title": "라이선스",
+          "desc": "AGPL v3, 영원히 오픈 소스"
+        },
+        "fact2": {
+          "title": "암호화",
+          "desc": "AES-256-GCM 봉투 암호화. DEK는 내 것이며, 결코 저희 것이 아니에요."
+        },
+        "fact3": {
+          "title": "이동성",
+          "desc": "언제든 계정 전체를 백업으로 내보낼 수 있어요."
+        },
+        "fact4": {
+          "title": "종속 없음",
+          "desc": "Docker로 직접 호스팅하세요. 같은 앱, 같은 기능이에요."
+        }
+      },
+      "footer": {
+        "blurb": "AI 시대를 위한 개인 재무 관리 앱. 암호화되고, 비공개이며, 온전히 내 것.",
+        "product": "제품",
+        "about": "Finlynq란?",
+        "apiGuide": "MCP 및 API 가이드",
+        "releases": "릴리스",
+        "glossary": "용어집",
+        "blog": "블로그",
+        "hosting": "호스팅",
+        "cloud": "클라우드(무료)",
+        "selfHosted": "셀프 호스팅",
+        "docker": "Docker 이미지",
+        "allComparisons": "전체 비교",
+        "vs": "Finlynq와 {name} 비교",
+        "community": "커뮤니티",
+        "discussions": "토론",
+        "terms": "이용약관",
+        "rights": "© {year} Finlynq · 모든 권리 보유.",
+        "mcpPowered": "MCP 기반"
+      }
+    },
+    "selfHosted": {
+      "title": "셀프 호스팅 설정",
+      "intro": "내 인프라에서 Finlynq를 실행하세요. 앱과 PostgreSQL 모두 Docker에서 실행되며, 민감한 필드는 계정 비밀번호에서 파생된 사용자별 키로 암호화해 저장해요.",
+      "quickStart": "Docker Compose로 빠르게 시작하기",
+      "thenOpen": "그런 다음 <c>http://localhost:3000</c>을 열고 계정을 등록하세요. 먼저 할 일이 하나 있어요. 컨테이너를 localhost 외부에 공개하기 전에 PostgreSQL 기본 비밀번호와 <c>PF_JWT_SECRET</c>을 변경하세요.",
+      "whatYouGet": "제공되는 기능",
+      "get1": "독립형 Docker Compose. 앱과 PostgreSQL뿐, 외부 의존성은 없어요",
+      "get2": "거래 텍스트 필드(수취인, 메모, 태그, 보유 종목) 봉투 암호화",
+      "get3": "AI 어시스턴트(Claude 등)를 연결하는 MCP 서버",
+      "get4": "컨테이너 시작 시 스키마 자동 마이그레이션",
+      "envVars": "환경 변수",
+      "envDatabase": "<c>DATABASE_URL</c>: PostgreSQL 연결 문자열(필수)",
+      "envJwt": "<c>PF_JWT_SECRET</c>: JWT 서명 시크릿, 32자 이상의 무작위 값(필수)",
+      "envPepper": "<c>PF_PEPPER</c>: scrypt 비밀번호 처리에 쓰는 페퍼, 32자 이상(프로덕션에서 필수)",
+      "envStaging": "<c>PF_STAGING_KEY</c>: 이메일로 들어와 대기 중인 거래를 래핑하는 키, 32자 이상(프로덕션에서 필수)",
+      "envPort": "<c>PORT</c>: 서버 포트(기본값 <c>3000</c>)",
+      "security": "<b>보안 안내:</b> 봉투 암호화 DEK는 scrypt를 통해 계정 비밀번호에서 파생돼요. 비밀번호를 잊으면 재설정 과정에서 데이터가 모두 지워지고 새 DEK가 발급돼요. 백도어는 없어요. 그러니 설정 → 개인정보 및 백업 패널에서 가끔 데이터를 백업하세요."
+    },
+    "signIn": {
+      "titleRegister": "무료 Finlynq 계정 만들기",
+      "titleForgot": "비밀번호 재설정",
+      "titleLogin": "다시 오신 것을 환영해요",
+      "introRegister": "가입하고 기록은 여기서, 분석은 어디서나 하세요. 어떤 기기에서든 내 데이터를 이용할 수 있어요.",
+      "introForgot": "계정에 등록된 이메일을 입력하면 새 비밀번호를 설정할 수 있는 링크를 보내 드려요.",
+      "introLogin": "계정에 로그인하세요. 어떤 기기에서든 내 데이터를 이용할 수 있어요.",
+      "freeForever": "영원히 무료. AGPL v3. 내 비밀번호로 암호화.",
+      "registrationClosed": "이 서버에서는 가입을 받지 않아요. 계정이 필요하면 관리자에게 문의하세요.",
+      "resetDone": "비밀번호를 재설정했어요. 새 비밀번호로 로그인해 처음부터 다시 시작하세요.",
+      "sessionLocked": "일정 시간 활동이 없어 세션이 잠겼어요. 데이터 잠금을 해제하려면 다시 로그인하세요.",
+      "mfaTitle": "2단계 인증",
+      "mfaRecoveryHelp": "복구 코드 중 하나를 입력하세요. 각 코드는 한 번만 사용할 수 있어요.",
+      "mfaCodeHelp": "인증 앱의 6자리 코드를 입력하세요.",
+      "mfaRecoveryLabel": "복구 코드",
+      "mfaCodeLabel": "인증 앱 코드",
+      "mfaUseCode": "인증 앱 코드 사용",
+      "mfaUseRecovery": "대신 복구 코드 사용",
+      "verifying": "확인 중...",
+      "verify": "확인",
+      "demoPrefilled": "데모 로그인 정보가 미리 채워져 있어요. <b>로그인</b>을 클릭하면 공개 데모로 들어가요. 데이터는 매일 밤 초기화돼요.",
+      "signIn": "로그인",
+      "createAccount": "계정 만들기",
+      "signingIn": "로그인 중...",
+      "creatingAccount": "계정 만드는 중...",
+      "displayName": "표시 이름",
+      "displayNamePlaceholder": "이름(선택)",
+      "username": "사용자 이름",
+      "usernamePlaceholder": "예: cool-dragon-99 또는 anon@madeup.fake",
+      "usernameHelp": "3~254자. 영문자, 숫자, <c>. @ + _ -</c>를 쓸 수 있어요. 데이터가 유출되더라도 신원이 드러나지 않을 이름을 고르세요.",
+      "checking": "확인 중…",
+      "available": "사용 가능",
+      "unavailable": "사용 불가",
+      "identifier": "사용자 이름 또는 이메일",
+      "identifierPlaceholder": "사용자 이름 또는 you@example.com",
+      "email": "이메일",
+      "optional": "(선택)",
+      "emailHelp": "비밀번호 재설정에만 사용해요. 비워 두면 완전한 제로 지식이 되지만, 비밀번호를 잊었을 때 복구할 방법이 없어요.",
+      "password": "비밀번호",
+      "forgot": "비밀번호를 잊으셨나요?",
+      "passwordPlaceholderNew": "12자 이상",
+      "passwordPlaceholder": "비밀번호",
+      "acknowledge": "이해했어요. Finlynq는 모든 것을 내 비밀번호로 암호화하며, 복구 키는 없어요. 비밀번호를 잊으면 모든 데이터를 잃게 돼요. 이메일이 없으면 비밀번호 재설정조차 전혀 할 수 없어요.",
+      "passkeyButton": "패스키로 로그인",
+      "passkeyNeedsPassword": "패스키를 확인했어요. 이 브라우저에서 데이터 잠금을 해제하려면 비밀번호를 한 번 입력하세요. 그다음부터 여기서는 패스키만으로 충분해요.",
+      "justLooking": "둘러보기만 하시나요? <demo>클릭 한 번으로 데모 보기</demo>. 가입 불필요, 매일 밤 초기화돼요.",
+      "forgotForm": {
+        "sentTitle": "이메일을 확인하세요",
+        "sentMessage": "해당 이메일로 등록된 계정이 있다면 비밀번호 재설정 링크를 보냈어요.",
+        "sentHelp": "링크는 1시간 동안 유효해요. 메일이 오지 않으면 스팸함을 확인하거나 새 링크를 요청하세요.",
+        "back": "로그인으로 돌아가기",
+        "warning": "Finlynq는 내 비밀번호로 데이터를 암호화하므로 아무도(저희조차도) 복구할 수 없어요. 비밀번호를 재설정하면 <b>계정의 모든 데이터가 지워지고</b>, 같은 사용자 이름과 이메일로 처음부터 다시 시작하게 돼요. 아직 로그인할 수 있다면 재설정하지 말고 설정에서 비밀번호를 변경하세요.",
+        "emailHelp": "가입할 때 입력한 이메일이에요. 이메일 없이 사용자 이름만으로 만든 계정은 재설정하거나 복구할 수 없어요. 새 계정을 만드세요.",
+        "sending": "보내는 중...",
+        "send": "재설정 링크 보내기"
+      },
+      "errors": {
+        "generic": "문제가 발생했어요. 다시 시도해 주세요.",
+        "loginFailed": "로그인하지 못했어요",
+        "badCredentials": "사용자 이름 또는 비밀번호가 올바르지 않아요.",
+        "tooManyAttempts": "시도 횟수가 너무 많아요. 나중에 다시 시도하세요.",
+        "unlockFailed": "암호화된 데이터의 잠금을 해제할 수 없어요. 고객 지원에 문의하세요.",
+        "verificationFailed": "확인하지 못했어요",
+        "badCode": "인증 코드가 올바르지 않아요.",
+        "tooManyCodes": "잘못된 인증 코드를 너무 많이 입력했어요. 다시 로그인하세요.",
+        "signInExpired": "이 로그인은 만료됐어요. 다시 로그인하세요.",
+        "registrationFailed": "가입하지 못했어요",
+        "needAcknowledge": "이메일이 없으면 잊어버린 비밀번호를 복구할 방법이 없어요. 계속하려면 확인란을 선택하세요.",
+        "usernameFormat": "사용자 이름은 3~254자여야 하며 영문 소문자, 숫자, ‘.’, ‘@’, ‘+’, ‘_’, ‘-’만 쓸 수 있어요.",
+        "usernameReserved": "사용할 수 없도록 예약된 사용자 이름이에요.",
+        "usernameTaken": "이미 사용 중인 사용자 이름이에요.",
+        "emailTaken": "이 이메일로 등록된 계정이 이미 있어요.",
+        "passkeyCancelled": "패스키 요청이 취소되었어요.",
+        "passkeyFailed": "패스키로 로그인하지 못했어요. 다시 시도하거나 비밀번호로 로그인하세요.",
+        "resetFailed": "재설정 이메일을 보내지 못했어요. 다시 시도하세요.",
+        "passwordShort": "비밀번호는 12자 이상이어야 해요",
+        "passwordWeak": "비밀번호가 너무 약해요. 소문자, 대문자, 숫자, 기호 중 3가지 이상을 섞어 쓰세요.",
+        "invalidEmail": "이메일 주소가 올바르지 않아요"
+      }
+    },
+    "guide": {
+      "title": "AI 연결하기",
+      "subtitle": "Claude, ChatGPT, Gemini, Cursor, Windsurf 등 모든 MCP 클라이언트에서 내 재정에 대해 물어보세요.",
+      "status": {
+        "checking": "MCP 서버 확인 중…",
+        "connected": "MCP 서버가 실행 중이에요. 연결할 수 있어요",
+        "disconnected": "MCP 서버에 연결할 수 없어요. 앱이 실행 중인가요?"
+      },
+      "setup": "설정 방법",
+      "customTab": "사용자 지정 / 로컬 LLM",
+      "clickToCopy": "클릭해서 복사",
+      "clickToCopyPrompt": "클릭해서 프롬프트 복사",
+      "copyToClipboard": "클립보드에 복사",
+      "youreConnected": "연결됐어요!",
+      "fields": {
+        "name": "이름",
+        "serverUrl": "서버 URL",
+        "signIn": "로그인 방식",
+        "signInHelp": "Claude가 감지한 값을 그대로 두세요. OAuth가 처리해요",
+        "connectionUrl": "연결(서버 URL)",
+        "authentication": "인증",
+        "oauthNoKey": "OAuth, API 키를 붙여 넣을 필요 없음"
+      },
+      "claude": {
+        "easyTitle": "가장 쉬운 연결 방법",
+        "easyText": "설정 파일도, 붙여 넣을 API 키도 없어요. 클릭하고 로그인한 뒤 승인하면 끝. 1분도 걸리지 않아요. 한 번만 연결하면 claude.ai, Claude 데스크톱 앱, Claude iOS / Android 앱에서 모두 쓸 수 있어요.",
+        "openTitle": "Claude의 커넥터 열기",
+        "openText": "<a>claude.ai/customize/connectors</a>로 이동하거나 Claude 앱에서 <b>Customize → Connectors</b>를 선택하세요. 사이드바에 <b>Plugins</b>가 대신 보이면 그것을 여세요.",
+        "customTitle": "Add를 선택한 다음 Add custom connector 선택",
+        "customText": "Claude 목록에 있는 Finlynq 항목은 finlynq.com에 연결되므로, 내 서버는 URL로 추가해요. Claude가 인터넷에서 HTTPS로 그 서버에 접속할 수 있어야 해요.",
+        "detailsTitle": "커넥터 정보 입력",
+        "addConnect": "<b>Add</b>를 클릭한 다음 <b>Connect</b> 클릭",
+        "approve": "Finlynq가 승인 페이지를 열어요. 로그인하라는 메시지가 나오면 로그인한 다음 <b>Allow</b>를 클릭해 접근을 허용하세요.",
+        "searchTitle": "Finlynq를 검색해서 열기",
+        "searchText": "Finlynq는 Claude의 커넥터 목록에 있어서 URL을 붙여 넣을 필요가 없어요.",
+        "cantFind": "목록에서 찾을 수 없나요?",
+        "cantFindText": "같은 페이지에서 <b>Add</b>, <b>Add custom connector</b>를 차례로 선택하고 다음을 입력하세요:",
+        "connectTitle": "<b>Connect to Claude</b>(또는 <b>Add</b>) 클릭",
+        "teamNote": "Claude Team 또는 Enterprise 요금제에서는 소유자가 먼저 조직에 Finlynq를 추가해야 해요.",
+        "connectedText": "이제 모든 Claude 대화에서 Finlynq 도구를 쓸 수 있어요. 다음 중 하나를 시도해 보세요:",
+        "tryPerformance": "내 투자 포트폴리오 성과를 보여 줘",
+        "tryRecord": "어제 Starbucks에서 쓴 $45를 기록해 줘",
+        "tryNetWorth": "지금 내 순자산은 얼마야?",
+        "privacy": "<b>개인정보 안내:</b> Claude Web은 OAuth 2.1을 사용하므로 Finlynq 암호문구와 재무 데이터는 Anthropic에 절대 공유되지 않아요. 도구 응답(조회 결과)만 Claude 서버를 거쳐요."
+      },
+      "desktop": {
+        "introTitle": "한 줄 추가하고, 브라우저에서 OAuth",
+        "introText": "Claude Web 단계로 추가한 커넥터는 데스크톱 앱에서도 작동하니 그쪽부터 시작하세요. 이 설정 파일은 홈 네트워크에 있는 서버처럼 Claude가 인터넷에서 접속할 수 없는 서버에 사용하세요. 앱이 <c>mcp-remote</c>를 실행해 Finlynq와 연결하고, 승인할 수 있도록 브라우저 창을 열어요. <b>설정 파일에는 API 키가 들어가지 않아요</b>. 토큰은 동의 화면에서 발급돼요. stdio만 지원하는 다른 클라이언트에도 같은 방법을 쓸 수 있어요.",
+        "openTitle": "설정 파일 열기",
+        "openText": "Claude Desktop에서 <b>Settings → Developer → Edit Config</b>로 이동하면 <c>claude_desktop_config.json</c>이 열려요.",
+        "addTitle": "Finlynq 서버 추가",
+        "httpNote": "이 인스턴스는 일반 <c>http://</c>로 제공되기 때문에 <c>--allow-http</c>가 포함되어 있어요. HTTPS로 바꾼 뒤에는 삭제하세요.",
+        "httpsNote": "추가 플래그는 필요 없어요. <c>--static-oauth-client-metadata</c>나 <c>--resource</c>는 <b>필요하지 않아요</b>. 예전에 쓰던 우회 방법으로, 이제는 쓰지 않아도 돼요.",
+        "restartTitle": "Claude Desktop을 다시 시작하고 승인하기",
+        "restartText": "앱을 종료했다가 다시 여세요(창 새로 고침만으로는 부족해요). 브라우저 탭에 Finlynq 승인 페이지가 열려요. 로그인하라는 메시지가 나오면 로그인하고 <b>Allow</b>를 클릭하세요. 승인된 토큰은 <c>~/.mcp-auth</c>에 캐시되므로 한 번만 하면 돼요.",
+        "connectedText": "Finlynq 도구는 채팅 입력창의 도구 아이콘 아래에 표시돼요. 보이지 않으면 아래 문제 해결 섹션을 확인하세요.",
+        "reconnect": "<b>업그레이드 후 다시 연결하나요?</b> 먼저 <c>~/.mcp-auth</c>를 삭제하세요. 이전 연결의 클라이언트 등록 정보가 캐시되어 있어서, 오래된 항목이 남아 있으면 서버를 고친 뒤에도 예전의 잘못된 핸드셰이크가 계속될 수 있어요."
+      },
+      "chatgpt": {
+        "introTitle": "같은 서버, 수정 없이 그대로",
+        "introText": "ChatGPT의 Apps SDK는 Claude와 같은 MCP 표준을 기반으로 하므로 똑같은 Finlynq 서버 URL을 쓸 수 있어요. 웹에서 Finlynq를 사용자 지정 MCP 서버로 추가하면 돼요. OpenAI에 따르면 이 기능은 ChatGPT Business, Enterprise, Edu 워크스페이스에 제공되며, 관리자가 대신 추가해야 할 수도 있어요. 옵션이 보이지 않으면 요금제나 워크스페이스에 포함되지 않은 것일 수 있어요.",
+        "openTitle": "Plugins 열기",
+        "openText": "ChatGPT 웹에서 <b>Plugins</b>(<b>chatgpt.com/plugins</b>)를 여세요.",
+        "addTitle": "사용자 지정 MCP 서버 추가",
+        "addText": "<b>더하기 버튼</b>을 클릭한 다음 <b>Add custom MCP server</b>를 클릭하세요.",
+        "detailsTitle": "서버 정보 입력",
+        "createTitle": "플러그인을 만들고 승인하기",
+        "createText": "사용자 지정 서버에 관한 ChatGPT의 안내에 동의하고 <b>Create as a plugin</b>을 클릭하세요. ChatGPT가 Finlynq 승인 페이지를 열면, 필요한 경우 로그인한 다음 <b>Allow</b>를 클릭하세요. 이제 채팅에서 Finlynq 도구를 쓸 수 있어요.",
+        "directory": "이렇게 <b>내 ChatGPT를 연결하는 것</b>은 Finlynq를 ChatGPT 앱 디렉터리에 <b>게시하는 것</b>(심사를 거치는 제출)과는 별개예요. 직접 사용하는 데는 위 단계만으로 충분해요."
+      },
+      "gemini": {
+        "introTitle": "같은 서버, 두 가지 연결 방법",
+        "introText": "Gemini 웹 앱은 Finlynq를 사용자 지정 앱으로 연결하고, Gemini CLI는 터미널에서 연결해요. 둘 다 같은 Finlynq 서버 URL을 사용하고 OAuth로 로그인해요.",
+        "appTitle": "Gemini 앱(웹에서 설정, 이후 휴대폰에서도)",
+        "appText": "현재 Google은 미국에 거주하는 만 18세 이상이고, 언어가 영어이며, Gemini 기록을 켜 둔 개인 Google 계정(직장 또는 학교 계정 제외) 사용자에게만 사용자 지정 앱을 제공해요. 앱은 웹에서 추가하고, 연결한 뒤에는 Gemini 모바일 앱에서도 쓸 수 있어요.",
+        "openTitle": "Connected Apps 열기",
+        "openText": "<b>gemini.google.com</b>에서 아래쪽의 <b>Settings</b>를 클릭한 다음 <b>Connected Apps</b>를 클릭하세요. 보이지 않으면 <b>Personal Intelligence</b>, <b>Connected Apps</b>를 차례로 클릭하세요.",
+        "pasteTitle": "<b>Custom apps</b>에서 <b>Add a custom app</b>을 클릭하고 서버 URL 붙여 넣기",
+        "pasteText": "<b>Advanced features</b>는 그대로 두세요. Finlynq가 Gemini를 자동으로 등록하므로 입력할 클라이언트 ID나 시크릿이 없어요.",
+        "nextTitle": "<b>Next</b>를 클릭하고 승인하기",
+        "nextText": "Gemini가 Finlynq 승인 페이지를 열어요. 로그인하라는 메시지가 나오면 로그인한 다음 <b>Allow</b>를 클릭하세요.",
+        "cliAddTitle": "터미널에서 Finlynq 추가",
+        "cliSignInTitle": "로그인",
+        "cliSignInText": "<c>gemini</c>를 시작하고 <c>/mcp auth finlynq</c>를 실행하세요. 브라우저 창에 Finlynq 승인 페이지가 열리면 <b>Allow</b>를 클릭하세요. <c>/mcp</c>를 실행하면 Finlynq 도구를 볼 수 있어요.",
+        "cliKeyTitle": "또는 API 키 사용: <c>~/.gemini/settings.json</c>에 다음을 추가",
+        "cliKeyText": "<c>url</c>이 아니라 <c>httpUrl</c>을 사용하세요. Gemini CLI에서 <c>url</c>은 예전 SSE 전송 방식이에요."
+      },
+      "cursor": {
+        "intro": "Cursor는 설정에서 MCP를 지원해요. Finlynq를 MCP 서버로 추가하세요.",
+        "openTitle": "Cursor 설정 열기",
+        "openText": "Cursor → Settings → Cursor Settings → MCP로 이동하세요",
+        "addTitle": "<c>~/.cursor/mcp.json</c>에 추가",
+        "enableTitle": "서버 켜기",
+        "enableText": "Cursor의 MCP 설정 패널에서 “finlynq”를 켜고 창을 새로 고치세요."
+      },
+      "cline": {
+        "intro": "Cline은 MCP 서버를 지원하는 VS Code 확장 프로그램이에요. Claude, GPT-4, 로컬 모델과 함께 쓸 수 있어요.",
+        "installTitle": "VS Code Marketplace에서 Cline 설치",
+        "installText": "VS Code 확장 패널에서 “Cline”을 검색해 설치하세요.",
+        "openTitle": "Cline의 MCP Servers 패널 열기",
+        "openText": "사이드바의 Cline 아이콘 → “MCP Servers” → “Add Server”를 클릭하세요.",
+        "urlTitle": "HTTP 전송 방식에 이 URL 입력"
+      },
+      "windsurf": {
+        "intro": "Windsurf(Codeium 제작)는 설정 파일로 MCP 서버를 지원해요. Finlynq를 추가하면 AI 코딩 어시스턴트에서 내 재정을 조회할 수 있어요.",
+        "openTitle": "Windsurf MCP 설정 열기",
+        "keyNote": "<c>YOUR_API_KEY</c>를 <a>설정 → 계정 및 보안</a>에서 만든 키로 바꾸세요.",
+        "reloadTitle": "Windsurf 새로 고침",
+        "reloadText": "Command Palette를 열고 <b>Windsurf: Reload MCP Servers</b>를 선택하세요. 새 대화를 시작하면 Cascade에 Finlynq 도구가 나타나요."
+      },
+      "custom": {
+        "intro": "MCP 호환 클라이언트라면 HTTP나 stdio로 연결할 수 있어요. 로컬 LLM, 사용자 지정 에이전트, 개발자 도구에 사용하세요.",
+        "httpTitle": "HTTP 전송 방식(권장)",
+        "httpText": "Streamable HTTP를 지원하는 모든 MCP 클라이언트에서 작동해요:",
+        "stdioTitle": "Stdio 전송 방식(셀프 호스팅 전용)",
+        "stdioText": "셀프 호스팅 환경용이에요. 먼저 MCP 서버를 빌드해야 해요:",
+        "build": "서버 빌드: pf-app 디렉터리에서 <c>npm run build:mcp</c>를 실행하세요.",
+        "windsurf": "<b>Windsurf:</b> 단계별 설정 방법은 전용 <tab>Windsurf 탭</tab>을 확인하세요."
+      },
+      "prompts": {
+        "title": "프롬프트 예시",
+        "text": "프롬프트를 클릭해 복사한 다음 AI 어시스턴트에 붙여 넣으세요.",
+        "categories": {
+          "spending": "지출",
+          "budget": "예산",
+          "netWorth": "순자산",
+          "goals": "목표",
+          "investments": "투자",
+          "insights": "인사이트",
+          "cashFlow": "현금 흐름"
+        },
+        "groceries": "지난달에 식료품에 얼마 썼어?",
+        "topCategories": "올해 지출이 가장 많았던 카테고리 5개는 뭐야?",
+        "budgetTrack": "이번 달 예산대로 잘 쓰고 있어?",
+        "budgetOver": "예산을 초과한 카테고리와 여유가 있는 카테고리는 뭐야?",
+        "netWorthNow": "지금 내 순자산은 얼마야?",
+        "netWorthChange": "지난 6개월 동안 내 순자산이 어떻게 변했어?",
+        "emergencyFund": "비상금 목표까지 얼마나 남았어?",
+        "goalsFirst": "이번 달에는 어떤 목표를 우선해야 해?",
+        "return": "올해 내 포트폴리오 수익률은 얼마야?",
+        "unusual": "내가 확인해야 할 이상한 거래가 있어?",
+        "subscriptions": "다시 생각해 볼 만한 구독은 뭐가 있어?",
+        "bills": "앞으로 30일 안에 내야 할 청구서는 뭐야?"
+      },
+      "flows": {
+        "title": "전체 과정 체험하기",
+        "text": "아래 내용 중 하나를 Claude에 붙여 넣으면 미리보기 / 확인 / 실행 과정을 처음부터 끝까지 볼 수 있어요. Claude는 파괴적인 작업을 확정하기 전에 항상 물어봐요.",
+        "youConfirm": "(내가 확인)",
+        "onePerStrategy": "(전략마다 하나씩)",
+        "import": {
+          "title": "CSV에서 한 달 치 거래 가져오기",
+          "prompt": "방금 12월 BMO 명세서를 업로드했어. 미리 보여 주고 중복을 표시해 줘. 문제없어 보이면 그대로 가져와 줘."
+        },
+        "subscriptions": {
+          "title": "구독을 한 번에 찾아서 추가하기",
+          "prompt": "내 거래를 살펴보고 구독 목록에 빠진 정기 결제가 있는지 찾아 줘. 후보를 신뢰도 점수와 함께 보여 주고, 80% 이상 확실한 건 추가해 줘."
+        },
+        "refinance": {
+          "title": "모든 대출의 상환 계획 다시 짜기",
+          "prompt": "내 대출을 불러온 다음, 매달 $500를 빚 갚는 데 더 쓸 수 있다고 가정하고 눈사태 방식과 눈덩이 방식 상환 계획을 비교해 줘. 어느 쪽이 빚을 더 빨리 다 갚아?"
+        },
+        "uber": {
+          "title": "1년 치 Uber 결제 정리하기",
+          "prompt": "지난달 이전의 Uber 결제는 모두 외식이 아니라 교통으로 분류해야 해. 먼저 미리 보여 주고 몇 행이 바뀌는지 알려 줘."
+        }
+      },
+      "groups": {
+        "title": "Claude가 할 수 있는 일",
+        "text": "아래는 기능별 묶음이에요. 도구 이름별 전체 목록(도구별 분류, 전송 방식, OAuth 범위 포함)은 <a>전체 MCP 도구 카탈로그</a>에서 확인하세요. JSON Schema로 보려면 <c>/api-docs</c> / <c>/.well-known/mcp.json</c>을 이용하세요.",
+        "import": {
+          "title": "거래 가져오기(CSV / OFX)",
+          "blurb": "업로드 버튼으로 CSV나 OFX 파일을 Finlynq에 올린 다음 나머지는 Claude에게 맡기세요. Claude가 대기 중인 업로드를 나열하고 중복 감지가 포함된 미리보기를 보여 주며, 내가 확인한 뒤에만 확정해요.",
+          "example": "대기 중인 CSV 가져오기를 미리 보여 주고, 확정하기 전에 중복을 알려 줘."
+        },
+        "bulk": {
+          "title": "일괄 정리",
+          "blurb": "여러 거래의 카테고리와 태그를 한 번에 바꾸거나 삭제하세요. 모든 일괄 작업은 두 단계로 진행돼요. 먼저 미리보기가 샘플과 서명된 확인 토큰을 반환하고, 그다음 실행 호출이 작업을 확정해요. 토큰은 정확히 그 작업 내용에만 유효하므로 Claude가 확인을 건너뛸 수 없어요.",
+          "example": "최근 90일 동안의 Starbucks 거래를 모두 커피로 다시 분류해 줘."
+        },
+        "subscriptions": {
+          "title": "구독 찾기 및 관리",
+          "blurb": "거래 내역에서 정기 결제를 감지한 다음, 채팅을 벗어나지 않고 구독을 추가, 업데이트(상태로 일시 중지/재개/해지), 삭제하세요.",
+          "example": "내 구독을 찾아서 확실한 것만 추가해 줘."
+        },
+        "loans": {
+          "title": "대출 관리와 상환 계획",
+          "blurb": "잔액을 추적하고, 상환 일정을 만들고, 모든 대출에 대해 눈사태 방식과 눈덩이 방식 상환 계획을 비교하세요.",
+          "example": "매달 $300를 더 낼 때의 눈사태 방식 상환 계획을 보여 줘."
+        },
+        "fx": {
+          "title": "환전 계산",
+          "blurb": "현재 또는 과거 환율을 물어보고, 통화 간 금액을 환산하고, 장부 정리용으로 나만의 환율을 고정하세요.",
+          "example": "지난 급여일 환율로 1,200 USD는 몇 CAD야?"
+        },
+        "splits": {
+          "title": "거래 분할",
+          "blurb": "거래 하나를 여러 카테고리로 나누세요. 생활용품이 섞인 $200 장보기나, 식품과 전자제품을 함께 산 Costco 결제에 유용해요.",
+          "example": "지난번 Costco 결제를 분할해 줘: 식료품 $120, 생활용품 $60, 전자제품 $40."
+        },
+        "rules": {
+          "title": "규칙 관리",
+          "blurb": "자동 분류 규칙을 만들고, 나열하고, 순서를 바꾸고, 테스트하고, 삭제하세요. 적용하기 전에 어떤 규칙이든 과거 거래로 미리 시험해 볼 수 있어요.",
+          "example": "“SHELL”이 들어간 건 모두 주유비로 분류하는 규칙을 만들고, 먼저 어떤 거래가 해당되는지 보여 줘."
+        },
+        "portfolio": {
+          "title": "포트폴리오 보유 종목",
+          "blurb": "포트폴리오 종목을 직접 만들고, 이름을 바꾸고, 옮기고, 삭제하세요(CSV/ZIP 가져오기에서는 자동으로 만들어지지만, 개별 작업에는 이 도구가 필요해요). 포트폴리오 지표, 성과, 개별 종목 심층 분석, 리밸런싱/벤치마크 인사이트를 위한 읽기 도구도 있어요. 이름을 바꾸면 모든 거래에 자동으로 반영되고, 종목을 삭제해도 거래는 그대로 남으며 종목 연결만 해제돼요.",
+          "example": "내 RRSP에 “VEQT.TO”를 새 보유 종목으로 추가하고, Apple 종목을 TFSA로 옮겨 줘."
+        },
+        "accounts": {
+          "title": "계좌와 별칭",
+          "blurb": "계좌를 추가하거나 업데이트하세요. 짧은 별칭(예: 카드 끝 4자리나 영수증 표기)도 지정할 수 있어서, 원본 문서에 정식 이름이 없어도 Claude가 거래를 맞는 계좌에 연결할 수 있어요. 모든 쓰기 도구의 계좌 매개변수는 계좌 이름은 비슷하게만 맞아도 찾고 별칭은 정확히 일치해야 찾으므로, 둘 중 아무거나 전달하면 돼요.",
+          "example": "“Visa ending 4242”라고 적힌 영수증을 보내면 내 Chase Sapphire 계좌에 기록하고, 별칭을 “4242”로 설정해 줘."
+        },
+        "suggest": {
+          "title": "수취인 / 카테고리 제안",
+          "blurb": "거래를 기록하기 전에, 내 규칙과 내역을 바탕으로 알맞은 카테고리와 태그를 추측해 달라고 Claude에게 요청하세요.",
+          "example": "“TIM HORTONS #4412”에서 결제한 $7.40를 입력하려고 해. 어떤 카테고리가 맞아?"
+        },
+        "reads": {
+          "title": "조회와 대시보드",
+          "blurb": "잔액, 순자산, 예산, 목표, 지출 추세, 손익계산서, 건강 점수, 주요 알림, 주간 요약, 현금 흐름 예측, 이상 거래. 모든 대시보드를 자연어로 조회할 수 있어요. 포트폴리오 지표는 위의 “포트폴리오 보유 종목” 카드에 있어요.",
+          "example": "이번 주를 요약해 줘: 지출, 순자산 변화, 그리고 특이한 점."
+        },
+        "safety": "<b>파괴적인 작업을 안전하게 지키는 방법:</b> 일괄 업데이트, 삭제, 가져오기, 구독 감지는 모두 미리보기 → 확인 → 실행 방식을 사용해요. 미리보기는 정확히 그 작업 내용에만 유효한 서명된 토큰을 반환하고, 토큰이 일치하지 않으면 실행 단계가 거부돼요. Claude는 미리보기를 건너뛸 수 없고, 단계 사이에 내용을 바꾸면 토큰이 무효가 돼요."
+      },
+      "help": {
+        "title": "문제 해결",
+        "text": "AI 어시스턴트를 Finlynq에 연결할 때 자주 생기는 문제와 해결 방법이에요. 항목을 클릭하면 펼쳐져요.",
+        "stuckQ": "“Failed to connect”가 표시되거나 OAuth 과정이 멈춤",
+        "stuckA": "커넥터 연결을 해제하고(<b>Customize → Connectors → Finlynq → Disconnect</b>) Claude에서 OAuth 과정을 다시 시작하세요. 가장 흔한 원인은 Finlynq 배포 후 세션이 만료된 것이에요. 보안을 위해 릴리스마다 <c>DEPLOY_GENERATION</c>을 교체하므로 사용 중이던 토큰은 강제로 로그아웃돼요. OAuth를 다시 진행하면 몇 초 만에 복구돼요.",
+        "e401Q": "<q>/api/mcp</q>에서 <q>HTTP 401 Unauthorized</q> 반환",
+        "e401A": "Bearer 토큰이 만료되었거나 없어요. Claude.ai 웹에서는 <b>Customize → Connectors</b>에서 Finlynq를 다시 연결하세요. Claude Desktop(<c>mcp-remote</c>를 통해 OAuth로 인증)에서는 <c>~/.mcp-auth</c>를 삭제하고 앱을 다시 시작해 승인을 다시 진행하세요. API 키 인증을 쓰는 Cursor / Windsurf에서는 <a>finlynq.com/settings/account</a>에서 새 키를 만들어 클라이언트 설정의 이전 키와 바꾸세요.",
+        "loopQ": "클라이언트가 승인을 계속 반복하고 연결되지 않음",
+        "loopA1": "증상: 브라우저에서 승인 페이지가 계속 열리고 매번 성공하지만 도구가 나타나지 않아요. <c>mcp-remote</c> 로그에는 <c>_startOrAuthSse</c>에서 <c>UnauthorizedError</c>가 반복돼요.",
+        "loopA2": "이 문제는 <b>서버 측 버그</b>였고 2026-07-24에 수정했어요(<a>#318</a>). <c>GET /api/mcp</c>가 모든 요청에 401로 응답했고, 클라이언트는 이를 “자격 증명 거부”로 받아들여 끝없이 재시도했어요. 이제는 올바르게 <c>405 Method Not Allowed</c>를 반환해요.",
+        "loopA3": "<b>셀프 호스팅 중이라면:</b> 이 날짜 이후에 빌드된 이미지로 업그레이드한 다음 <c>~/.mcp-auth</c>를 삭제하고 클라이언트를 다시 시작하세요. 캐시된 클라이언트 등록 정보는 수정 이전의 것이라, 남아 있으면 수정 효과가 가려져요. <c>--static-oauth-client-metadata</c>나 <c>--resource</c>는 필요하지 않을 거예요. 가이드를 보고 추가했다면 이제 삭제해도 돼요.",
+        "localhostQ": "셀프 호스팅: 클라이언트는 연결되지만 로그인 페이지가 <q>localhost</q>를 가리킴",
+        "localhostA": "<c>APP_URL</c>을 공개 오리진으로 설정하고 다시 시작하세요. OAuth 발급자는 오직 이 값으로 정해지므로, 설정하지 않으면 서버가 디스커버리 문서에 <c>http://localhost:3000</c>을 알려요. 이 주소는 같은 컴퓨터에서는 작동하지만 다른 곳에서는 모두 실패해요. 클라이언트 설정으로는 해결할 수 없고 서버에서 고쳐야 해요.",
+        "scopesQ": "내 클라이언트는 어떤 권한을 받나요?",
+        "scopesA1": "범위는 두 가지예요. <c>mcp:read</c>는 읽기 전용 도구용이고, <c>mcp:write</c>는 생성, 편집, 삭제하는 모든 도구용이에요. 쓰기에는 읽기가 포함돼요.",
+        "scopesA2": "<b>범위를 요청하지 않는</b> 클라이언트는 둘 다 받아요(기본값). 동의 화면은 승인하기 전에 무엇이 허용되는지 항상 정확히 보여 줘요. <c>mcp:read</c>만 요청하면 데이터를 볼 수는 있지만 절대 수정할 수 없는 읽기 전용 토큰을 받아요. 분석만 원한다면 합리적인 선택이에요. 서버가 인식하지 못하는 범위는 거부하지 않고 무시하므로, OIDC 기본값을 보내는 클라이언트도 연결할 수 있어요.",
+        "e403A": "요청의 <c>Origin</c> 헤더가 허용 목록에 없어요. 사용자 지정 MCP 클라이언트는 <c>Origin</c>을 다음 중 하나로 보내야 해요: <c>claude.ai</c>, <c>claude.com</c>, <c>chatgpt.com</c>, <c>cursor.com</c>, <c>windsurf.dev</c>, <c>codeium.com</c>. <c>Origin</c> 헤더를 아예 보내지 않는 CLI 클라이언트는 허용돼요.",
+        "e423A": "현재 세션에 암호화 키(DEK)가 로드되지 않았어요. 오랫동안(2시간 넘게) 활동이 없었거나 Finlynq가 배포된 뒤에 발생해요. finlynq.com에서 로그아웃했다가 다시 로그인해 DEK를 다시 로드한 다음 도구 호출을 재시도하세요.",
+        "holdingsQ": "포트폴리오 분석을 실행하면 “No holdings tracked”가 표시됨",
+        "holdingsA": "공개 데모 계정이라면 포트폴리오 데이터가 매일 밤 다시 만들어지므로, 배포 직후에 조회하면 오래된 캐시가 반환될 수 있어요. 새 채팅을 열고 다시 조회하세요. 내 계정이라면 투자 계좌의 모든 거래가 보유 종목에 연결되어 있는지 확인하세요. Finlynq는 <c>is_investment=true</c> 계좌의 모든 행에 <c>portfolio_holding_id</c>를 요구해요. 현금 쪽 항목은 계좌별 현금 보유분에 자동으로 연결돼요.",
+        "staleQ": "쓰기 후 도구 호출이 “stale data”를 반환함",
+        "staleA": "사용자별 거래 집계 캐시는 MCP로 쓸 때마다 자동으로 무효화돼요. Claude.ai에서 정말로 오래된 데이터가 보이면 로그아웃했다가 다시 로그인해 사용자별 캐시를 지우세요. 대화가 길어져도 결과를 캐시에 보관하지 않으며, 모든 도구 호출은 실제 데이터베이스를 조회해요.",
+        "stdioQ": "셀프 호스팅: stdio MCP가 시작할 때 종료됨",
+        "stdioA": "<c>DATABASE_URL</c>과 <c>PF_USER_ID</c>(<c>users.id</c>의 행과 일치하는 UUID)를 둘 다 설정하세요. stdio 전송 방식에는 HTTP 인증 계층이 없어서 프로세스가 시작될 때 한 사용자에게 고정돼요. <c>PF_USER_ID</c>가 없으면 프로세스가 즉시 종료 코드 1로 종료돼요.",
+        "refusesQ": "셀프 호스팅: stdio가 계좌, 카테고리, 목표, 대출, 구독, 보유 종목의 생성/업데이트를 거부함",
+        "refusesA": "Stream D 4단계 적용(2026-05-03) 이후 이 여섯 테이블에서 평문 이름 열이 물리적으로 삭제되었고, 이름은 DEK로 암호화해 저장해요. stdio 전송 방식에는 DEK가 없어서 쓰기 시 암호화된 이름 필드를 계산할 수 없어요. 이 테이블의 생성/업데이트에는 HTTP MCP 전송 방식이나 Finlynq 웹 화면을 사용하세요. 여섯 테이블의 읽기 도구는 stdio에서도 계속 작동해요(DEK가 없으면 이름이 빈 값을 뜻하는 대시로 표시돼요).",
+        "notListed": "찾는 문제가 없나요? <a>github.com/finlynq/finlynq/issues</a>에서 GitHub issue를 등록하세요. 매일 확인해요."
+      }
     }
   }
 }

@@ -78,7 +78,7 @@ describe("every way in checks the setting", () => {
   });
 
   it("the sign-in page reads the setting and hides sign-up and the demo link", () => {
-    const src = read("src/app/cloud/page.tsx");
+    const src = read("src/components/site/cloud-auth.tsx");
     expect(src).toContain('fetch("/api/auth/registration")');
     expect(src).toMatch(/\{registrationOpen && \(\s*<div className="mb-6 flex rounded-xl/);
     expect(src).toMatch(/\{registrationOpen && \(\s*<p className="mt-6 text-center/);

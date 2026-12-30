@@ -2859,8 +2859,12 @@
         "amountPositive": "Dapat positibong numero ang halaga",
         "pickSourceHolding": "Pumili ng source holding — investment account ang {account}.",
         "pickDestHolding": "Pumili ng destination holding — investment account ang {account}.",
-        "investmentQuantity": "Dapat positibong numero ang dami (shares) para sa transfer ng investment account"
-      }
+        "investmentQuantity": "Dapat positibong numero ang dami (shares) para sa transfer ng investment account",
+        "splitsRemoveFailed": "Hindi naalis ang mga split ({status})."
+      },
+      "removeSplits": "Alisin ang mga split",
+      "splitsRemovedOnSave": "Aalisin ang mga split kapag nag-save ka. Hatiin ulit ang transaksyong ito para mapanatili ang mga ito.",
+      "tags": "Mga Tag"
     },
     "table": {
       "splitBadge": "split",
@@ -2888,7 +2892,11 @@
       "duplicate": "I-duplicate",
       "duplicateTransaction": "I-duplicate ang transaksyon",
       "split": "Hatiin",
-      "delete": "Burahin"
+      "delete": "Burahin",
+      "splitCount": "Split ({count})",
+      "splitCountAria": "{count, plural, one {Hinati sa # bahagi} other {Hinati sa # bahagi}}",
+      "splitNoCategory": "Walang kategorya",
+      "splitPartOf": "sa {total}"
     },
     "splitDialog": {
       "minRows": "Kailangan ng split ng kahit 2 row.",
@@ -3085,7 +3093,8 @@
       "summary": "{count, plural, one {1 row} other {# row}} ang dumating mula sa bank feed, import, Auto-pilot rule{mcp, select, yes { o AI assistant} other {}} mula noong huli kang nag-review, pinakabago muna. Kapag nag-edit ka ng row, mamarkahan din itong na-review.",
       "saveSettingError": "Hindi na-save ang setting na iyon. Subukan ulit.",
       "includeMcp": "Isama ang mga row na idinagdag ng AI assistant",
-      "markAllReviewed": "I-mark lahat na na-review"
+      "markAllReviewed": "I-mark lahat na na-review",
+      "assistantCount": "{count, plural, one {# mula sa mga assistant} other {# mula sa mga assistant}}"
     },
     "deleteDialog": {
       "title": "Burahin ang Transaksyon",
@@ -4001,7 +4010,9 @@
         "group": "Grupo",
         "groupPlaceholder": "hal. Bahay",
         "type": "Uri",
-        "submit": "Magdagdag ng Kategorya"
+        "submit": "Magdagdag ng Kategorya",
+        "groupNew": "Bagong grupo…",
+        "groupNewName": "Pangalan ng bagong grupo"
       },
       "types": {
         "E": "Gastos",
@@ -4025,6 +4036,17 @@
         "groupRequired": "Kailangan ang grupo",
         "createShort": "Hindi nagawa",
         "create": "Hindi nagawa ang kategorya"
+      },
+      "groupNote": {
+        "one": "Isang linya sa budget mo ang {group}, kaya papasok o lalabas sa linyang iyon ang pera ng kategoryang ito, pati sa mga nakaraang buwan.",
+        "both": "Tig-isang linya sa budget mo ang {first} at {second}, kaya lilipat mula sa isa papunta sa isa pa ang pera ng kategoryang ito, pati sa mga nakaraang buwan.",
+        "unknown": "Kung isang linya sa budget mo ang alinman sa dalawang grupo, papasok o lalabas sa linyang iyon ang pera ng kategoryang ito, pati sa mga nakaraang buwan."
+      },
+      "typeNote": {
+        "transactions": "Ang pagpalit ng kategoryang ito mula {from} patungong {to} ay ilalapat sa {count, plural, one {# kasalukuyang transaksyon nito} other {lahat ng # kasalukuyang transaksyon nito}} ({amount}).",
+        "unknown": "Ang pagpalit ng kategoryang ito mula {from} patungong {to} ay ilalapat sa lahat ng kasalukuyang transaksyon nito.",
+        "effect": "{type, select, I {Bibilangin ito ng mga report at budget bilang kita} E {Bibilangin ito ng mga report at budget bilang gastos} other {Hindi na ito bibilangin ng mga report at budget bilang kita o gastos}}, pati sa mga nakaraang buwan.",
+        "budget": "{type, select, R {Hindi na gagamitin ang budget nito; babalik ito kapag ibinalik mo ang uri.} other {Mananatili ang mga halaga ng budget nito.}}"
       }
     },
     "backfill": {
@@ -6572,6 +6594,658 @@
       "additionalTax": "Dagdag na Taunang Buwis",
       "incomeIncrease": "Pagtaas ng Taunang Kita",
       "empty": "Ilagay ang detalye ng kita at i-click ang Kuwentahin ang Epekto"
+    }
+  },
+  "siteShared": {
+    "consent": {
+      "label": "Analytics cookies",
+      "text": "Gumagamit kami ng Google Analytics sa mga pampublikong marketing page namin para malaman kung aling mga post ang nagdadala ng tao rito. Walang kahit anong analytics sa loob mismo ng app, at hindi namin ibinebenta ang data mo kailanman. Puwede kang tumanggi sa ibaba at gagana pa rin nang maayos ang page. <a>Patakaran sa privacy</a>.",
+      "decline": "Tanggihan",
+      "accept": "Tanggapin"
+    },
+    "stores": {
+      "appleLabel": "I-download ang Finlynq sa App Store",
+      "appleSmall": "I-download sa",
+      "googleLabel": "Kunin ang Finlynq sa Google Play",
+      "googleSmall": "Kunin sa"
+    }
+  },
+  "site": {
+    "chrome": {
+      "back": "Bumalik",
+      "language": "Wika",
+      "chooseLanguage": "Pumili ng wika",
+      "englishOnly": "nasa Ingles",
+      "suggest": "Available din sa Filipino ang page na ito.",
+      "suggestAction": "Tingnan sa Filipino",
+      "dismiss": "Isara"
+    },
+    "meta": {
+      "landing": {
+        "title": "Finlynq: open-source na personal finance na may MCP server",
+        "description": "Open-source (AGPL v3) na personal finance na may sariling MCP server. I-track ang pera mo, tapos magtanong kay Claude sa pang-araw-araw na salita.",
+        "ogTitle": "Finlynq: i-track dito ang pera mo, suriin kahit saan",
+        "ogDescription": "Open-source na personal finance na may sariling MCP server. Ikonekta ang Claude, Cursor, o kahit anong AI assistant. Envelope encryption sa bawat user. Mag-self-host o gamitin ang libreng cloud.",
+        "twitterTitle": "Finlynq: i-track dito ang pera mo, suriin kahit saan",
+        "twitterDescription": "Open-source na personal finance na may sariling MCP server. Ikonekta ang kahit anong AI assistant. Mag-self-host o gamitin ang libreng cloud."
+      },
+      "cloud": {
+        "title": "Finlynq cloud: libreng managed personal finance na may MCP",
+        "description": "Mag-sign in o mag-sign up sa libreng managed cloud ng Finlynq. Kapareho ng code ng self-hosted, may MCP server at envelope encryption sa bawat user.",
+        "ogTitle": "Finlynq cloud: libreng managed personal finance",
+        "ogDescription": "Libreng managed na Finlynq, walang infrastructure na aasikasuhin. Kapareho ng features ng self-host, may kasama pang sariling MCP server.",
+        "twitterTitle": "Finlynq cloud: libreng managed personal finance",
+        "twitterDescription": "Libreng managed na Finlynq na may sariling MCP server at envelope encryption sa bawat user."
+      },
+      "selfHosted": {
+        "title": "I-self-host ang Finlynq: Docker Compose at MCP server",
+        "description": "I-self-host ang Finlynq gamit ang Docker Compose. Kapareho ng code ng cloud: MCP server, envelope encryption, PostgreSQL. AGPL v3, walang license fee.",
+        "ogTitle": "I-self-host ang Finlynq gamit ang Docker",
+        "ogDescription": "Patakbuhin ang open-source at MCP-first na personal finance app sa sarili mong hardware. Docker Compose + PostgreSQL. Walang license fee.",
+        "twitterTitle": "I-self-host ang Finlynq gamit ang Docker",
+        "twitterDescription": "Open-source at MCP-first na personal finance sa sarili mong hardware. Docker Compose + PostgreSQL."
+      },
+      "guide": {
+        "title": "Finlynq MCP guide: ikonekta ang Claude, Cursor at Windsurf",
+        "description": "Ikonekta ang MCP server ng Finlynq sa Claude, Cursor, o anumang MCP client gamit ang OAuth 2.1, Bearer key, o stdio. {http} HTTP / {stdio} stdio tool.",
+        "ogTitle": "Finlynq MCP guide: ikonekta ang kahit anong AI assistant sa pananalapi mo",
+        "ogDescription": "I-set up ang Finlynq MCP server sa Claude, ChatGPT, Gemini, Cursor, Windsurf, at iba pa. OAuth 2.1, Bearer key, o stdio.",
+        "twitterTitle": "Gabay sa Finlynq MCP",
+        "twitterDescription": "Ikonekta ang Claude, ChatGPT, Gemini, Cursor, Windsurf at iba pa sa financial data mo sa Finlynq."
+      }
+    },
+    "landing": {
+      "nav": {
+        "home": "Home ng Finlynq",
+        "primary": "Pangunahin",
+        "features": "Features",
+        "how": "Paano ito gumagana",
+        "privacy": "Privacy",
+        "roadmap": "Roadmap",
+        "pricing": "Presyo",
+        "compare": "Ikumpara",
+        "guide": "MCP guide",
+        "login": "Mag-sign in",
+        "signup": "Mag-sign up"
+      },
+      "hero": {
+        "tools": "{http} HTTP / {stdio} stdio na tool · Claude · ChatGPT · Gemini · Cursor · Windsurf · Cline",
+        "mobileTag": "MOBILE",
+        "mobile": "Nasa iOS at Android na",
+        "title": "Pera mo,<br></br> <em>intindi</em> ng<br></br> AI na pinili mo.",
+        "lede": "Naka-encrypt, pribado, at sa iyo. Ikonekta ang bangko mo, idagdag ang Claude o Cursor, at magtanong tungkol sa pera mo sa pang-araw-araw na salita.",
+        "tagline": "Gamitin ang libreng hosted cloud namin, o mag-self-host gamit ang Docker. Pareho lang ang features.",
+        "ctaCloud": "Subukan ang cloud",
+        "ctaDemo": "Subukan ang demo (1 click)",
+        "ctaSelfHost": "Mag-self-host gamit ang Docker",
+        "metaTools": "Mga MCP tool (HTTP)",
+        "metaEncryption": "Encryption",
+        "metaFormats": "Mga import format",
+        "metaOpenSource": "Open source"
+      },
+      "chart": {
+        "netWorth": "NET WORTH",
+        "portfolio": "PORTFOLIO",
+        "spendMtd": "GASTOS NGAYONG BUWAN",
+        "savingsRate": "SAVINGS RATE",
+        "fireTarget": "FIRE TARGET",
+        "title": "Net worth · Huling 12 buwan",
+        "all": "LAHAT",
+        "paycheck": "Sahod",
+        "cash": "Cash",
+        "investments": "Mga Investment",
+        "liabilities": "Mga Liability"
+      },
+      "features": {
+        "tag": "Features",
+        "title": "Lahat ng kailangan mo<br></br> para <em>hawak mo</em> ang pera mo.",
+        "lede": "Kumpleto na: budget, portfolio, goal, loan, at mga tanong na sinasagot ng AI. Walang dashboard na kailangang bantayan, maliban kung gusto mo talaga.",
+        "ai": {
+          "idx": "AI NATIVE",
+          "title": "Kausapin ang pera mo, sa salitang gamit mo araw-araw.",
+          "desc": "Ikonekta ang Claude, Cursor, o anumang MCP client. O gamitin lang ang AI chat sa loob ng app, walang kailangang i-set up. May {http} HTTP / {stdio} stdio na tool. Magtanong, at may chart at totoong sagot kang makukuha. Walang custom export, walang BI tool."
+        },
+        "import": {
+          "idx": "IMPORT",
+          "title": "Ikonekta ang bangko, o mag-drop ng file.",
+          "desc": "I-link ang bangko mo para kusang pumasok ang mga transaksyon, o mag-import ng CSV, Excel, OFX, QFX, at PDF. Natatandaan ng Finlynq kung paano mo na-map ang mga column at sine-save ito bilang template, kaya isang click na lang ang susunod na import.",
+          "mapped": "na-map"
+        },
+        "budgets": {
+          "idx": "BUDGET",
+          "title": "Envelope budgeting, dala ang natira.",
+          "desc": "Buwanang mga envelope na dinadala ang natira sa susunod na buwan. Alamin kung magkano pa talaga ang natitira sa Grocery, Kain sa labas, o Biyahe bago ka mag-swipe.",
+          "groceries": "GROCERY",
+          "dining": "KAIN SA LABAS"
+        },
+        "portfolio": {
+          "idx": "PORTFOLIO",
+          "title": "Mga holding, return, at benchmark.",
+          "desc": "Live na presyo, XIRR, benchmark laban sa SPX/QQQ/VTI, cost basis na naka-track kada lot na may realized gains na isinasaalang-alang ang FX, at pag-track ng contribution room sa RRSP/TFSA/RESP. Ginawa para sa mga taong talagang nagta-track ng pera, hindi lang tumitingin."
+        },
+        "fire": {
+          "idx": "FIRE",
+          "title": "Alamin ang freedom number mo.",
+          "desc": "Mga Monte Carlo simulation, iba’t ibang senaryo ng savings rate, at makatotohanang FIRE target. Tingnan kung kailan ka puwedeng tumigil sa trabaho, at kung ano talaga ang makakapagpabago sa petsa.",
+          "year": "TAON NG FI"
+        },
+        "privacy": {
+          "idx": "PRIVACY",
+          "title": "Mag-self-host. O huwag.",
+          "desc": "Patakbuhin sa Mac mo, sa homelab mo, o sa cloud namin. Pareho lang ang features. Envelope encryption sa bawat user (AES-256-GCM, key na mula sa scrypt), at nasa memory lang ang DEK mo habang naka-sign in ka."
+        }
+      },
+      "steps": {
+        "tag": "Paano ito gumagana",
+        "title": "Tatlong hakbang mula sign-up<br></br> hanggang <em>pagtatanong</em> sa AI mo.",
+        "lede": "Mula wala hanggang “magkano ang nagastos ko sa kain sa labas noong Q3?” sa loob ng wala pang limang minuto. Walang configuration, walang sakit ng ulo sa integration.",
+        "step": "Step {n}",
+        "one": {
+          "title": "Ipasok ang mga transaksyon mo.",
+          "desc": "Ikonekta ang bangko mo para kusang pumasok ang mga transaksyon, o mag-upload ng CSV o OFX. Natatandaan ng Finlynq ang mga column mo, kaya isang click na lang ang bawat import pagkatapos ng una."
+        },
+        "two": {
+          "title": "Ikonekta ang AI mo.",
+          "desc": "Idagdag ang Finlynq bilang MCP server sa Claude Desktop, Cursor, o anumang compatible na client. Wala pang 60 segundo."
+        },
+        "three": {
+          "title": "Itanong ang kahit ano.",
+          "desc": "“On track ba ako sa budget ko?” “Magkano ang net worth ko?” “May kakaiba bang charge?” Itanong mo lang."
+        }
+      },
+      "mcp": {
+        "tag": "MCP Server · Kasama na",
+        "title": "Ang assistant mo,<br></br> kilala na ang <em>pera</em> mo.",
+        "lede": "May built-in na MCP server na nagbibigay ng {http} HTTP na financial tool ({stdio} sa stdio) sa anumang compatible na client gamit ang OAuth 2.1 + DCR. Walang custom code, walang export na madaling masira, at hindi mo na kailangang mag-export sa spreadsheet at kopyahin iyon sa prompt.",
+        "connected": "konektado",
+        "askGroceries": "Magkano ang nagastos ko sa grocery noong nakaraang buwan?",
+        "ansGroceries": "<n>$312.40</n> <m>tumaas ng</m> <p>8%</p> <m>vs Oktubre</m>",
+        "askBudgets": "On track ba ako sa mga budget ko ngayong buwan?",
+        "ansBudgets": "<n>3 sa 8</n> <m>kategorya ang pasok sa budget</m>",
+        "askNetWorth": "Magkano ang net worth ko ngayon?",
+        "ansNetWorth": "<n>$84,210</n> <m>tumaas ng</m> <p>$1,240</p> <m>ngayong buwan</m>",
+        "askUnusual": "Ipakita ang mga kakaibang transaksyon kamakailan.",
+        "ansUnusual": "<n>2 anomaly</n> <m>sa huling 30 araw</m>",
+        "tool1": "Read-only na query sa balanse at transaksyon",
+        "tool2": "Paggawa, pag-edit, at rollover ng budget",
+        "tool3": "Mga portfolio holding na may live na presyo",
+        "tool4": "Mga rule sa pagkakategorya ng transaksyon",
+        "tool5": "Pag-detect ng anomaly at duplicate",
+        "tool6": "Pag-track ng goal at mga projection",
+        "tool7": "Streamable HTTP + stdio na transport",
+        "tool8": "Sumasagot gamit ang mga chart at structured data",
+        "read": "READ",
+        "write": "WRITE",
+        "proto": "PROTO",
+        "format": "FMT",
+        "ctaStart": "Magsimula",
+        "ctaDemo": "Subukan ang live demo (walang sign-up)",
+        "ctaGuide": "Tingnan ang MCP guide",
+        "ctaCatalog": "Buong tool catalog"
+      },
+      "privacy": {
+        "tag": "Privacy Muna",
+        "title": "Zero-knowledge.<br></br> <em>Matematika</em> ang bantay.",
+        "lede": "Ini-encrypt ang financial data mo* gamit ang password mo bago pa ito umabot sa anumang server. Ginawa namin ito para hindi namin ito mabasa. Hindi iyan pang-marketing na pahayag, matematika iyan.",
+        "node1": "Password mo",
+        "node2": "Kunin ang key (scrypt)",
+        "node3": "I-wrap ang DEK mo",
+        "node4": "AES-256-GCM at rest",
+        "tile1": {
+          "title": "AES-256 encryption.",
+          "desc": "Ang parehong standard na gamit ng mga bangko at gobyerno. Naka-encrypt ang lahat bago umabot sa storage, habang ipinapadala at habang nakaimbak."
+        },
+        "tile2": {
+          "title": "Ang password mo ang susi.",
+          "desc": "Kinukuha ang encryption key mo mula sa password mo gamit ang memory-hard na scrypt (ginagamit din ang PBKDF2 para i-wrap ang mga opsyonal na passphrase ng backup export). Hindi kailanman nakikita ng Finlynq ang passphrase mo o ang plaintext na data mo*."
+        },
+        "tile3": {
+          "title": "Zero-knowledge na arkitektura.",
+          "desc": "Hindi namin nakikita ang mga transaksyon, balanse, o account mo.* Ayon sa matematika, imposibleng mabasa ang data mo nang wala ang password mo."
+        },
+        "tile4": {
+          "title": "Libreng self-host, habambuhay.",
+          "desc": "Walang tiwala sa cloud? Patakbuhin ang buong app sa sarili mong hardware. Kumpleto ang features, walang license fee, walang data na lumalabas."
+        },
+        "disclaimer": "Hindi naka-encrypt ang mga halaga, petsa, at unique ID dahil kailangan ang mga ito ng database para gumana (mga total, pag-sort, join, index). Ang lahat ng iba pa (pangalan ng merchant, pangalan ng account, payee, tala, tag, at kategorya) ay naka-encrypt gamit ang key na sa password mo lang nanggagaling. Basahin ang <writeup>paliwanag sa simpleng salita</writeup> o ang <design>buong disenyo ng encryption</design>."
+      },
+      "roadmap": {
+        "tag": "Roadmap",
+        "title": "Saan kami<br></br> <em>papunta</em>.",
+        "lede": "Kung ano ang live na, ang ginagawa namin, at ang paparating. Direksyon ito, hindi pangako. Open source ang Finlynq, kung tutuusin.",
+        "live": {
+          "label": "Live na",
+          "desc": "Naka-encrypt na pananalapi, built-in na MCP server para sa anumang AI, native na iOS at Android app, direktang koneksyon sa bangko, multi-currency na portfolio, budget, import, at ang app sa {languages} wika."
+        },
+        "building": {
+          "label": "Ginagawa",
+          "desc": "Awtomatikong koneksyon sa brokerage, at AI assistant sa loob ng app."
+        },
+        "next": {
+          "label": "Susunod",
+          "desc": "OCR ng resibo, mas matalinong pagkakategorya, mas malalim na budgeting at investing, pagbayad ng utang, pagpaplano sa retirement, mga tax tool, at mga custom dashboard."
+        },
+        "exploring": {
+          "label": "Pinag-aaralan",
+          "desc": "Kumpletong pagpaplano sa retirement, mga notification, mga tool para sa freelancer, at pag-share sa buong pamilya."
+        },
+        "cta": "Tingnan ang buong roadmap"
+      },
+      "pricing": {
+        "tag": "Presyo",
+        "title": "<em>Libre.</em> Lahat ng feature.<br></br> Walang paywall. Kailanman.",
+        "lede": "Open source ang Finlynq sa ilalim ng AGPL v3. Self-hosted man o cloud, iisang app ang makukuha mo. Kung nakakatulong ito, pag-isipang i-sponsor ang development.",
+        "eyebrow": "LIBRE HABAMBUHAY · LAHAT NG FEATURE",
+        "included": "Kasama na ang lahat.",
+        "perMonth": "/ BUWAN",
+        "feat1": "{http} MCP tool (HTTP) · {stdio} (stdio), read at write",
+        "feat2": "AES-256-GCM envelope encryption sa bawat user · hindi ito made-decrypt ng operator",
+        "feat3": "AI chat sa loob ng app, walang MCP client na kailangang i-set up",
+        "feat4": "Native na iOS at Android app, available na",
+        "feat5": "Direktang koneksyon sa bangko, pati CSV, Excel, OFX/QFX, PDF, at email import",
+        "feat6": "Pag-track ng contribution room sa RRSP, TFSA, RESP (mga limit ng CRA)",
+        "feat7": "Cost basis ng portfolio kada lot · dibidendo · isinasaalang-alang ang FX",
+        "feat8": "Forecast ng cash flow · pag-detect ng anomaly sa gastos",
+        "feat9": "Rules engine · budget · goal · loan · subscription",
+        "feat10": "Self-host o managed cloud, pareho ang features",
+        "feat11": "REST API + MCP (HTTP at stdio · OAuth 2.1 + DCR)",
+        "ctaStart": "Magsimula nang libre",
+        "ctaSelfHost": "Gabay sa self-host"
+      },
+      "cta": {
+        "eyebrow": "MAGSIMULA NGAYON",
+        "title": "Intindihin ang pera mo,<br></br> <em>sa wakas</em>.",
+        "github": "Tingnan sa GitHub",
+        "fact1": {
+          "title": "LISENSYADO",
+          "desc": "AGPL v3, open source habambuhay"
+        },
+        "fact2": {
+          "title": "NAKA-ENCRYPT",
+          "desc": "AES-256-GCM envelope encryption. Sa iyo ang DEK, hindi sa amin."
+        },
+        "fact3": {
+          "title": "PORTABLE",
+          "desc": "I-export ang buong account mo bilang backup kahit kailan."
+        },
+        "fact4": {
+          "title": "WALANG LOCK-IN",
+          "desc": "Mag-self-host sa Docker. Parehong app, parehong features."
+        }
+      },
+      "footer": {
+        "blurb": "Ang personal finance app na ginawa para sa panahon ng AI. Naka-encrypt, pribado, at sa iyo.",
+        "product": "Produkto",
+        "about": "Ano ang Finlynq?",
+        "apiGuide": "MCP at API guide",
+        "releases": "Mga release",
+        "glossary": "Glosaryo",
+        "blog": "Blog",
+        "hosting": "Hosting",
+        "cloud": "Cloud (libre)",
+        "selfHosted": "Self-hosted",
+        "docker": "Docker image",
+        "allComparisons": "Lahat ng paghahambing",
+        "vs": "Finlynq vs {name}",
+        "community": "Komunidad",
+        "discussions": "Mga talakayan",
+        "terms": "Mga tuntunin",
+        "rights": "© {year} Finlynq · Nakalaan ang lahat ng karapatan.",
+        "mcpPowered": "Pinapagana ng MCP"
+      }
+    },
+    "selfHosted": {
+      "title": "Self-Hosted na Setup",
+      "intro": "Patakbuhin ang Finlynq sa sarili mong infrastructure. Parehong tumatakbo sa Docker ang app at PostgreSQL, at naka-encrypt at rest ang mga sensitibong field gamit ang key ng bawat user na mula sa password ng account mo.",
+      "quickStart": "Mabilis na Simula gamit ang Docker Compose",
+      "thenOpen": "Pagkatapos, buksan ang <c>http://localhost:3000</c> at i-register ang account mo. Isang bagay muna: palitan ang default na PostgreSQL password at ang <c>PF_JWT_SECRET</c> bago mo buksan ang container sa kahit ano maliban sa localhost.",
+      "whatYouGet": "Ang Makukuha Mo",
+      "get1": "Docker Compose na kumpleto na sa sarili. App at PostgreSQL lang, walang external",
+      "get2": "Envelope encryption sa mga text field ng transaksyon (payee, tala, tag, holding)",
+      "get3": "MCP server para maikabit ang mga AI assistant (Claude, atbp.)",
+      "get4": "Awtomatikong schema migration pagsisimula ng container",
+      "envVars": "Mga Environment Variable",
+      "envDatabase": "<c>DATABASE_URL</c> ang PostgreSQL connection string mo (kailangan)",
+      "envJwt": "<c>PF_JWT_SECRET</c> ang secret na pampirma ng JWT, hindi bababa sa 32 character ng entropy (kailangan)",
+      "envPepper": "<c>PF_PEPPER</c> ang pepper ng password sa scrypt, hindi bababa sa 32 character (kailangan sa production)",
+      "envStaging": "<c>PF_STAGING_KEY</c> ang nagwa-wrap sa mga transaksyong galing sa email na nasa staging, hindi bababa sa 32 character (kailangan sa production)",
+      "envPort": "<c>PORT</c> ang nagtatakda ng port ng server (default <c>3000</c>)",
+      "security": "<b>Paalala sa seguridad:</b> ang DEK ng envelope encryption ay mula sa password ng account mo gamit ang scrypt. Kapag nakalimutan mo ang password, buburahin ng pag-reset ang data mo at gagawa ng bagong DEK. Walang backdoor. Kaya mag-backup ng data paminsan-minsan sa Settings → Privacy at Backup."
+    },
+    "signIn": {
+      "titleRegister": "Gumawa ng libre mong Finlynq account",
+      "titleForgot": "I-reset ang password mo",
+      "titleLogin": "Welcome ulit",
+      "introRegister": "Mag-sign up para i-track dito ang pera mo at suriin ito kahit saan. Sinusundan ka ng data mo sa anumang device.",
+      "introForgot": "Ilagay ang email ng account mo at magpapadala kami ng link para makapag-set ka ng bagong password.",
+      "introLogin": "Mag-sign in sa account mo. Sinusundan ka ng data mo sa anumang device.",
+      "freeForever": "Libre habambuhay. AGPL v3. Naka-encrypt gamit ang password mo.",
+      "registrationClosed": "Naka-off ang sign-up sa server na ito. Humingi ng account sa administrator nito.",
+      "resetDone": "Na-reset na ang password mo. Mag-sign in gamit ang bagong password para magsimula ulit.",
+      "sessionLocked": "Na-lock ang session mo dahil matagal kang hindi aktibo. Mag-sign in ulit para i-unlock ang data mo.",
+      "mfaTitle": "Two-Factor Authentication",
+      "mfaRecoveryHelp": "Ilagay ang isa sa mga recovery code mo. Isang beses lang gagana ang bawat code.",
+      "mfaCodeHelp": "Ilagay ang 6-digit na code mula sa authenticator app mo.",
+      "mfaRecoveryLabel": "Recovery code",
+      "mfaCodeLabel": "Authenticator code",
+      "mfaUseCode": "Gumamit ng authenticator code",
+      "mfaUseRecovery": "Gumamit na lang ng recovery code",
+      "verifying": "Bine-verify...",
+      "verify": "I-verify",
+      "demoPrefilled": "Nakalagay na ang mga detalye sa pag-sign in sa demo. I-click lang ang <b>Mag-sign in</b> para pumasok sa pampublikong demo. Nire-reset ang data gabi-gabi.",
+      "signIn": "Mag-sign in",
+      "createAccount": "Gumawa ng Account",
+      "signingIn": "Nagsa-sign in...",
+      "creatingAccount": "Ginagawa ang account...",
+      "displayName": "Display Name",
+      "displayNamePlaceholder": "Pangalan mo (opsyonal)",
+      "username": "Username",
+      "usernamePlaceholder": "hal. cool-dragon-99 o anon@madeup.fake",
+      "usernameHelp": "3 hanggang 254 character. Mga letra, numero, at <c>. @ + _ -</c>. Pumili ng hindi magbubunyag ng pagkakakilanlan mo sakaling mag-leak ang data mo.",
+      "checking": "Tinitingnan…",
+      "available": "Available",
+      "unavailable": "Hindi available",
+      "identifier": "Username o email",
+      "identifierPlaceholder": "username o ikaw@example.com",
+      "email": "Email",
+      "optional": "(opsyonal)",
+      "emailHelp": "Para lang sa pag-reset ng password. Iwan itong blangko para sa ganap na zero-knowledge, pero wala ka nang paraan para ma-recover ang nakalimutang password.",
+      "password": "Password",
+      "forgot": "Nakalimutan ang password?",
+      "passwordPlaceholderNew": "Hindi bababa sa 12 character",
+      "passwordPlaceholder": "Password mo",
+      "acknowledge": "Naiintindihan ko. Ini-encrypt ng Finlynq ang lahat gamit ang password ko, at walang recovery key. Kapag nakalimutan ko ito, mawawala ang lahat ng data ko. Kung walang email, hindi ko rin talaga mare-reset ang password.",
+      "passkeyButton": "Mag-sign in gamit ang passkey",
+      "passkeyNeedsPassword": "Tama ang passkey mo. Ilagay ang password mo nang isang beses para i-unlock ang data mo sa browser na ito; pagkatapos niyan, sapat na rito ang passkey.",
+      "justLooking": "Tumitingin lang? <demo>One-click demo</demo>. Walang sign-up, nire-reset gabi-gabi.",
+      "forgotForm": {
+        "sentTitle": "Tingnan ang email mo",
+        "sentMessage": "Kung may account na gumagamit ng email na iyon, naipadala na ang link para i-reset ang password.",
+        "sentHelp": "Gagana ang link sa loob ng isang oras. Kung walang dumating, tingnan ang spam folder mo o humingi ng bagong link.",
+        "back": "Bumalik sa pag-sign in",
+        "warning": "Ini-encrypt ng Finlynq ang data mo gamit ang password mo, kaya walang sinuman (kahit kami) ang makaka-recover nito. Kapag ni-reset ang password, <b>mabubura ang lahat ng nasa account mo</b> at magsisimula ka ulit gamit ang parehong username at email. Kung nakakapag-sign in ka pa, palitan na lang ang password mo sa Settings.",
+        "emailHelp": "Ang email na ibinigay mo noong nag-sign up ka. Hindi mare-reset o mare-recover ang mga account na ginawa gamit ang username lang at walang email; gumawa na lang ng bagong account.",
+        "sending": "Ipinapadala...",
+        "send": "Ipadala ang reset link"
+      },
+      "errors": {
+        "generic": "May nangyaring mali. Subukan ulit.",
+        "loginFailed": "Hindi nakapag-sign in",
+        "badCredentials": "Mali ang username o password.",
+        "tooManyAttempts": "Masyadong maraming pagsubok. Subukan ulit mamaya.",
+        "unlockFailed": "Hindi ma-unlock ang naka-encrypt mong data. Makipag-ugnayan sa support.",
+        "verificationFailed": "Hindi na-verify",
+        "badCode": "Hindi valid ang verification code.",
+        "tooManyCodes": "Masyadong maraming maling verification code. Mag-sign in ulit.",
+        "signInExpired": "Nag-expire na ang pag-sign in na ito. Mag-sign in ulit.",
+        "registrationFailed": "Hindi natuloy ang pag-register",
+        "needAcknowledge": "Kung walang email, wala kang paraan para ma-recover ang nakalimutang password. Lagyan ng check ang kahon ng pagsang-ayon para magpatuloy.",
+        "usernameFormat": "Dapat 3–254 character ang username at maliliit na letra, numero, '.', '@', '+', '_', o '-' lang ang laman.",
+        "usernameReserved": "Nakareserba ang username na ito.",
+        "usernameTaken": "May gumagamit na ng username na iyan.",
+        "emailTaken": "May account na gamit ang email na ito.",
+        "passkeyCancelled": "Kinansela ang passkey prompt.",
+        "passkeyFailed": "Hindi gumana ang pag-sign in gamit ang passkey. Subukan ulit, o mag-sign in gamit ang password mo.",
+        "resetFailed": "Hindi naipadala ang reset email. Subukan ulit.",
+        "passwordShort": "Dapat hindi bababa sa 12 character ang password",
+        "passwordWeak": "Masyadong mahina ang password na iyan. Paghaluin ang kahit 3 sa mga ito: maliit na letra, malaking letra, numero, simbolo.",
+        "invalidEmail": "Hindi valid ang email address"
+      }
+    },
+    "guide": {
+      "title": "Ikonekta ang AI Mo",
+      "subtitle": "Tanungin si Claude, ChatGPT, Gemini, Cursor, Windsurf, o anumang MCP client tungkol sa pera mo.",
+      "status": {
+        "checking": "Tinitingnan ang MCP server…",
+        "connected": "Tumatakbo ang MCP server, handa nang ikonekta",
+        "disconnected": "Hindi maabot ang MCP server. Tumatakbo ba ang app?"
+      },
+      "setup": "Mga Hakbang sa Pag-setup",
+      "customTab": "Custom / Lokal na LLM",
+      "clickToCopy": "I-click para kopyahin",
+      "clickToCopyPrompt": "I-click para kopyahin ang prompt",
+      "copyToClipboard": "Kopyahin sa clipboard",
+      "youreConnected": "Konektado ka na!",
+      "fields": {
+        "name": "Pangalan",
+        "serverUrl": "Server URL",
+        "signIn": "Pag-sign in",
+        "signInHelp": "Hayaan ang na-detect ni Claude; OAuth na ang bahala",
+        "connectionUrl": "Koneksyon (server URL)",
+        "authentication": "Authentication",
+        "oauthNoKey": "OAuth, walang API key na ipe-paste"
+      },
+      "claude": {
+        "easyTitle": "Pinakamadaling paraan para kumonekta",
+        "easyText": "Walang config file, walang API key na ipe-paste. Mag-click, mag-sign in, at magbigay ng pahintulot lang. Tapos ka na nang wala pang isang minuto. Ikonekta nang isang beses at gagana na ito sa claude.ai, sa Claude desktop app, at sa Claude app sa iOS / Android.",
+        "openTitle": "Buksan ang mga connector ni Claude",
+        "openText": "Pumunta sa <a>claude.ai/customize/connectors</a>, o piliin ang <b>Customize → Connectors</b> sa Claude app. Kung <b>Plugins</b> ang nakikita sa sidebar, iyon ang buksan.",
+        "customTitle": "Piliin ang Add, tapos ang Add custom connector",
+        "customText": "Sa finlynq.com kumokonekta ang Finlynq na nasa listahan ni Claude, kaya URL ang gagamitin para idagdag ang sarili mong server. Dapat maabot ito ni Claude mula sa internet gamit ang HTTPS.",
+        "detailsTitle": "Punan ang mga detalye ng connector",
+        "addConnect": "I-click ang <b>Add</b>, tapos ang <b>Connect</b>",
+        "approve": "Magbubukas ang Finlynq ng authorization page. Mag-sign in kung hihingin, tapos i-click ang <b>Allow</b> para magbigay ng access.",
+        "searchTitle": "Hanapin ang Finlynq at buksan ito",
+        "searchText": "Nasa listahan ng connector ni Claude ang Finlynq, kaya walang URL na kailangang i-paste.",
+        "cantFind": "Hindi makita sa listahan?",
+        "cantFindText": "Sa parehong page, piliin ang <b>Add</b>, tapos ang <b>Add custom connector</b>, at ilagay ang:",
+        "connectTitle": "I-click ang <b>Connect to Claude</b> (o ang <b>Add</b>)",
+        "teamNote": "Sa Claude Team o Enterprise plan, kailangan munang idagdag ng owner ang Finlynq para sa organisasyon.",
+        "connectedText": "Magagamit na ang mga Finlynq tool sa bawat usapan sa Claude. Subukan ang isa sa mga ito:",
+        "tryPerformance": "Ipakita ang performance ng investment portfolio ko",
+        "tryRecord": "I-record ang $45 na transaksyon sa Starbucks kahapon",
+        "tryNetWorth": "Magkano ang net worth ko ngayon?",
+        "privacy": "<b>Paalala sa privacy:</b> Gumagamit ng OAuth 2.1 ang Claude Web, kaya hindi kailanman ibinabahagi sa Anthropic ang Finlynq passphrase at financial data mo. Ang mga sagot lang ng tool (resulta ng query) ang dumadaan sa mga server ni Claude."
+      },
+      "desktop": {
+        "introTitle": "Isang linya, tapos OAuth sa browser",
+        "introText": "Gumagana rin sa desktop app ang connector na idinagdag mo sa mga hakbang ng Claude Web, kaya doon ka magsimula. Gamitin ang config file na ito para sa server na hindi maabot ni Claude mula sa internet, gaya ng nasa home network mo: pinapatakbo ng app ang <c>mcp-remote</c>, na siyang tulay papunta sa Finlynq at nagbubukas ng browser window para sa pag-apruba mo. <b>Walang API key na inilalagay sa config file</b>: ang consent screen ang gumagawa ng token. Ganito rin ang paraan para sa anumang client na stdio lang ang suportado.",
+        "openTitle": "Buksan ang config file",
+        "openText": "Sa Claude Desktop, pumunta sa <b>Settings → Developer → Edit Config</b>, na magbubukas ng <c>claude_desktop_config.json</c>.",
+        "addTitle": "Idagdag ang Finlynq server",
+        "httpNote": "Kasama ang <c>--allow-http</c> dahil simpleng <c>http://</c> ang gamit ng instance na ito. Alisin ito kapag naka-HTTPS ka na.",
+        "httpsNote": "Walang dagdag na flag na kailangan. <b>Hindi</b> mo kailangan ang <c>--static-oauth-client-metadata</c> o <c>--resource</c>, mga lumang workaround na hindi na kailangan ngayon.",
+        "restartTitle": "I-restart ang Claude Desktop, tapos aprubahan",
+        "restartText": "Isara nang tuluyan at buksan ulit ang app (hindi sapat ang pag-reload ng window). Magbubukas ang isang browser tab sa authorization page ng Finlynq. Mag-sign in kung hihingin at i-click ang <b>Allow</b>. Naka-cache ang naaprubahang token sa <c>~/.mcp-auth</c>, kaya isang beses mo lang itong gagawin.",
+        "connectedText": "Lalabas ang mga tool ng Finlynq sa ilalim ng tools icon sa chat input. Kung wala, tingnan ang seksyon ng pag-troubleshoot sa ibaba.",
+        "reconnect": "<b>Kumokonekta ulit pagkatapos mag-upgrade?</b> Burahin muna ang <c>~/.mcp-auth</c>. Naka-cache rito ang client registration mula sa dati mong koneksyon, at puwedeng panatilihin ng lumang entry ang sirang handshake kahit naayos na ang server."
+      },
+      "chatgpt": {
+        "introTitle": "Parehong server, walang babaguhin",
+        "introText": "Nakabatay ang Apps SDK ng ChatGPT sa parehong MCP standard na gamit ni Claude, kaya gagana rito ang mismong Finlynq server URL na iyon. Idadagdag mo ang Finlynq bilang custom MCP server, sa web. Ayon sa OpenAI, para ito sa mga ChatGPT Business, Enterprise at Edu workspace, kung saan maaaring kailanganing admin ang magdagdag nito para sa iyo. Kung hindi mo makita ang opsyon, baka hindi ito kasama sa plan o workspace mo.",
+        "openTitle": "Buksan ang Plugins",
+        "openText": "Sa ChatGPT sa web, buksan ang <b>Plugins</b> (<b>chatgpt.com/plugins</b>).",
+        "addTitle": "Magdagdag ng custom MCP server",
+        "addText": "I-click ang <b>plus button</b>, tapos ang <b>Add custom MCP server</b>.",
+        "detailsTitle": "Punan ang mga detalye ng server",
+        "createTitle": "Gawin ang plugin, tapos pahintulutan",
+        "createText": "Tanggapin ang paalala ng ChatGPT tungkol sa mga custom server at i-click ang <b>Create as a plugin</b>. Kapag binuksan ng ChatGPT ang authorization page ng Finlynq, mag-sign in kung hihingin, tapos i-click ang <b>Allow</b>. Magagamit na ang mga Finlynq tool sa mga chat mo.",
+        "directory": "Iba ang <b>pagkonekta ng sarili mong ChatGPT</b> sa ganitong paraan sa <b>pag-publish</b> ng Finlynq sa ChatGPT app directory (isang submission na dumadaan sa review). Sapat na ang mga hakbang sa itaas para sa sarili mong paggamit."
+      },
+      "gemini": {
+        "introTitle": "Parehong server, dalawang paraan",
+        "introText": "Kumokonekta ang Gemini web app sa Finlynq bilang custom app, at ang Gemini CLI naman ay mula sa terminal mo. Pareho silang gumagamit ng iisang Finlynq server URL at nagsa-sign in gamit ang OAuth.",
+        "appTitle": "Gemini app (sa web, tapos pati sa phone mo)",
+        "appText": "Sa ngayon, sa personal na Google Account lang (hindi sa trabaho o paaralan) inaalok ng Google ang mga custom app, para sa mga 18 taong gulang pataas sa US, sa wikang Ingles, at naka-on ang Gemini history. Sa web mo idadagdag ang app; kapag konektado na, gagana rin ito sa Gemini mobile app.",
+        "openTitle": "Buksan ang Connected Apps",
+        "openText": "Sa <b>gemini.google.com</b>, i-click ang <b>Settings</b> sa ibaba, tapos ang <b>Connected Apps</b>. Kung hindi mo ito makita, i-click ang <b>Personal Intelligence</b>, tapos ang <b>Connected Apps</b>.",
+        "pasteTitle": "Sa ilalim ng <b>Custom apps</b>, i-click ang <b>Add a custom app</b> at i-paste ang server URL",
+        "pasteText": "Hayaan lang ang <b>Advanced features</b>: awtomatikong nire-register ng Finlynq ang Gemini, kaya walang client ID o secret na ilalagay.",
+        "nextTitle": "I-click ang <b>Next</b>, tapos pahintulutan",
+        "nextText": "Magbubukas ang Gemini ng authorization page ng Finlynq. Mag-sign in kung hihingin, tapos i-click ang <b>Allow</b>.",
+        "cliAddTitle": "Idagdag ang Finlynq mula sa terminal mo",
+        "cliSignInTitle": "Mag-sign in",
+        "cliSignInText": "Simulan ang <c>gemini</c> at patakbuhin ang <c>/mcp auth finlynq</c>. Magbubukas ang isang browser window sa authorization page ng Finlynq; i-click ang <b>Allow</b>. Patakbuhin ang <c>/mcp</c> para makita ang mga Finlynq tool.",
+        "cliKeyTitle": "O gumamit na lang ng API key: idagdag ito sa <c>~/.gemini/settings.json</c>",
+        "cliKeyText": "Gamitin ang <c>httpUrl</c>, hindi ang <c>url</c>: sa Gemini CLI, ang <c>url</c> ay ang mas lumang SSE transport."
+      },
+      "cursor": {
+        "intro": "Sinusuportahan ng Cursor ang MCP sa settings nito. Idagdag ang Finlynq bilang MCP server.",
+        "openTitle": "Buksan ang Cursor Settings",
+        "openText": "Pumunta sa Cursor → Settings → Cursor Settings → MCP",
+        "addTitle": "Idagdag sa <c>~/.cursor/mcp.json</c>",
+        "enableTitle": "I-enable ang server",
+        "enableText": "I-on ang “finlynq” sa MCP settings panel ng Cursor at i-reload ang window."
+      },
+      "cline": {
+        "intro": "Ang Cline ay isang VS Code extension na sumusuporta sa mga MCP server. Gumagana sa Claude, GPT-4, at mga lokal na model.",
+        "installTitle": "I-install ang Cline mula sa VS Code Marketplace",
+        "installText": "Hanapin ang “Cline” sa extensions panel ng VS Code at i-install ito.",
+        "openTitle": "Buksan ang MCP Servers panel ng Cline",
+        "openText": "I-click ang Cline icon sa sidebar → “MCP Servers” → “Add Server”.",
+        "urlTitle": "Ilagay ang URL na ito para sa HTTP transport"
+      },
+      "windsurf": {
+        "intro": "Sinusuportahan ng Windsurf (ng Codeium) ang mga MCP server sa config file nito. Idagdag ang Finlynq para makapagtanong ka tungkol sa pera mo mula sa AI coding assistant.",
+        "openTitle": "Buksan ang MCP config ng Windsurf mo",
+        "keyNote": "Palitan ang <c>YOUR_API_KEY</c> ng key na ginawa sa <a>Settings → Account at Seguridad</a>.",
+        "reloadTitle": "I-reload ang Windsurf",
+        "reloadText": "Buksan ang Command Palette → <b>Windsurf: Reload MCP Servers</b>. Lalabas ang mga Finlynq tool sa Cascade kapag nagsimula ka ng bagong usapan."
+      },
+      "custom": {
+        "intro": "Anumang client na compatible sa MCP ay puwedeng kumonekta gamit ang HTTP o stdio. Gamitin ito para sa mga lokal na LLM, custom agent, o developer tool.",
+        "httpTitle": "HTTP Transport (inirerekomenda)",
+        "httpText": "Gumagana sa anumang MCP client na sumusuporta sa Streamable HTTP:",
+        "stdioTitle": "Stdio Transport (para sa self-hosted lang)",
+        "stdioText": "Para sa mga self-hosted na setup. Kailangan munang i-build ang MCP server:",
+        "build": "I-build ang server: <c>npm run build:mcp</c> sa pf-app directory.",
+        "windsurf": "<b>Windsurf:</b> Gamitin ang nakalaang <tab>Windsurf tab</tab> para sa sunod-sunod na hakbang sa pag-setup."
+      },
+      "prompts": {
+        "title": "Mga Halimbawang Prompt",
+        "text": "I-click ang anumang prompt para kopyahin ito, tapos i-paste sa AI assistant mo.",
+        "categories": {
+          "spending": "Gastos",
+          "budget": "Budget",
+          "netWorth": "Net Worth",
+          "goals": "Mga Goal",
+          "investments": "Mga Investment",
+          "insights": "Mga Insight",
+          "cashFlow": "Cash Flow"
+        },
+        "groceries": "Magkano ang nagastos ko sa grocery noong nakaraang buwan?",
+        "topCategories": "Ano ang top 5 kategorya ng gastos ko ngayong taon?",
+        "budgetTrack": "On track ba ako sa budget ko ngayong buwan?",
+        "budgetOver": "Sa aling mga kategorya ng budget ako sobra o kulang ang gastos?",
+        "netWorthNow": "Magkano ang net worth ko ngayon?",
+        "netWorthChange": "Paano nagbago ang net worth ko sa nakaraang 6 na buwan?",
+        "emergencyFund": "Gaano na ako kalapit sa goal ko sa emergency fund?",
+        "goalsFirst": "Aling mga goal ang dapat kong unahin ngayong buwan?",
+        "return": "Ano ang return ng portfolio ko ngayong taon?",
+        "unusual": "May mga kakaibang transaksyon ba na dapat kong i-review?",
+        "subscriptions": "Aling mga subscription ang baka dapat kong pag-isipan ulit?",
+        "bills": "Anong mga bayarin ang due sa susunod na 30 araw?"
+      },
+      "flows": {
+        "title": "Subukan ang buong flow",
+        "text": "I-paste ang alinman sa mga ito kay Claude para makita ang preview / confirm / execute flow mula simula hanggang dulo. Laging nagtatanong si Claude bago gumawa ng anumang mapanira sa data.",
+        "youConfirm": "(kinumpirma mo)",
+        "onePerStrategy": "(isa bawat strategy)",
+        "import": {
+          "title": "Mag-import ng isang buwang transaksyon mula sa CSV",
+          "prompt": "Kaka-upload ko lang ng BMO statement ko para sa Disyembre. I-preview mo, markahan ang mga duplicate, at kapag maayos na, i-import mo na."
+        },
+        "subscriptions": {
+          "title": "Hanapin at idagdag ang mga subscription nang sabay",
+          "prompt": "I-scan ang mga transaksyon ko para sa mga paulit-ulit na charge na baka wala pa sa listahan ko ng subscription. Ipakita ang mga kandidato na may confidence score at idagdag ang mga hindi bababa sa 80% kang sigurado."
+        },
+        "refinance": {
+          "title": "Plano ng pagbabayad para sa lahat ng loan",
+          "prompt": "Kunin ang mga loan ko, tapos ikumpara ang avalanche at snowball na plano ng pagbabayad kung makakapagdagdag ako ng $500 kada buwan pambayad ng utang. Alin ang mas mabilis magpapalaya sa akin sa utang?"
+        },
+        "uber": {
+          "title": "Ayusin ang isang taong Uber charges",
+          "prompt": "Dapat Transportasyon at hindi Kain sa labas ang kategorya ng lahat ng Uber charge bago ang nakaraang buwan. I-preview mo muna at sabihin kung ilang row ang magbabago."
+        }
+      },
+      "groups": {
+        "title": "Ang kayang gawin ni Claude",
+        "text": "Nasa ibaba ang mga grupo ng kakayahan; para sa kumpletong listahan ng bawat pangalan (may kategorya, transport, at OAuth scope kada tool), tingnan ang <a>buong MCP tool catalog</a>. O gamitin ang <c>/api-docs</c> / <c>/.well-known/mcp.json</c> para sa JSON-Schema view.",
+        "import": {
+          "title": "Mag-import ng transaksyon (CSV / OFX)",
+          "blurb": "Mag-drop ng CSV o OFX sa Finlynq gamit ang Mag-upload na button, tapos ipaubaya na kay Claude ang susunod. Ililista ni Claude ang mga pending na upload, magpapakita ng preview na may pag-detect ng duplicate, at ise-save lang ito kapag kinumpirma mo.",
+          "example": "I-preview ang pending kong CSV import at ipakita ang mga duplicate bago mo i-save."
+        },
+        "bulk": {
+          "title": "Maramihang paglilinis",
+          "blurb": "Palitan ang kategorya, palitan ang tag, o burahin ang maraming transaksyon nang sabay-sabay. May dalawang hakbang ang bawat bulk operation: preview na nagbabalik ng sample at signed na confirmation token, tapos execute call na nagse-save. Hindi puwedeng laktawan ni Claude ang kumpirmasyon, dahil nakatali ang token sa eksaktong payload.",
+          "example": "Palitan ng Kape ang kategorya ng lahat ng transaksyon sa Starbucks sa nakaraang 90 araw."
+        },
+        "subscriptions": {
+          "title": "Hanapin at pamahalaan ang mga subscription",
+          "blurb": "I-detect ang mga paulit-ulit na charge mula sa history ng transaksyon mo, tapos magdagdag, mag-update (pause/resume/cancel gamit ang status), o magbura ng subscription nang hindi umaalis sa chat.",
+          "example": "Hanapin ang mga subscription ko at idagdag ang mga sigurado ka."
+        },
+        "loans": {
+          "title": "Pamahalaan ang mga loan at planuhin ang pagbabayad",
+          "blurb": "I-track ang mga balanse, gumawa ng amortization schedule, at ikumpara ang avalanche at snowball na plano ng pagbabayad sa lahat ng loan mo.",
+          "example": "Ipakita ang avalanche na plano ng pagbabayad na may dagdag na $300 kada buwan."
+        },
+        "fx": {
+          "title": "Pagpapalit ng currency",
+          "blurb": "Humingi ng live o dating FX rate, mag-convert ng halaga sa pagitan ng mga currency, o magtakda ng sarili mong rate para sa bookkeeping.",
+          "example": "Magkano ang 1,200 USD sa CAD noong araw ng huling sahod ko?"
+        },
+        "splits": {
+          "title": "Mga split na transaksyon",
+          "blurb": "Hatiin ang isang transaksyon sa ilang kategorya. Magagamit para sa $200 na grocery na may kasamang gamit sa bahay, o sa pamimili sa Costco na pinaghalong pagkain at electronics.",
+          "example": "Hatiin ang huli kong pamimili sa Costco: $120 grocery, $60 gamit sa bahay, $40 electronics."
+        },
+        "rules": {
+          "title": "Pamamahala ng rule",
+          "blurb": "Gumawa, maglista, mag-ayos ng pagkakasunod, sumubok, at magbura ng mga rule na awtomatikong nagkakategorya. Subukan muna ang anumang rule sa history mo bago ito ilapat.",
+          "example": "Gumawa ng rule na naglalagay sa Gasolina ng anumang may “SHELL”, at ipakita muna kung ano ang mga tutugma."
+        },
+        "portfolio": {
+          "title": "Mga portfolio holding",
+          "blurb": "Manwal na gumawa, magpalit ng pangalan, maglipat, o magbura ng mga posisyon sa portfolio (awtomatiko silang ginagawa ng import mula sa CSV/ZIP, pero ito ang kailangan mo para sa mga paisa-isa). Kasama rin ang mga read tool para sa portfolio metrics, performance, malalimang pagsusuri ng isang posisyon, at mga insight sa rebalancing/benchmark. Awtomatikong nalalapat sa lahat ng transaksyon ang bagong pangalan; kapag nagbura, nananatili ang mga transaksyon at inaalis lang ang link sa holding.",
+          "example": "Idagdag ang “VEQT.TO” bilang bagong holding sa RRSP ko, tapos ilipat ang Apple position ko sa TFSA ko."
+        },
+        "accounts": {
+          "title": "Mga account at alias",
+          "blurb": "Magdagdag o mag-update ng account, kasama ang maikling alias (hal. huling 4 digit ng card, o label sa resibo) para maitugma ni Claude ang transaksyon kahit hindi opisyal na pangalan ang nasa pinagmulang dokumento. Sa bawat write tool, tinatanggap ng account parameter ang malapit na tugma sa pangalan ng account at ang eksaktong tugma sa alias, kaya puwede ang alinman.",
+          "example": "Kapag nagpadala ako ng resibong may “Visa ending 4242”, ilagay iyon sa Chase Sapphire account ko, at gawing “4242” ang alias nito."
+        },
+        "suggest": {
+          "title": "Magmungkahi ng payee / kategorya",
+          "blurb": "Bago mag-record ng transaksyon, pahulaan kay Claude ang tamang kategorya at mga tag batay sa mga rule at history mo.",
+          "example": "Maglalagay ako ng charge mula sa “TIM HORTONS #4412” na $7.40. Anong kategorya ang dapat dito?"
+        },
+        "reads": {
+          "title": "Mga read at dashboard",
+          "blurb": "Mga balanse, net worth, budget, goal, trend ng gastos, income statement, health score, mahahalagang alerto, lingguhang recap, forecast ng cash flow, anomaly. Bawat dashboard, puwedeng tanungin sa natural na wika. Nasa card na Mga portfolio holding sa itaas ang portfolio metrics.",
+          "example": "Ibuod ang linggo ko: gastos, pagbabago sa net worth, at anumang kakaiba."
+        },
+        "safety": "<b>Paano nananatiling ligtas ang mga mapanirang operasyon:</b> lahat ng bulk update, pagbura, import, at pag-detect ng subscription ay sumusunod sa preview → confirm → execute. Nagbabalik ang preview ng signed token na nakatali sa eksaktong payload; tinatanggihan ang execute step kung hindi tugma ang token. Hindi puwedeng laktawan ni Claude ang preview, at hindi nito mababago ang payload sa pagitan ng mga hakbang nang hindi napapawalang-bisa ang token."
+      },
+      "help": {
+        "title": "Pag-troubleshoot",
+        "text": "Mga karaniwang problema at solusyon sa pagkonekta ng AI assistant sa Finlynq. I-click ang anumang item para buksan ito.",
+        "stuckQ": "“Failed to connect” o naipit ang OAuth flow",
+        "stuckA": "Idiskonekta ang connector (<b>Customize → Connectors → Finlynq → Disconnect</b>), tapos ulitin ang OAuth flow mula sa panig ni Claude. Pinakakaraniwang sanhi: nag-expire ang session mo pagkatapos ng Finlynq deploy. Pinapalitan namin ang <c>DEPLOY_GENERATION</c> sa bawat release, na sapilitang nagsa-sign out sa mga ginagamit na token para sa seguridad. Ulitin ang OAuth at konektado ka na ulit sa loob ng ilang segundo.",
+        "e401Q": "<q>HTTP 401 Unauthorized</q> mula sa <q>/api/mcp</q>",
+        "e401A": "Nag-expire o wala ang Bearer token. Para sa Claude.ai web, ikonekta ulit ang Finlynq sa <b>Customize → Connectors</b>. Para sa Claude Desktop (na nag-a-authenticate gamit ang OAuth sa pamamagitan ng <c>mcp-remote</c>), burahin ang <c>~/.mcp-auth</c> at i-restart ang app para ulitin ang pag-apruba. Para sa Cursor / Windsurf na gumagamit ng API key, gumawa ng bagong key sa <a>finlynq.com/settings/account</a> at ipalit ito sa luma sa client config mo.",
+        "loopQ": "Paulit-ulit na humihingi ng authorization ang client at hindi kumokonekta",
+        "loopA1": "Sintomas: paulit-ulit na binubuksan ng browser ang approval page, nagtatagumpay sa bawat pagkakataon, pero hindi lumalabas ang mga tool. Makikita sa log ng <c>mcp-remote</c> ang paulit-ulit na <c>UnauthorizedError</c> sa <c>_startOrAuthSse</c>.",
+        "loopA2": "Isa itong <b>bug sa panig ng server</b>, na naayos noong 2026-07-24 (<a>#318</a>). Sinasagot ng <c>GET /api/mcp</c> ng 401 ang bawat request, na binasa ng client bilang “tinanggihan ang credentials” at walang tigil na inulit. Tama na ngayon ang ibinabalik nito: <c>405 Method Not Allowed</c>.",
+        "loopA3": "<b>Kung naka-self-host ka:</b> mag-upgrade sa image na na-build pagkatapos ng petsang iyon, tapos burahin ang <c>~/.mcp-auth</c> at i-restart ang client mo. Mas nauna sa pag-aayos ang naka-cache na client registration at tatakpan nito iyon. Hindi mo dapat kailangan ang <c>--static-oauth-client-metadata</c> o <c>--resource</c>; kung may gabay na nagsabing idagdag ang mga ito, puwede na silang alisin.",
+        "localhostQ": "Self-hosted: kumokonekta ang client, pero sa <q>localhost</q> nakaturo ang sign-in page",
+        "localhostA": "I-set ang <c>APP_URL</c> sa pampublikong origin mo at i-restart. Ito ang nag-iisang batayan ng OAuth issuer, kaya kapag hindi ito naka-set, <c>http://localhost:3000</c> ang inaanunsyo ng server sa mga discovery document nito, na gumagana sa parehong machine at pumapalya sa lahat ng iba. Walang kahit ano sa client config ang makakabawi rito; sa panig ng server ito kailangang ayusin.",
+        "scopesQ": "Anong mga pahintulot ang nakukuha ng client ko?",
+        "scopesA1": "Dalawang scope: <c>mcp:read</c> para sa mga read-only na tool at <c>mcp:write</c> para sa anumang gumagawa, nag-e-edit, o nagbubura. Kasama na ang read sa write.",
+        "scopesA2": "Parehong ibinibigay sa client na <b>walang hinihinging scope</b> (ang default), at laging ipinapakita ng consent screen kung ano mismo ang ibibigay bago mo aprubahan. Kung <c>mcp:read</c> lang ang hihingin, read-only na token ang makukuha na nakakakita sa data mo pero hindi ito kailanman mababago, na magandang opsyon kung pagsusuri lang ang kailangan mo. Binabalewala at hindi tinatanggihan ang mga scope na hindi kilala ng server, kaya kumokonekta pa rin ang client na nagpapadala ng mga default ng OIDC.",
+        "e403A": "Wala sa listahan ng pinapayagan namin ang <c>Origin</c> header ng request. Dapat isa sa mga ito ang <c>Origin</c> na ipinapadala ng mga custom MCP client: <c>claude.ai</c>, <c>claude.com</c>, <c>chatgpt.com</c>, <c>cursor.com</c>, <c>windsurf.dev</c>, o <c>codeium.com</c>. Pinapadaan ang mga CLI client na wala talagang ipinapadalang <c>Origin</c> header.",
+        "e423A": "Hindi naka-load ang encryption key (DEK) mo para sa kasalukuyang session. Nangyayari ito kapag matagal na hindi aktibo (mahigit 2 oras) o pagkatapos ng Finlynq deploy. Mag-sign out sa finlynq.com at mag-sign in ulit para i-reload ang DEK, tapos subukan ulit ang tool call.",
+        "holdingsQ": "“No holdings tracked” kapag nagpapatakbo ng portfolio analysis",
+        "holdingsA": "Kung nasa pampublikong demo account ka, gabi-gabing pinapalitan ang portfolio data, kaya baka lumang cache ang makuha mo kapag nag-query ka pagkatapos mismo ng deploy. Magbukas ng bagong chat at mag-query ulit. Sa sarili mong account, tiyaking nakatali sa isang holding ang bawat transaksyon sa investment account: kailangan ng Finlynq ang <c>portfolio_holding_id</c> sa bawat row ng account na <c>is_investment=true</c>. Awtomatikong itinatali ang mga cash leg sa cash sleeve ng account.",
+        "staleQ": "Nagbabalik ang tool call ng “lumang data” pagkatapos mag-write",
+        "staleA": "Awtomatikong ini-invalidate ang mga cache ng pagsasama-sama ng transaksyon ng bawat user sa tuwing may MCP write. Kung talagang lumang data ang nakikita mo sa Claude.ai, mag-sign out at mag-sign in ulit para i-clear ang cache mo. Hindi nagtatago ng naka-cache na resulta ang mahahabang usapan; sa live na database dumidiretso ang bawat tool call.",
+        "stdioQ": "Self-hosted: nagsasara ang stdio MCP pagsisimula",
+        "stdioA": "I-set PAREHO ang <c>DATABASE_URL</c> at <c>PF_USER_ID</c> (isang UUID na tumutugma sa isang row sa <c>users.id</c>). Walang HTTP auth layer ang stdio transport, kaya nakatali ito sa isang user pagsisimula ng process. Kung walang <c>PF_USER_ID</c>, agad na nagsasara ang process na may exit code 1.",
+        "refusesQ": "Self-hosted: tumatanggi ang stdio na gumawa / mag-update ng account, kategorya, goal, loan, subscription, o holding",
+        "refusesA": "Mula nang ilabas ang Stream D Phase 4 (2026-05-03), tuluyan nang inalis sa anim na table na iyon ang mga plaintext na column ng pangalan, at naka-encrypt sa ilalim ng DEK mo ang mga pangalan. Walang DEK ang stdio transport, kaya hindi nito makuwenta ang mga naka-encrypt na katumbas ng pangalan kapag nagsusulat. Gamitin ang HTTP MCP transport o ang Finlynq web UI para gumawa/mag-update sa mga table na iyon. Gumagana pa rin sa stdio ang mga read tool sa lahat ng anim na table (blangkong gitling ang lumalabas na pangalan kapag walang DEK).",
+        "notListed": "Wala rito ang problema mo? Magbukas ng GitHub issue sa <a>github.com/finlynq/finlynq/issues</a>. Araw-araw namin itong tinitingnan."
+      }
     }
   }
 }

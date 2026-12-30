@@ -16,8 +16,8 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale, useMessages } from "next-intl";
-import { DEFAULT_LOCALE, getLocaleDef, localeFontFamily } from "@/lib/i18n/locales";
-import { isLocalizedPath } from "@/lib/i18n/scope";
+import { DEFAULT_LOCALE, getLocaleDef, localeFontFamily, type LocaleCode } from "@/lib/i18n/locales";
+import { effectiveLocale } from "@/lib/i18n/scope";
 import { setFormatLocale } from "@/lib/i18n/format-locale";
 import { setSaveErrorMessages } from "@/lib/save-error";
 import { applyStoredFont } from "@/lib/fonts/registry";
@@ -25,7 +25,7 @@ import { applyStoredFont } from "@/lib/fonts/registry";
 export function LocaleSync() {
   const locale = useLocale();
   const pathname = usePathname();
-  const effective = !pathname || isLocalizedPath(pathname) ? locale : DEFAULT_LOCALE;
+  const effective = effectiveLocale(pathname, locale as LocaleCode);
   const messages = useMessages();
   // During render, not in an effect: children format money in this same pass.
   setFormatLocale(effective);

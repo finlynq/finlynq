@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-stores";
 
 /**
@@ -7,22 +8,23 @@ import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-stores";
  * read correctly on both light and dark themes, per Apple/Google brand guidance.
  */
 export function StoreBadges({ className = "" }: { className?: string }) {
+  const t = useTranslations("siteShared.stores");
   return (
     <div className={`flex flex-wrap items-center gap-3 ${className}`}>
       <a
         href={APP_STORE_URL}
         target="_blank"
         rel="noreferrer"
-        aria-label="Download Finlynq on the App Store"
+        aria-label={t("appleLabel")}
         className="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-black px-4 py-2.5 text-white no-underline transition hover:border-white/40"
       >
         <AppleLogo />
         <span className="flex flex-col leading-none">
           <span className="text-[10px] font-medium opacity-80">
-            Download on the
+            {t("appleSmall")}
           </span>
           <span className="text-[17px] font-semibold tracking-tight">
-            App Store
+            {"App Store"}
           </span>
         </span>
       </a>
@@ -30,16 +32,16 @@ export function StoreBadges({ className = "" }: { className?: string }) {
         href={PLAY_STORE_URL}
         target="_blank"
         rel="noreferrer"
-        aria-label="Get Finlynq on Google Play"
+        aria-label={t("googleLabel")}
         className="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-black px-4 py-2.5 text-white no-underline transition hover:border-white/40"
       >
         <GooglePlayLogo />
         <span className="flex flex-col leading-none">
           <span className="text-[10px] font-medium uppercase tracking-wide opacity-80">
-            Get it on
+            {t("googleSmall")}
           </span>
           <span className="text-[17px] font-semibold tracking-tight">
-            Google Play
+            {"Google Play"}
           </span>
         </span>
       </a>

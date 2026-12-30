@@ -2658,7 +2658,7 @@
             "desc": "自己添加交易，或让AI助手帮您记录。"
           }
         },
-        "demo": "想先用示例数据看看？退出登录后在登录页选择<b>一键演示</b>。演示数据每晚重置。"
+        "demo": "想先用示例数据看看？退出登录后在登录页选择<b>一键进入演示</b>。演示数据每晚重置。"
       },
       "mcp": {
         "title": "连接AI助手",
@@ -2859,8 +2859,12 @@
         "amountPositive": "金额必须为正数",
         "pickSourceHolding": "请选择来源持仓：{account}是投资账户。",
         "pickDestHolding": "请选择目标持仓：{account}是投资账户。",
-        "investmentQuantity": "投资账户转账的数量（股）必须为正数"
-      }
+        "investmentQuantity": "投资账户转账的数量（股）必须为正数",
+        "splitsRemoveFailed": "无法移除拆分（{status}）。"
+      },
+      "removeSplits": "移除拆分",
+      "splitsRemovedOnSave": "保存时将移除拆分。如需保留，请重新拆分此交易。",
+      "tags": "标签"
     },
     "table": {
       "splitBadge": "拆分",
@@ -2888,7 +2892,11 @@
       "duplicate": "复制",
       "duplicateTransaction": "复制交易",
       "split": "拆分",
-      "delete": "删除"
+      "delete": "删除",
+      "splitCount": "拆分（{count}）",
+      "splitCountAria": "{count, plural, other {拆分为#部分}}",
+      "splitNoCategory": "无类别",
+      "splitPartOf": "共{total}"
     },
     "splitDialog": {
       "minRows": "拆分至少需要2行。",
@@ -3085,7 +3093,8 @@
       "summary": "自上次审核以来，有{count, plural, other {#条}}通过银行同步、导入、自动规则{mcp, select, yes {或AI助手} other {}}进来的交易，最新的在前。编辑某行也会将其标记为已审核。",
       "saveSettingError": "无法保存该设置，请重试。",
       "includeMcp": "包含AI助手添加的交易",
-      "markAllReviewed": "全部标记为已审核"
+      "markAllReviewed": "全部标记为已审核",
+      "assistantCount": "{count, plural, other {#条来自AI助手}}"
     },
     "deleteDialog": {
       "title": "删除交易",
@@ -4001,7 +4010,9 @@
         "group": "分组",
         "groupPlaceholder": "例如：住房",
         "type": "类型",
-        "submit": "添加类别"
+        "submit": "添加类别",
+        "groupNew": "新分组…",
+        "groupNewName": "新分组名称"
       },
       "types": {
         "E": "支出",
@@ -4025,6 +4036,17 @@
         "groupRequired": "请输入分组",
         "createShort": "创建失败",
         "create": "类别创建失败"
+      },
+      "groupNote": {
+        "one": "您的预算将{group}作为一个预算项，因此此类别的金额会移入或移出该预算项，过去的月份也会受影响。",
+        "both": "您的预算将{first}和{second}各作为一个预算项，因此此类别的金额会从一个移到另一个，过去的月份也会受影响。",
+        "unknown": "如果您的预算将其中任一分组作为一个预算项，此类别的金额会移入或移出该预算项，过去的月份也会受影响。"
+      },
+      "typeNote": {
+        "transactions": "将此类别从{from}更改为{to}，会应用于其{count, plural, other {全部#笔现有交易}}（{amount}）。",
+        "unknown": "将此类别从{from}更改为{to}，会应用于其所有现有交易。",
+        "effect": "{type, select, I {报表和预算会将其计为收入} E {报表和预算会将其计为支出} other {报表和预算将不再将其计为收入或支出}}，过去的月份也会受影响。",
+        "budget": "{type, select, R {其预算不再使用；如果改回原类型，预算会恢复。} other {其预算金额会保留。}}"
       }
     },
     "backfill": {
@@ -6572,6 +6594,658 @@
       "additionalTax": "每年额外税款",
       "incomeIncrease": "年收入增加额",
       "empty": "输入收入信息并点击“计算影响”"
+    }
+  },
+  "siteShared": {
+    "consent": {
+      "label": "分析Cookie",
+      "text": "我们在公开的宣传页面上使用Google Analytics，以了解哪些文章把访客带到这里。应用内部不使用任何分析工具，我们也绝不出售您的数据。您可以在下方拒绝，页面照常可用。<a>隐私政策</a>。",
+      "decline": "拒绝",
+      "accept": "接受"
+    },
+    "stores": {
+      "appleLabel": "在App Store下载Finlynq",
+      "appleSmall": "前往下载",
+      "googleLabel": "在Google Play获取Finlynq",
+      "googleSmall": "立即获取"
+    }
+  },
+  "site": {
+    "chrome": {
+      "back": "返回",
+      "language": "语言",
+      "chooseLanguage": "选择语言",
+      "englishOnly": "英文",
+      "suggest": "本页面也提供简体中文版。",
+      "suggestAction": "查看简体中文版",
+      "dismiss": "关闭"
+    },
+    "meta": {
+      "landing": {
+        "title": "Finlynq：自带MCP服务器的开源个人理财应用",
+        "description": "开源（AGPL v3）个人理财应用，内置官方MCP服务器。在这里记录财务，再用日常语言通过Claude或任意MCP客户端查询。",
+        "ogTitle": "Finlynq：在这里记账，在任何地方分析",
+        "ogDescription": "开源个人理财应用，内置官方MCP服务器。可连接Claude、Cursor或任意AI助手。每位用户独立的信封加密。可自行托管，也可使用免费云端版。",
+        "twitterTitle": "Finlynq：在这里记账，在任何地方分析",
+        "twitterDescription": "开源个人理财应用，内置官方MCP服务器。可连接任意AI助手。可自行托管，也可使用免费云端版。"
+      },
+      "cloud": {
+        "title": "Finlynq云端版：支持MCP的免费托管理财应用",
+        "description": "登录或注册Finlynq免费托管云端版。代码与自托管版相同，内置官方MCP服务器，并为每位用户提供独立的信封加密。",
+        "ogTitle": "Finlynq云端版：免费托管的个人理财应用",
+        "ogDescription": "免费托管的Finlynq，无需管理任何基础设施。功能与自托管版相同，并内置官方MCP服务器。",
+        "twitterTitle": "Finlynq云端版：免费托管的个人理财应用",
+        "twitterDescription": "免费托管的Finlynq，内置官方MCP服务器，并为每位用户提供独立的信封加密。"
+      },
+      "selfHosted": {
+        "title": "自托管Finlynq：用Docker Compose部署个人理财应用",
+        "description": "用Docker Compose自行托管Finlynq。代码与托管云端版相同：官方MCP服务器、信封加密、PostgreSQL。AGPL v3，无许可费用。",
+        "ogTitle": "用Docker自行托管Finlynq",
+        "ogDescription": "在自己的硬件上运行这款以MCP为核心的开源个人理财应用。Docker Compose + PostgreSQL，无许可费用。",
+        "twitterTitle": "用Docker自行托管Finlynq",
+        "twitterDescription": "以MCP为核心的开源个人理财应用，运行在您自己的硬件上。Docker Compose + PostgreSQL。"
+      },
+      "guide": {
+        "title": "Finlynq MCP指南：连接Claude、Cursor和Windsurf",
+        "description": "通过OAuth 2.1、Bearer密钥或stdio，将Finlynq官方MCP服务器连接到Claude、Cursor或任意MCP客户端。{http}个HTTP工具，{stdio}个stdio工具。",
+        "ogTitle": "Finlynq MCP指南：让任意AI助手连接您的财务数据",
+        "ogDescription": "在Claude、ChatGPT、Gemini、Cursor、Windsurf等工具中设置Finlynq MCP服务器。支持OAuth 2.1、Bearer密钥和stdio。",
+        "twitterTitle": "Finlynq MCP指南",
+        "twitterDescription": "将Claude、ChatGPT、Gemini、Cursor、Windsurf等连接到您的Finlynq财务数据。"
+      }
+    },
+    "landing": {
+      "nav": {
+        "home": "Finlynq首页",
+        "primary": "主导航",
+        "features": "功能",
+        "how": "使用方法",
+        "privacy": "隐私",
+        "roadmap": "路线图",
+        "pricing": "价格",
+        "compare": "对比",
+        "guide": "MCP指南",
+        "login": "登录",
+        "signup": "注册"
+      },
+      "hero": {
+        "tools": "{http}个HTTP / {stdio}个stdio工具 · Claude · ChatGPT · Gemini · Cursor · Windsurf · Cline",
+        "mobileTag": "移动端",
+        "mobile": "iOS和Android版现已推出",
+        "title": "您的钱，<br></br>任选一款AI<br></br>都能<em>看懂</em>。",
+        "lede": "加密、私密，完全属于您。连接银行，添加Claude或Cursor，然后用日常语言询问自己的财务状况。",
+        "tagline": "使用我们的免费云端版，或用Docker自行托管。功能完全相同。",
+        "ctaCloud": "试用云端版",
+        "ctaDemo": "体验演示（一键进入）",
+        "ctaSelfHost": "用Docker自行托管",
+        "metaTools": "MCP工具（HTTP）",
+        "metaEncryption": "加密",
+        "metaFormats": "导入格式",
+        "metaOpenSource": "开源"
+      },
+      "chart": {
+        "netWorth": "净资产",
+        "portfolio": "投资组合",
+        "spendMtd": "本月支出",
+        "savingsRate": "储蓄率",
+        "fireTarget": "FIRE目标",
+        "title": "净资产 · 最近12个月",
+        "all": "全部",
+        "paycheck": "工资",
+        "cash": "现金",
+        "investments": "投资",
+        "liabilities": "负债"
+      },
+      "features": {
+        "tag": "功能",
+        "title": "<em>掌控</em>财务，<br></br>所需功能全都有。",
+        "lede": "一整套工具：预算、投资组合、目标、贷款，以及AI查询。不必整天盯着仪表盘，除非您自己想看。",
+        "ai": {
+          "idx": "AI原生",
+          "title": "用日常语言，聊聊您的钱。",
+          "desc": "连接Claude、Cursor或任意MCP客户端，也可以直接使用应用内的AI聊天，无需任何设置。共有{http}个HTTP工具和{stdio}个stdio工具。提出问题，就能得到图表和真实的答案。无需自定义导出，也不需要BI工具。"
+        },
+        "import": {
+          "idx": "导入",
+          "title": "连接银行，或拖入文件。",
+          "desc": "关联银行后，交易会自动同步进来；也可以导入CSV、Excel、OFX、QFX和PDF。Finlynq会记住列的对应方式并存为模板，下次导入只需点一下。",
+          "mapped": "已匹配"
+        },
+        "budgets": {
+          "idx": "预算",
+          "title": "信封预算，结余自动结转。",
+          "desc": "按月划分的信封，余额可结转到下个月。刷卡之前，就清楚日用杂货、餐饮或旅行还剩多少预算。",
+          "groceries": "日用杂货",
+          "dining": "餐饮"
+        },
+        "portfolio": {
+          "idx": "投资组合",
+          "title": "持仓、回报、基准对比。",
+          "desc": "实时价格、XIRR、与SPX/QQQ/VTI的基准对比、按批次跟踪的成本基础和计入汇率影响的已实现收益，以及RRSP/TFSA/RESP供款额度跟踪。专为真正管理资产的人打造，而不只是看看行情。"
+        },
+        "fire": {
+          "idx": "FIRE",
+          "title": "算出您的财务自由数字。",
+          "desc": "蒙特卡洛模拟、不同储蓄率情景，以及切合实际的FIRE目标。看看何时可以不再工作，以及哪些因素真正能改变这个日期。",
+          "year": "财务自由年份"
+        },
+        "privacy": {
+          "idx": "隐私",
+          "title": "自行托管，或者不。",
+          "desc": "可以运行在您的Mac、家庭服务器或我们的云端，功能完全相同。每位用户独立的信封加密（AES-256-GCM，密钥由scrypt派生），您的DEK只在登录期间存在于内存中。"
+        }
+      },
+      "steps": {
+        "tag": "使用方法",
+        "title": "从注册到<em>提问</em>，<br></br>只需三步。",
+        "lede": "从零开始，到问出“第三季度我在餐饮上花了多少钱？”，用时不到五分钟。无需配置，也没有集成的烦恼。",
+        "step": "第{n}步",
+        "one": {
+          "title": "导入您的交易。",
+          "desc": "连接银行，让交易自动同步进来，或上传CSV或OFX文件。Finlynq会记住您的列设置，第一次之后的每次导入都只需点一下。"
+        },
+        "two": {
+          "title": "连接您的AI。",
+          "desc": "在Claude Desktop、Cursor或任意兼容的客户端中，将Finlynq添加为MCP服务器。用时不到60秒。"
+        },
+        "three": {
+          "title": "随便问。",
+          "desc": "“我的预算执行得怎么样？”“我的净资产是多少？”“有没有异常扣款？”尽管问。"
+        }
+      },
+      "mcp": {
+        "tag": "MCP服务器 · 已内置",
+        "title": "让AI助手<br></br>认识您的<em>财务</em>。",
+        "lede": "内置MCP服务器通过OAuth 2.1 + DCR，向任意兼容的客户端提供{http}个HTTP财务工具（stdio为{stdio}个）。无需自己写代码，没有脆弱的导出流程，也不用先导出到表格再粘贴进提示词。",
+        "connected": "已连接",
+        "askGroceries": "上个月我在日用杂货上花了多少钱？",
+        "ansGroceries": "<n>$312.40</n> <m>较10月</m> <m>增加</m> <p>8%</p>",
+        "askBudgets": "我这个月的预算执行得怎么样？",
+        "ansBudgets": "<n>3 / 8</n> <m>个类别在预算之内</m>",
+        "askNetWorth": "我现在的净资产是多少？",
+        "ansNetWorth": "<n>$84,210</n> <m>本月</m> <m>增加</m> <p>$1,240</p>",
+        "askUnusual": "看看最近有没有异常交易。",
+        "ansUnusual": "<n>2笔异常</n> <m>（最近30天）</m>",
+        "tool1": "只读查询余额和交易",
+        "tool2": "创建、编辑和结转预算",
+        "tool3": "带实时价格的投资组合持仓",
+        "tool4": "交易分类规则",
+        "tool5": "异常和重复检测",
+        "tool6": "目标跟踪与预测",
+        "tool7": "Streamable HTTP + stdio传输",
+        "tool8": "以图表和结构化数据作答",
+        "read": "读取",
+        "write": "写入",
+        "proto": "协议",
+        "format": "格式",
+        "ctaStart": "开始使用",
+        "ctaDemo": "体验在线演示（无需注册）",
+        "ctaGuide": "查看MCP指南",
+        "ctaCatalog": "完整工具目录"
+      },
+      "privacy": {
+        "tag": "隐私优先",
+        "title": "零知识。<br></br><em>数学</em>保证的隐私。",
+        "lede": "您的财务数据*在到达服务器之前，就已用您的密码加密。我们的设计让我们自己也无法读取。这不是营销口号，而是数学事实。",
+        "node1": "您的密码",
+        "node2": "派生密钥（scrypt）",
+        "node3": "包装您的DEK",
+        "node4": "AES-256-GCM静态加密",
+        "tile1": {
+          "title": "AES-256加密。",
+          "desc": "与银行和政府采用的标准相同。所有内容在写入存储之前都已加密，传输中和静态存储时均受保护。"
+        },
+        "tile2": {
+          "title": "您的密码就是密钥。",
+          "desc": "您的加密密钥由密码通过内存密集型的scrypt派生（可选的备份导出口令另由PBKDF2包装）。Finlynq从不会看到您的口令或明文数据*。"
+        },
+        "tile3": {
+          "title": "零知识架构。",
+          "desc": "我们看不到您的交易、余额或账户。*没有您的密码，从数学上就不可能读取您的数据。"
+        },
+        "tile4": {
+          "title": "自行托管，永久免费。",
+          "desc": "信不过云端？在自己的硬件上运行整个应用。功能完全一致，没有许可费用，数据不会外流。"
+        },
+        "disclaimer": "金额、日期和唯一ID以未加密的形式存储，因为数据库需要它们才能工作（合计、排序、关联、索引）。其他所有内容（商家名称、账户名称、收款方、备注、标签和类别）都使用仅由您的密码派生的密钥加密。请阅读<writeup>通俗说明</writeup>或<design>完整的加密设计</design>。"
+      },
+      "roadmap": {
+        "tag": "路线图",
+        "title": "我们的<br></br><em>下一步</em>。",
+        "lede": "哪些已上线，哪些在开发，哪些即将到来。这是方向，不是承诺。毕竟Finlynq是开源项目。",
+        "live": {
+          "label": "已上线",
+          "desc": "加密的财务数据、可供任意AI使用的内置MCP服务器、原生iOS和Android应用、银行直连、多币种投资组合、预算、导入，以及支持{languages}种语言的应用。"
+        },
+        "building": {
+          "label": "开发中",
+          "desc": "券商账户自动连接，以及应用内AI助手。"
+        },
+        "next": {
+          "label": "即将推出",
+          "desc": "收据OCR、更智能的分类、更深入的预算和投资功能、债务偿还、退休规划、税务工具和自定义仪表盘。"
+        },
+        "exploring": {
+          "label": "探索中",
+          "desc": "完整的退休规划、通知、自由职业者工具和家庭共享。"
+        },
+        "cta": "查看完整路线图"
+      },
+      "pricing": {
+        "tag": "价格",
+        "title": "<em>免费。</em>全部功能。<br></br>永无付费墙。",
+        "lede": "Finlynq以AGPL v3许可开源。无论自行托管还是使用云端版，都是同一款应用。如果觉得有用，欢迎赞助开发。",
+        "eyebrow": "永久免费 · 全部功能",
+        "included": "全部功能，尽在其中。",
+        "perMonth": "/ 月",
+        "feat1": "{http}个MCP工具（HTTP）· {stdio}个（stdio），可读可写",
+        "feat2": "每位用户独立的AES-256-GCM信封加密 · 运营方无法解密",
+        "feat3": "应用内AI聊天，无需设置MCP客户端",
+        "feat4": "原生iOS和Android应用，现已推出",
+        "feat5": "银行直连，另支持CSV、Excel、OFX/QFX、PDF和邮件导入",
+        "feat6": "RRSP、TFSA、RESP供款额度跟踪（CRA限额）",
+        "feat7": "按批次跟踪投资组合成本基础 · 股息 · 计入汇率影响",
+        "feat8": "现金流预测 · 异常支出检测",
+        "feat9": "规则引擎 · 预算 · 目标 · 贷款 · 订阅",
+        "feat10": "自行托管或托管云端版，功能完全相同",
+        "feat11": "REST API + MCP（HTTP和stdio · OAuth 2.1 + DCR）",
+        "ctaStart": "免费开始使用",
+        "ctaSelfHost": "自托管指南"
+      },
+      "cta": {
+        "eyebrow": "今天就开始",
+        "title": "<em>终于</em>，<br></br>看懂自己的财务。",
+        "github": "在GitHub上查看",
+        "fact1": {
+          "title": "许可",
+          "desc": "AGPL v3，永久开源"
+        },
+        "fact2": {
+          "title": "加密",
+          "desc": "AES-256-GCM信封加密。DEK属于您，永远不属于我们。"
+        },
+        "fact3": {
+          "title": "可携带",
+          "desc": "随时将整个账户导出为备份。"
+        },
+        "fact4": {
+          "title": "不绑定",
+          "desc": "用Docker自行托管。同一款应用，同样的功能。"
+        }
+      },
+      "footer": {
+        "blurb": "为AI时代打造的个人理财应用。加密、私密，完全属于您。",
+        "product": "产品",
+        "about": "什么是Finlynq？",
+        "apiGuide": "MCP和API指南",
+        "releases": "版本发布",
+        "glossary": "术语表",
+        "blog": "博客",
+        "hosting": "托管",
+        "cloud": "云端版（免费）",
+        "selfHosted": "自托管版",
+        "docker": "Docker镜像",
+        "allComparisons": "全部对比",
+        "vs": "Finlynq与{name}对比",
+        "community": "社区",
+        "discussions": "讨论区",
+        "terms": "条款",
+        "rights": "© {year} Finlynq · 保留所有权利。",
+        "mcpPowered": "由MCP驱动"
+      }
+    },
+    "selfHosted": {
+      "title": "自托管设置",
+      "intro": "在自己的基础设施上运行Finlynq。应用和PostgreSQL都在Docker中运行，敏感字段使用由您的账户密码派生的用户独立密钥进行静态加密。",
+      "quickStart": "Docker Compose快速入门",
+      "thenOpen": "然后打开<c>http://localhost:3000</c>并注册账户。在此之前请注意：将容器开放给localhost以外的访问之前，务必修改默认的PostgreSQL密码和<c>PF_JWT_SECRET</c>。",
+      "whatYouGet": "包含内容",
+      "get1": "自成一体的Docker Compose。只有应用和PostgreSQL，没有外部依赖",
+      "get2": "对交易文本字段（收款方、备注、标签、持仓）进行信封加密",
+      "get3": "用于接入AI助手（Claude等）的MCP服务器",
+      "get4": "容器启动时自动执行数据库结构迁移",
+      "envVars": "环境变量",
+      "envDatabase": "<c>DATABASE_URL</c>是PostgreSQL连接字符串（必需）",
+      "envJwt": "<c>PF_JWT_SECRET</c>是JWT签名密钥，至少32个字符的随机内容（必需）",
+      "envPepper": "<c>PF_PEPPER</c>用于scrypt密码加胡椒（pepper），至少32个字符（生产环境必需）",
+      "envStaging": "<c>PF_STAGING_KEY</c>用于加密通过邮件导入的暂存交易，至少32个字符（生产环境必需）",
+      "envPort": "<c>PORT</c>设置服务器端口（默认<c>3000</c>）",
+      "security": "<b>安全提示：</b>信封加密的DEK由您的账户密码通过scrypt派生。如果忘记密码，重置流程会清除您的数据并生成新的DEK。没有后门。因此请不时通过“设置 → 隐私与备份”面板备份数据。"
+    },
+    "signIn": {
+      "titleRegister": "创建免费的Finlynq账户",
+      "titleForgot": "重置密码",
+      "titleLogin": "欢迎回来",
+      "introRegister": "注册后，在这里记录财务，在任何地方分析。您的数据会跟随您到任何设备。",
+      "introForgot": "输入账户的邮箱地址，我们会向您发送设置新密码的链接。",
+      "introLogin": "登录您的账户。您的数据会跟随您到任何设备。",
+      "freeForever": "永久免费。AGPL v3。使用您的密码加密。",
+      "registrationClosed": "此服务器已关闭注册。请向管理员申请账户。",
+      "resetDone": "密码已重置。请使用新密码登录，重新开始。",
+      "sessionLocked": "闲置一段时间后，会话已被锁定。请重新登录以解锁数据。",
+      "mfaTitle": "双重验证",
+      "mfaRecoveryHelp": "请输入一个恢复码。每个恢复码只能使用一次。",
+      "mfaCodeHelp": "请输入身份验证器应用中的6位验证码。",
+      "mfaRecoveryLabel": "恢复码",
+      "mfaCodeLabel": "身份验证器验证码",
+      "mfaUseCode": "使用身份验证器验证码",
+      "mfaUseRecovery": "改用恢复码",
+      "verifying": "验证中...",
+      "verify": "验证",
+      "demoPrefilled": "演示账户的登录信息已预先填好。点击<b>登录</b>即可进入公开演示。数据每晚重置。",
+      "signIn": "登录",
+      "createAccount": "创建账户",
+      "signingIn": "登录中...",
+      "creatingAccount": "正在创建账户...",
+      "displayName": "显示名称",
+      "displayNamePlaceholder": "您的名字（可选）",
+      "username": "用户名",
+      "usernamePlaceholder": "例如：cool-dragon-99或anon@madeup.fake",
+      "usernameHelp": "3至254个字符。可使用字母、数字和<c>. @ + _ -</c>。建议选一个即使数据泄露也不会暴露身份的名称。",
+      "checking": "检查中…",
+      "available": "可用",
+      "unavailable": "不可用",
+      "identifier": "用户名或邮箱",
+      "identifierPlaceholder": "用户名或you@example.com",
+      "email": "邮箱",
+      "optional": "（可选）",
+      "emailHelp": "仅用于重置密码。留空可实现完全零知识，但忘记密码后将无法找回。",
+      "password": "密码",
+      "forgot": "忘记密码？",
+      "passwordPlaceholderNew": "至少12个字符",
+      "passwordPlaceholder": "您的密码",
+      "acknowledge": "我已了解：Finlynq使用我的密码加密所有内容，且没有恢复密钥。忘记密码意味着丢失我的全部数据。如果没有填写邮箱，我也完全无法重置密码。",
+      "passkeyButton": "使用通行密钥登录",
+      "passkeyNeedsPassword": "通行密钥验证通过。请输入一次密码，以便在此浏览器上解锁数据；之后在这里只需通行密钥即可。",
+      "justLooking": "只想看看？<demo>一键进入演示</demo>。无需注册，每晚重置。",
+      "forgotForm": {
+        "sentTitle": "请查收邮件",
+        "sentMessage": "如果存在使用该邮箱的账户，密码重置链接已发送。",
+        "sentHelp": "链接在一小时内有效。如果没有收到，请检查垃圾邮件文件夹，或重新申请链接。",
+        "back": "返回登录",
+        "warning": "Finlynq使用您的密码加密数据，因此没有人（包括我们）能够恢复。重置密码会<b>清除您账户中的所有内容</b>，您将使用相同的用户名和邮箱从头开始。如果您仍能登录，请改为在“设置”中修改密码。",
+        "emailHelp": "您注册时填写的邮箱。仅用用户名创建、没有邮箱的账户无法重置或恢复；请改为创建新账户。",
+        "sending": "发送中...",
+        "send": "发送重置链接"
+      },
+      "errors": {
+        "generic": "出了点问题，请重试。",
+        "loginFailed": "登录失败",
+        "badCredentials": "用户名或密码无效。",
+        "tooManyAttempts": "尝试次数过多，请稍后再试。",
+        "unlockFailed": "无法解锁您的加密数据，请联系支持团队。",
+        "verificationFailed": "验证失败",
+        "badCode": "验证码无效。",
+        "tooManyCodes": "验证码错误次数过多，请重新登录。",
+        "signInExpired": "本次登录已过期，请重新登录。",
+        "registrationFailed": "注册失败",
+        "needAcknowledge": "没有邮箱，忘记密码后将无法找回。请勾选确认框以继续。",
+        "usernameFormat": "用户名必须为3至254个字符，且只能包含小写字母、数字以及“.”、“@”、“+”、“_”或“-”。",
+        "usernameReserved": "此用户名为系统保留。",
+        "usernameTaken": "该用户名已被使用。",
+        "emailTaken": "已存在使用此邮箱的账户。",
+        "passkeyCancelled": "通行密钥请求已取消。",
+        "passkeyFailed": "通行密钥登录未成功。请重试，或使用密码登录。",
+        "resetFailed": "无法发送重置邮件，请重试。",
+        "passwordShort": "密码至少需要12个字符",
+        "passwordWeak": "密码强度太弱。请至少混用以下3种：小写字母、大写字母、数字、符号。",
+        "invalidEmail": "邮箱地址无效"
+      }
+    },
+    "guide": {
+      "title": "连接您的AI",
+      "subtitle": "通过Claude、ChatGPT、Gemini、Cursor、Windsurf或任意MCP客户端，询问您的财务状况。",
+      "status": {
+        "checking": "正在检查MCP服务器…",
+        "connected": "MCP服务器正在运行，可以连接",
+        "disconnected": "无法访问MCP服务器。应用是否正在运行？"
+      },
+      "setup": "设置说明",
+      "customTab": "自定义 / 本地LLM",
+      "clickToCopy": "点击复制",
+      "clickToCopyPrompt": "点击复制提示词",
+      "copyToClipboard": "复制到剪贴板",
+      "youreConnected": "连接成功！",
+      "fields": {
+        "name": "名称",
+        "serverUrl": "服务器URL",
+        "signIn": "登录方式",
+        "signInHelp": "保留Claude检测到的设置，由OAuth处理",
+        "connectionUrl": "连接（服务器URL）",
+        "authentication": "身份验证",
+        "oauthNoKey": "OAuth，无需粘贴API密钥"
+      },
+      "claude": {
+        "easyTitle": "最简单的连接方式",
+        "easyText": "没有配置文件，也不用粘贴API密钥。点击、登录、授权，不到一分钟即可完成。只需连接一次，即可在claude.ai、Claude桌面应用以及Claude iOS / Android应用中使用。",
+        "openTitle": "打开Claude的连接器",
+        "openText": "前往<a>claude.ai/customize/connectors</a>，或在Claude应用中选择<b>Customize → Connectors</b>。如果侧边栏显示的是<b>Plugins</b>，请打开它。",
+        "customTitle": "选择Add，然后选择Add custom connector",
+        "customText": "Claude列表中的Finlynq条目连接的是finlynq.com，因此您自己的服务器需要通过URL添加。Claude必须能够从互联网通过HTTPS访问它。",
+        "detailsTitle": "填写连接器信息",
+        "addConnect": "点击<b>Add</b>，然后点击<b>Connect</b>",
+        "approve": "Finlynq会打开授权页面。如有提示请先登录，然后点击<b>Allow</b>授予访问权限。",
+        "searchTitle": "搜索Finlynq并打开",
+        "searchText": "Finlynq已在Claude的连接器列表中，无需粘贴URL。",
+        "cantFind": "在列表中找不到？",
+        "cantFindText": "在同一页面选择<b>Add</b>，然后选择<b>Add custom connector</b>，并输入：",
+        "connectTitle": "点击<b>Connect to Claude</b>（或<b>Add</b>）",
+        "teamNote": "如果使用Claude Team或Enterprise方案，需要先由所有者为组织添加Finlynq。",
+        "connectedText": "现在，每个Claude对话中都可以使用Finlynq工具。试试下面这些：",
+        "tryPerformance": "看看我的投资组合表现如何",
+        "tryRecord": "记一笔昨天在Starbucks消费的$45",
+        "tryNetWorth": "我现在的净资产是多少？",
+        "privacy": "<b>隐私说明：</b>Claude Web使用OAuth 2.1，因此您的Finlynq口令和财务数据绝不会与Anthropic共享。只有工具的响应（查询结果）会经过Claude的服务器。"
+      },
+      "desktop": {
+        "introTitle": "一行配置，然后在浏览器中完成OAuth",
+        "introText": "按照Claude Web步骤添加的连接器在桌面应用中同样可用，建议先从那里开始。只有当Claude无法从互联网访问您的服务器时（例如服务器在家庭网络中），才需要使用此配置文件：应用会运行<c>mcp-remote</c>作为连接Finlynq的桥梁，并打开浏览器窗口供您批准。<b>配置文件中不需要填写API密钥</b>：令牌由授权页面签发。任何仅支持stdio的客户端都可以采用同样的方法。",
+        "openTitle": "打开配置文件",
+        "openText": "在Claude Desktop中前往<b>Settings → Developer → Edit Config</b>，即可打开<c>claude_desktop_config.json</c>。",
+        "addTitle": "添加Finlynq服务器",
+        "httpNote": "之所以包含<c>--allow-http</c>，是因为此实例通过普通的<c>http://</c>提供服务。改用HTTPS后请将其删除。",
+        "httpsNote": "无需额外参数。您<b>不</b>需要<c>--static-oauth-client-metadata</c>或<c>--resource</c>，它们是早期的变通做法，现已不再需要。",
+        "restartTitle": "重启Claude Desktop，然后批准",
+        "restartText": "退出并重新打开应用（仅重新加载窗口是不够的）。浏览器会打开Finlynq授权页面。如有提示请先登录，然后点击<b>Allow</b>。已批准的令牌会缓存在<c>~/.mcp-auth</c>中，因此只需操作一次。",
+        "connectedText": "Finlynq的工具会显示在聊天输入框的工具图标下。如果没有出现，请查看下方的故障排除部分。",
+        "reconnect": "<b>升级后重新连接？</b>请先删除<c>~/.mcp-auth</c>。它缓存了上次连接的客户端注册信息，即使服务器已修复，过期的条目仍可能让旧的错误握手一直存在。"
+      },
+      "chatgpt": {
+        "introTitle": "同一台服务器，无需改动",
+        "introText": "ChatGPT的Apps SDK与Claude基于同一MCP标准，因此这里可以使用完全相同的Finlynq服务器URL。您需要在网页版中将Finlynq添加为自定义MCP服务器。据OpenAI说明，此功能适用于ChatGPT Business、Enterprise和Edu工作区，可能需要由管理员为您添加。如果看不到该选项，可能是您的方案或工作区不包含此功能。",
+        "openTitle": "打开Plugins",
+        "openText": "在ChatGPT网页版中，打开<b>Plugins</b>（<b>chatgpt.com/plugins</b>）。",
+        "addTitle": "添加自定义MCP服务器",
+        "addText": "点击<b>加号按钮</b>，然后点击<b>Add custom MCP server</b>。",
+        "detailsTitle": "填写服务器信息",
+        "createTitle": "创建插件，然后授权",
+        "createText": "接受ChatGPT关于自定义服务器的提示，然后点击<b>Create as a plugin</b>。ChatGPT打开Finlynq授权页面后，如有提示请先登录，然后点击<b>Allow</b>。现在即可在聊天中使用Finlynq工具。",
+        "directory": "以这种方式<b>连接您自己的ChatGPT</b>，与将Finlynq<b>发布</b>到ChatGPT应用目录（需要提交审核）是两回事。如果只是自己使用，完成上述步骤即可。"
+      },
+      "gemini": {
+        "introTitle": "同一台服务器，两种接入方式",
+        "introText": "Gemini网页应用以自定义应用的形式连接Finlynq，Gemini CLI则从终端连接。两者使用相同的Finlynq服务器URL，并通过OAuth登录。",
+        "appTitle": "Gemini应用（先在网页版设置，之后手机也能用）",
+        "appText": "目前，Google仅向位于美国、年满18岁、使用英语并已开启Gemini历史记录的个人Google账号用户（不含工作或学校账号）提供自定义应用。您需要在网页版添加应用；连接后，在Gemini移动应用中也能使用。",
+        "openTitle": "打开Connected Apps",
+        "openText": "在<b>gemini.google.com</b>上，点击底部的<b>Settings</b>，然后点击<b>Connected Apps</b>。如果没有看到，请点击<b>Personal Intelligence</b>，再点击<b>Connected Apps</b>。",
+        "pasteTitle": "在<b>Custom apps</b>下，点击<b>Add a custom app</b>并粘贴服务器URL",
+        "pasteText": "<b>Advanced features</b>保持不变：Finlynq会自动注册Gemini，因此无需输入客户端ID或密钥。",
+        "nextTitle": "点击<b>Next</b>，然后授权",
+        "nextText": "Gemini会打开Finlynq授权页面。如有提示请先登录，然后点击<b>Allow</b>。",
+        "cliAddTitle": "从终端添加Finlynq",
+        "cliSignInTitle": "登录",
+        "cliSignInText": "启动<c>gemini</c>并运行<c>/mcp auth finlynq</c>。浏览器窗口会打开Finlynq授权页面，点击<b>Allow</b>。运行<c>/mcp</c>即可查看Finlynq工具。",
+        "cliKeyTitle": "或改用API密钥：将以下内容添加到<c>~/.gemini/settings.json</c>",
+        "cliKeyText": "请使用<c>httpUrl</c>，而不是<c>url</c>：在Gemini CLI中，<c>url</c>对应的是较旧的SSE传输方式。"
+      },
+      "cursor": {
+        "intro": "Cursor可在设置中启用MCP支持。将Finlynq添加为MCP服务器即可。",
+        "openTitle": "打开Cursor设置",
+        "openText": "前往Cursor → Settings → Cursor Settings → MCP",
+        "addTitle": "添加到<c>~/.cursor/mcp.json</c>",
+        "enableTitle": "启用服务器",
+        "enableText": "在Cursor的MCP设置面板中开启“finlynq”，然后重新加载窗口。"
+      },
+      "cline": {
+        "intro": "Cline是一款支持MCP服务器的VS Code扩展，可搭配Claude、GPT-4和本地模型使用。",
+        "installTitle": "从VS Code Marketplace安装Cline",
+        "installText": "在VS Code扩展面板中搜索“Cline”并安装。",
+        "openTitle": "打开Cline的MCP Servers面板",
+        "openText": "点击侧边栏中的Cline图标 → “MCP Servers” → “Add Server”。",
+        "urlTitle": "输入此URL以使用HTTP传输"
+      },
+      "windsurf": {
+        "intro": "Windsurf（由Codeium开发）通过配置文件支持MCP服务器。添加Finlynq后，即可在AI编程助手中查询您的财务状况。",
+        "openTitle": "打开Windsurf的MCP配置",
+        "keyNote": "将<c>YOUR_API_KEY</c>替换为在<a>设置 → 账户与安全</a>中生成的密钥。",
+        "reloadTitle": "重新加载Windsurf",
+        "reloadText": "打开Command Palette → <b>Windsurf: Reload MCP Servers</b>。开始新对话后，Finlynq工具就会出现在Cascade中。"
+      },
+      "custom": {
+        "intro": "任何兼容MCP的客户端都可以通过HTTP或stdio连接。适用于本地LLM、自定义智能体或开发者工具。",
+        "httpTitle": "HTTP传输（推荐）",
+        "httpText": "适用于任何支持Streamable HTTP的MCP客户端：",
+        "stdioTitle": "Stdio传输（仅限自托管）",
+        "stdioText": "适用于自托管环境。需要先构建MCP服务器：",
+        "build": "构建服务器：在pf-app目录中运行<c>npm run build:mcp</c>。",
+        "windsurf": "<b>Windsurf：</b>请使用专门的<tab>Windsurf标签页</tab>查看分步设置说明。"
+      },
+      "prompts": {
+        "title": "示例提示词",
+        "text": "点击任意提示词即可复制，然后粘贴到您的AI助手中。",
+        "categories": {
+          "spending": "支出",
+          "budget": "预算",
+          "netWorth": "净资产",
+          "goals": "目标",
+          "investments": "投资",
+          "insights": "洞察",
+          "cashFlow": "现金流"
+        },
+        "groceries": "上个月我在日用杂货上花了多少钱？",
+        "topCategories": "今年我支出最多的5个类别是哪些？",
+        "budgetTrack": "我这个月的预算执行得怎么样？",
+        "budgetOver": "哪些预算类别超支了，哪些还有剩余？",
+        "netWorthNow": "我现在的净资产是多少？",
+        "netWorthChange": "过去6个月我的净资产有什么变化？",
+        "emergencyFund": "我离应急基金目标还差多少？",
+        "goalsFirst": "这个月我应该优先完成哪些目标？",
+        "return": "今年我的投资组合回报率是多少？",
+        "unusual": "有没有需要我检查的异常交易？",
+        "subscriptions": "有哪些订阅值得我重新考虑？",
+        "bills": "未来30天内有哪些账单到期？"
+      },
+      "flows": {
+        "title": "体验完整流程",
+        "text": "将以下任意内容粘贴到Claude中，即可看到“预览 / 确认 / 执行”的完整流程。在执行任何破坏性操作之前，Claude都会先征求您的同意。",
+        "youConfirm": "（由您确认）",
+        "onePerStrategy": "（每种策略一次）",
+        "import": {
+          "title": "从CSV导入一个月的交易",
+          "prompt": "我刚上传了12月的BMO对账单。先预览一下，标出重复的交易，确认没有问题后就导入。"
+        },
+        "subscriptions": {
+          "title": "一次找出并添加所有订阅",
+          "prompt": "扫描我的交易，看看有哪些定期扣款没有列入我的订阅。列出候选项和置信度，并添加你至少有80%把握的那些。"
+        },
+        "refinance": {
+          "title": "为所有贷款制定还款方案",
+          "prompt": "调出我的贷款，假设我每个月可以多还$500，比较雪崩法和雪球法的还债计划。哪种能让我更快还清债务？"
+        },
+        "uber": {
+          "title": "整理一整年的Uber扣款",
+          "prompt": "上个月之前的所有Uber扣款都应归为“交通”，而不是“餐饮”。先预览一下，告诉我会改动多少条。"
+        }
+      },
+      "groups": {
+        "title": "Claude能做什么",
+        "text": "以下是按功能划分的概览；如需逐一列出名称的完整清单（含每个工具的类别、传输方式和OAuth权限范围），请查看<a>完整MCP工具目录</a>。也可以通过<c>/api-docs</c> / <c>/.well-known/mcp.json</c>查看JSON Schema。",
+        "import": {
+          "title": "导入交易（CSV / OFX）",
+          "blurb": "用“上传”按钮将CSV或OFX文件传到Finlynq，然后让Claude接手。Claude会列出待处理的上传，显示带有重复检测的预览，并且只有在您确认后才会写入。",
+          "example": "预览我待处理的CSV导入，写入之前先给我看看重复的交易。"
+        },
+        "bulk": {
+          "title": "批量整理",
+          "blurb": "一次为多笔交易重新分类、更换标签或删除。每个批量操作都分两步进行：先预览，返回样本和已签名的确认令牌；再执行，正式写入。令牌仅对该次操作的具体内容有效，因此Claude无法跳过确认。",
+          "example": "把最近90天的所有Starbucks交易重新归类为“咖啡”。"
+        },
+        "subscriptions": {
+          "title": "查找和管理订阅",
+          "blurb": "从交易历史中检测定期扣款，然后直接在聊天中添加、更新（通过状态暂停/恢复/取消）或删除订阅。",
+          "example": "找出我的订阅，并添加你有把握的那些。"
+        },
+        "loans": {
+          "title": "管理贷款和规划还款",
+          "blurb": "跟踪余额，生成还款计划表，并针对您的所有贷款比较雪崩法和雪球法的还债计划。",
+          "example": "给我一个每月多还$300的雪崩法还债计划。"
+        },
+        "fx": {
+          "title": "货币换算",
+          "blurb": "查询实时或历史汇率，在不同货币之间换算金额，或为记账固定您自己的汇率。",
+          "example": "按我上次发工资那天的汇率，1,200 USD是多少CAD？"
+        },
+        "splits": {
+          "title": "拆分交易",
+          "blurb": "将一笔交易拆分到多个类别。例如一次$200的超市购物里包含了家居用品，或在Costco同时买了食品和电子产品，用它就很方便。",
+          "example": "拆分我上次在Costco的消费：日用杂货$120，家居用品$60，电子产品$40。"
+        },
+        "rules": {
+          "title": "规则管理",
+          "blurb": "创建、列出、重新排序、测试和删除自动分类规则。应用之前，可以先用历史交易试运行任意规则。",
+          "example": "创建一条规则，把包含“SHELL”的交易都归为“燃油”，并先让我看看会匹配到哪些。"
+        },
+        "portfolio": {
+          "title": "投资组合持仓",
+          "blurb": "手动创建、重命名、移动或删除投资组合持仓（导入CSV/ZIP时会自动创建，单独处理个别持仓时则使用这些工具）。另有读取工具，可查看投资组合指标、业绩表现、单个持仓的深入分析，以及再平衡/基准洞察。重命名会自动同步到所有交易；删除持仓会保留交易，仅清除与该持仓的关联。",
+          "example": "在我的RRSP下新增持仓“VEQT.TO”，然后把我的Apple持仓移到TFSA。"
+        },
+        "accounts": {
+          "title": "账户和别名",
+          "blurb": "添加或更新账户，还可以设置简短的别名（例如卡号后4位或收据上的标识），这样即使原始单据没有使用正式名称，Claude也能匹配交易。每个写入工具的账户参数都会对账户名称进行模糊匹配，对别名进行精确匹配，因此两者都可以使用。",
+          "example": "我发给你的收据如果写着“Visa ending 4242”，就记到我的Chase Sapphire账户，并把它的别名设为“4242”。"
+        },
+        "suggest": {
+          "title": "建议收款方 / 类别",
+          "blurb": "记录交易之前，可以让Claude根据您的规则和历史记录推测合适的类别和标签。",
+          "example": "我要记一笔“TIM HORTONS #4412”的扣款，金额$7.40。应该归到哪个类别？"
+        },
+        "reads": {
+          "title": "查询和仪表盘",
+          "blurb": "余额、净资产、预算、目标、支出趋势、损益表、健康评分、重点提醒、每周回顾、现金流预测、异常。每个仪表盘都能用自然语言查询。投资组合指标请见上方的“投资组合持仓”卡片。",
+          "example": "总结一下我这周的情况：支出、净资产变化，以及任何异常。"
+        },
+        "safety": "<b>如何保障破坏性操作的安全：</b>批量更新、删除、导入和订阅检测都采用“预览 → 确认 → 执行”的模式。预览会返回仅对该次操作的具体内容有效的已签名令牌；如果令牌不匹配，执行步骤会被拒绝。Claude无法跳过预览，也无法在两步之间更改内容而不使令牌失效。"
+      },
+      "help": {
+        "title": "故障排除",
+        "text": "将AI助手连接到Finlynq时的常见问题和解决方法。点击任意项目即可展开。",
+        "stuckQ": "“Failed to connect”或OAuth流程卡住",
+        "stuckA": "断开连接器（<b>Customize → Connectors → Finlynq → Disconnect</b>），然后从Claude端重新开始OAuth流程。最常见的原因：Finlynq部署新版本后，您的会话已过期。出于安全考虑，我们每次发布都会轮换<c>DEPLOY_GENERATION</c>，使正在使用的令牌强制退出登录。重新完成OAuth，几秒钟即可恢复。",
+        "e401Q": "<q>/api/mcp</q>返回<q>HTTP 401 Unauthorized</q>",
+        "e401A": "Bearer令牌已过期或缺失。对于Claude.ai网页版，请在<b>Customize → Connectors</b>中重新连接Finlynq。对于Claude Desktop（通过<c>mcp-remote</c>以OAuth进行身份验证），请删除<c>~/.mcp-auth</c>并重启应用，以重新进行批准。对于使用API密钥的Cursor / Windsurf，请在<a>finlynq.com/settings/account</a>生成新密钥，并替换客户端配置中的旧密钥。",
+        "loopQ": "客户端反复重新授权，始终无法连接",
+        "loopA1": "症状：浏览器一次又一次打开批准页面，每次都显示成功，但工具始终不出现。<c>mcp-remote</c>日志显示<c>_startOrAuthSse</c>中反复出现<c>UnauthorizedError</c>。",
+        "loopA2": "这是一个<b>服务器端错误</b>，已于2026-07-24修复（<a>#318</a>）。<c>GET /api/mcp</c>对每个请求都返回401，客户端将其理解为“凭据被拒绝”并不断重试。现在它会正确返回<c>405 Method Not Allowed</c>。",
+        "loopA3": "<b>如果您自行托管：</b>请升级到该日期之后构建的镜像，然后删除<c>~/.mcp-auth</c>并重启客户端。缓存的客户端注册信息早于此次修复，会掩盖修复效果。您应该不需要<c>--static-oauth-client-metadata</c>或<c>--resource</c>；如果某份指南曾让您添加它们，现在可以删除。",
+        "localhostQ": "自托管：客户端可以连接，但登录页面指向<q>localhost</q>",
+        "localhostA": "将<c>APP_URL</c>设置为您的公开源地址并重启。它是OAuth颁发者的唯一可信来源，如果未设置，服务器会在发现文档中公布<c>http://localhost:3000</c>，这在同一台机器上可用，但从其他任何地方都无法使用。客户端配置无法弥补这一点，必须在服务器端修复。",
+        "scopesQ": "我的客户端会获得哪些权限？",
+        "scopesA1": "有两个权限范围：<c>mcp:read</c>用于只读工具，<c>mcp:write</c>用于任何创建、编辑或删除操作。写入权限包含读取权限。",
+        "scopesA2": "<b>未请求权限范围</b>的客户端会同时获得两者（默认设置），而授权页面始终会在您批准之前准确显示将授予的权限。仅请求<c>mcp:read</c>会得到只读令牌，可以查看您的数据，但绝不能修改；如果您只需要分析，这是合理的选择。服务器无法识别的权限范围会被忽略，而不是被拒绝，因此发送OIDC默认值的客户端仍可连接。",
+        "e403A": "请求的<c>Origin</c>标头不在我们的允许列表中。自定义MCP客户端发送的<c>Origin</c>应为以下之一：<c>claude.ai</c>、<c>claude.com</c>、<c>chatgpt.com</c>、<c>cursor.com</c>、<c>windsurf.dev</c>或<c>codeium.com</c>。完全不发送<c>Origin</c>标头的CLI客户端可以通过。",
+        "e423A": "当前会话未加载您的加密密钥（DEK）。长时间闲置（超过2小时）或Finlynq部署新版本后会出现这种情况。请退出登录finlynq.com并重新登录以重新加载DEK，然后重试工具调用。",
+        "holdingsQ": "运行投资组合分析时显示“No holdings tracked”",
+        "holdingsA": "如果您使用的是公开演示账户，投资组合数据每晚都会重新生成，因此在部署后立即查询可能会返回过期的缓存。请打开新的聊天并重新查询。如果是您自己的账户，请确保投资账户中的每笔交易都关联了持仓：Finlynq要求<c>is_investment=true</c>账户中的每一行都有<c>portfolio_holding_id</c>。现金部分会自动关联到各账户的现金仓位。",
+        "staleQ": "写入后，工具调用返回“stale data”",
+        "staleA": "每次通过MCP写入时，按用户划分的交易汇总缓存都会自动失效。如果您在Claude.ai中确实看到过期数据，请退出登录并重新登录，以清除该用户的缓存。长时间的对话不会保留缓存结果；每次工具调用都会访问实时数据库。",
+        "stdioQ": "自托管：stdio MCP在启动时退出",
+        "stdioA": "请同时设置<c>DATABASE_URL</c>和<c>PF_USER_ID</c>（与<c>users.id</c>中某一行匹配的UUID），两者缺一不可。stdio传输没有HTTP身份验证层，因此在进程启动时会绑定到一个用户。如果没有<c>PF_USER_ID</c>，进程会立即以代码1退出。",
+        "refusesQ": "自托管：stdio拒绝创建/更新账户、类别、目标、贷款、订阅或持仓",
+        "refusesA": "自Stream D第4阶段上线（2026-05-03）起，这六个表中的明文名称列已被物理删除，名称使用您的DEK加密存储。stdio传输没有DEK，因此写入时无法计算加密后的名称字段。请使用HTTP MCP传输或Finlynq网页界面对这些表进行创建/更新。这六个表的读取工具在stdio上仍然可用（没有DEK时，名称显示为空白短横线）。",
+        "notListed": "没有找到您的问题？请在<a>github.com/finlynq/finlynq/issues</a>提交GitHub issue。我们每天都会处理。"
+      }
     }
   }
 }

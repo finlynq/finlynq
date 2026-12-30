@@ -14,6 +14,7 @@
 
 import { useEffect, useState } from "react";
 import Script from "next/script";
+import { useTranslations } from "next-intl";
 import { inferCtaEvent, trackEvent } from "@/lib/analytics";
 
 const GA_MEASUREMENT_ID = "G-ZDQJXS0C3Z";
@@ -71,6 +72,7 @@ function GoogleAnalyticsScripts() {
 }
 
 function ConsentBanner({ onChoice }: { onChoice: (v: "accepted" | "declined") => void }) {
+  const t = useTranslations("siteShared.consent");
   // All-static styles migrated to Tailwind atomic classes (FINLYNQ-83 phase 2).
   // Arbitrary-color values are kept literal (the banner is intentionally dark
   // theme regardless of route) — they would otherwise pull in the (app)
@@ -79,19 +81,19 @@ function ConsentBanner({ onChoice }: { onChoice: (v: "accepted" | "declined") =>
     <div
       role="dialog"
       aria-live="polite"
-      aria-label="Analytics cookies"
+      aria-label={t("label")}
       className="fixed start-0 end-0 bottom-0 z-[9999] bg-[#0e1116] border-t border-[#2a3139] text-[#e8eaed] px-[18px] py-[14px] shadow-[0_-8px_24px_rgba(0,0,0,0.35)]"
     >
       <div className="max-w-[1100px] mx-auto flex gap-[18px] items-center flex-wrap text-[13px] leading-[1.45]">
         <p className="flex-[1_1_320px] m-0 text-[#cdd2d8]">
-          We use Google Analytics on our public marketing pages to understand
-          which posts bring people here. We don&apos;t use any analytics inside
-          the app itself, and we never sell your data. You can decline below
-          and the page works fine.{" "}
-          <a href="/privacy" className="text-[#f5a623] underline">
-            Privacy policy
-          </a>
-          .
+          {t.rich("text", {
+            a: (chunks) => (
+              // eslint-disable-next-line @next/next/no-html-link-for-pages -- full load: the page may be in another language
+              <a href="/privacy" hrefLang="en" className="text-[#f5a623] underline">
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
         <div className="flex gap-2">
           <button
@@ -99,14 +101,14 @@ function ConsentBanner({ onChoice }: { onChoice: (v: "accepted" | "declined") =>
             onClick={() => onChoice("declined")}
             className="bg-transparent text-[#9aa3ad] border border-[#2a3139] px-[14px] py-2 rounded-md cursor-pointer text-[13px]"
           >
-            Decline
+            {t("decline")}
           </button>
           <button
             type="button"
             onClick={() => onChoice("accepted")}
             className="bg-[#f5a623] text-[#0e1116] border border-[#f5a623] px-[14px] py-2 rounded-md cursor-pointer text-[13px] font-semibold"
           >
-            Accept
+            {t("accept")}
           </button>
         </div>
       </div>

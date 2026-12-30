@@ -12,6 +12,7 @@
  * Bespoke fetch/useState/useEffect (FINLYNQ-118 money-page pattern, no SWR).
  */
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   Card,
@@ -113,9 +114,9 @@ export function ReconcileHideAccountsCard() {
             <CardDescription>
               {t.rich("description", {
                 link: (chunks) => (
-                  <a href="/import" className="underline hover:text-foreground">
+                  <Link href="/import" className="underline hover:text-foreground">
                     {chunks}
-                  </a>
+                  </Link>
                 ),
               })}
             </CardDescription>

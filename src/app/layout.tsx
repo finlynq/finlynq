@@ -9,6 +9,7 @@ import { getLocale, getMessages } from "next-intl/server";
 import { getLocaleDef, localeFontFamily } from "@/lib/i18n/locales";
 import { fontBootScript } from "@/lib/fonts/registry";
 import { LocaleSync } from "@/components/locale-sync";
+import type { Messages } from "@/i18n/messages";
 import "./globals.css";
 
 // GH #478: the dark style (src/components/dark-style.ts), set before first paint like the font
@@ -70,7 +71,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // and the UI font is the language's default (data-font) until the inline
   // script swaps in the person's stored choice for that language's script.
   const locale = await getLocale();
-  const messages = await getMessages();
+  // The public pages' text (`site`) is large and only they need it: each brings
+  // its own provider (SiteMessages), so the app doesn't carry it.
+  const { site: _site, ...messages } = await getMessages();
   const localeDef = getLocaleDef(locale);
   const localeFont = localeFontFamily(localeDef);
   const localeFontStyle = localeFont
@@ -113,7 +116,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           disableTransitionOnChange
           nonce={nonce}
         >
-          <NextIntlClientProvider locale={locale} messages={messages}>
+          <NextIntlClientProvider locale={locale} messages={messages as Messages}>
             <LocaleSync />
             {children}
           </NextIntlClientProvider>

@@ -6,7 +6,10 @@
  * For every locale file against `messages/en.json`:
  *   - no extra key, every leaf a string;
  *   - each message parses as ICU MessageFormat;
- *   - each message uses the same arguments ({count}, {name}, ...) as English;
+ *   - each message uses the same arguments ({count}, {name}, ...) as English,
+ *     and the same rich-text tags (<b>, <a>, ...; a line break may be dropped);
+ *   - no apostrophe right before a tag (ICU reads '< as a quote and prints the
+ *     tag as text: write l’<b> with a typographic apostrophe);
  *   - a plural keeps an `other` branch (every language needs it), and in a
  *     translation carries every plural form the language has (CLDR, read
  *     from `Intl.PluralRules`: Russian one/few/many/other, Arabic six).
@@ -148,6 +151,22 @@ export function parseIcu(message: string): ParsedMessage {
   return { args, plurals };
 }
 
+/** Rich-text tags of a message, sorted; a line break is optional. Throws on an unclosed tag. */
+export function richTags(message: string): string[] {
+  const open: string[] = [];
+  const seen: string[] = [];
+  for (const [, close, name] of message.matchAll(/<(\/?)([a-zA-Z][\w-]*)>/g)) {
+    if (!close) {
+      open.push(name);
+      if (name !== "br") seen.push(name);
+    } else if (open.pop() !== name) {
+      throw new Error(`</${name}> closes nothing`);
+    }
+  }
+  if (open.length) throw new Error(`<${open[0]}> is not closed`);
+  return seen.sort();
+}
+
 export function checkCatalog(locale: string, catalog: Catalog, source: Catalog): CatalogProblem[] {
   const problems: CatalogProblem[] = [];
   const src = flattenCatalog(source);
@@ -173,6 +192,13 @@ export function checkCatalog(locale: string, catalog: Catalog, source: Catalog):
       problems.push({ locale, key, problem: `ICU syntax: ${(err as Error).message}`, severity: "error" });
       continue;
     }
+    let tags: string[] = [];
+    try {
+      tags = richTags(value);
+      if (/(^|[^'])'<\/?[a-zA-Z]/.test(value)) throw new Error("apostrophe right before a tag (use ’)");
+    } catch (err) {
+      problems.push({ locale, key, problem: `tags: ${(err as Error).message}`, severity: "error" });
+    }
     for (const p of parsed.plurals) {
       if (!p.branches.includes("other")) {
         problems.push({ locale, key, problem: `plural {${p.arg}} has no "other" branch`, severity: "error" });
@@ -195,6 +221,10 @@ export function checkCatalog(locale: string, catalog: Catalog, source: Catalog):
       const extra = [...parsed.args].filter((a) => !srcArgs.has(a));
       if (missing.length) problems.push({ locale, key, problem: `drops {${missing.join("}, {")}}`, severity: "error" });
       if (extra.length) problems.push({ locale, key, problem: `adds {${extra.join("}, {")}}`, severity: "error" });
+      const want = richTags(english).join(" ");
+      if (tags.join(" ") !== want && !parsed.plurals.length) {
+        problems.push({ locale, key, problem: `tags are [${tags.join(" ")}], English has [${want}]`, severity: "error" });
+      }
     }
   }
   return problems;

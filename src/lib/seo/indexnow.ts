@@ -18,6 +18,7 @@
  * (the deploy/announce path or `scripts/indexnow-submit.ts`).
  */
 
+import { translatedSitePaths } from "@/lib/i18n/site";
 import { SITE_URL, STATIC_ROUTES, VS_SLUGS, BLOG_SLUGS } from "@/lib/seo/site";
 import { GLOSSARY_SLUGS } from "@/lib/seo/glossary";
 import { RELEASE_SLUGS } from "@/lib/seo/releases";
@@ -70,6 +71,7 @@ function safeHost(url: string): string | null {
 export function allPublicUrls(): string[] {
   const paths: string[] = [
     ...STATIC_ROUTES.map((r) => r.path),
+    ...translatedSitePaths().map((r) => r.path),
     ...VS_SLUGS.map((s) => `/vs/${s}`),
     ...BLOG_SLUGS.map((s) => `/blog/${s}`),
     ...GLOSSARY_SLUGS.map((s) => `/glossary/${s}`),

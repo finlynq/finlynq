@@ -1,11 +1,12 @@
 # Localization
 
-Finlynq's signed-in web app can render in more than one language. English is
+Finlynq's signed-in web app and its main public pages can render in more than one language. English is
 the source language. Translations: Arabic and Urdu (right to left), French,
 Spanish, Brazilian Portuguese, German, Russian, Polish, Turkish, Simplified and
 Traditional Chinese, Japanese, Korean, Indonesian, Malay, Filipino, Hindi and
 Bengali, all marked "Beta" in the picker until a native speaker has reviewed them. The library is [next-intl](https://next-intl.dev) in its
-no-routing mode: URLs never carry a locale.
+no-routing mode: URLs inside the app never carry a locale. The translated public
+pages do (see [Public pages](#public-pages)).
 
 ## The pieces
 
@@ -14,22 +15,57 @@ no-routing mode: URLs never carry a locale.
 | Locale registry (code, native name, direction, Intl tag, font scripts / group / default, Beta flag) | `src/lib/i18n/locales.ts` |
 | UI font registry (which scripts each font covers) | `src/lib/fonts/registry.ts` (files in `src/fonts/`) |
 | Message catalogs, one per language | `messages/<code>.json` (`en.json` is the source) |
-| Which pages are translated | `src/lib/i18n/scope.ts` (the `(app)` folders minus `/admin`) |
+| Which app pages are translated | `src/lib/i18n/scope.ts` (the `(app)` folders minus `/admin`) |
+| Which public pages are translated, and their addresses | `src/lib/i18n/site.ts` |
 | Locale resolution for a request | `src/i18n/request.ts` |
 | Formatting locale for money / numbers / dates | `src/lib/i18n/format-locale.ts`, `src/lib/i18n/format.ts` |
 | Browser-side sync (formatting locale, save errors, `<html lang dir>` on client navigation) | `src/components/locale-sync.tsx` |
 | Language picker | Settings > Display Preferences (`src/components/settings/language-picker.tsx`) |
 | The user's choice | `settings.locale`, written by `PUT /api/settings/locale`, mirrored to the `pf-locale` cookie |
 
-**Locale resolution** (first hit wins): a page outside the app (marketing,
-sign-in, OAuth consent, admin) is always English and left to right; then the
-`pf-locale` cookie; then `Accept-Language`; then English. The cookie mirrors
+**Locale resolution** (first hit wins): a translated public page takes the
+language in its address (`/es/cloud`); any other page outside the app is
+English and left to right; then the `pf-locale` cookie; then `Accept-Language`; then English. The cookie mirrors
 `settings.locale`: the picker's PUT sets both, and `GET /api/auth/session`
 re-sets the cookie when a signed-in user opens the app on a new device.
 
-Out of scope for translation today: marketing, blog and `/vs/*` pages, MCP
-tool descriptions and guides, `/admin/*`, emails, and the mobile app. The
-catalogs live at the repo root so the mobile app can read them later.
+Out of scope for translation today: the blog, `/vs/*`, about, roadmap,
+releases, glossary, terms, privacy, the MCP tool catalog and tool
+descriptions, OAuth consent, the password reset page, `/admin/*` and emails.
+
+## Public pages
+
+Four public pages exist in every language: the home page, `/cloud` (sign in
+and sign up), `/self-hosted` and `/mcp-guide`. They are listed once, in
+`LOCALIZED_SITE_PAGES` (`src/lib/i18n/site.ts`).
+
+- **Addresses.** English keeps its address. Other languages get a lower-case
+  prefix: `/es`, `/pt-br/cloud`. `/en/...` and other capitals redirect to the
+  one real address; an unknown prefix is a 404.
+- **Never redirect by language.** The address decides. A visitor whose browser
+  or saved language differs gets a small bar offering the other version, and
+  the language menu is on every page. Search engines crawl from one place in
+  one language, so a redirect would hide the other versions from them.
+- **Search engines** get a canonical per language, `hreflang` links between all
+  versions (English is `x-default`), and every version in the sitemap.
+- **Into the app.** Opening a translated page sets the `pf-locale` cookie when
+  there is none; choosing from the menu always sets it. Signing up saves it to
+  the account.
+- **Text** is in `site.*` in the catalogs, sent only to these pages, and
+  `siteShared.*`. Unlike the app, a missing translation here **fails** a test:
+  a search engine must not index a half-English page.
+- **Links to English-only pages** use `SiteLink`, which adds an "EN" label.
+- **Sign-in errors** come from the server in English and are matched by exact
+  text in `src/lib/auth/sign-in-errors.ts`.
+- **The home page** has its own stylesheet, `src/app/landing.css`. Rules per
+  language (fonts, letter spacing, headline size) are at the end of it.
+
+**Translating another public page:** add it to `LOCALIZED_SITE_PAGES`, to
+`SITE_PAGE_COMPONENTS` (`src/components/site/site-pages.tsx`) and to
+`site.meta`; make `src/app/<page>/page.tsx` call `englishSiteRoute` and
+`src/app/[locale]/<page>/page.tsx` call `translatedSiteRoute`; put its text in
+`site.*` in every language. Tests: `tests/site-languages.test.tsx`,
+`tests/sign-in-errors.test.ts`.
 
 ## Adding a phrase
 
@@ -56,7 +92,9 @@ catalogs live at the repo root so the mobile app can read them later.
 4. Variables are ICU arguments (`"Switch to {currency}?"`); every language
    must use the same arguments (checked).
 5. Rich text: `t.rich("key", { b: (chunks) => <b>{chunks}</b> })` with
-   `<b>...</b>` in the message.
+   `<b>...</b>` in the message. A translation must use the same tags as
+   English (checked; only `<br></br>` may be dropped). Write an apostrophe
+   before a tag as `’`: a straight one makes ICU print the tag as text.
 6. Run `npm run i18n:check`. CI runs it, and `tests/i18n-catalogs.test.ts`
    checks the same. It **fails** on: a problem in `en.json` itself, a key in
    a translation that `en.json` doesn't have (a renamed or deleted English
@@ -239,8 +277,8 @@ MCP tool output stays English.
 
 ## What is translated
 
-Every page of the signed-in app except: Connect (MCP guide), API docs,
-`/admin/*` and the backfill run page. `scripts/i18n-converted-files.ts` is the
+The [public pages](#public-pages) above, and every page of the signed-in app
+except API docs, `/admin/*` and the backfill run page. `scripts/i18n-converted-files.ts` is the
 exact list of files the literal-text gate guards. Still English by design:
 release-note bodies and announcements (content), AI chat replies and MCP
 output, the Tax page's server recommendations, raw provider/API error text,

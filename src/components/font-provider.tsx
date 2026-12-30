@@ -21,8 +21,8 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
-import { DEFAULT_LOCALE, getLocaleDef, type LocaleDef } from "@/lib/i18n/locales";
-import { isLocalizedPath } from "@/lib/i18n/scope";
+import { DEFAULT_LOCALE, getLocaleDef, type LocaleCode, type LocaleDef } from "@/lib/i18n/locales";
+import { effectiveLocale } from "@/lib/i18n/scope";
 import {
   applyStoredFont,
   fontsForLocale,
@@ -49,7 +49,7 @@ const FontContext = createContext<FontContextValue | null>(null);
 function useEffectiveLocale(): LocaleDef {
   const locale = useLocale();
   const pathname = usePathname();
-  return getLocaleDef(!pathname || isLocalizedPath(pathname) ? locale : DEFAULT_LOCALE);
+  return getLocaleDef(effectiveLocale(pathname, locale as LocaleCode));
 }
 
 export function FontProvider({ children }: { children: ReactNode }) {

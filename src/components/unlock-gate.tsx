@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { sitePathIn } from "@/lib/i18n/site";
 
 type AuthState = "loading" | "unauthenticated" | "locked" | "authenticated";
 
@@ -34,6 +35,7 @@ const RECHECK_MIN_INTERVAL_MS = 30_000;
 export function UnlockGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const t = useTranslations("shell.unlock");
+  const locale = useLocale();
   const [state, setState] = useState<AuthState>("loading");
   const lastCheckRef = useRef(0);
 
@@ -71,12 +73,12 @@ export function UnlockGate({ children }: { children: React.ReactNode }) {
   }, []);
 
   if (state === "unauthenticated") {
-    router.replace("/cloud");
+    router.replace(sitePathIn(locale, "/cloud"));
   }
 
   if (state === "locked") {
     const here = `${window.location.pathname}${window.location.search}`;
-    const signIn = `/cloud?locked=1&redirect=${encodeURIComponent(here)}`;
+    const signIn = sitePathIn(locale, `/cloud?locked=1&redirect=${encodeURIComponent(here)}`);
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-center">
