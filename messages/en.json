@@ -4014,13 +4014,19 @@
       "types": {
         "E": "Expense",
         "I": "Income",
-        "R": "Reconciliation"
+        "R": "Transfer"
       },
       "aria": {
-        "saveName": "Save category name",
+        "saveName": "Save category",
         "cancelEdit": "Cancel editing",
         "edit": "Edit category",
         "delete": "Delete category"
+      },
+      "typeNote": {
+        "transactions": "Changing this category from {from} to {to} applies to {count, plural, one {its # existing transaction} other {all # of its existing transactions}} ({amount}).",
+        "unknown": "Changing this category from {from} to {to} applies to all of its existing transactions.",
+        "effect": "{type, select, I {Reports and budgets will count it as income} E {Reports and budgets will count it as an expense} other {Reports and budgets will no longer count it as income or an expense}}, in past months too.",
+        "budget": "{type, select, R {Its budget is no longer used; it comes back if you change the type back.} other {Its budget amounts are kept.}}"
       },
       "empty": "No categories found",
       "errors": {

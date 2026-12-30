@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Gider",
         "I": "Gelir",
-        "R": "Mutabakat"
+        "R": "Transfer"
       },
       "aria": {
         "saveName": "Kategori adını kaydet",

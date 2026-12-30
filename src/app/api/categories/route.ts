@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCategories, createCategory, updateCategory, deleteCategory } from "@/lib/queries";
+import { getCategories, getCategoryById, createCategory, updateCategory, deleteCategory } from "@/lib/queries";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { requireEncryption } from "@/lib/auth/require-encryption";
 import { z } from "zod";
@@ -12,6 +12,8 @@ import {
   categoryDeleteBlockedMessage,
 } from "@/lib/categories/delete-blockers";
 import { categoryTypeSchema } from "@/lib/categories/category-type";
+import { categoryTypeChangeRefusal } from "@/lib/categories/category-change";
+import { invalidateUser } from "@/lib/mcp/user-tx-cache";
 
 /**
  * Category names are unique per user via the `categories_user_name_lookup_uniq`
@@ -90,10 +92,19 @@ export async function PUT(request: NextRequest) {
     const empty = nothingToUpdate(parsed.data, putSchema);
     if (empty) return empty;
     const { id, ...data } = parsed.data;
+    if (data.type !== undefined) {
+      const before = await getCategoryById(id, userId);
+      if (!before) return NextResponse.json({ error: "Category not found" }, { status: 404 });
+      const refusal = categoryTypeChangeRefusal(before, data.type, dek);
+      if (refusal) return NextResponse.json({ error: refusal }, { status: 409 });
+    }
     const toEncrypt: Record<string, string | null | undefined> = {};
     if ("name" in data && data.name !== undefined) toEncrypt.name = data.name;
     const enc = buildNameFields(dek, toEncrypt);
     const category = await updateCategory(id, userId, { ...data, ...enc });
+    if (!category) return NextResponse.json({ error: "Category not found" }, { status: 404 });
+    // Cached transaction reads carry the category's name and type.
+    invalidateUser(userId);
     return NextResponse.json(category);
   } catch (error: unknown) {
     const duplicate = duplicateNameResponse(error);

@@ -19,7 +19,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tag, Plus, AlertTriangle, Pencil, Trash2, Check, X } from "lucide-react";
+import { Tag, Plus, AlertTriangle, Pencil, Trash2 } from "lucide-react";
+import { CategoryEditRow } from "./_components/category-edit-row";
 
 type Category = { id: number; type: string; group: string; name: string; note: string };
 
@@ -29,7 +30,6 @@ export default function CategorizationSettingsPage() {
   // Category management
   const [categories, setCategories] = useState<Category[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editName, setEditName] = useState("");
   const [catError, setCatError] = useState("");
   const [newCatForm, setNewCatForm] = useState({ name: "", type: "E", group: "" });
   const [newCatErrors, setNewCatErrors] = useState<{ name?: string; group?: string }>({});
@@ -49,28 +49,6 @@ export default function CategorizationSettingsPage() {
   useEffect(() => { loadCategories(); }, [loadCategories]);
 
   // Category CRUD
-  async function handleEditCategory(id: number) {
-    if (!editName.trim()) return;
-    setCatError("");
-    try {
-      const res = await fetch("/api/categories", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, name: editName.trim() }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        setCatError(data.error || t("errors.updateShort"));
-        return;
-      }
-      setEditingId(null);
-      setEditName("");
-      loadCategories();
-    } catch {
-      setCatError(t("errors.update"));
-    }
-  }
-
   async function handleDeleteCategory(id: number) {
     setCatError("");
     try {
@@ -211,24 +189,11 @@ export default function CategorizationSettingsPage() {
                 {cats.map((cat) => (
                   <div key={cat.id} className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-muted/50 transition-colors group">
                     {editingId === cat.id ? (
-                      <div className="flex items-center gap-2 flex-1">
-                        <Input
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="h-7 text-sm"
-                          autoFocus
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleEditCategory(cat.id);
-                            if (e.key === "Escape") { setEditingId(null); setEditName(""); }
-                          }}
-                        />
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditCategory(cat.id)} aria-label={t("aria.saveName")}>
-                          <Check className="h-3 w-3" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingId(null); setEditName(""); }} aria-label={t("aria.cancelEdit")}>
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
+                      <CategoryEditRow
+                        category={cat}
+                        onSaved={() => { setEditingId(null); loadCategories(); }}
+                        onCancel={() => setEditingId(null)}
+                      />
                     ) : (
                       <>
                         <div className="flex items-center gap-2">
@@ -238,7 +203,7 @@ export default function CategorizationSettingsPage() {
                           </Badge>
                         </div>
                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingId(cat.id); setEditName(cat.name); setCatError(""); }} aria-label={t("aria.edit")}>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingId(cat.id); setCatError(""); }} aria-label={t("aria.edit")}>
                             <Pencil className="h-3 w-3" />
                           </Button>
                           <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteCategory(cat.id)} aria-label={t("aria.delete")}>

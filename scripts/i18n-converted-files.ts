@@ -107,6 +107,7 @@ export const I18N_CONVERTED_FILES: string[] = [
   "src/app/(app)/settings/ai-guidance/page.tsx",
   "src/app/(app)/settings/backfill/page.tsx",
   "src/app/(app)/settings/bank-feeds/page.tsx",
+  "src/app/(app)/settings/categorization/_components/category-edit-row.tsx",
   "src/app/(app)/settings/categorization/page.tsx",
   "src/app/(app)/settings/category-attributes/page.tsx",
   "src/app/(app)/settings/data/page.tsx",

@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Ausgabe",
         "I": "Einnahme",
-        "R": "Abgleich"
+        "R": "Umbuchung"
       },
       "aria": {
         "saveName": "Kategoriename speichern",

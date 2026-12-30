@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Wydatek",
         "I": "Przychód",
-        "R": "Uzgodnienie"
+        "R": "Przelew"
       },
       "aria": {
         "saveName": "Zapisz nazwę kategorii",

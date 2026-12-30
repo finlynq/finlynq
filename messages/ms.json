@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Perbelanjaan",
         "I": "Pendapatan",
-        "R": "Penyesuaian"
+        "R": "Pindahan"
       },
       "aria": {
         "saveName": "Simpan nama kategori",

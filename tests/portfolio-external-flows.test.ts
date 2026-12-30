@@ -76,6 +76,11 @@ describe("isNewMoney", () => {
     expect(newMoneyAmount(row({ kind: null, onSecurity: true, quantity: 5, amount: 650 }), incomeIds)).toBe(650);
   });
 
+  it("GH #544: a Dividends category switched to Transfer is still return", () => {
+    expect(newMoneyAmount(row({ kind: "portfolio_income", amount: 30, categoryId: DIVIDENDS, categoryType: "R" }), incomeIds)).toBeNull();
+    expect(newMoneyAmount(row({ kind: null, amount: 30, categoryId: DIVIDENDS, categoryType: "R" }), incomeIds)).toBeNull();
+  });
+
   it("does not treat a reinvested dividend without a kind as a single-row buy", () => {
     expect(newMoneyAmount(row({ kind: null, onSecurity: true, quantity: 0.2, amount: 30, categoryId: DIVIDENDS, categoryType: "I" }), incomeIds)).toBeNull();
   });

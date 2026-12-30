@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Gastos",
         "I": "Kita",
-        "R": "Reconciliation"
+        "R": "Transfer"
       },
       "aria": {
         "saveName": "I-save ang pangalan ng kategorya",

@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Dépense",
         "I": "Revenu",
-        "R": "Rapprochement"
+        "R": "Virement"
       },
       "aria": {
         "saveName": "Enregistrer le nom de la catégorie",

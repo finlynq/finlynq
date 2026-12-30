@@ -72,7 +72,7 @@ function errText(res: ToolResponse): string {
 
 // ─── DB-free: op enum advertises rename + merge ──────────────────────────────
 describe("manage_categories ops (registration, no DB)", () => {
-  it("registers the manage_categories tool with create/rename/merge/delete ops", () => {
+  it("registers the manage_categories tool with create/rename/update/merge/delete ops", () => {
     const server = new McpServer({ name: "mc-enum", version: "0.0.0" });
     registerPgTools(server, { execute: async () => ({ rows: [], rowCount: 0 }) }, "u", TEST_DEK);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -83,7 +83,7 @@ describe("manage_categories ops (registration, no DB)", () => {
       oneOf?: Array<{ properties?: { op?: { const?: string } } }>;
     };
     const ops = (schema.oneOf ?? []).map((b) => b.properties?.op?.const).sort();
-    expect(ops).toEqual(["create", "delete", "merge", "rename"]);
+    expect(ops).toEqual(["create", "delete", "merge", "rename", "update"]);
   });
 });
 

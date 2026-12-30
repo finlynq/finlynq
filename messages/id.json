@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Pengeluaran",
         "I": "Pemasukan",
-        "R": "Rekonsiliasi"
+        "R": "Transfer"
       },
       "aria": {
         "saveName": "Simpan nama kategori",

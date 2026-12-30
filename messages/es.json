@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Gasto",
         "I": "Ingreso",
-        "R": "Conciliación"
+        "R": "Transferencia"
       },
       "aria": {
         "saveName": "Guardar el nombre de la categoría",

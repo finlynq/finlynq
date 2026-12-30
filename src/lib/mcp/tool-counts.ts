@@ -18,7 +18,8 @@
 // 2026-11-20: `manage_security_prices` added (56 → 57), GH #394.
 // 2026-11-21: `get_saved_views` added (57 → 58), GH #427.
 // 2026-12-05: `get_category_attributes` + `manage_category_attributes` added (58 → 60), GH #496.
-export const MCP_TOOL_COUNTS = { http: 60, stdio: 89 } as const;
+// 2026-12-30: stdio `update_category` added (89 → 90), GH #544; HTTP folds it into manage_categories op:'update'.
+export const MCP_TOOL_COUNTS = { http: 60, stdio: 90 } as const;
 // 4.1.0 (reconcile-consolidation): the CLEAN BREAK. The statement-import +
 // bank-reconcile cohort folds into `reconcile` / `manage_statement_import` /
 // `manage_bank_ledger` (op discriminator), un-gated into the default session

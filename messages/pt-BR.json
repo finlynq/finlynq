@@ -4005,7 +4005,7 @@
       "types": {
         "E": "Despesa",
         "I": "Receita",
-        "R": "Conciliação"
+        "R": "Transferência"
       },
       "aria": {
         "saveName": "Salvar nome da categoria",

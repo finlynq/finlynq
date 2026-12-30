@@ -42,6 +42,12 @@ import {
   categoryDeleteBlockedMessage,
   type CategoryDeleteBlocker,
 } from "../../src/lib/categories/delete-blockers";
+import {
+  categoryGroupBudgetImpact,
+  categoryTypeChangeRefusal,
+  describeCategoryTypeImpact,
+  loadCategoryTypeImpact,
+} from "../../src/lib/categories/category-change";
 
 /**
  * Why a category can't be deleted yet: the shared foreign-key refusal (same
@@ -394,6 +400,57 @@ export function registerCategoriesTools(server: McpServer, ctx: PgToolContext) {
     return text({ success: true, data: { id: catId, oldName, newName, message: `Category "${oldName}" renamed to "${newName}"` } });
   }
 
+  // ── op: update — change the type and/or the group (GH #544) ─────────────────
+  // Reports and budgets read both live, so a change reaches past months: the
+  // user confirms first (same pattern as manage_category_attributes).
+  async function opUpdate(args: {
+    id?: number;
+    name?: string;
+    type?: "E" | "I" | "R";
+    group?: string | null;
+    confirm_impact?: boolean;
+  }): Promise<ToolResult> {
+    if (args.type === undefined && args.group === undefined) {
+      return err("Nothing to update. Pass `type` and/or `group` (use op:'rename' for the name).");
+    }
+    let cat: Row;
+    try {
+      cat = await resolveCategoryStrictOrAbort({ id: args.id, name: args.name });
+    } catch (e) {
+      if (e instanceof PreviewAbortError) return err(e.message);
+      throw e;
+    }
+    const catId = Number(cat.id);
+    const label = String(cat.name ?? `#${catId}`);
+    const [row] = await q(db, sql`SELECT type, "group", name_lookup FROM categories WHERE user_id = ${userId} AND id = ${catId}`);
+    if (!row) return err(`Category #${catId} not found.`);
+    const before = { type: String(row.type), group: String(row.group ?? "") };
+    const after = { type: args.type ?? before.type, group: args.group === undefined ? before.group : (args.group ?? "").trim() };
+    const typeChanged = args.type !== undefined && args.type !== before.type;
+    if (typeChanged) {
+      const refusal = categoryTypeChangeRefusal(
+        { type: before.type, nameLookup: (row.name_lookup as string | null) ?? null },
+        args.type!,
+        dek,
+      );
+      if (refusal) return err(refusal);
+    }
+    if (args.confirm_impact !== true) {
+      const notes = [
+        typeChanged ? describeCategoryTypeImpact(await loadCategoryTypeImpact(userId, catId), args.type!) : null,
+        await categoryGroupBudgetImpact(userId, before.group, after.group),
+      ].filter(Boolean);
+      if (notes.length) return err(`Category "${label}" was not changed yet. ${notes.join(" ")} Ask the user, then call again with confirm_impact: true.`);
+    }
+    await db.execute(sql`
+      UPDATE categories SET type = ${after.type}, "group" = ${after.group}
+      WHERE id = ${catId} AND user_id = ${userId}
+    `);
+    // Cached transaction reads carry the category's type and group.
+    invalidateUserTxCache(userId);
+    return text({ success: true, data: { id: catId, name: cat.name ?? null, before, after, message: `Category "${label}" updated` } });
+  }
+
   // ── op: merge — token-gated atomic repoint of ALL dependents (FINLYNQ-275) ──
   // TWO-STEP via the shared withConfirmation middleware: a bare call previews
   // per-type dependent counts + what will be folded + a token (writes NOTHING);
@@ -618,14 +675,15 @@ export function registerCategoriesTools(server: McpServer, ctx: PgToolContext) {
   });
 
   // ── consolidated tool ───────────────────────────────────────────────────────
-  // `op: create | rename | merge | delete`. delete + merge are preview→token
+  // `op: create | rename | update | merge | delete`. update asks for
+  // confirm_impact when existing transactions or budgets are affected. delete + merge are preview→token
   // two-steps: WITHOUT `confirmation_token` they return a summary + a token
   // (read-only preview); WITH the token they commit. rename + create write
   // directly.
   registerManageTool(
     server,
     "manage_categories",
-    "Manage transaction categories: `op` selects create / rename / merge / delete. create: a new category (name + type E/I/R). rename: change a category's name (`id`/`name` + `new_name`); a duplicate name is refused. merge: TWO-STEP — call with `source`+`target` and NO `confirmation_token` to preview per-type dependent counts + get a token, then call again with the same source/target + that `confirmation_token` to atomically repoint EVERY dependent (transactions/splits/rules/subscriptions/budgets/loan interest/…) into the target and delete the source; a budget month, line setting or carried-in amount BOTH categories have keeps the target's (the preview lists them under `willFold`). delete: TWO-STEP — preview FK counts + token, then commit; delete refuses while any dependent still references the category (use merge to fold it into another).",
+    "Manage transaction categories: `op` selects create / rename / update / merge / delete. create: a new category (name + type E/I/R). rename: change a category's name (`id`/`name` + `new_name`); a duplicate name is refused. update: change an existing category's `type` and/or `group` (null clears the group); a type change applies to every existing transaction in reports and budgets, so when any exist the call answers with what it affects and changes nothing until you repeat it with `confirm_impact: true`. merge: TWO-STEP — call with `source`+`target` and NO `confirmation_token` to preview per-type dependent counts + get a token, then call again with the same source/target + that `confirmation_token` to atomically repoint EVERY dependent (transactions/splits/rules/subscriptions/budgets/loan interest/…) into the target and delete the source; a budget month, line setting or carried-in amount BOTH categories have keeps the target's (the preview lists them under `willFold`). delete: TWO-STEP — preview FK counts + token, then commit; delete refuses while any dependent still references the category (use merge to fold it into another).",
     z.discriminatedUnion("op", [
       z.object({
         op: z.literal("create"),
@@ -639,6 +697,14 @@ export function registerCategoriesTools(server: McpServer, ctx: PgToolContext) {
         id: z.number().int().positive().optional().describe("Category FK (categories.id). Exact match — preferred; wins over `name`."),
         name: z.string().optional().describe("Category name (fuzzy matched). Requires an unlocked DEK. Pass `id` instead when no DEK is available."),
         new_name: z.string().describe("The new category name. Must be unique — a clash is refused with a clear error."),
+      }),
+      z.object({
+        op: z.literal("update"),
+        id: z.number().int().positive().optional().describe("Category FK (categories.id). Exact match — preferred; wins over `name`."),
+        name: z.string().optional().describe("Category name (fuzzy matched) to identify the category, not a new name. Requires an unlocked DEK."),
+        type: z.enum(["E", "I", "R"]).optional().describe("New type: 'E'=expense, 'I'=income, 'R'=transfer (left out of income/expense reports and budgets). The built-in Transfer and Opening Balance categories must stay 'R'."),
+        group: z.string().max(200).nullable().optional().describe("New group label (e.g. 'Housing'); null clears it"),
+        confirm_impact: z.boolean().optional().describe("true once the user agreed to the effect on existing transactions and budgets"),
       }),
       z.object({
         op: z.literal("merge"),
@@ -656,6 +722,9 @@ export function registerCategoriesTools(server: McpServer, ctx: PgToolContext) {
     async (input) => {
       if (input.op === "create") return opCreate(input);
       if (input.op === "rename") return opRename({ id: input.id, name: input.name, new_name: input.new_name });
+      if (input.op === "update") {
+        return opUpdate({ id: input.id, name: input.name, type: input.type, group: input.group, confirm_impact: input.confirm_impact });
+      }
       if (input.op === "merge") return mergeHandler({ source: input.source, target: input.target, confirmation_token: input.confirmation_token });
       // delete: token present → commit; absent → preview.
       if (input.confirmation_token) {
