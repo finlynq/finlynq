@@ -1,0 +1,11 @@
+[Unit]
+Description=Finlynq: nightly backup of the %i database
+
+[Timer]
+# Before the 03:00 demo reset, the 06:00-07:00 package updates and the 08:30 reboot.
+OnCalendar=*-*-* 02:30:00 UTC
+# Catch up after a reboot if the machine was off at 02:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
