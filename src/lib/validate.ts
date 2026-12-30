@@ -20,6 +20,21 @@ export function validateBody<T extends ZodSchema>(
 }
 
 /**
+ * 400 for an update body that names no field to change, else null. Zod drops
+ * keys the schema doesn't know, so `{ id, someTypo: 1 }` arrives here as just
+ * `{ id }`; Drizzle then throws "No values to set" and the caller got a 500.
+ */
+export function nothingToUpdate(data: object, schema: z.ZodObject): NextResponse | null {
+  const given = Object.entries(data).some(([key, value]) => key !== "id" && value !== undefined);
+  if (given) return null;
+  const fields = Object.keys(schema.shape).filter((key) => key !== "id").join(", ");
+  return NextResponse.json(
+    { error: `Nothing to update. Send at least one of: ${fields}.` },
+    { status: 400 },
+  );
+}
+
+/**
  * Parse query params (as plain object) against a Zod schema.
  */
 export function validateQuery<T extends ZodSchema>(

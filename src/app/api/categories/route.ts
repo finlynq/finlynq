@@ -3,7 +3,7 @@ import { getCategories, createCategory, updateCategory, deleteCategory } from "@
 import { requireAuth } from "@/lib/auth/require-auth";
 import { requireEncryption } from "@/lib/auth/require-encryption";
 import { z } from "zod";
-import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
+import { validateBody, nothingToUpdate, safeErrorMessage, logApiError } from "@/lib/validate";
 import { buildNameFields, decryptNamedRows } from "@/lib/crypto/encrypted-columns";
 import { db } from "@/db";
 import { isPgErrorCode, pgErrorConstraint } from "@/lib/db-utils";
@@ -87,6 +87,8 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const parsed = validateBody(body, putSchema);
     if (parsed.error) return parsed.error;
+    const empty = nothingToUpdate(parsed.data, putSchema);
+    if (empty) return empty;
     const { id, ...data } = parsed.data;
     const toEncrypt: Record<string, string | null | undefined> = {};
     if ("name" in data && data.name !== undefined) toEncrypt.name = data.name;

@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { getPortfolioHoldings } from "@/lib/queries";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { requireEncryption } from "@/lib/auth/require-encryption";
-import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
+import { validateBody, nothingToUpdate, safeErrorMessage, logApiError } from "@/lib/validate";
 import { buildNameFields, decryptName, decryptNamedRows, nameLookup } from "@/lib/crypto/encrypted-columns";
 import { resolveOrCreateSecurity, gcOrphanSecurity } from "@/lib/securities/resolve";
 import { rememberSecurityIsin } from "@/lib/securities/isin-store";
@@ -172,6 +172,8 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const parsed = validateBody(body, holdingUpdateSchema);
     if (parsed.error) return parsed.error;
+    const empty = nothingToUpdate(parsed.data, holdingUpdateSchema);
+    if (empty) return empty;
     const { id, ...data } = parsed.data;
 
     // Stream D Phase 4 — plaintext name/symbol dropped.
@@ -257,14 +259,31 @@ export async function PUT(request: NextRequest) {
     await rememberSecurityIsin(auth.userId, auth.dek, newSecurityId, data.isin);
     const securityIdChanged = newSecurityId !== existing.securityId;
 
+    const holdingFields = {
+      ...dataNoNames,
+      ...encFields,
+      ...(securityIdChanged ? { securityId: newSecurityId } : {}),
+    };
+    // Only the ISIN was sent: it is saved on the security above and there is
+    // no holding column to write (an empty SET throws).
+    if (Object.keys(holdingFields).length === 0) {
+      const unchanged = await db
+        .select()
+        .from(schema.portfolioHoldings)
+        .where(
+          and(
+            eq(schema.portfolioHoldings.id, id),
+            eq(schema.portfolioHoldings.userId, auth.userId),
+          ),
+        )
+        .get();
+      return NextResponse.json(unchanged);
+    }
+
     try {
       const updated = await db
         .update(schema.portfolioHoldings)
-        .set({
-          ...dataNoNames,
-          ...encFields,
-          ...(securityIdChanged ? { securityId: newSecurityId } : {}),
-        })
+        .set(holdingFields)
         .where(
           and(
             eq(schema.portfolioHoldings.id, id),
