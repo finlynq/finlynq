@@ -2668,7 +2668,7 @@
         "copied": "Скопировано!",
         "whereToPaste": "Куда вставить:",
         "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
-        "chatgpt": "<b>ChatGPT:</b> Settings → Apps → Advanced settings (включите developer mode), затем Create app",
+        "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Инструкции для Cursor, Gemini CLI и других — в <link>руководстве по подключению</link>. Этот шаг можно пропустить и подключиться позже из боковой панели."
       },

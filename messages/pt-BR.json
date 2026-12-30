@@ -2668,7 +2668,7 @@
         "copied": "Copiado!",
         "whereToPaste": "Onde colar:",
         "claude": "<b>Claude:</b> Configurações → Conectores → Adicionar conector personalizado",
-        "chatgpt": "<b>ChatGPT:</b> Configurações → Apps → Configurações avançadas (ative o modo de desenvolvedor) e depois Criar app",
+        "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Configurações → Apps conectados → Apps personalizados",
         "guide": "Os passos para Cursor, Gemini CLI e outros estão no <link>guia de conexão</link>. Você pode pular esta etapa e conectar depois pela barra lateral."
       },

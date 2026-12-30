@@ -2668,7 +2668,7 @@
         "copied": "Nakopya!",
         "whereToPaste": "Saan ito ipe-paste:",
         "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
-        "chatgpt": "<b>ChatGPT:</b> Settings → Apps → Advanced settings (i-on ang developer mode), tapos Create app",
+        "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Nasa <link>connection guide</link> ang mga hakbang para sa Cursor, Gemini CLI at iba pa. Puwede mo itong laktawan at ikonekta mamaya mula sa sidebar."
       },

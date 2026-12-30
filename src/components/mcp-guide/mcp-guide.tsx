@@ -646,8 +646,10 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                     <p className="font-semibold text-foreground mb-0.5">Same server, no rewrite</p>
                     <p className="text-xs text-muted-foreground">
                       ChatGPT&apos;s Apps SDK is built on the same MCP standard as Claude, so the exact same
-                      Finlynq server URL works here. Enable developer mode once, then add Finlynq as a custom
-                      app. Requires a paid ChatGPT plan (Plus, Pro, or Business).
+                      Finlynq server URL works here. You add Finlynq as a custom MCP server, on the web.
+                      OpenAI lists this for ChatGPT Business, Enterprise and Edu workspaces, where an admin
+                      may have to add it for you. If you don&apos;t see the option, your plan or workspace
+                      may not include it.
                     </p>
                   </div>
                 </div>
@@ -658,11 +660,10 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                       1
                     </span>
                     <div>
-                      <p className="font-medium mb-1">Turn on developer mode</p>
+                      <p className="font-medium mb-1">Open Plugins</p>
                       <p className="text-muted-foreground">
-                        In ChatGPT, go to <strong>Settings → Apps → Advanced settings</strong> and{" "}
-                        <strong>activate</strong> developer mode. On Business / Enterprise workspaces, an admin
-                        must enable it first under <strong>Permissions &amp; Roles</strong>.
+                        In ChatGPT on the web, open <strong>Plugins</strong> (
+                        <strong>chatgpt.com/plugins</strong>).
                       </p>
                     </div>
                   </li>
@@ -672,9 +673,10 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                       2
                     </span>
                     <div>
-                      <p className="font-medium mb-1">Create the app</p>
+                      <p className="font-medium mb-1">Add a custom MCP server</p>
                       <p className="text-muted-foreground">
-                        Go to <strong>Settings → Apps → Create app</strong>.
+                        Click the <strong>plus button</strong>, then{" "}
+                        <strong>Add custom MCP server</strong>.
                       </p>
                     </div>
                   </li>
@@ -684,14 +686,14 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                       3
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium mb-2">Fill in the app details</p>
+                      <p className="font-medium mb-2">Fill in the server details</p>
                       <div className="rounded-lg border border-border bg-muted/40 divide-y divide-border/50 text-xs overflow-hidden">
                         <div className="flex items-center gap-3 px-3 py-2">
                           <span className="w-28 shrink-0 text-muted-foreground">Name</span>
                           <code className="text-foreground font-mono">Finlynq</code>
                         </div>
                         <div className="flex items-center gap-3 px-3 py-2">
-                          <span className="w-28 shrink-0 text-muted-foreground">MCP Server URL</span>
+                          <span className="w-28 shrink-0 text-muted-foreground">Connection (server URL)</span>
                           <div className="relative flex-1 min-w-0">
                             <code className="text-foreground font-mono break-all">{mcpUrl}</code>
                           </div>
@@ -710,10 +712,11 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                       4
                     </span>
                     <div>
-                      <p className="font-medium mb-1">Click <strong>Create</strong>, then authorize</p>
+                      <p className="font-medium mb-1">Create the plugin, then authorize</p>
                       <p className="text-muted-foreground">
-                        ChatGPT opens a Finlynq authorization page. Log in if prompted, then click{" "}
-                        <strong>Allow</strong>. The Finlynq tools are now available in your chats.
+                        Accept ChatGPT&apos;s notice about custom servers and click{" "}
+                        <strong>Create as a plugin</strong>. When ChatGPT opens the Finlynq authorization page,
+                        log in if prompted, then click <strong>Allow</strong>. The Finlynq tools are now available in your chats.
                       </p>
                     </div>
                   </li>
@@ -722,7 +725,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                 <div className="flex items-start gap-2 rounded-lg bg-amber-500/5 border border-amber-500/20 p-3">
                   <Shield className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
                   <p className="text-xs text-muted-foreground">
-                    <strong className="text-foreground">Connecting your own ChatGPT</strong> via developer mode
+                    <strong className="text-foreground">Connecting your own ChatGPT</strong> this way
                     is separate from <strong>publishing</strong> Finlynq to the ChatGPT app directory (a
                     review-gated submission). The steps above are all you need to use it yourself.
                   </p>

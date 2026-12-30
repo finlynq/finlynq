@@ -2668,7 +2668,7 @@
         "copied": "복사했어요!",
         "whereToPaste": "붙여 넣을 위치:",
         "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
-        "chatgpt": "<b>ChatGPT:</b> Settings → Apps → Advanced settings(개발자 모드 켜기) 후 Create app",
+        "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Cursor, Gemini CLI 등의 연결 방법은 <link>연결 가이드</link>에 있어요. 이 단계를 건너뛰고 나중에 사이드바에서 연결해도 돼요."
       },

@@ -2668,7 +2668,7 @@
         "copied": "کاپی ہو گیا!",
         "whereToPaste": "اسے کہاں پیسٹ کریں:",
         "claude": "<b>Claude:</b> Settings کھولیں، پھر Connectors، پھر Add custom connector",
-        "chatgpt": "<b>ChatGPT:</b> Settings کھولیں، پھر Apps، پھر Advanced settings (ڈیولپر موڈ آن کریں)، پھر Create app",
+        "chatgpt": "<b>ChatGPT:</b> Plugins کھولیں، پھر +، پھر Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings کھولیں، پھر Connected apps، پھر Custom apps",
         "guide": "Cursor، Gemini CLI اور دیگر کے مراحل <link>کنکشن گائیڈ</link> میں ہیں۔ آپ اسے چھوڑ کر بعد میں سائیڈ بار سے جوڑ سکتے ہیں۔"
       },

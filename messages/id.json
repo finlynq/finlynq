@@ -2668,7 +2668,7 @@
         "copied": "Disalin!",
         "whereToPaste": "Tempat menempelkannya:",
         "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
-        "chatgpt": "<b>ChatGPT:</b> Settings → Apps → Advanced settings (aktifkan developer mode), lalu Create app",
+        "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Langkah untuk Cursor, Gemini CLI, dan lainnya ada di <link>panduan koneksi</link>. Anda bisa melewati ini dan menghubungkan nanti dari bilah samping."
       },
