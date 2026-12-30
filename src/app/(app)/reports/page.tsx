@@ -23,6 +23,7 @@ import { CHART_COLORS } from "@/lib/chart-colors";
 import { todayISO } from "@/lib/utils/date";
 import { AccountFilter } from "./_components/account-filter";
 import { ReportDateInput } from "./_components/report-date-input";
+import { REPORT_ROW, STICKY_NAME, STICKY_NAME_AFTER_TOGGLE, STICKY_TINT, STICKY_TOGGLE } from "./_components/sticky-name";
 import { BalanceSheetGroupRows, type BalanceSheetRow } from "./_components/balance-sheet-group-rows";
 import { parseGroupOrder, type AccountGroupOrder } from "@/lib/accounts/groups";
 import { serializeAccountIds } from "@/lib/reports/account-filter";
@@ -1247,8 +1248,8 @@ export default function ReportsPage() {
                     {unrealizedData.accounts.length > 0 && (
                       <Table>
                         <TableHeader>
-                          <TableRow>
-                            <TableHead>{t("unrealized.account")}</TableHead>
+                          <TableRow className={REPORT_ROW}>
+                            <TableHead className={`${STICKY_NAME} ${STICKY_TINT.plain}`}>{t("unrealized.account")}</TableHead>
                             <TableHead>{t("unrealized.currency")}</TableHead>
                             <TableHead className="text-end">{t("unrealized.costBasis")}</TableHead>
                             <TableHead className="text-end">{t("unrealized.marketValue")}</TableHead>
@@ -1259,8 +1260,8 @@ export default function ReportsPage() {
                         </TableHeader>
                         <TableBody>
                           {unrealizedData.accounts.map((a) => (
-                            <TableRow key={a.accountId}>
-                              <TableCell className="font-medium">
+                            <TableRow key={a.accountId} className={REPORT_ROW}>
+                              <TableCell className={`font-medium ${STICKY_NAME} ${STICKY_TINT.plain}`}>
                                 <bdi>{a.accountName}</bdi>
                                 {a.costBasisMissing && (
                                   <span className="ms-2 text-[10px] text-amber-600 dark:text-amber-400" title={t("unrealized.noCostBasisTitle")}>
@@ -1565,8 +1566,8 @@ export default function ReportsPage() {
                   <CardContent>
                     <Table>
                       <TableHeader>
-                        <TableRow>
-                          <TableHead>{t("yoy.category")}</TableHead>
+                        <TableRow className={REPORT_ROW}>
+                          <TableHead className={`${STICKY_NAME} ${STICKY_TINT.plain}`}>{t("yoy.category")}</TableHead>
                           <TableHead className="text-end">{yoyData.year1}</TableHead>
                           <TableHead className="text-end">{yoyData.year2}</TableHead>
                           <TableHead className="text-end">{t("yoy.change")}</TableHead>
@@ -1574,8 +1575,8 @@ export default function ReportsPage() {
                       </TableHeader>
                       <TableBody>
                         {yoyData.categories.map((cat, i) => (
-                          <TableRow key={i} className="hover:bg-muted/30">
-                            <TableCell className="text-sm font-medium"><bdi>{cat.name}</bdi></TableCell>
+                          <TableRow key={i} className={`${REPORT_ROW} hover:bg-muted/30`}>
+                            <TableCell className={`text-sm font-medium ${STICKY_NAME} ${STICKY_TINT.row}`}><bdi>{cat.name}</bdi></TableCell>
                             <TableCell className="text-end font-mono text-sm">
                               {formatCurrency(cat.year1Amount, displayCurrency)}
                             </TableCell>
@@ -1665,8 +1666,8 @@ function TotalsRow({
 }) {
   return (
     <TableRow className="border-t-2 bg-muted/40 font-semibold hover:bg-muted/40">
-      {leadingCol && <TableCell className="w-8 pe-0"></TableCell>}
-      <TableCell className="text-sm font-semibold">{label}</TableCell>
+      {leadingCol && <TableCell className={`${STICKY_TOGGLE} ${STICKY_TINT.total}`}></TableCell>}
+      <TableCell className={`text-sm font-semibold ${leadingCol ? STICKY_NAME_AFTER_TOGGLE : STICKY_NAME} ${STICKY_TINT.total}`}>{label}</TableCell>
       {visibleTs.map((pt) => {
         const periodSum = items.reduce((s, item) => s + (item.periods[pt.period] ?? 0), 0);
         return <PeriodCell key={pt.period} value={periodSum} currency={currency} colorClass={`${colorClass} font-semibold`} />;
@@ -1753,9 +1754,9 @@ function GroupedTable({
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-8"></TableHead>
-              <TableHead className="min-w-[140px]">{t("name")}</TableHead>
+            <TableRow className={REPORT_ROW}>
+              <TableHead className={`${STICKY_TOGGLE} ${STICKY_TINT.plain}`}></TableHead>
+              <TableHead className={`sm:min-w-[140px] ${STICKY_NAME_AFTER_TOGGLE} ${STICKY_TINT.plain}`}>{t("name")}</TableHead>
               {visibleTs.map((pt) => (
                 <TableHead key={pt.period} className="text-end text-xs whitespace-nowrap min-w-[80px]">
                   {pt.label}
@@ -1829,17 +1830,17 @@ function GroupRow({
   return (
     <>
       <TableRow
-        className="hover:bg-muted/30 cursor-pointer font-medium"
+        className={`${REPORT_ROW} hover:bg-muted/30 cursor-pointer font-medium`}
         onClick={onToggle}
       >
-        <TableCell className="w-8 pe-0">
+        <TableCell className={`${STICKY_TOGGLE} ${STICKY_TINT.row}`}>
           {isOpen ? (
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
           ) : (
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           )}
         </TableCell>
-        <TableCell className="text-sm font-semibold"><bdi>{group.name === OTHER_BUCKET ? t("otherGroup") : group.name}</bdi></TableCell>
+        <TableCell className={`text-sm font-semibold ${STICKY_NAME_AFTER_TOGGLE} ${STICKY_TINT.row}`}><bdi>{group.name === OTHER_BUCKET ? t("otherGroup") : group.name}</bdi></TableCell>
         {visibleTs.map((pt) => {
           const periodSum = group.items.reduce((s, item) => s + (item.periods[pt.period] ?? 0), 0);
           return <PeriodCell key={pt.period} value={periodSum} currency={currency} colorClass={`${colorClass} font-semibold`} />;
@@ -1855,9 +1856,9 @@ function GroupRow({
           .map((item, i) => {
             const itemPct = total > 0 ? ((item.total / total) * 100).toFixed(1) : "0.0";
             return (
-              <TableRow key={i} className="hover:bg-muted/20 bg-muted/10">
-                <TableCell></TableCell>
-                <TableCell className="text-sm ps-6 text-muted-foreground">
+              <TableRow key={i} className={`${REPORT_ROW} hover:bg-muted/20 bg-muted/10`}>
+                <TableCell className={`${STICKY_TOGGLE} ${STICKY_TINT.nested}`}></TableCell>
+                <TableCell className={`text-sm ps-6 text-muted-foreground ${STICKY_NAME_AFTER_TOGGLE} ${STICKY_TINT.nested}`}>
                   {item.categoryId != null ? (
                     <span className="inline-flex items-center gap-1.5">
                       <Link
@@ -1960,11 +1961,11 @@ function AttributeGroupedTable({
     for (const n of list) {
       const isOpen = expanded.has(n.key);
       rows.push(
-        <TableRow key={n.key} className="hover:bg-muted/30 cursor-pointer font-medium" onClick={() => onToggle(n.key)}>
-          <TableCell className="w-8 pe-0">
+        <TableRow key={n.key} className={`${REPORT_ROW} hover:bg-muted/30 cursor-pointer font-medium`} onClick={() => onToggle(n.key)}>
+          <TableCell className={`${STICKY_TOGGLE} ${STICKY_TINT.row}`}>
             {isOpen ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
           </TableCell>
-          <TableCell className={`text-sm font-semibold ${n.valueId == null ? "text-muted-foreground" : ""}`} style={{ paddingInlineStart: 8 + depth * 18 }}>
+          <TableCell className={`text-sm font-semibold ${STICKY_NAME_AFTER_TOGGLE} ${STICKY_TINT.row} ${n.valueId == null ? "text-muted-foreground" : ""}`} style={{ paddingInlineStart: 8 + depth * 18 }}>
             <bdi>{attrName(n.name, n.valueId)}</bdi>
           </TableCell>
           {visibleTs.map((pt) => {
@@ -1978,9 +1979,9 @@ function AttributeGroupedTable({
       walk(n.children, depth + 1);
       for (const item of n.items) {
         rows.push(
-          <TableRow key={`${n.key}/c${item.categoryId ?? item.name}`} className="hover:bg-muted/20 bg-muted/10">
-            <TableCell></TableCell>
-            <TableCell className="text-sm text-muted-foreground" style={{ paddingInlineStart: 26 + depth * 18 }}>
+          <TableRow key={`${n.key}/c${item.categoryId ?? item.name}`} className={`${REPORT_ROW} hover:bg-muted/20 bg-muted/10`}>
+            <TableCell className={`${STICKY_TOGGLE} ${STICKY_TINT.nested}`}></TableCell>
+            <TableCell className={`text-sm text-muted-foreground ${STICKY_NAME_AFTER_TOGGLE} ${STICKY_TINT.nested}`} style={{ paddingInlineStart: 26 + depth * 18 }}>
               {item.categoryId != null ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Link
@@ -2016,9 +2017,9 @@ function AttributeGroupedTable({
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-8"></TableHead>
-              <TableHead className="min-w-[140px]">{t("name")}</TableHead>
+            <TableRow className={REPORT_ROW}>
+              <TableHead className={`${STICKY_TOGGLE} ${STICKY_TINT.plain}`}></TableHead>
+              <TableHead className={`sm:min-w-[140px] ${STICKY_NAME_AFTER_TOGGLE} ${STICKY_TINT.plain}`}>{t("name")}</TableHead>
               {visibleTs.map((pt) => (
                 <TableHead key={pt.period} className="text-end text-xs whitespace-nowrap min-w-[80px]">{pt.label}</TableHead>
               ))}
@@ -2027,9 +2028,9 @@ function AttributeGroupedTable({
           </TableHeader>
           <TableBody>
             {rows}
-            <TableRow className="border-t-2 font-semibold">
-              <TableCell></TableCell>
-              <TableCell className="text-sm">{t("net")}</TableCell>
+            <TableRow className={`${REPORT_ROW} border-t-2 font-semibold`}>
+              <TableCell className={`${STICKY_TOGGLE} ${STICKY_TINT.plain}`}></TableCell>
+              <TableCell className={`text-sm ${STICKY_NAME_AFTER_TOGGLE} ${STICKY_TINT.plain}`}>{t("net")}</TableCell>
               {visibleTs.map((pt) => {
                 const v = Math.round(grandPeriods(pt.period) * 100) / 100;
                 return <PeriodCell key={pt.period} value={v} currency={currency} colorClass={`${signedClass(v)} font-semibold`} />;
@@ -2075,8 +2076,8 @@ function FlatTable({
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="min-w-[140px]">{t("name")}</TableHead>
+            <TableRow className={REPORT_ROW}>
+              <TableHead className={`sm:min-w-[140px] ${STICKY_NAME} ${STICKY_TINT.plain}`}>{t("name")}</TableHead>
               {visibleTs.map((pt) => (
                 <TableHead key={pt.period} className="text-end text-xs whitespace-nowrap min-w-[80px]">
                   {pt.label}
@@ -2090,8 +2091,8 @@ function FlatTable({
             {items.map((item, i) => {
               const pct = total > 0 ? ((item.total / total) * 100).toFixed(1) : "0.0";
               return (
-                <TableRow key={i} className="hover:bg-muted/30">
-                  <TableCell className="text-sm">
+                <TableRow key={i} className={`${REPORT_ROW} hover:bg-muted/30`}>
+                  <TableCell className={`text-sm ${STICKY_NAME} ${STICKY_TINT.row}`}>
                     {item.categoryId != null ? (
                       <span className="inline-flex items-center gap-1.5">
                         <Link
