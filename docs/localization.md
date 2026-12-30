@@ -48,9 +48,11 @@ and sign up), `/self-hosted` and `/mcp-guide`. They are listed once, in
   one language, so a redirect would hide the other versions from them.
 - **Search engines** get a canonical per language, `hreflang` links between all
   versions (English is `x-default`), and every version in the sitemap.
-- **Into the app.** Opening a translated page sets the `pf-locale` cookie when
-  there is none; choosing from the menu always sets it. Signing up saves it to
-  the account.
+- **Into the app.** Signing in, or opening the demo, from a translated page sets
+  the `pf-locale` cookie when there is none; choosing a language from the menu
+  always sets it. Signing up saves the page's language to the account. Only
+  looking at a page sets nothing. The shared demo accounts have no saved
+  language of their own (`getUserLocale`), so each visitor keeps theirs.
 - **Text** is in `site.*` in the catalogs, sent only to these pages, and
   `siteShared.*`. Unlike the app, a missing translation here **fails** a test:
   a search engine must not index a half-English page.

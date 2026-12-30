@@ -12,6 +12,7 @@
 import type { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { isDemoAccount } from "@/lib/auth/demo-accounts";
 import {
   LOCALE_COOKIE,
   LOCALE_SETTING_KEY,
@@ -19,12 +20,18 @@ import {
   type LocaleCode,
 } from "@/lib/i18n/locales";
 
+/**
+ * The demo accounts are shared by every visitor, so a language saved there is
+ * someone else's choice: it reads as never chosen and each browser keeps its own.
+ */
 export async function getUserLocale(userId: string): Promise<LocaleCode | null> {
   const row = await db
-    .select({ value: schema.settings.value })
+    .select({ value: schema.settings.value, email: schema.users.email })
     .from(schema.settings)
+    .innerJoin(schema.users, eq(schema.users.id, schema.settings.userId))
     .where(and(eq(schema.settings.key, LOCALE_SETTING_KEY), eq(schema.settings.userId, userId)))
     .limit(1);
+  if (isDemoAccount(row[0])) return null;
   const value = row[0]?.value;
   return isLocaleCode(value) ? value : null;
 }
