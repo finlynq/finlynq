@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  *
  * GH #544: editing a category in Settings > Categorization. Picking another
- * type says what it touches before the save goes out.
+ * type or group says what it touches before the save goes out.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
@@ -19,9 +19,17 @@ vi.mock("@/components/ui/select", () => ({
   SelectItem: ({ value, children }: { value: string; children: React.ReactNode }) => <option value={value}>{children}</option>,
 }));
 
+vi.mock("@/components/ui/combobox", () => ({
+  Combobox: ({ value, onValueChange, items, ...rest }: { value: string; onValueChange: (v: string) => void; items: { value: string; label: string }[]; "aria-label": string }) => (
+    <select aria-label={rest["aria-label"]} value={value} onChange={(e) => onValueChange(e.target.value)}>
+      {items.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
+    </select>
+  ),
+}));
+
 import { CategoryEditRow } from "@/app/(app)/settings/categorization/_components/category-edit-row";
 
-const category = { id: 5, name: "Dividends", type: "I" };
+const category = { id: 5, name: "Dividends", type: "I", group: "Investing" };
 const saveButton = () => screen.getByLabelText("Save category") as HTMLButtonElement;
 
 function setup(impact: Promise<unknown>, put: unknown = { ok: true, status: 200, json: async () => ({}) }) {
@@ -29,7 +37,7 @@ function setup(impact: Promise<unknown>, put: unknown = { ok: true, status: 200,
   vi.stubGlobal("fetch", fetchMock);
   const onSaved = vi.fn();
   const onCancel = vi.fn();
-  render(<CategoryEditRow category={category} onSaved={onSaved} onCancel={onCancel} />);
+  render(<CategoryEditRow category={category} groups={["Housing", "Investing"]} onSaved={onSaved} onCancel={onCancel} />);
   const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").map(([, init]) => JSON.parse(String(init!.body)));
   return { onSaved, onCancel, puts, fetchMock };
 }
@@ -86,6 +94,62 @@ describe("CategoryEditRow", () => {
     setup(Promise.resolve(null));
     fireEvent.change(screen.getByLabelText("Type"), { target: { value: "E" } });
     expect((await screen.findByRole("status")).textContent).toContain("applies to all of its existing transactions");
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  const pickGroup = (label: string) => {
+    const select = screen.getByLabelText("Group") as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: [...select.options].find((o) => o.text === label)!.value } });
+  };
+
+  it("moves the category to another group, sending only the group", async () => {
+    const { onSaved, puts, fetchMock } = setup(Promise.resolve([]));
+    pickGroup("Housing");
+    expect(saveButton().disabled).toBe(true); // the budget check is still out
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/categories/group-budget-lines");
+    expect(screen.queryByRole("status")).toBeNull();
+    await act(async () => fireEvent.click(saveButton()));
+    expect(puts()).toEqual([{ id: 5, group: "Housing" }]);
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it("can take the category out of its group", async () => {
+    const { puts } = setup(Promise.resolve([]));
+    pickGroup("Ungrouped");
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    await act(async () => fireEvent.click(saveButton()));
+    expect(puts()).toEqual([{ id: 5, group: "" }]);
+  });
+
+  it.each([
+    [" Side income ", "Side income"],
+    ["housing", "Housing"], // an existing group typed in another case is that group
+  ])("a new group: %j saves as %j", async (typed, saved) => {
+    const { puts } = setup(Promise.resolve([]));
+    pickGroup("New group…");
+    const input = screen.getByLabelText("New group name");
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.change(input, { target: { value: typed } });
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    await act(async () => fireEvent.keyDown(input, { key: "Enter" }));
+    expect(puts()).toEqual([{ id: 5, group: saved }]);
+  });
+
+  it("says when the budget has either group as one line", async () => {
+    setup(Promise.resolve(["Food", "Housing", "Investing"]));
+    pickGroup("Housing");
+    expect((await screen.findByRole("status")).textContent).toContain("Housing and Investing as one line each");
+    pickGroup("Ungrouped");
+    expect(screen.getByRole("status").textContent).toContain("Your budget has Investing as one line");
+    pickGroup("Investing");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("still warns when the budget can't be read", async () => {
+    setup(Promise.resolve(null));
+    pickGroup("Housing");
+    expect((await screen.findByRole("status")).textContent).toContain("If your budget has either group as one line");
     expect(saveButton().disabled).toBe(false);
   });
 });

@@ -29,6 +29,7 @@ export default function CategorizationSettingsPage() {
   const tc = useTranslations("common");
   // Category management
   const [categories, setCategories] = useState<Category[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [catError, setCatError] = useState("");
   const [newCatForm, setNewCatForm] = useState({ name: "", type: "E", group: "" });
@@ -38,10 +39,16 @@ export default function CategorizationSettingsPage() {
   // Load categories
   const loadCategories = useCallback(() => {
     fetch("/api/categories")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((d) => setCategories(Array.isArray(d) ? d : []))
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((d) => {
+        setCategories(Array.isArray(d) ? d : []);
+        setStatus("ready");
+      })
       .catch(() => {
-        setCategories([]);
+        setStatus("failed");
         setCatError(t("errors.load"));
       });
   }, [t]);
@@ -100,7 +107,7 @@ export default function CategorizationSettingsPage() {
     grouped.set(group, [...(grouped.get(group) ?? []), c]);
   });
 
-  // Get unique groups for the add form
+  // The groups to pick from, in the add form and in the edit row
   const uniqueGroups = Array.from(new Set(categories.map((c) => c.group).filter(Boolean)));
 
   return (
@@ -191,6 +198,7 @@ export default function CategorizationSettingsPage() {
                     {editingId === cat.id ? (
                       <CategoryEditRow
                         category={cat}
+                        groups={uniqueGroups}
                         onSaved={() => { setEditingId(null); loadCategories(); }}
                         onCancel={() => setEditingId(null)}
                       />
@@ -218,8 +226,10 @@ export default function CategorizationSettingsPage() {
             </div>
           ))}
 
-          {categories.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">{t("empty")}</p>
+          {categories.length === 0 && status !== "failed" && (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              {status === "loading" ? tc("loading") : t("empty")}
+            </p>
           )}
         </CardContent>
       </Card>

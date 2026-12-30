@@ -2667,7 +2667,8 @@
         "copy": "复制",
         "copied": "已复制！",
         "whereToPaste": "粘贴位置：",
-        "claude": "<b>Claude：</b>Settings → Connectors → Add custom connector",
+        "claudeList": "<b>Claude：</b>Customize → Connectors → 搜索 Finlynq（无需粘贴 URL）",
+        "claude": "<b>Claude：</b>Customize → Connectors → Add → Add custom connector",
         "chatgpt": "<b>ChatGPT：</b>Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini：</b>Settings → Connected apps → Custom apps",
         "guide": "Cursor、Gemini CLI等的步骤见<link>连接指南</link>。可以先跳过，之后从侧边栏连接。"

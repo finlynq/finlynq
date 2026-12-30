@@ -30,6 +30,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { claudeListConnectsHere } from "@/lib/mcp/claude-directory";
 import { useTranslations } from "next-intl";
 
 interface OnboardingWizardProps {
@@ -263,6 +264,7 @@ export function OnboardingWizard({
     }
   }
 
+  const inClaudeList = typeof window !== "undefined" && claudeListConnectsHere(window.location.hostname);
   const mcpUrl = typeof window !== "undefined"
     ? window.location.origin + "/api/mcp"
     : "http://localhost:3000/api/mcp";
@@ -600,7 +602,7 @@ export function OnboardingWizard({
                     <p className="text-xs font-medium text-muted-foreground">{t("mcp.whereToPaste")}</p>
                     <ul className="text-sm text-muted-foreground space-y-1.5">
                       <li>
-                        {t.rich("mcp.claude", { b: (c) => <span className="font-medium text-foreground">{c}</span> })}
+                        {t.rich(inClaudeList ? "mcp.claudeList" : "mcp.claude", { b: (c) => <span className="font-medium text-foreground">{c}</span> })}
                       </li>
                       <li>
                         {t.rich("mcp.chatgpt", { b: (c) => <span className="font-medium text-foreground">{c}</span> })}

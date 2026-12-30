@@ -2667,7 +2667,8 @@
         "copy": "Copy",
         "copied": "Copied!",
         "whereToPaste": "Where to paste it:",
-        "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
+        "claudeList": "<b>Claude:</b> Customize → Connectors → search for Finlynq (no URL to paste)",
+        "claude": "<b>Claude:</b> Customize → Connectors → Add → Add custom connector",
         "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Steps for Cursor, Gemini CLI and others are in the <link>connection guide</link>. You can skip this and connect later from the sidebar."
@@ -4008,6 +4009,8 @@
         "namePlaceholder": "Category name",
         "group": "Group",
         "groupPlaceholder": "e.g. Housing",
+        "groupNew": "New group…",
+        "groupNewName": "New group name",
         "type": "Type",
         "submit": "Add Category"
       },
@@ -4021,6 +4024,11 @@
         "cancelEdit": "Cancel editing",
         "edit": "Edit category",
         "delete": "Delete category"
+      },
+      "groupNote": {
+        "one": "Your budget has {group} as one line, so this category's money moves in or out of that line, in past months too.",
+        "both": "Your budget has {first} and {second} as one line each, so this category's money moves from one to the other, in past months too.",
+        "unknown": "If your budget has either group as one line, this category's money moves in or out of that line, in past months too."
       },
       "typeNote": {
         "transactions": "Changing this category from {from} to {to} applies to {count, plural, one {its # existing transaction} other {all # of its existing transactions}} ({amount}).",

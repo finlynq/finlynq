@@ -14,7 +14,7 @@ Open-source personal finance with a first-party MCP server (60 HTTP / 90 stdio t
 
 [**finlynq.com/cloud**](https://finlynq.com/cloud) — click, register, import a CSV. No infra to manage.
 
-A public demo lives at [finlynq.com/cloud?demo=1](https://finlynq.com/cloud?demo=1) (credentials pre-filled, resets nightly). Connect it to Claude by pasting `https://finlynq.com/mcp` into Claude → Customize → Connectors.
+A public demo lives at [finlynq.com/cloud?demo=1](https://finlynq.com/cloud?demo=1) (credentials pre-filled, resets nightly). Connect it to Claude by picking Finlynq from the list under Claude → Customize → Connectors.
 
 ## Quick start — self-hosted
 
@@ -47,7 +47,8 @@ Before the first `up`, create a sibling `.env` file with three secrets, each gen
 
 First-party Model Context Protocol server with 60 HTTP / 90 stdio tools covering accounts, transactions, budgets, goals, loans, portfolio, subscriptions, FX rates, rules, splits, bulk edits, and file imports.
 
-- **Claude Web / Mobile / ChatGPT / Gemini / Cursor / Windsurf** — OAuth 2.1 + Dynamic Client Registration. Paste `https://finlynq.com/mcp` into the connector setup; no config file.
+- **Claude (web, desktop, mobile)** — pick Finlynq from Claude's connector list (Customize → Connectors) and sign in. The list entry connects to finlynq.com; for your own server, choose Add → Add custom connector there and enter your `/api/mcp` URL.
+- **ChatGPT / Gemini / Cursor / Windsurf** — OAuth 2.1 + Dynamic Client Registration. Paste `https://finlynq.com/mcp` into the connector setup; no config file.
 - **Claude Desktop (stdio)** — point at `mcp-server/index.ts` with `PF_USER_ID` in the env block.
 - **Bearer API key** — generate a `pf_*` token in Settings → API Keys. Works for the MCP
   endpoint and for the REST routes under `/api/`. Note that a `pf_*` key is unscoped and
@@ -55,7 +56,7 @@ First-party Model Context Protocol server with 60 HTTP / 90 stdio tools covering
   REST surface is what the web and mobile apps consume and its response shapes are not a
   stability guarantee — MCP is the supported integration surface.
 
-Submitted to the [Anthropic Connectors Directory](https://www.anthropic.com/news/connectors-directory) on 2026-05-09. Full client setup, tool catalog, and the brokerage-statement recipe live in the [Connect Your AI guide](https://finlynq.com/mcp-guide).
+Listed in the [Anthropic Connectors Directory](https://claude.com/docs/connectors/directory) since 2026-12-17. Full client setup, tool catalog, and the brokerage-statement recipe live in the [Connect Your AI guide](https://finlynq.com/mcp-guide).
 
 ---
 

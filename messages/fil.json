@@ -2667,7 +2667,8 @@
         "copy": "Kopyahin",
         "copied": "Nakopya!",
         "whereToPaste": "Saan ito ipe-paste:",
-        "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
+        "claudeList": "<b>Claude:</b> Customize → Connectors → hanapin ang Finlynq (walang URL na kailangang i-paste)",
+        "claude": "<b>Claude:</b> Customize → Connectors → Add → Add custom connector",
         "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Nasa <link>connection guide</link> ang mga hakbang para sa Cursor, Gemini CLI at iba pa. Puwede mo itong laktawan at ikonekta mamaya mula sa sidebar."

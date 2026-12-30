@@ -113,7 +113,7 @@ const content: VsPageContent = {
   migrationSteps: [
     "Export your YNAB data. Use the CSV export from the web app, or pull transactions via the YNAB REST API with a personal access token.",
     "Import into Finlynq via the staging-review pipeline at /import/reconcile. Review and edit each row; multi-currency, transfer-pair detection, and dedup are all built in.",
-    "Connect your AI client: Claude, then Customize, then Connectors, then paste https://finlynq.com/mcp (or your self-host /mcp URL). OAuth handles the rest.",
+    "Connect your AI client. In Claude, open Customize, then Connectors, and pick Finlynq from the list; other MCP clients take the URL https://finlynq.com/mcp (or your self-host /mcp URL). OAuth handles the rest.",
   ],
   faq: [
     {

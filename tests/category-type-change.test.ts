@@ -191,6 +191,24 @@ describe.skipIf(!HAS_TEST_DB)("against a database", () => {
     expect((await read(id)).group).toBe("Food");
   });
 
+  it("web: lists the groups the budget has as one line, and moves a category", async () => {
+    const id = await createCategory({ userId: session.userId, name: "Groceries", type: "E" });
+    const { db } = await import("@/db");
+    await db.execute(sql`INSERT INTO budget_line_settings (user_id, group_name, by_group) VALUES (${session.userId}, 'Food', true), (${session.userId}, 'Home', false)`);
+    const stranger = await createTestUser();
+    await db.execute(sql`INSERT INTO budget_line_settings (user_id, group_name, by_group) VALUES (${stranger}, 'Theirs', true)`);
+    const { GET } = await import("@/app/api/categories/group-budget-lines/route");
+    const lines = async () => (await parseResponse(await GET(createMockRequest("http://localhost:3000/api/categories/group-budget-lines")))).data;
+    expect(await lines()).toMatchObject({ data: ["Food"] });
+    expect((await put({ id, group: "Food" })).status).toBe(200);
+    expect(await read(id)).toEqual({ type: "E", group: "Food" });
+    expect((await put({ id, group: "" })).status).toBe(200);
+    expect((await read(id)).group).toBe("");
+    // A budget built on single categories has no group lines.
+    await db.execute(sql`INSERT INTO settings (user_id, key, value) VALUES (${session.userId}, 'budget_structure', 'leaf')`);
+    expect(await lines()).toMatchObject({ data: [] });
+  });
+
   it("MCP: refuses the built-in Transfer even when confirmed, and another user's category", async () => {
     const transfer = await createCategory({ userId: session.userId, name: "Transfer", type: "R" });
     expect(await call({ op: "update", id: transfer, type: "E", confirm_impact: true })).toMatch(/has to stay a transfer/);

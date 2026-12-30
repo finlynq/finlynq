@@ -2667,7 +2667,8 @@
         "copy": "Salin",
         "copied": "Disalin!",
         "whereToPaste": "Tempat untuk menampalnya:",
-        "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
+        "claudeList": "<b>Claude:</b> Customize → Connectors → cari Finlynq (tidak perlu menampal URL)",
+        "claude": "<b>Claude:</b> Customize → Connectors → Add → Add custom connector",
         "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Langkah untuk Cursor, Gemini CLI dan lain-lain ada dalam <link>panduan sambungan</link>. Anda boleh melangkau ini dan menyambung kemudian dari bar sisi."

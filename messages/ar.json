@@ -2667,7 +2667,8 @@
         "copy": "نسخ",
         "copied": "تم النسخ!",
         "whereToPaste": "أين تلصقه:",
-        "claude": "<b>Claude:</b> افتح Settings ثم Connectors ثم Add custom connector",
+        "claudeList": "<b>Claude:</b> افتح Customize ثم Connectors وابحث عن Finlynq (لا حاجة إلى لصق عنوان)",
+        "claude": "<b>Claude:</b> افتح Customize ثم Connectors ثم Add ثم Add custom connector",
         "chatgpt": "<b>ChatGPT:</b> افتح Plugins ثم + ثم Add custom MCP server",
         "gemini": "<b>Gemini:</b> افتح Settings ثم Connected apps ثم Custom apps",
         "guide": "خطوات Cursor وGemini CLI وغيرها موجودة في <link>دليل الربط</link>. يمكنك تخطي هذه الخطوة والربط لاحقًا من الشريط الجانبي."

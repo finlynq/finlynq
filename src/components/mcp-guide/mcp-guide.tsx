@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CheckCircle2, XCircle, Copy, Check, Terminal, Zap, Bot, Globe, Plus, Shield, Upload, Wand2, Radar, Landmark, Globe2, Scissors, Scale, Lightbulb, Briefcase, LifeBuoy } from "lucide-react";
+import { CheckCircle2, XCircle, Copy, Terminal, Zap, Bot, Globe, Shield, Upload, Wand2, Radar, Landmark, Globe2, Scissors, Scale, Lightbulb, Briefcase, LifeBuoy } from "lucide-react";
 import { AnalyticsConsent } from "@/components/analytics-consent";
-import { trackEvent } from "@/lib/analytics";
+import { claudeListConnectsHere } from "@/lib/mcp/claude-directory";
+import { ClaudeWebSteps } from "./claude-web-steps";
+import { CopyButton } from "./copy-button";
 
 type ClientTab =
   | "claude-web"
@@ -228,31 +230,16 @@ const workedExamples: { title: string; prompt: string; flow: string }[] = [
   },
 ];
 
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      onClick={() => {
-        navigator.clipboard.writeText(text);
-        trackEvent("mcp_guide_copy");
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }}
-      className="absolute end-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors"
-      title="Copy to clipboard"
-    >
-      {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-    </button>
-  );
-}
-
 export function McpGuide({ embedded = false }: { embedded?: boolean }) {
   const [activeTab, setActiveTab] = useState<ClientTab>("claude-web");
   const [status, setStatus] = useState<StatusState>("checking");
   const [serverUrl, setServerUrl] = useState("http://localhost:3000");
+  // Before the browser says which site this is, show finlynq.com's steps.
+  const [inClaudeList, setInClaudeList] = useState(true);
 
   useEffect(() => {
     setServerUrl(window.location.origin);
+    setInClaudeList(claudeListConnectsHere(window.location.hostname));
     fetch("/api/healthz")
       .then((r) => setStatus(r.ok ? "connected" : "disconnected"))
       .catch(() => setStatus("disconnected"));
@@ -412,82 +399,14 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                     <p className="font-semibold text-foreground mb-0.5">Easiest way to connect</p>
                     <p className="text-xs text-muted-foreground">
                       No config files, no API keys to paste. Just click, log in, and authorize. You&apos;ll be
-                      done in under a minute. Works on claude.ai in any browser, and on the Claude iOS / Android app.
+                      done in under a minute. Connect once and it works on claude.ai, in the Claude desktop app and in
+                      the Claude iOS / Android app.
                     </p>
                   </div>
                 </div>
 
                 <ol className="space-y-5">
-                  <li className="flex gap-3">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary mt-0.5">
-                      1
-                    </span>
-                    <div>
-                      <p className="font-medium mb-1">Open Claude on the web or mobile</p>
-                      <p className="text-muted-foreground">
-                        Go to <strong>claude.ai</strong> or open the Claude app on your phone. Start a new
-                        conversation or open any existing one.
-                      </p>
-                    </div>
-                  </li>
-
-                  <li className="flex gap-3">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary mt-0.5">
-                      2
-                    </span>
-                    <div>
-                      <p className="font-medium mb-1">
-                        Click the{" "}
-                        <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs font-mono">
-                          <Plus className="h-3 w-3" /> plus
-                        </span>{" "}
-                        icon in the chat input
-                      </p>
-                      <p className="text-muted-foreground">
-                        Or go to <strong>Settings → Connectors</strong> and click{" "}
-                        <strong>Add custom connector</strong>.
-                      </p>
-                    </div>
-                  </li>
-
-                  <li className="flex gap-3">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary mt-0.5">
-                      3
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium mb-2">Fill in the connector details</p>
-                      <div className="rounded-lg border border-border bg-muted/40 divide-y divide-border/50 text-xs overflow-hidden">
-                        <div className="flex items-center gap-3 px-3 py-2">
-                          <span className="w-28 shrink-0 text-muted-foreground">Name</span>
-                          <code className="text-foreground font-mono">Finlynq</code>
-                        </div>
-                        <div className="flex items-center gap-3 px-3 py-2">
-                          <span className="w-28 shrink-0 text-muted-foreground">Server URL</span>
-                          <div className="relative flex-1 min-w-0">
-                            <code className="text-foreground font-mono break-all">{mcpUrl}</code>
-                          </div>
-                          <CopyButton text={mcpUrl} />
-                        </div>
-                        <div className="flex items-center gap-3 px-3 py-2">
-                          <span className="w-28 shrink-0 text-muted-foreground">Advanced</span>
-                          <span className="text-muted-foreground italic">Leave collapsed; OAuth handles auth</span>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-
-                  <li className="flex gap-3">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-[11px] font-bold text-primary mt-0.5">
-                      4
-                    </span>
-                    <div>
-                      <p className="font-medium mb-1">Click <strong>Add</strong>, then <strong>Connect</strong></p>
-                      <p className="text-muted-foreground">
-                        Claude will open a Finlynq authorization page. Log in if prompted, then click{" "}
-                        <strong>Allow</strong> to grant access.
-                      </p>
-                    </div>
-                  </li>
+                  <ClaudeWebSteps mcpUrl={mcpUrl} inClaudeList={inClaudeList} />
 
                   <li className="flex gap-3">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[11px] font-bold text-emerald-500 mt-0.5">
@@ -540,7 +459,9 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                   <div>
                     <p className="font-semibold text-foreground mb-0.5">One line, then OAuth in the browser</p>
                     <p className="text-xs text-muted-foreground">
-                      The desktop app has no built-in remote-MCP support, so it runs{" "}
+                      A connector you add with the Claude Web steps works in the desktop app too, so start
+                      there. Use this config file for a server Claude can&apos;t reach from the internet, such as
+                      one on your home network: the app runs{" "}
                       <code className="bg-muted px-1 rounded">mcp-remote</code>, which bridges to Finlynq and
                       opens a browser window for you to approve. <strong>No API key goes in the config file</strong> —
                       the token is minted by the consent screen. Same approach works for any stdio-only client.
@@ -1197,7 +1118,7 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                 <span className="text-muted-foreground text-xs group-open:rotate-180 transition-transform">▾</span>
               </summary>
               <div className="px-5 pb-4 text-sm text-muted-foreground leading-relaxed">
-                Disconnect the connector (<strong>Settings → Connectors → Finlynq → Disconnect</strong>),
+                Disconnect the connector (<strong>Customize → Connectors → Finlynq → Disconnect</strong>),
                 then restart the OAuth flow from the Claude side. Most common cause: your session expired
                 after a Finlynq deploy. We rotate <code className="bg-muted px-1 rounded text-xs">DEPLOY_GENERATION</code>{" "}
                 on every release, which force-logs out in-flight tokens for security. Re-OAuth and you&apos;re
@@ -1211,8 +1132,8 @@ export function McpGuide({ embedded = false }: { embedded?: boolean }) {
                 <span className="text-muted-foreground text-xs group-open:rotate-180 transition-transform">▾</span>
               </summary>
               <div className="px-5 pb-4 text-sm text-muted-foreground leading-relaxed">
-                Bearer token expired or missing. For Claude.ai web, re-add the connector from{" "}
-                <strong>Settings → Connectors</strong>. For Claude Desktop (which authenticates over OAuth
+                Bearer token expired or missing. For Claude.ai web, reconnect Finlynq under{" "}
+                <strong>Customize → Connectors</strong>. For Claude Desktop (which authenticates over OAuth
                 via <code className="bg-muted px-1 rounded text-xs">mcp-remote</code>), delete{" "}
                 <code className="bg-muted px-1 rounded text-xs">~/.mcp-auth</code> and restart the app to
                 re-run the approval. For Cursor / Windsurf using API-key auth, generate a fresh key at{" "}

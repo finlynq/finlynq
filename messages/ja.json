@@ -2667,7 +2667,8 @@
         "copy": "コピー",
         "copied": "コピーしました！",
         "whereToPaste": "貼り付け先：",
-        "claude": "<b>Claude：</b>設定 → コネクタ → カスタムコネクタを追加",
+        "claudeList": "<b>Claude：</b>カスタマイズ → コネクタ → 「Finlynq」を検索（URL の貼り付けは不要）",
+        "claude": "<b>Claude：</b>カスタマイズ → コネクタ → 追加 → カスタムコネクタを追加",
         "chatgpt": "<b>ChatGPT：</b>Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini：</b>設定 → 接続済みアプリ → カスタムアプリ",
         "guide": "Cursor、Gemini CLI などの手順は<link>接続ガイド</link>にあります。この手順はスキップして、後からサイドバーで接続することもできます。"

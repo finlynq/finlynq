@@ -123,6 +123,18 @@ export function describeCategoryTypeImpact(impact: CategoryTypeImpact, nextType:
   return parts.join(" ");
 }
 
+/** The groups the budget has as ONE line; none unless it is built on groups. */
+export async function loadGroupBudgetLines(userId: string): Promise<string[]> {
+  if ((await getBudgetStructure(userId)).kind !== "groups") return [];
+  return normalizeDbRows<{ group_name: string }>(
+    await db.execute(sql`
+      SELECT group_name FROM budget_line_settings
+       WHERE user_id = ${userId} AND by_group
+       ORDER BY group_name
+    `),
+  ).map((r) => r.group_name);
+}
+
 /**
  * The warning for moving a category between groups when the budget has either
  * group as ONE line: past months of that line change. Null otherwise.
@@ -132,15 +144,9 @@ export async function categoryGroupBudgetImpact(
   from: string,
   to: string,
 ): Promise<string | null> {
-  if (from === to || (await getBudgetStructure(userId)).kind !== "groups") return null;
-  const rows = normalizeDbRows<{ group_name: string }>(
-    await db.execute(sql`
-      SELECT group_name FROM budget_line_settings
-       WHERE user_id = ${userId} AND by_group AND group_name IN (${from}, ${to})
-       ORDER BY group_name
-    `),
-  );
-  if (!rows.length) return null;
-  const names = rows.map((r) => `"${r.group_name}"`).join(" and ");
+  if (from === to) return null;
+  const lines = (await loadGroupBudgetLines(userId)).filter((g) => g === from || g === to);
+  if (!lines.length) return null;
+  const names = lines.map((g) => `"${g}"`).join(" and ");
   return `The budget has ${names} as one line, so this category's money moves in or out of that line, in past months too.`;
 }

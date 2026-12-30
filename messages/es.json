@@ -2667,7 +2667,8 @@
         "copy": "Copiar",
         "copied": "¡Copiado!",
         "whereToPaste": "Dónde pegarla:",
-        "claude": "<b>Claude:</b> Configuración → Conectores → Añadir conector personalizado",
+        "claudeList": "<b>Claude:</b> Personalizar → Conectores → busca Finlynq (sin pegar ninguna URL)",
+        "claude": "<b>Claude:</b> Personalizar → Conectores → Añadir → Añadir conector personalizado",
         "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Configuración → Aplicaciones conectadas → Aplicaciones personalizadas",
         "guide": "Los pasos para Cursor, Gemini CLI y otros están en la <link>guía de conexión</link>. Puedes saltarte esto y conectarte más tarde desde la barra lateral."
