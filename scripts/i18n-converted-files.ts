@@ -133,6 +133,7 @@ export const I18N_CONVERTED_FILES: string[] = [
   "src/app/(app)/subscriptions/page.tsx",
   "src/app/(app)/tax/page.tsx",
   "src/app/(app)/transactions/_components/column-filter-popover.tsx",
+  "src/app/(app)/transactions/_components/review-toolbar.tsx",
   "src/app/(app)/transactions/_components/split-badge.tsx",
   "src/app/(app)/transactions/_components/split-dialog.tsx",
   "src/app/(app)/transactions/_components/transaction-table.tsx",
