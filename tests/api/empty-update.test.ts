@@ -47,6 +47,7 @@ vi.mock("@/lib/securities/resolve", () => ({
 
 import { PUT as putAccount } from "@/app/api/accounts/route";
 import { PUT as putCategory } from "@/app/api/categories/route";
+import { PUT as putGoal } from "@/app/api/goals/route";
 import { PUT as putHolding } from "@/app/api/portfolio/route";
 import { createMockRequest, parseResponse } from "../helpers/api-test-utils";
 
@@ -58,6 +59,7 @@ describe.each([
   ["/api/accounts", putAccount, "name, type, group"],
   ["/api/categories", putCategory, "name, type, group"],
   ["/api/portfolio", putHolding, "name, symbol, currency"],
+  ["/api/goals", putGoal, "name, type, targetAmount"],
 ])("PUT %s", (path, PUT, fields) => {
   it.each([[{ id: 7 }], [{ id: 7, balance: 5 }]])("%j is a 400 that lists the accepted fields", async (body) => {
     const { status, data } = await parseResponse(await PUT(put(path, body)));

@@ -4,7 +4,7 @@ import { eq, and, inArray } from "drizzle-orm";
 import { requireAuth } from "@/lib/auth/require-auth";
 import { requireEncryption } from "@/lib/auth/require-encryption";
 import { z } from "zod";
-import { validateBody, safeErrorMessage, AppError } from "@/lib/validate";
+import { validateBody, nothingToUpdate, safeErrorMessage, AppError } from "@/lib/validate";
 import { buildNameFields, decryptNamedRows, encryptOptional, decryptOptional } from "@/lib/crypto/encrypted-columns";
 import { computeGoalProgress } from "@/lib/goals-progress";
 import { GOAL_PROGRESS_MODES, growthGoalRefusal, normalizeProgressMode } from "@/lib/goals/progress-mode";
@@ -477,6 +477,8 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const parsed = validateBody(body, putSchema);
     if (parsed.error) return parsed.error;
+    const empty = nothingToUpdate(parsed.data, putSchema);
+    if (empty) return empty;
     const {
       id,
       name,
