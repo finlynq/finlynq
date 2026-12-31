@@ -157,6 +157,8 @@ export function LogoAvatar({
         <img
           src={src}
           alt=""
+          // A long payee list can hold thousands of icons: load what is on screen.
+          loading="lazy"
           className={cn("h-full w-full", kind === "bleed" ? "object-cover" : "object-contain", (kind === "light" || kind === "dark") && "p-0.5")}
           onLoad={(e) => {
             // Another avatar showing the same logo may have read it already;

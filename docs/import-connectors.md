@@ -151,6 +151,10 @@ two deliberate ways.
   **access URL** (embeds HTTP Basic creds in its userinfo). `SimpleFINClient(accessUrl)`
   splits the userinfo into an `Authorization: Basic` header (never sends creds in the
   URL) and `fetchAccounts({ startDate })` GETs `{base}/accounts?start-date=<epoch>`.
+  Both follow redirects themselves, up to 100 within the 120-second limit: the
+  Bridge redirects to the same URL while it gathers the data, and Node's `fetch`
+  stops at 20 (GH #549). The `Authorization` header goes only to the first
+  request's origin, and a redirect from https to http is refused.
 - `transform.ts` — `simplefinToRawTransactions(resp)` flattens the response into
   **per-account** `RawTransaction[]` (`SimplefinAccountRows[]`): `date` from `posted`
   epoch (→ `YYYY-MM-DD`), signed `amount` (SimpleFIN outflow negative — matches

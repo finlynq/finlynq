@@ -11,6 +11,7 @@ import { payeeLogoKey } from "@/lib/payees/logo-key";
 import {
   deletePayeeLogo,
   listPayeeLogos,
+  payeeLogoLimit,
   readPayeeLogo,
   savePayeeLogo,
 } from "@/lib/payees/logo-store";
@@ -37,6 +38,16 @@ describe("payeeLogoKey", () => {
     }
     expect(payeeLogoKey("STARBUCKS")).toBe(payeeLogoKey(" Starbucks "));
     expect(payeeLogoKey(null)).toBe("");
+  });
+});
+
+describe("payeeLogoLimit (GH #547)", () => {
+  it("is 2,000 unless PF_PAYEE_LOGO_LIMIT is a whole number above 0", () => {
+    expect(payeeLogoLimit({})).toBe(2000);
+    expect(payeeLogoLimit({ PF_PAYEE_LOGO_LIMIT: " 5000 " })).toBe(5000);
+    for (const bad of ["", "0", "-5", "1.5", "lots", "9".repeat(40)]) {
+      expect(payeeLogoLimit({ PF_PAYEE_LOGO_LIMIT: bad }), bad).toBe(2000);
+    }
   });
 });
 
@@ -86,6 +97,19 @@ describeDb("payee logo store", () => {
     expect(await deletePayeeLogo(other, ref.id)).toBe(false);
     expect(await listPayeeLogos(other, TEST_DEK)).toEqual([]);
     expect(await deletePayeeLogo(userId, ref.id)).toBe(true);
+  });
+
+  it("refuses a new icon at the limit, but still replaces an existing one", async () => {
+    process.env.PF_PAYEE_LOGO_LIMIT = "2";
+    try {
+      await save("A Shop");
+      await save("B Shop");
+      await expect(save("C Shop")).rejects.toThrow("at most 2 payees");
+      await save("B Shop", "new");
+      expect(await listPayeeLogos(userId, TEST_DEK)).toHaveLength(2);
+    } finally {
+      delete process.env.PF_PAYEE_LOGO_LIMIT;
+    }
   });
 
   it("a rename carries the icon to the new name", async () => {

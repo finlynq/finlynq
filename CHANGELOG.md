@@ -6,6 +6,8 @@ Versioning: [Semantic Versioning](https://semver.org/)
 
 ## Unreleased (2026-11-21)
 
+- **SimpleFIN sync no longer fails on long waits** (GH #549). While it gathers your data, SimpleFIN keeps redirecting the request, and Finlynq gave up after 20 redirects with "The sync failed before any account was processed." It now follows up to 100, within the same two-minute limit, and says "took too long to respond" if the data still isn't ready. Connecting a new setup token does the same.
+- **Up to 2,000 payee icons, and self-hosters can change the limit** (GH #547). It was 500. Set `PF_PAYEE_LOGO_LIMIT` in `.env` for another number. Icons now load as you scroll to them.
 - **Icons for your payees** (GH #539). In Settings › Payees & tags, the picture button beside a payee sets its icon: type the shop's website and Finlynq fetches it, or upload an image. Transactions then show it beside the payee in the List view, and as the main icon in By day with the account's icon on its corner. A payee without an icon looks as before. One icon covers every spelling that differs only by case or spacing, and it follows a rename or a merge. The icon, the payee's name and the website are stored encrypted with your key, pages load icons from Finlynq only, and payee names are never sent to a logo service. Migration `20261230_payee_logos.sql`. Pinned by `tests/payee-logos.test.ts`.
 - **Settings › Rules: "the docs" link works.** It led to a missing page; it now opens a new guide to conditions, actions and the catch-all rule ([docs/rules.md](docs/rules.md)).
 - **MCP Registry listing:** `server.json` now has an icon and the website address (GH #538).
