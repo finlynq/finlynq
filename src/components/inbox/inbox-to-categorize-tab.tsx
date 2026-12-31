@@ -26,6 +26,7 @@
  * row here opens the categorize dialog.
  */
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -510,9 +511,9 @@ export function InboxToCategorizeTab({
           {t.rich("summary", {
             count: unlinkedRows.length,
             link: (chunks) => (
-              <a href="/settings/rules#catch-all" className="underline hover:text-foreground">
+              <Link href="/settings/rules#catch-all" className="underline hover:text-foreground">
                 {chunks}
-              </a>
+              </Link>
             ),
           })}
         </p>

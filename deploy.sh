@@ -186,8 +186,8 @@ fi
 # deploy environment. Matches encrypted (.sql.gpg), legacy plaintext (.sql),
 # gzipped legacy (.sql.gz), and the older .sql.enc filename.
 #
-# Backups are only written by a deploy, so after a quiet week every backup is
-# older than the window. The newest BACKUP_KEEP_MIN per service (pf, pf-dev,
+# Without the nightly job (deploy/install-backup.sh) backups are only written by
+# a deploy, so after a quiet week every backup is older than the window. The newest BACKUP_KEEP_MIN per service (pf, pf-dev,
 # ...) are therefore never pruned, whatever their age.
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
 BACKUP_KEEP_MIN="${BACKUP_KEEP_MIN:-3}"

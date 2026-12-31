@@ -93,7 +93,7 @@ describe("wiring", () => {
     expect(review).toMatch(/z\.object\(\{ includeMcp: z\.boolean\(\) \}\)/);
     expect(review).toMatch(/setReviewIncludeMcp\(userId, b\.includeMcp\)/);
     expect(read("src/app/(app)/transactions/_components/transactions-workspace.tsx")).toMatch(
-      /reviewInbox\.setIncludeMcp\(e\.target\.checked\)/,
+      /setIncludeMcp=\{reviewInbox\.setIncludeMcp\}/,
     );
   });
   it("GH #533: the assistant count ignores the setting, and the toolbar keeps the checkbox in place", () => {
@@ -103,11 +103,11 @@ describe("wiring", () => {
     expect(fn.slice(0, fn.indexOf("\n}\n"))).toMatch(/unreviewedConditions\(state\), assistantRowsCondition\(\)/);
     expect(fn.slice(0, fn.indexOf("\n}\n"))).not.toMatch(/includeMcp/);
     expect(read("src/app/api/transactions/review/route.ts")).toMatch(/countAssistantRows\(userId, state\)/);
-    const page = read("src/app/(app)/transactions/_components/transactions-workspace.tsx");
+    const page = read("src/app/(app)/transactions/_components/review-toolbar.tsx");
     expect(page).toMatch(/className="ms-auto flex flex-wrap items-center gap-3"/);
     // Mark all reviewed is disabled when empty, never removed (removing it shifted the checkbox).
-    expect(page).toMatch(/disabled=\{txns\.length === 0\}/);
-    expect(page).not.toMatch(/\{txns\.length > 0 && \(\s*<Button/);
+    expect(page).toMatch(/disabled=\{!hasRows\}/);
+    expect(page).not.toMatch(/\{hasRows && \(\s*<Button/);
   });
   it("editing a row (single and bulk) marks it reviewed", () => {
     expect(read("src/app/api/transactions/route.ts")).toMatch(/markTransactionsReviewed\(auth\.userId, \[id\]\)/);

@@ -1,0 +1,15 @@
+[Unit]
+Description=Finlynq: restart %i if it stops answering
+
+[Service]
+Type=oneshot
+# Runs as root (it restarts a service), so it runs a root-owned copy, never the
+# file in the repo checkout, which the app user can write to.
+ExecStart=/usr/local/lib/finlynq/finlynq-watchdog.sh %i
+RuntimeDirectory=finlynq-watchdog
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=120
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

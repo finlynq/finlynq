@@ -12,7 +12,8 @@
  * Owner's rule (2026-10-14):
  *   New money:  transfer legs (link_id) as before, brokerage deposits and
  *               withdrawals, opening balances, balance adjustments, anything
- *               categorized as a Transfer (category type R), and reinvested
+ *               categorized as a Transfer (category type R; a Dividends or
+ *               Interest category stays return whatever its type), and reinvested
  *               income ("portfolio_income") whose category is NOT an
  *               investment-income one (Dividends / Interest) — e.g. payroll
  *               contributions to a group plan booked as reinvested units.
@@ -78,9 +79,11 @@ export function newMoneyAmount(
   // + money arriving, − money leaving.
   if (row.linkId != null) return row.amount;
   if (row.kind != null && NEW_MONEY_KINDS.has(row.kind)) return row.amount;
-  if (row.categoryType === "R") return row.amount;
   const investmentIncome =
     row.categoryId != null && investmentIncomeCategoryIds != null && investmentIncomeCategoryIds.has(row.categoryId);
+  // GH #544: a Dividends / Interest category switched to Transfer (to keep it
+  // out of income reports) still holds return, not new money.
+  if (row.categoryType === "R" && !investmentIncome) return row.amount;
   if (
     row.kind === "portfolio_income" &&
     row.categoryId != null &&

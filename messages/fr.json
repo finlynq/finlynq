@@ -618,7 +618,12 @@
       "clash": "Vous avez déjà « <b>{name}</b> ». Le renommage regroupera les deux sous un même nom.",
       "addRules": "Renommer aussi lors des prochains imports",
       "addRulesHelp": "Ajoute une règle pour chaque ancienne orthographe (Paramètres → Règles). Les règles s’appliquent aux lignes issues des flux bancaires et des relevés.",
-      "rename": "Renommer"
+      "rename": "Renommer",
+      "iconTitle": "Icône du bénéficiaire",
+      "iconDescription": "Affichée à côté de ce bénéficiaire dans vos transactions.",
+      "iconHelp": "Récupérée une seule fois et enregistrée chiffrée avec vos données. Le nom du bénéficiaire n'est jamais envoyé.",
+      "iconPlaceholder": "Site web du commerçant, p. ex. example.com",
+      "setIconName": "Choisir une icône pour {name}"
     },
     "twoFactor": {
       "qrLabel": "QR code pour votre application d’authentification",
@@ -2667,8 +2672,9 @@
         "copy": "Copier",
         "copied": "Copié !",
         "whereToPaste": "Où la coller :",
-        "claude": "<b>Claude :</b> Paramètres → Connecteurs → Ajouter un connecteur personnalisé",
-        "chatgpt": "<b>ChatGPT :</b> Paramètres → Applications → Paramètres avancés (activez le mode développeur), puis Créer une application",
+        "claudeList": "<b>Claude :</b> Personnaliser → Connecteurs → cherchez Finlynq (aucune URL à coller)",
+        "claude": "<b>Claude :</b> Personnaliser → Connecteurs → Ajouter → Ajouter un connecteur personnalisé",
+        "chatgpt": "<b>ChatGPT :</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini :</b> Paramètres → Applications connectées → Applications personnalisées",
         "guide": "Les étapes pour Cursor, Gemini CLI et d’autres se trouvent dans le <link>guide de connexion</link>. Vous pouvez passer cette étape et vous connecter plus tard depuis la barre latérale."
       },
@@ -2858,8 +2864,12 @@
         "amountPositive": "Le montant doit être un nombre positif",
         "pickSourceHolding": "Choisissez une position source — {account} est un compte d’investissement.",
         "pickDestHolding": "Choisissez une position de destination — {account} est un compte d’investissement.",
-        "investmentQuantity": "La quantité (titres) doit être un nombre positif pour un virement vers un compte d’investissement"
-      }
+        "investmentQuantity": "La quantité (titres) doit être un nombre positif pour un virement vers un compte d’investissement",
+        "splitsRemoveFailed": "La ventilation n’a pas pu être supprimée ({status})."
+      },
+      "removeSplits": "Supprimer la ventilation",
+      "splitsRemovedOnSave": "La ventilation sera supprimée à l’enregistrement. Ventilez à nouveau cette opération pour la conserver.",
+      "tags": "Étiquettes"
     },
     "table": {
       "splitBadge": "ventilée",
@@ -2887,7 +2897,11 @@
       "duplicate": "Dupliquer",
       "duplicateTransaction": "Dupliquer l’opération",
       "split": "Ventiler",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "splitCount": "Ventilée ({count})",
+      "splitCountAria": "{count, plural, one {Ventilée en # partie} many {Ventilée en # de parties} other {Ventilée en # parties}}",
+      "splitNoCategory": "Sans catégorie",
+      "splitPartOf": "sur {total}"
     },
     "splitDialog": {
       "minRows": "Une ventilation nécessite au moins 2 lignes.",
@@ -3084,7 +3098,8 @@
       "summary": "{count, plural, one {1 ligne est arrivée} many {# de lignes sont arrivées} other {# lignes sont arrivées}} par flux bancaire, import ou règle Pilote automatique{mcp, select, yes { ou par un assistant IA} other {}} depuis votre dernière vérification, les plus récentes en premier. Modifier une ligne la marque aussi comme vérifiée.",
       "saveSettingError": "Impossible d’enregistrer ce réglage. Veuillez réessayer.",
       "includeMcp": "Inclure les lignes ajoutées par des assistants IA",
-      "markAllReviewed": "Tout marquer comme vérifié"
+      "markAllReviewed": "Tout marquer comme vérifié",
+      "assistantCount": "{count, plural, one {# par des assistants} many {# par des assistants} other {# par des assistants}}"
     },
     "deleteDialog": {
       "title": "Supprimer l’opération",
@@ -4000,12 +4015,14 @@
         "group": "Groupe",
         "groupPlaceholder": "ex. Logement",
         "type": "Type",
-        "submit": "Ajouter la catégorie"
+        "submit": "Ajouter la catégorie",
+        "groupNew": "Nouveau groupe…",
+        "groupNewName": "Nom du nouveau groupe"
       },
       "types": {
         "E": "Dépense",
         "I": "Revenu",
-        "R": "Rapprochement"
+        "R": "Virement"
       },
       "aria": {
         "saveName": "Enregistrer le nom de la catégorie",
@@ -4024,6 +4041,17 @@
         "groupRequired": "Le groupe est obligatoire",
         "createShort": "Échec de la création",
         "create": "Impossible de créer la catégorie"
+      },
+      "groupNote": {
+        "one": "Votre budget contient {group} sur une seule ligne : l’argent de cette catégorie entre donc dans cette ligne ou en sort, y compris pour les mois passés.",
+        "both": "Votre budget contient {first} et {second} sur une ligne chacun : l’argent de cette catégorie passe donc de l’un à l’autre, y compris pour les mois passés.",
+        "unknown": "Si votre budget contient l’un de ces groupes sur une seule ligne, l’argent de cette catégorie entre dans cette ligne ou en sort, y compris pour les mois passés."
+      },
+      "typeNote": {
+        "transactions": "Passer cette catégorie de {from} à {to} s’applique à {count, plural, one {son # opération existante} many {l’ensemble de ses # d’opérations existantes} other {l’ensemble de ses # opérations existantes}} ({amount}).",
+        "unknown": "Passer cette catégorie de {from} à {to} s’applique à toutes ses opérations existantes.",
+        "effect": "{type, select, I {Les rapports et les budgets la compteront comme un revenu} E {Les rapports et les budgets la compteront comme une dépense} other {Les rapports et les budgets ne la compteront plus comme un revenu ni comme une dépense}}, y compris pour les mois passés.",
+        "budget": "{type, select, R {Son budget n’est plus utilisé ; il revient si vous rétablissez le type.} other {Ses montants de budget sont conservés.}}"
       }
     },
     "backfill": {
@@ -6571,6 +6599,658 @@
       "additionalTax": "Impôt annuel supplémentaire",
       "incomeIncrease": "Hausse du revenu annuel",
       "empty": "Saisissez les détails du revenu et cliquez sur Calculer l’impact"
+    }
+  },
+  "siteShared": {
+    "consent": {
+      "label": "Cookies d’analyse",
+      "text": "Nous utilisons Google Analytics sur nos pages marketing publiques pour comprendre quels articles amènent des visiteurs ici. Nous n’utilisons aucun outil d’analyse dans l’application elle-même et nous ne vendons jamais vos données. Vous pouvez refuser ci-dessous, la page fonctionnera très bien. <a>Politique de confidentialité</a>.",
+      "decline": "Refuser",
+      "accept": "Accepter"
+    },
+    "stores": {
+      "appleLabel": "Télécharger Finlynq dans l’App Store",
+      "appleSmall": "Télécharger dans l’",
+      "googleLabel": "Télécharger Finlynq sur Google Play",
+      "googleSmall": "Disponible sur"
+    }
+  },
+  "site": {
+    "chrome": {
+      "back": "Retour",
+      "language": "Langue",
+      "chooseLanguage": "Choisir une langue",
+      "englishOnly": "en anglais",
+      "suggest": "Cette page est aussi disponible en français.",
+      "suggestAction": "Voir en français",
+      "dismiss": "Fermer"
+    },
+    "meta": {
+      "landing": {
+        "title": "Finlynq : finances personnelles open source avec MCP",
+        "description": "Finances personnelles open source (AGPL v3) avec serveur MCP officiel. Suivez votre argent, puis interrogez-le en langage courant depuis Claude.",
+        "ogTitle": "Finlynq : suivez votre argent ici, analysez-le partout",
+        "ogDescription": "Finances personnelles open source avec serveur MCP officiel. Connectez Claude, Cursor ou tout assistant IA. Chiffrement par enveloppe propre à chaque utilisateur. Auto-hébergé ou cloud gratuit.",
+        "twitterTitle": "Finlynq : suivez votre argent ici, analysez-le partout",
+        "twitterDescription": "Finances personnelles open source avec serveur MCP officiel. Connectez tout assistant IA. Auto-hébergé ou cloud gratuit."
+      },
+      "cloud": {
+        "title": "Finlynq cloud : finances personnelles gratuites avec MCP",
+        "description": "Connectez-vous ou inscrivez-vous au cloud géré gratuit de Finlynq. Même code que la version auto-hébergée, serveur MCP officiel, chiffrement par enveloppe.",
+        "ogTitle": "Finlynq cloud : vos finances personnelles, géré et gratuit",
+        "ogDescription": "Finlynq géré et gratuit, sans infrastructure à administrer. Les mêmes fonctionnalités que la version auto-hébergée, avec un serveur MCP officiel.",
+        "twitterTitle": "Finlynq cloud : vos finances personnelles, géré et gratuit",
+        "twitterDescription": "Finlynq géré et gratuit, avec serveur MCP officiel et chiffrement par enveloppe propre à chaque utilisateur."
+      },
+      "selfHosted": {
+        "title": "Auto-héberger Finlynq avec Docker Compose et MCP",
+        "description": "Auto-hébergez Finlynq avec Docker Compose. Même code que le cloud : serveur MCP officiel, chiffrement par enveloppe, PostgreSQL. AGPL v3, gratuit.",
+        "ogTitle": "Auto-héberger Finlynq avec Docker",
+        "ogDescription": "Faites tourner sur votre propre matériel l’application de finances personnelles open source pensée pour MCP. Docker Compose + PostgreSQL. Aucuns frais de licence.",
+        "twitterTitle": "Auto-héberger Finlynq avec Docker",
+        "twitterDescription": "Des finances personnelles open source, pensées pour MCP, sur votre propre matériel. Docker Compose + PostgreSQL."
+      },
+      "guide": {
+        "title": "Guide MCP Finlynq : connecter Claude, Cursor et Windsurf",
+        "description": "Connectez le serveur MCP officiel de Finlynq à Claude, Cursor ou tout client MCP via OAuth 2.1, clé Bearer ou stdio. {http} outils HTTP / {stdio} stdio.",
+        "ogTitle": "Guide MCP Finlynq : connectez n’importe quel assistant IA à vos finances",
+        "ogDescription": "Configurez le serveur MCP de Finlynq dans Claude, ChatGPT, Gemini, Cursor, Windsurf et d’autres. OAuth 2.1, clé Bearer ou stdio.",
+        "twitterTitle": "Guide MCP Finlynq",
+        "twitterDescription": "Connectez Claude, ChatGPT, Gemini, Cursor, Windsurf et d’autres à vos données financières Finlynq."
+      }
+    },
+    "landing": {
+      "nav": {
+        "home": "Accueil Finlynq",
+        "primary": "Principale",
+        "features": "Fonctionnalités",
+        "how": "Fonctionnement",
+        "privacy": "Confidentialité",
+        "roadmap": "Feuille de route",
+        "pricing": "Tarifs",
+        "compare": "Comparer",
+        "guide": "Guide MCP",
+        "login": "Se connecter",
+        "signup": "S’inscrire"
+      },
+      "hero": {
+        "tools": "{http} outils HTTP / {stdio} stdio · Claude · ChatGPT · Gemini · Cursor · Windsurf · Cline",
+        "mobileTag": "MOBILE",
+        "mobile": "Désormais sur iOS et Android",
+        "title": "Votre argent,<br></br> <em>compris</em> par<br></br> l’IA de votre choix.",
+        "lede": "Chiffré, privé et à vous. Connectez votre banque, ajoutez Claude ou Cursor, et posez vos questions sur vos finances en langage courant.",
+        "tagline": "Utilisez notre cloud hébergé gratuit ou auto-hébergez avec Docker. Mêmes fonctionnalités dans les deux cas.",
+        "ctaCloud": "Essayer le cloud hébergé",
+        "ctaDemo": "Essayer la démo (1 clic)",
+        "ctaSelfHost": "Auto-héberger avec Docker",
+        "metaTools": "Outils MCP (HTTP)",
+        "metaEncryption": "Chiffrement",
+        "metaFormats": "Formats d’import",
+        "metaOpenSource": "Open source"
+      },
+      "chart": {
+        "netWorth": "PATRIMOINE NET",
+        "portfolio": "PORTEFEUILLE",
+        "spendMtd": "DÉPENSES DU MOIS",
+        "savingsRate": "TAUX D’ÉPARGNE",
+        "fireTarget": "OBJECTIF FIRE",
+        "title": "Patrimoine net · 12 derniers mois",
+        "all": "TOUT",
+        "paycheck": "Salaire",
+        "cash": "Liquidités",
+        "investments": "Investissements",
+        "liabilities": "Passifs"
+      },
+      "features": {
+        "tag": "Fonctionnalités",
+        "title": "Tout pour<br></br> <em>maîtriser</em> vos finances.",
+        "lede": "La boîte à outils complète : budgets, portefeuilles, objectifs, prêts et questions posées à l’IA. Aucun tableau de bord à surveiller, sauf si vous en avez vraiment envie.",
+        "ai": {
+          "idx": "IA NATIVE",
+          "title": "Parlez à votre argent, tout simplement.",
+          "desc": "Connectez Claude, Cursor ou n’importe quel client MCP. Ou utilisez simplement le chat IA intégré, sans aucune configuration. Soit {http} outils HTTP / {stdio} stdio. Posez une question, obtenez des graphiques et de vraies réponses, en langage courant. Pas d’export sur mesure, pas d’outil de BI."
+        },
+        "import": {
+          "idx": "IMPORT",
+          "title": "Connectez une banque ou déposez un fichier.",
+          "desc": "Reliez votre banque pour que les opérations arrivent automatiquement, ou importez des fichiers CSV, Excel, OFX, QFX et PDF. Finlynq retient la correspondance de vos colonnes et l’enregistre comme modèle : l’import suivant se fait en un clic.",
+          "mapped": "associée"
+        },
+        "budgets": {
+          "idx": "BUDGETS",
+          "title": "Le budget par enveloppes, avec report.",
+          "desc": "Des enveloppes mensuelles dont le solde est reporté. Sachez exactement ce qu’il reste en Courses, Restaurants ou Voyages avant de sortir la carte.",
+          "groceries": "COURSES",
+          "dining": "RESTAURANTS"
+        },
+        "portfolio": {
+          "idx": "PORTEFEUILLE",
+          "title": "Positions, rendements, indices.",
+          "desc": "Cours en direct, XIRR, comparaison avec SPX/QQQ/VTI, prix de revient suivi par lot avec plus-values réalisées tenant compte du change, et suivi des droits de cotisation REER/CELI/REEE (RRSP/TFSA/RESP). Conçu pour ceux qui suivent vraiment leur argent, pas pour ceux qui se contentent de le regarder."
+        },
+        "fire": {
+          "idx": "FIRE",
+          "title": "Calculez le prix de votre liberté.",
+          "desc": "Simulations de Monte-Carlo, scénarios de taux d’épargne et objectif FIRE réaliste. Voyez quand vous pourrez vous arrêter, et ce qui ferait vraiment bouger la date.",
+          "year": "ANNÉE FI"
+        },
+        "privacy": {
+          "idx": "CONFIDENTIALITÉ",
+          "title": "Auto-hébergez. Ou pas.",
+          "desc": "Faites-le tourner sur votre Mac, votre homelab ou notre cloud. Mêmes fonctionnalités dans tous les cas. Chiffrement par enveloppe propre à chaque utilisateur (AES-256-GCM, clé dérivée par scrypt), et votre DEK ne réside en mémoire que pendant que vous êtes connecté."
+        }
+      },
+      "steps": {
+        "tag": "Fonctionnement",
+        "title": "Trois étapes pour<br></br> <em>interroger</em> votre IA.",
+        "lede": "De zéro à « combien ai-je dépensé au restaurant au T3 ? » en moins de cinq minutes. Aucune configuration, aucun casse-tête d’intégration.",
+        "step": "Étape {n}",
+        "one": {
+          "title": "Importez vos opérations.",
+          "desc": "Connectez votre banque pour que les opérations arrivent automatiquement, ou envoyez un fichier CSV ou OFX. Finlynq retient vos colonnes : après le premier import, tous les autres se font en un clic."
+        },
+        "two": {
+          "title": "Connectez votre IA.",
+          "desc": "Ajoutez Finlynq comme serveur MCP dans Claude Desktop, Cursor ou tout client compatible. Moins de 60 secondes suffisent."
+        },
+        "three": {
+          "title": "Demandez ce que vous voulez.",
+          "desc": "« Est-ce que je respecte mon budget ? » « Quel est mon patrimoine net ? » « Des débits inhabituels ? » Il suffit de demander."
+        }
+      },
+      "mcp": {
+        "tag": "Serveur MCP · Inclus",
+        "title": "Votre assistant<br></br> connaît vos <em>finances</em>.",
+        "lede": "Un serveur MCP intégré met {http} outils financiers HTTP ({stdio} via stdio) à la disposition de tout client compatible, via OAuth 2.1 + DCR. Pas de code sur mesure, pas d’exports fragiles, pas d’export vers un tableur à recopier ensuite dans un prompt.",
+        "connected": "connecté",
+        "askGroceries": "Combien ai-je dépensé en courses le mois dernier ?",
+        "ansGroceries": "<n>$312.40</n> <m>en hausse de</m> <p>8%</p> <m>par rapport à octobre</m>",
+        "askBudgets": "Est-ce que je respecte mes budgets ce mois-ci ?",
+        "ansBudgets": "<n>3 sur 8</n> <m>catégories dans le budget</m>",
+        "askNetWorth": "Quel est mon patrimoine net actuel ?",
+        "ansNetWorth": "<n>$84,210</n> <m>en hausse de</m> <p>$1,240</p> <m>ce mois-ci</m>",
+        "askUnusual": "Montre-moi les opérations inhabituelles récentes.",
+        "ansUnusual": "<n>2 anomalies</n> <m>sur les 30 derniers jours</m>",
+        "tool1": "Consultation des soldes et opérations en lecture seule",
+        "tool2": "Création, modification et report des budgets",
+        "tool3": "Positions du portefeuille avec cours en direct",
+        "tool4": "Règles de catégorisation des opérations",
+        "tool5": "Détection des anomalies et des doublons",
+        "tool6": "Suivi des objectifs et projections",
+        "tool7": "Transports Streamable HTTP + stdio",
+        "tool8": "Répond avec des graphiques et des données structurées",
+        "read": "LECTURE",
+        "write": "ÉCRITURE",
+        "proto": "PROTO",
+        "format": "FMT",
+        "ctaStart": "Commencer",
+        "ctaDemo": "Essayer la démo en direct (sans inscription)",
+        "ctaGuide": "Voir le guide MCP",
+        "ctaCatalog": "Catalogue complet des outils"
+      },
+      "privacy": {
+        "tag": "La confidentialité d’abord",
+        "title": "Zéro connaissance.<br></br> <em>Mathématiquement</em> privé.",
+        "lede": "Vos données financières* sont chiffrées avec votre mot de passe avant même d’atteindre un serveur. Nous l’avons conçu pour ne pas pouvoir les lire. Ce n’est pas un argument marketing, c’est un argument mathématique.",
+        "node1": "Votre mot de passe",
+        "node2": "Dériver la clé (scrypt)",
+        "node3": "Envelopper votre DEK",
+        "node4": "AES-256-GCM au repos",
+        "tile1": {
+          "title": "Chiffrement AES-256.",
+          "desc": "Le même standard que les banques et les États. Tout est chiffré avant d’atteindre le stockage, en transit comme au repos."
+        },
+        "tile2": {
+          "title": "Votre mot de passe est la clé.",
+          "desc": "Votre clé de chiffrement est dérivée de votre mot de passe via scrypt, un algorithme gourmand en mémoire (PBKDF2 enveloppe aussi les phrases secrètes facultatives des exports de sauvegarde). Finlynq ne voit jamais votre phrase secrète ni vos données en clair*."
+        },
+        "tile3": {
+          "title": "Architecture zéro connaissance.",
+          "desc": "Nous ne pouvons pas voir vos opérations, vos soldes ni vos comptes.* Il est mathématiquement impossible de lire vos données sans votre mot de passe."
+        },
+        "tile4": {
+          "title": "Auto-hébergement gratuit, pour toujours.",
+          "desc": "Vous ne faites pas confiance au cloud ? Faites tourner toute l’application sur votre propre matériel. Fonctionnalités identiques, aucuns frais de licence, aucune donnée ne sort."
+        },
+        "disclaimer": "Les montants, les dates et les identifiants uniques sont stockés sans chiffrement, car la base de données en a besoin pour fonctionner (totaux, tris, jointures, index). Tout le reste (noms de commerçants, noms de comptes, bénéficiaires, notes, étiquettes et catégories) est chiffré avec une clé dérivée uniquement de votre mot de passe. Lisez <writeup>l’explication en langage courant</writeup> ou <design>la conception complète du chiffrement</design>."
+      },
+      "roadmap": {
+        "tag": "Feuille de route",
+        "title": "Là où nous<br></br> <em>allons</em> ensuite.",
+        "lede": "Ce qui est en ligne, ce que nous construisons et ce qui arrive. C’est une direction, pas une promesse. Après tout, Finlynq est open source.",
+        "live": {
+          "label": "En ligne",
+          "desc": "Finances chiffrées, serveur MCP intégré pour toutes les IA, applications natives iOS et Android, connexions bancaires directes, portefeuilles multidevises, budgets, imports, et l’application en {languages} langues."
+        },
+        "building": {
+          "label": "En construction",
+          "desc": "Connexions automatiques aux courtiers et assistant IA dans l’application."
+        },
+        "next": {
+          "label": "Prochainement",
+          "desc": "OCR des reçus, catégorisation plus intelligente, budgets et investissements plus poussés, remboursement de dettes, préparation de la retraite, outils fiscaux et tableaux de bord personnalisés."
+        },
+        "exploring": {
+          "label": "À l’étude",
+          "desc": "Planification complète de la retraite, notifications, outils pour indépendants et partage au sein du foyer."
+        },
+        "cta": "Voir toute la feuille de route"
+      },
+      "pricing": {
+        "tag": "Tarifs",
+        "title": "<em>Gratuit.</em> Tout compris.<br></br> Rien à payer. Jamais.",
+        "lede": "Finlynq est open source sous AGPL v3. Auto-hébergé ou dans le cloud, vous avez la même application. Si elle vous est utile, pensez à parrainer son développement.",
+        "eyebrow": "GRATUIT POUR TOUJOURS · TOUTES LES FONCTIONNALITÉS",
+        "included": "Tout est inclus.",
+        "perMonth": "/ MOIS",
+        "feat1": "{http} outils MCP (HTTP) · {stdio} (stdio), lecture et écriture",
+        "feat2": "Chiffrement par enveloppe AES-256-GCM propre à chaque utilisateur · l’opérateur ne peut pas déchiffrer",
+        "feat3": "Chat IA dans l’application, sans client MCP à configurer",
+        "feat4": "Applications natives iOS et Android, déjà disponibles",
+        "feat5": "Connexions bancaires directes, plus import CSV, Excel, OFX/QFX, PDF et e-mail",
+        "feat6": "Suivi des droits de cotisation REER, CELI, REEE (RRSP, TFSA, RESP ; plafonds de l’ARC)",
+        "feat7": "Prix de revient du portefeuille suivi par lot · dividendes · change pris en compte",
+        "feat8": "Prévision des flux de trésorerie · détection des dépenses anormales",
+        "feat9": "Moteur de règles · budgets · objectifs · prêts · abonnements",
+        "feat10": "Auto-hébergé ou cloud géré, mêmes fonctionnalités dans les deux cas",
+        "feat11": "API REST + MCP (HTTP et stdio · OAuth 2.1 + DCR)",
+        "ctaStart": "Commencer gratuitement",
+        "ctaSelfHost": "Guide d’auto-hébergement"
+      },
+      "cta": {
+        "eyebrow": "COMMENCEZ AUJOURD’HUI",
+        "title": "Comprenez vos<br></br> finances, <em>enfin</em>.",
+        "github": "Voir sur GitHub",
+        "fact1": {
+          "title": "SOUS LICENCE LIBRE",
+          "desc": "AGPL v3, open source pour toujours"
+        },
+        "fact2": {
+          "title": "CHIFFRÉ",
+          "desc": "Chiffrement par enveloppe AES-256-GCM. Votre DEK, jamais la nôtre."
+        },
+        "fact3": {
+          "title": "PORTABLE",
+          "desc": "Exportez tout votre compte en sauvegarde à tout moment."
+        },
+        "fact4": {
+          "title": "SANS VERROUILLAGE",
+          "desc": "Auto-hébergez avec Docker. Même application, mêmes fonctionnalités."
+        }
+      },
+      "footer": {
+        "blurb": "L’application de finances personnelles conçue pour l’ère de l’IA. Chiffrée, privée et à vous.",
+        "product": "Produit",
+        "about": "Qu’est-ce que Finlynq ?",
+        "apiGuide": "Guide MCP et API",
+        "releases": "Versions",
+        "glossary": "Glossaire",
+        "blog": "Blog",
+        "hosting": "Hébergement",
+        "cloud": "Cloud (gratuit)",
+        "selfHosted": "Auto-hébergé",
+        "docker": "Image Docker",
+        "allComparisons": "Toutes les comparaisons",
+        "vs": "Finlynq face à {name}",
+        "community": "Communauté",
+        "discussions": "Discussions",
+        "terms": "Conditions",
+        "rights": "© {year} Finlynq · Tous droits réservés.",
+        "mcpPowered": "Propulsé par MCP"
+      }
+    },
+    "selfHosted": {
+      "title": "Installation auto-hébergée",
+      "intro": "Faites tourner Finlynq sur votre propre infrastructure. L’application et PostgreSQL s’exécutent tous deux dans Docker, et les champs sensibles sont chiffrés au repos avec une clé propre à chaque utilisateur, dérivée du mot de passe de votre compte.",
+      "quickStart": "Démarrage rapide avec Docker Compose",
+      "thenOpen": "Ouvrez ensuite <c>http://localhost:3000</c> et créez votre compte. Une chose d’abord : changez le mot de passe PostgreSQL par défaut et <c>PF_JWT_SECRET</c> avant d’exposer le conteneur ailleurs que sur localhost.",
+      "whatYouGet": "Ce que vous obtenez",
+      "get1": "Un Docker Compose autonome. Seulement l’application et PostgreSQL, rien d’externe",
+      "get2": "Un chiffrement par enveloppe des champs de texte des opérations (bénéficiaires, notes, étiquettes, positions)",
+      "get3": "Un serveur MCP pour brancher des assistants IA (Claude, etc.)",
+      "get4": "Des migrations de schéma automatiques au démarrage du conteneur",
+      "envVars": "Variables d’environnement",
+      "envDatabase": "<c>DATABASE_URL</c> est votre chaîne de connexion PostgreSQL (obligatoire)",
+      "envJwt": "<c>PF_JWT_SECRET</c> est le secret de signature des JWT, avec au moins 32 caractères d’entropie (obligatoire)",
+      "envPepper": "<c>PF_PEPPER</c> sert de poivre pour les mots de passe avec scrypt, au moins 32 caractères (obligatoire en production)",
+      "envStaging": "<c>PF_STAGING_KEY</c> enveloppe les opérations reçues par e-mail et en attente, au moins 32 caractères (obligatoire en production)",
+      "envPort": "<c>PORT</c> définit le port du serveur (par défaut <c>3000</c>)",
+      "security": "<b>Note de sécurité :</b> la DEK du chiffrement par enveloppe est dérivée du mot de passe de votre compte via scrypt. Si vous oubliez le mot de passe, la procédure de réinitialisation efface vos données et crée une nouvelle DEK. Il n’y a pas de porte dérobée. Sauvegardez donc vos données de temps en temps depuis Paramètres → Confidentialité et sauvegarde."
+    },
+    "signIn": {
+      "titleRegister": "Créez votre compte Finlynq gratuit",
+      "titleForgot": "Réinitialisez votre mot de passe",
+      "titleLogin": "Bon retour",
+      "introRegister": "Inscrivez-vous pour suivre votre argent ici et l’analyser partout. Vos données vous suivent sur tous vos appareils.",
+      "introForgot": "Saisissez l’adresse e-mail de votre compte et nous vous enverrons un lien pour définir un nouveau mot de passe.",
+      "introLogin": "Connectez-vous à votre compte. Vos données vous suivent sur tous vos appareils.",
+      "freeForever": "Gratuit pour toujours. AGPL v3. Chiffré avec votre mot de passe.",
+      "registrationClosed": "Les inscriptions sont désactivées sur ce serveur. Demandez un compte à son administrateur.",
+      "resetDone": "Votre mot de passe a été réinitialisé. Connectez-vous avec le nouveau mot de passe pour repartir de zéro.",
+      "sessionLocked": "Votre session a été verrouillée après une période d’inactivité. Reconnectez-vous pour déverrouiller vos données.",
+      "mfaTitle": "Authentification à deux facteurs",
+      "mfaRecoveryHelp": "Saisissez l’un de vos codes de récupération. Chaque code ne fonctionne qu’une fois.",
+      "mfaCodeHelp": "Saisissez le code à 6 chiffres de votre application d’authentification.",
+      "mfaRecoveryLabel": "Code de récupération",
+      "mfaCodeLabel": "Code d’authentification",
+      "mfaUseCode": "Utiliser un code d’authentification",
+      "mfaUseRecovery": "Utiliser plutôt un code de récupération",
+      "verifying": "Vérification...",
+      "verify": "Vérifier",
+      "demoPrefilled": "Les identifiants de démo sont déjà remplis. Cliquez simplement sur <b>Se connecter</b> pour entrer dans la démo publique. Les données sont réinitialisées chaque nuit.",
+      "signIn": "Se connecter",
+      "createAccount": "Créer un compte",
+      "signingIn": "Connexion...",
+      "creatingAccount": "Création du compte...",
+      "displayName": "Nom affiché",
+      "displayNamePlaceholder": "Votre nom (facultatif)",
+      "username": "Nom d’utilisateur",
+      "usernamePlaceholder": "ex. cool-dragon-99 ou anon@madeup.fake",
+      "usernameHelp": "De 3 à 254 caractères. Lettres, chiffres et <c>. @ + _ -</c>. Choisissez un nom qui masque votre identité au cas où vos données fuiteraient un jour.",
+      "checking": "Vérification…",
+      "available": "Disponible",
+      "unavailable": "Indisponible",
+      "identifier": "Nom d’utilisateur ou e-mail",
+      "identifierPlaceholder": "nom d’utilisateur ou vous@example.com",
+      "email": "E-mail",
+      "optional": "(facultatif)",
+      "emailHelp": "Sert uniquement à réinitialiser le mot de passe. Laissez ce champ vide pour une confidentialité « zéro connaissance » complète, mais vous n’aurez alors aucun moyen de récupérer un mot de passe oublié.",
+      "password": "Mot de passe",
+      "forgot": "Mot de passe oublié ?",
+      "passwordPlaceholderNew": "Au moins 12 caractères",
+      "passwordPlaceholder": "Votre mot de passe",
+      "acknowledge": "Je comprends. Finlynq chiffre tout avec mon mot de passe et il n’existe aucune clé de récupération. L’oublier signifie perdre toutes mes données. Sans adresse e-mail, je ne peux même pas réinitialiser le mot de passe.",
+      "passkeyButton": "Se connecter avec une clé d’accès",
+      "passkeyNeedsPassword": "Votre clé d’accès est valide. Saisissez votre mot de passe une fois pour déverrouiller vos données sur ce navigateur ; ensuite, la clé d’accès suffira ici.",
+      "justLooking": "Juste pour voir ? <demo>Démo en un clic</demo>. Sans inscription, réinitialisée chaque nuit.",
+      "forgotForm": {
+        "sentTitle": "Consultez vos e-mails",
+        "sentMessage": "S’il existe un compte avec cette adresse e-mail, un lien de réinitialisation du mot de passe a été envoyé.",
+        "sentHelp": "Le lien est valable une heure. Si rien n’arrive, vérifiez vos courriers indésirables ou demandez un nouveau lien.",
+        "back": "Retour à la connexion",
+        "warning": "Finlynq chiffre vos données avec votre mot de passe : personne (pas même nous) ne peut donc les récupérer. Réinitialiser le mot de passe <b>efface tout le contenu de votre compte</b> et vous repartez de zéro avec le même nom d’utilisateur et la même adresse e-mail. Si vous pouvez encore vous connecter, changez plutôt votre mot de passe dans les Paramètres.",
+        "emailHelp": "L’adresse e-mail indiquée lors de votre inscription. Les comptes créés avec un nom d’utilisateur seul, sans e-mail, ne peuvent être ni réinitialisés ni récupérés ; créez plutôt un nouveau compte.",
+        "sending": "Envoi...",
+        "send": "Envoyer le lien de réinitialisation"
+      },
+      "errors": {
+        "generic": "Une erreur s’est produite. Veuillez réessayer.",
+        "loginFailed": "Échec de la connexion",
+        "badCredentials": "Nom d’utilisateur ou mot de passe incorrect.",
+        "tooManyAttempts": "Trop de tentatives. Veuillez réessayer plus tard.",
+        "unlockFailed": "Impossible de déverrouiller vos données chiffrées. Veuillez contacter l’assistance.",
+        "verificationFailed": "Échec de la vérification",
+        "badCode": "Code de vérification incorrect.",
+        "tooManyCodes": "Trop de codes de vérification incorrects. Veuillez vous reconnecter.",
+        "signInExpired": "Cette connexion a expiré. Veuillez vous reconnecter.",
+        "registrationFailed": "Échec de l’inscription",
+        "needAcknowledge": "Sans adresse e-mail, vous n’avez aucun moyen de récupérer un mot de passe oublié. Cochez la case de confirmation pour continuer.",
+        "usernameFormat": "Le nom d’utilisateur doit comporter de 3 à 254 caractères et ne contenir que des lettres minuscules, des chiffres et les caractères . @ + _ -",
+        "usernameReserved": "Ce nom d’utilisateur est réservé.",
+        "usernameTaken": "Ce nom d’utilisateur est déjà pris.",
+        "emailTaken": "Un compte existe déjà avec cette adresse e-mail.",
+        "passkeyCancelled": "La demande de clé d’accès a été annulée.",
+        "passkeyFailed": "La connexion par clé d’accès n’a pas fonctionné. Réessayez ou connectez-vous avec votre mot de passe.",
+        "resetFailed": "Impossible d’envoyer l’e-mail de réinitialisation. Veuillez réessayer.",
+        "passwordShort": "Le mot de passe doit comporter au moins 12 caractères",
+        "passwordWeak": "Ce mot de passe est trop faible. Combinez au moins 3 de ces éléments : minuscules, majuscules, chiffres, symboles.",
+        "invalidEmail": "Adresse e-mail non valide"
+      }
+    },
+    "guide": {
+      "title": "Connectez votre IA",
+      "subtitle": "Interrogez Claude, ChatGPT, Gemini, Cursor, Windsurf ou tout client MCP sur vos finances.",
+      "status": {
+        "checking": "Vérification du serveur MCP…",
+        "connected": "Le serveur MCP est actif, prêt pour la connexion",
+        "disconnected": "Serveur MCP injoignable. L’application est-elle lancée ?"
+      },
+      "setup": "Instructions de configuration",
+      "customTab": "Personnalisé / LLM locaux",
+      "clickToCopy": "Cliquer pour copier",
+      "clickToCopyPrompt": "Cliquer pour copier le prompt",
+      "copyToClipboard": "Copier dans le presse-papiers",
+      "youreConnected": "Vous êtes connecté !",
+      "fields": {
+        "name": "Nom",
+        "serverUrl": "URL du serveur",
+        "signIn": "Connexion",
+        "signInHelp": "Gardez ce que Claude détecte ; OAuth s’en charge",
+        "connectionUrl": "Connexion (URL du serveur)",
+        "authentication": "Authentification",
+        "oauthNoKey": "OAuth, aucune clé API à coller"
+      },
+      "claude": {
+        "easyTitle": "La façon la plus simple de se connecter",
+        "easyText": "Aucun fichier de configuration, aucune clé API à coller. Cliquez, connectez-vous, autorisez : c’est fait en moins d’une minute. Une seule connexion suffit pour claude.ai, l’application de bureau Claude et l’application Claude pour iOS / Android.",
+        "openTitle": "Ouvrez les connecteurs de Claude",
+        "openText": "Allez sur <a>claude.ai/customize/connectors</a> ou choisissez <b>Customize → Connectors</b> dans l’application Claude. Si la barre latérale affiche <b>Plugins</b> à la place, ouvrez cette entrée.",
+        "customTitle": "Choisissez Add, puis Add custom connector",
+        "customText": "L’entrée Finlynq de la liste de Claude se connecte à finlynq.com ; votre propre serveur s’ajoute donc par son URL. Claude doit pouvoir le joindre depuis Internet en HTTPS.",
+        "detailsTitle": "Renseignez les informations du connecteur",
+        "addConnect": "Cliquez sur <b>Add</b>, puis sur <b>Connect</b>",
+        "approve": "Finlynq ouvre une page d’autorisation. Connectez-vous si on vous le demande, puis cliquez sur <b>Allow</b> pour accorder l’accès.",
+        "searchTitle": "Cherchez Finlynq et ouvrez-le",
+        "searchText": "Finlynq figure dans la liste des connecteurs de Claude : aucune URL à coller.",
+        "cantFind": "Vous ne le trouvez pas dans la liste ?",
+        "cantFindText": "Sur la même page, choisissez <b>Add</b>, puis <b>Add custom connector</b>, et saisissez :",
+        "connectTitle": "Cliquez sur <b>Connect to Claude</b> (ou <b>Add</b>)",
+        "teamNote": "Avec un forfait Claude Team ou Enterprise, un propriétaire doit d’abord ajouter Finlynq pour l’organisation.",
+        "connectedText": "Les outils Finlynq sont maintenant disponibles dans toutes vos conversations Claude. Essayez l’une de ces demandes :",
+        "tryPerformance": "Montre-moi la performance de mon portefeuille d’investissement",
+        "tryRecord": "Enregistre une opération Starbucks de $45 datée d’hier",
+        "tryNetWorth": "Quel est mon patrimoine net actuel ?",
+        "privacy": "<b>Note de confidentialité :</b> Claude Web utilise OAuth 2.1 : votre phrase secrète Finlynq et vos données financières ne sont donc jamais partagées avec Anthropic. Seules les réponses des outils (résultats des requêtes) passent par les serveurs de Claude."
+      },
+      "desktop": {
+        "introTitle": "Une ligne, puis OAuth dans le navigateur",
+        "introText": "Un connecteur ajouté en suivant les étapes Claude Web fonctionne aussi dans l’application de bureau, commencez donc par là. Utilisez ce fichier de configuration pour un serveur que Claude ne peut pas joindre depuis Internet, par exemple sur votre réseau domestique : l’application lance <c>mcp-remote</c>, qui fait le pont avec Finlynq et ouvre une fenêtre de navigateur pour votre approbation. <b>Aucune clé API ne figure dans le fichier de configuration</b> : le jeton est créé par l’écran de consentement. La même approche fonctionne pour tout client limité à stdio.",
+        "openTitle": "Ouvrez le fichier de configuration",
+        "openText": "Dans Claude Desktop, allez dans <b>Settings → Developer → Edit Config</b>, ce qui ouvre <c>claude_desktop_config.json</c>.",
+        "addTitle": "Ajoutez le serveur Finlynq",
+        "httpNote": "<c>--allow-http</c> est inclus parce que cette instance est servie en simple <c>http://</c>. Retirez-le une fois passé en HTTPS.",
+        "httpsNote": "Aucune option supplémentaire n’est nécessaire. Vous n’avez <b>pas</b> besoin de <c>--static-oauth-client-metadata</c> ni de <c>--resource</c>, d’anciens contournements devenus inutiles.",
+        "restartTitle": "Redémarrez Claude Desktop, puis approuvez",
+        "restartText": "Quittez puis rouvrez l’application (recharger la fenêtre ne suffit pas). Un onglet de navigateur s’ouvre sur la page d’autorisation de Finlynq. Connectez-vous si on vous le demande et cliquez sur <b>Allow</b>. Le jeton approuvé est conservé dans <c>~/.mcp-auth</c> : vous ne le faites donc qu’une fois.",
+        "connectedText": "Les outils Finlynq apparaissent sous l’icône des outils dans la zone de saisie. Si ce n’est pas le cas, consultez la section de dépannage ci-dessous.",
+        "reconnect": "<b>Vous vous reconnectez après une mise à niveau ?</b> Supprimez d’abord <c>~/.mcp-auth</c>. Ce dossier conserve l’enregistrement client de votre connexion précédente, et une entrée périmée peut maintenir une ancienne négociation défaillante même une fois le serveur corrigé."
+      },
+      "chatgpt": {
+        "introTitle": "Même serveur, rien à réécrire",
+        "introText": "L’Apps SDK de ChatGPT repose sur le même standard MCP que Claude : la même URL de serveur Finlynq fonctionne donc ici. Vous ajoutez Finlynq comme serveur MCP personnalisé, sur le web. OpenAI propose cette option pour les espaces de travail ChatGPT Business, Enterprise et Edu, où un administrateur devra peut-être l’ajouter pour vous. Si vous ne voyez pas l’option, votre forfait ou votre espace de travail ne l’inclut peut-être pas.",
+        "openTitle": "Ouvrez Plugins",
+        "openText": "Dans ChatGPT sur le web, ouvrez <b>Plugins</b> (<b>chatgpt.com/plugins</b>).",
+        "addTitle": "Ajoutez un serveur MCP personnalisé",
+        "addText": "Cliquez sur le <b>bouton plus</b>, puis sur <b>Add custom MCP server</b>.",
+        "detailsTitle": "Renseignez les informations du serveur",
+        "createTitle": "Créez le plugin, puis autorisez",
+        "createText": "Acceptez l’avertissement de ChatGPT sur les serveurs personnalisés et cliquez sur <b>Create as a plugin</b>. Quand ChatGPT ouvre la page d’autorisation de Finlynq, connectez-vous si on vous le demande, puis cliquez sur <b>Allow</b>. Les outils Finlynq sont maintenant disponibles dans vos conversations.",
+        "directory": "<b>Connecter votre propre ChatGPT</b> de cette façon n’a rien à voir avec la <b>publication</b> de Finlynq dans l’annuaire d’applications de ChatGPT (une soumission soumise à examen). Les étapes ci-dessus suffisent pour l’utiliser vous-même."
+      },
+      "gemini": {
+        "introTitle": "Même serveur, deux accès",
+        "introText": "L’application web Gemini se connecte à Finlynq comme application personnalisée, et Gemini CLI se connecte depuis votre terminal. Les deux utilisent la même URL de serveur Finlynq et la connexion OAuth.",
+        "appTitle": "Application Gemini (web, puis aussi sur votre téléphone)",
+        "appText": "Google ne propose actuellement les applications personnalisées qu’avec un compte Google personnel (ni professionnel ni scolaire), aux personnes de 18 ans ou plus aux États-Unis, en anglais, avec l’historique Gemini activé. Vous ajoutez l’application sur le web ; une fois connectée, elle fonctionne aussi dans l’application mobile Gemini.",
+        "openTitle": "Ouvrez Connected Apps",
+        "openText": "Sur <b>gemini.google.com</b>, cliquez sur <b>Settings</b> en bas, puis sur <b>Connected Apps</b>. Si vous ne le voyez pas, cliquez sur <b>Personal Intelligence</b>, puis sur <b>Connected Apps</b>.",
+        "pasteTitle": "Sous <b>Custom apps</b>, cliquez sur <b>Add a custom app</b> et collez l’URL du serveur",
+        "pasteText": "Laissez <b>Advanced features</b> tel quel : Finlynq enregistre Gemini automatiquement, il n’y a donc ni identifiant client ni secret à saisir.",
+        "nextTitle": "Cliquez sur <b>Next</b>, puis autorisez",
+        "nextText": "Gemini ouvre une page d’autorisation Finlynq. Connectez-vous si on vous le demande, puis cliquez sur <b>Allow</b>.",
+        "cliAddTitle": "Ajoutez Finlynq depuis votre terminal",
+        "cliSignInTitle": "Connectez-vous",
+        "cliSignInText": "Lancez <c>gemini</c> et exécutez <c>/mcp auth finlynq</c>. Une fenêtre de navigateur ouvre la page d’autorisation de Finlynq ; cliquez sur <b>Allow</b>. Exécutez <c>/mcp</c> pour voir les outils Finlynq.",
+        "cliKeyTitle": "Ou utilisez plutôt une clé API : ajoutez ceci à <c>~/.gemini/settings.json</c>",
+        "cliKeyText": "Utilisez <c>httpUrl</c>, pas <c>url</c> : dans Gemini CLI, <c>url</c> correspond à l’ancien transport SSE."
+      },
+      "cursor": {
+        "intro": "Cursor prend en charge MCP dans ses réglages. Ajoutez Finlynq comme serveur MCP.",
+        "openTitle": "Ouvrez Cursor Settings",
+        "openText": "Allez dans Cursor → Settings → Cursor Settings → MCP",
+        "addTitle": "Ajoutez à <c>~/.cursor/mcp.json</c>",
+        "enableTitle": "Activez le serveur",
+        "enableText": "Activez « finlynq » dans le panneau des réglages MCP de Cursor et rechargez la fenêtre."
+      },
+      "cline": {
+        "intro": "Cline est une extension VS Code qui prend en charge les serveurs MCP. Fonctionne avec Claude, GPT-4 et les modèles locaux.",
+        "installTitle": "Installez Cline depuis VS Code Marketplace",
+        "installText": "Cherchez « Cline » dans le panneau des extensions de VS Code et installez-le.",
+        "openTitle": "Ouvrez le panneau MCP Servers de Cline",
+        "openText": "Cliquez sur l’icône Cline dans la barre latérale → « MCP Servers » → « Add Server ».",
+        "urlTitle": "Saisissez cette URL pour le transport HTTP"
+      },
+      "windsurf": {
+        "intro": "Windsurf (par Codeium) prend en charge les serveurs MCP via son fichier de configuration. Ajoutez Finlynq pour interroger vos finances depuis l’assistant de programmation IA.",
+        "openTitle": "Ouvrez la configuration MCP de Windsurf",
+        "keyNote": "Remplacez <c>YOUR_API_KEY</c> par une clé générée dans <a>Paramètres → Compte et sécurité</a>.",
+        "reloadTitle": "Rechargez Windsurf",
+        "reloadText": "Ouvrez Command Palette → <b>Windsurf: Reload MCP Servers</b>. Les outils Finlynq apparaîtront dans Cascade quand vous démarrerez une nouvelle conversation."
+      },
+      "custom": {
+        "intro": "Tout client compatible MCP peut se connecter en HTTP ou en stdio. Pour les LLM locaux, les agents personnalisés ou les outils de développement.",
+        "httpTitle": "Transport HTTP (recommandé)",
+        "httpText": "Fonctionne avec tout client MCP prenant en charge Streamable HTTP :",
+        "stdioTitle": "Transport stdio (auto-hébergé uniquement)",
+        "stdioText": "Pour les installations auto-hébergées. Il faut d’abord compiler le serveur MCP :",
+        "build": "Compilez le serveur : <c>npm run build:mcp</c> dans le dossier pf-app.",
+        "windsurf": "<b>Windsurf :</b> consultez <tab>l’onglet Windsurf</tab> dédié pour les instructions pas à pas."
+      },
+      "prompts": {
+        "title": "Exemples de prompts",
+        "text": "Cliquez sur un prompt pour le copier, puis collez-le dans votre assistant IA.",
+        "categories": {
+          "spending": "Dépenses",
+          "budget": "Budget",
+          "netWorth": "Patrimoine net",
+          "goals": "Objectifs",
+          "investments": "Investissements",
+          "insights": "Analyses",
+          "cashFlow": "Flux de trésorerie"
+        },
+        "groceries": "Combien ai-je dépensé en courses le mois dernier ?",
+        "topCategories": "Quelles ont été mes 5 principales catégories de dépenses cette année ?",
+        "budgetTrack": "Est-ce que je respecte mon budget ce mois-ci ?",
+        "budgetOver": "Dans quelles catégories suis-je au-dessus ou en dessous de mon budget ?",
+        "netWorthNow": "Quel est mon patrimoine net actuel ?",
+        "netWorthChange": "Comment mon patrimoine net a-t-il évolué ces 6 derniers mois ?",
+        "emergencyFund": "Où en suis-je de mon objectif d’épargne de précaution ?",
+        "goalsFirst": "Quels objectifs devrais-je privilégier ce mois-ci ?",
+        "return": "Quel est le rendement de mon portefeuille cette année ?",
+        "unusual": "Y a-t-il des opérations inhabituelles que je devrais vérifier ?",
+        "subscriptions": "Quels abonnements pourrais-je remettre en question ?",
+        "bills": "Quelles factures arrivent à échéance dans les 30 prochains jours ?"
+      },
+      "flows": {
+        "title": "Essayez un parcours complet",
+        "text": "Collez l’un de ces exemples dans Claude pour voir un parcours aperçu / confirmation / exécution de bout en bout. Claude demande toujours avant de valider une action destructrice.",
+        "youConfirm": "(vous confirmez)",
+        "onePerStrategy": "(un par stratégie)",
+        "import": {
+          "title": "Importer un mois d’opérations depuis un CSV",
+          "prompt": "Je viens d’envoyer mon relevé BMO de décembre. Affiche un aperçu, signale les doublons et, une fois que tout est propre, lance l’import."
+        },
+        "subscriptions": {
+          "title": "Trouver et ajouter les abonnements d’un seul coup",
+          "prompt": "Parcours mes opérations à la recherche de prélèvements récurrents qui manqueraient à ma liste d’abonnements. Montre-moi les candidats avec leur score de fiabilité et ajoute ceux dont tu es sûr à au moins 80 %."
+        },
+        "refinance": {
+          "title": "Un plan de refinancement pour tous vos prêts",
+          "prompt": "Récupère mes prêts, puis compare un plan de remboursement avalanche et un plan boule de neige en supposant que je peux consacrer $500 de plus par mois à mes dettes. Lequel m’en débarrasse le plus vite ?"
+        },
+        "uber": {
+          "title": "Remettre en ordre un an de débits Uber",
+          "prompt": "Tous les débits Uber antérieurs au mois dernier devraient être classés en Transports et non en Restaurants. Affiche d’abord un aperçu et dis-moi combien de lignes changeraient."
+        }
+      },
+      "groups": {
+        "title": "Ce que Claude peut faire",
+        "text": "Voici les groupes de capacités ; pour la liste exhaustive, nom par nom (avec catégorie, transport et portée OAuth de chaque outil), consultez le <a>catalogue complet des outils MCP</a>. Ou utilisez <c>/api-docs</c> / <c>/.well-known/mcp.json</c> pour la vue JSON-Schema.",
+        "import": {
+          "title": "Importer des opérations (CSV / OFX)",
+          "blurb": "Déposez un fichier CSV ou OFX dans Finlynq avec le bouton Importer, puis demandez à Claude de prendre le relais. Claude liste les fichiers en attente, vous montre un aperçu avec détection des doublons et ne valide qu’après votre confirmation.",
+          "example": "Affiche un aperçu de mon import CSV en attente et montre-moi les doublons avant de valider."
+        },
+        "bulk": {
+          "title": "Nettoyage en masse",
+          "blurb": "Recatégorisez, réétiquetez ou supprimez de nombreuses opérations à la fois. Chaque opération en masse se déroule en deux étapes : un aperçu qui renvoie un échantillon et un jeton de confirmation signé, puis un appel d’exécution qui valide. Claude ne peut pas sauter la confirmation, car le jeton est lié au contenu exact de la demande.",
+          "example": "Reclasse toutes les opérations Starbucks des 90 derniers jours en Café."
+        },
+        "subscriptions": {
+          "title": "Trouver et gérer les abonnements",
+          "blurb": "Détectez les prélèvements récurrents dans votre historique d’opérations, puis ajoutez, modifiez (pause, reprise ou résiliation via le statut) ou supprimez des abonnements sans quitter la conversation.",
+          "example": "Trouve mes abonnements et ajoute ceux dont tu es sûr."
+        },
+        "loans": {
+          "title": "Gérer les prêts et planifier leur remboursement",
+          "blurb": "Suivez les soldes, générez des tableaux d’amortissement et comparez les plans de remboursement avalanche et boule de neige pour tous vos prêts.",
+          "example": "Montre-moi un plan de remboursement avalanche avec $300 de plus par mois."
+        },
+        "fx": {
+          "title": "Conversion de devises",
+          "blurb": "Demandez des taux de change en direct ou historiques, convertissez des montants d’une devise à l’autre ou fixez vos propres taux pour votre comptabilité.",
+          "example": "Combien font 1 200 USD en CAD le jour de mon dernier salaire ?"
+        },
+        "splits": {
+          "title": "Ventiler des opérations",
+          "blurb": "Ventilez une seule opération entre plusieurs catégories. Pratique pour des courses à $200 qui comprennent des articles ménagers, ou un passage chez Costco qui mêle alimentation et électronique.",
+          "example": "Ventile mon dernier passage chez Costco : $120 en courses, $60 en maison, $40 en électronique."
+        },
+        "rules": {
+          "title": "Gestion des règles",
+          "blurb": "Créez, listez, réordonnez, testez et supprimez des règles de catégorisation automatique. Testez à blanc n’importe quelle règle sur votre historique avant de l’appliquer.",
+          "example": "Crée une règle qui classe tout ce qui contient « SHELL » en Carburant, et montre-moi d’abord ce qu’elle toucherait."
+        },
+        "portfolio": {
+          "title": "Positions du portefeuille",
+          "blurb": "Créez, renommez, déplacez ou supprimez manuellement des positions du portefeuille (l’import les crée automatiquement à partir des fichiers CSV/ZIP, mais pour les cas isolés, c’est ce qu’il vous faut). S’y ajoutent les outils de lecture pour les indicateurs du portefeuille, la performance, l’analyse détaillée d’une position et les analyses de rééquilibrage et de comparaison aux indices. Un renommage se répercute automatiquement sur toutes les opérations ; une suppression laisse les opérations en place, sans lien vers la position.",
+          "example": "Ajoute « VEQT.TO » comme nouvelle position dans mon RRSP, puis déplace ma position Apple vers mon TFSA."
+        },
+        "accounts": {
+          "title": "Comptes et alias",
+          "blurb": "Ajoutez ou modifiez des comptes, avec un alias court (ex. les 4 derniers chiffres d’une carte ou un libellé de ticket) pour que Claude puisse rapprocher une opération même quand le document source n’emploie pas le nom officiel. Le paramètre de compte de chaque outil d’écriture accepte une correspondance approximative sur vos noms de comptes et une correspondance exacte sur les alias : donnez l’un ou l’autre.",
+          "example": "Quand je t’envoie des reçus où figure « Visa ending 4242 », classe-les dans mon compte Chase Sapphire, et donne-lui l’alias « 4242 »."
+        },
+        "suggest": {
+          "title": "Suggérer un bénéficiaire / une catégorie",
+          "blurb": "Avant d’enregistrer une opération, demandez à Claude de deviner la bonne catégorie et les bonnes étiquettes à partir de vos règles et de votre historique.",
+          "example": "Je m’apprête à saisir un débit de « TIM HORTONS #4412 » de $7.40. Dans quelle catégorie le mettre ?"
+        },
+        "reads": {
+          "title": "Lectures et tableaux de bord",
+          "blurb": "Soldes, patrimoine net, budgets, objectifs, tendances de dépenses, comptes de résultat, score de santé financière, alertes importantes, bilan de la semaine, prévision des flux de trésorerie, anomalies. Tous les tableaux de bord, interrogeables en langage naturel. Les indicateurs du portefeuille se trouvent dans la carte Positions du portefeuille ci-dessus.",
+          "example": "Résume ma semaine : dépenses, évolution du patrimoine net et tout ce qui sort de l’ordinaire."
+        },
+        "safety": "<b>Comment les opérations destructrices restent sûres :</b> les modifications en masse, les suppressions, les imports et la détection des abonnements suivent tous un schéma aperçu → confirmation → exécution. L’aperçu renvoie un jeton signé lié au contenu exact de la demande ; l’étape d’exécution est refusée si le jeton ne correspond pas. Claude ne peut pas sauter l’aperçu, ni modifier le contenu entre les étapes sans invalider le jeton."
+      },
+      "help": {
+        "title": "Dépannage",
+        "text": "Problèmes courants et solutions lors de la connexion d’un assistant IA à Finlynq. Cliquez sur un élément pour le déplier.",
+        "stuckQ": "« Failed to connect » ou parcours OAuth bloqué",
+        "stuckA": "Déconnectez le connecteur (<b>Customize → Connectors → Finlynq → Disconnect</b>), puis relancez le parcours OAuth côté Claude. Cause la plus fréquente : votre session a expiré après un déploiement de Finlynq. Nous renouvelons <c>DEPLOY_GENERATION</c> à chaque version, ce qui invalide par sécurité les jetons en cours. Refaites l’autorisation OAuth et tout repart en quelques secondes.",
+        "e401Q": "<q>HTTP 401 Unauthorized</q> renvoyé par <q>/api/mcp</q>",
+        "e401A": "Jeton Bearer expiré ou manquant. Pour Claude.ai sur le web, reconnectez Finlynq sous <b>Customize → Connectors</b>. Pour Claude Desktop (qui s’authentifie en OAuth via <c>mcp-remote</c>), supprimez <c>~/.mcp-auth</c> et redémarrez l’application pour relancer l’approbation. Pour Cursor / Windsurf avec une clé API, générez une nouvelle clé sur <a>finlynq.com/settings/account</a> et remplacez l’ancienne dans la configuration de votre client.",
+        "loopQ": "Le client redemande l’autorisation en boucle et ne se connecte jamais",
+        "loopA1": "Symptôme : le navigateur ouvre la page d’approbation encore et encore, avec succès à chaque fois, mais les outils n’apparaissent jamais. Le journal de <c>mcp-remote</c> montre des <c>UnauthorizedError</c> répétées dans <c>_startOrAuthSse</c>.",
+        "loopA2": "C’était un <b>bug côté serveur</b>, corrigé le 24/07/2026 (<a>#318</a>). <c>GET /api/mcp</c> répondait à chaque requête par une erreur 401, que le client interprétait comme « identifiants refusés » avant de réessayer sans fin. La réponse est désormais correcte : <c>405 Method Not Allowed</c>.",
+        "loopA3": "<b>Si vous auto-hébergez :</b> passez à une image construite après cette date, puis supprimez <c>~/.mcp-auth</c> et redémarrez votre client. L’enregistrement client conservé est antérieur au correctif et le masquera. Vous ne devriez pas avoir besoin de <c>--static-oauth-client-metadata</c> ni de <c>--resource</c> ; si un guide vous a dit de les ajouter, vous pouvez maintenant les retirer.",
+        "localhostQ": "Auto-hébergé : le client se connecte, mais la page de connexion pointe vers <q>localhost</q>",
+        "localhostA": "Définissez <c>APP_URL</c> sur votre origine publique et redémarrez. C’est l’unique source de référence pour l’émetteur OAuth : si elle n’est pas définie, le serveur annonce <c>http://localhost:3000</c> dans ses documents de découverte, ce qui fonctionne depuis la même machine et échoue partout ailleurs. Rien dans la configuration du client ne peut compenser cela ; il faut le corriger côté serveur.",
+        "scopesQ": "Quelles autorisations mon client obtient-il ?",
+        "scopesA1": "Deux portées : <c>mcp:read</c> pour les outils en lecture seule et <c>mcp:write</c> pour tout ce qui crée, modifie ou supprime. L’écriture implique la lecture.",
+        "scopesA2": "Un client qui ne demande <b>aucune portée</b> obtient les deux (par défaut), et l’écran de consentement indique toujours exactement ce qui sera accordé avant votre approbation. Demander uniquement <c>mcp:read</c> donne un jeton en lecture seule qui peut voir vos données mais jamais les modifier, un choix raisonnable si vous ne voulez que des analyses. Les portées que le serveur ne reconnaît pas sont ignorées plutôt que refusées : un client qui envoie les valeurs OIDC par défaut se connecte donc quand même.",
+        "e403A": "L’en-tête <c>Origin</c> de la requête ne figure pas sur notre liste d’autorisation. Les clients MCP personnalisés doivent envoyer l’une de ces valeurs dans <c>Origin</c> : <c>claude.ai</c>, <c>claude.com</c>, <c>chatgpt.com</c>, <c>cursor.com</c>, <c>windsurf.dev</c> ou <c>codeium.com</c>. Les clients CLI qui n’envoient aucun en-tête <c>Origin</c> sont acceptés.",
+        "e423A": "Votre clé de chiffrement (DEK) n’est pas chargée pour la session en cours. Cela arrive après une longue inactivité (plus de 2 heures) ou un déploiement de Finlynq. Déconnectez-vous de finlynq.com puis reconnectez-vous pour recharger la DEK, puis relancez l’appel d’outil.",
+        "holdingsQ": "« No holdings tracked » lors d’une analyse du portefeuille",
+        "holdingsA": "Sur le compte de démo public, les données du portefeuille sont régénérées chaque nuit : une requête juste après un déploiement peut renvoyer un cache périmé. Ouvrez une nouvelle conversation et relancez la requête. Sur votre propre compte, vérifiez que chaque opération d’un compte d’investissement est rattachée à une position : Finlynq exige <c>portfolio_holding_id</c> sur chaque ligne d’un compte <c>is_investment=true</c>. Les mouvements de liquidités sont rattachés automatiquement à une poche de liquidités propre à chaque compte.",
+        "staleQ": "Un appel d’outil renvoie des « données périmées » après une écriture",
+        "staleA": "Les caches d’agrégation des opérations, propres à chaque utilisateur, sont invalidés automatiquement à chaque écriture MCP. Si vous voyez malgré tout des données vraiment périmées dans Claude.ai, déconnectez-vous puis reconnectez-vous pour vider le cache de votre utilisateur. Les longues conversations ne conservent pas de résultats en cache ; chaque appel d’outil interroge la base de données en direct.",
+        "stdioQ": "Auto-hébergé : le MCP stdio s’arrête au démarrage",
+        "stdioA": "Définissez À LA FOIS <c>DATABASE_URL</c> et <c>PF_USER_ID</c> (un UUID correspondant à une ligne de <c>users.id</c>). Le transport stdio n’a pas de couche d’authentification HTTP : il est donc lié à un seul utilisateur au démarrage du processus. Sans <c>PF_USER_ID</c>, le processus se termine immédiatement avec le code 1.",
+        "refusesQ": "Auto-hébergé : stdio refuse de créer / modifier des comptes, catégories, objectifs, prêts, abonnements ou positions",
+        "refusesA": "Depuis le déploiement Stream D Phase 4 (03/05/2026), les colonnes de noms en clair sont physiquement supprimées de ces six tables, et les noms sont stockés chiffrés avec votre DEK. Le transport stdio n’a pas de DEK : il ne peut donc pas calculer les équivalents chiffrés des noms à l’écriture. Utilisez le transport MCP HTTP ou l’interface web de Finlynq pour créer ou modifier dans ces tables. Les outils de lecture fonctionnent toujours en stdio sur les six tables (sans DEK, les noms s’affichent sous forme de tiret).",
+        "notListed": "Votre problème n’est pas dans la liste ? Ouvrez un ticket GitHub sur <a>github.com/finlynq/finlynq/issues</a>. Nous les trions chaque jour."
+      }
     }
   }
 }

@@ -1,4 +1,7 @@
+import { getLocale } from "next-intl/server";
 import { McpGuide } from "@/components/mcp-guide/mcp-guide";
+import { SiteMessages } from "@/components/site/site-messages";
+import type { LocaleCode } from "@/lib/i18n/locales";
 
 // In-app "Connect Your AI" guide. Renders the SAME shared component as the
 // public /mcp-guide page, but `embedded` drops the public chrome (full-bleed
@@ -7,6 +10,10 @@ import { McpGuide } from "@/components/mcp-guide/mcp-guide";
 // public /mcp-guide route (which is outside the (app) group and would hide the
 // sidebar). The public page stays for SEO; CLAUDE.md forbids re-adding an
 // (app)/mcp-guide route, hence this distinct /connect path.
-export default function ConnectPage() {
-  return <McpGuide embedded />;
+export default async function ConnectPage() {
+  return (
+    <SiteMessages locale={(await getLocale()) as LocaleCode} part="guide">
+      <McpGuide embedded />
+    </SiteMessages>
+  );
 }

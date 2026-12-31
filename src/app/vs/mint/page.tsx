@@ -259,10 +259,10 @@ const content: VsPageContent = {
     </>,
     <>
       <strong className="text-foreground">Connect your AI client.</strong> Open
-      Claude → Customize → Connectors → &quot;+&quot; → paste{" "}
-      <code>https://finlynq.com/mcp</code>. OAuth handles the rest. For
-      self-host, point Claude at your own deployment&apos;s <code>/mcp</code>{" "}
-      URL. This is the part Mint never had.
+      Claude → Customize → Connectors and pick Finlynq from the list. OAuth
+      handles the rest. Other MCP clients take the URL{" "}
+      <code>https://finlynq.com/mcp</code>. For self-host, add your own
+      deployment&apos;s <code>/mcp</code> URL as a custom connector. This is the part Mint never had.
     </>,
   ],
   faq: [

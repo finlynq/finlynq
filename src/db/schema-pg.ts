@@ -846,6 +846,23 @@ export const payees = pgTable("payees", {
   uniqueIndex("payees_user_lookup_uq").on(t.userId, t.nameLookup),
 ]);
 
+// GH #539 (2026-12-30): optional icon per payee, shown on transactions. The
+// image (base64 PNG <=128px), the name and the website it came from are
+// DEK-encrypted; name_lookup is the nameLookup HMAC. -> lib/payees/logo-store.ts
+export const payeeLogos = pgTable("payee_logos", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  nameCt: text("name_ct").notNull(),
+  nameLookup: text("name_lookup").notNull(),
+  imageCt: text("image_ct").notNull(),
+  domainCt: text("domain_ct"),
+  source: text("source").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("payee_logos_user_lookup_uq").on(t.userId, t.nameLookup),
+  check("payee_logos_source_check", sql`${t.source} IN ('upload','domain')`),
+]);
+
 // GH #427 (2026-11-21): saved reports and saved Transactions views. One row
 // per saved view; name AND config are encrypted with the user's DEK (the
 // config holds account ids, tag names and search text). name_lookup is the

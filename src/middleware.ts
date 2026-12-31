@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getRequestOrigins } from "@/lib/request-origins";
 import { PATHNAME_HEADER } from "@/lib/i18n/scope";
+import { splitSitePath } from "@/lib/i18n/site";
 
 /**
  * Allowed origins for managed (hosted) mode.
@@ -321,7 +322,8 @@ export function middleware(request: NextRequest) {
   // so its hosts are added to script-src/img-src/connect-src for those routes
   // only. The /vs/<competitor> comparison pages are public research-mode reads
   // and need analytics to measure which comparisons drive signups.
-  const pathname = request.nextUrl.pathname;
+  // A translated page (`/es/cloud`) gets the policy of its English original.
+  const pathname = splitSitePath(request.nextUrl.pathname).path;
   const isWebsite =
     pathname === "/" ||
     pathname === "/cloud" ||

@@ -148,8 +148,8 @@ describe("reset page wiring", () => {
   });
 
   it("the sign-in page offers Forgot password?", () => {
-    const cloud = read("src/app/cloud/page.tsx");
-    expect(cloud).toMatch(/Forgot password\?/);
+    const cloud = read("src/components/site/cloud-auth.tsx");
+    expect(cloud).toMatch(/t\("forgot"\)/);
     expect(cloud).toMatch(/ForgotPasswordForm/);
   });
 });

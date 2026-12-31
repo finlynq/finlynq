@@ -245,7 +245,7 @@ describe("MCP manage_lots", () => {
     // 56 with the two guidance tools (FINLYNQ-219, 2026-11-16); 57 with
     // manage_security_prices (GH #394, 2026-11-20); 58 with get_saved_views (GH #427).
     expect(MCP_TOOL_COUNTS.http).toBe(60);
-    expect(read("README.md")).toContain("60 HTTP / 89 stdio");
+    expect(read("README.md")).toContain("60 HTTP / 90 stdio");
     expect(code("mcp-server/auto-annotations.ts")).toContain("manage_lots: { destructiveHint: true }");
     expect(read("scripts/generate-mcp-tool-catalog.mjs")).toContain('"lots",');
   });

@@ -3,7 +3,17 @@
   "name": "io.github.finlynq/finlynq",
   "title": "Finlynq",
   "description": "Personal finance tracker: ask about spending, budgets, net worth and investments. Bookkeeping only.",
-  "version": "4.1.0",
+  "version": "4.1.1",
+  "websiteUrl": "https://finlynq.com",
+  "icons": [
+    {
+      "src": "https://finlynq.com/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/finlynq/finlynq",
     "source": "github"

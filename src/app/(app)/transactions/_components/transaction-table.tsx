@@ -26,6 +26,7 @@ import {
   type SortableColumnId,
 } from "@/lib/transactions/columns";
 import { AccountAvatar, useAccountLogos } from "@/components/accounts/account-logo";
+import { PayeeAvatar, usePayeeLogos } from "@/components/payees/payee-logo";
 import { ColumnFilterPopover } from "./column-filter-popover";
 import { SplitBadge } from "./split-badge";
 import { opensRow } from "@/lib/utils/row-click";
@@ -126,6 +127,9 @@ export function TransactionTable({
   // GH #455: the same icon as the Accounts page, next to each row's account.
   // One fetch per table; no logo (or no key to read it) = the letter avatar.
   const { versions: logoVersions } = useAccountLogos();
+  // GH #539: the icons the user gave their payees; a payee without one shows
+  // just its name.
+  const { logoFor } = usePayeeLogos();
   const tr = useTranslations("transactions");
   if (loading) return <TableSkeleton />;
   if (txns.length === 0 && review) {
@@ -312,10 +316,23 @@ export function TransactionTable({
                       </span>
                     </TableCell>
                   );
-                case "payee":
+                case "payee": {
+                  const payeeLogo = logoFor(t.payee);
                   return (
-                    <TableCell key={c.id} className="text-sm">{t.payee ? <bdi>{t.payee}</bdi> : "-"}</TableCell>
+                    <TableCell key={c.id} className="text-sm">
+                      {payeeLogo ? (
+                        <span className="flex min-w-0 items-center gap-2">
+                          <PayeeAvatar name={t.payee} logo={payeeLogo} className="h-5 w-5 rounded text-[10px]" />
+                          <bdi>{t.payee}</bdi>
+                        </span>
+                      ) : t.payee ? (
+                        <bdi>{t.payee}</bdi>
+                      ) : (
+                        "-"
+                      )}
+                    </TableCell>
                   );
+                }
                 case "portfolio":
                   return (
                     <TableCell key={c.id} className="text-sm text-muted-foreground">

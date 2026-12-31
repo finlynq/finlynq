@@ -618,7 +618,12 @@
       "clash": "Anda sudah memiliki “<b>{name}</b>”. Mengganti nama akan menyatukan keduanya di bawah satu nama.",
       "addRules": "Ganti nama ini juga pada impor mendatang",
       "addRulesHelp": "Menambahkan aturan untuk setiap ejaan lama (Pengaturan → Aturan). Aturan berlaku untuk baris dari sinkronisasi bank dan laporan rekening.",
-      "rename": "Ganti nama"
+      "rename": "Ganti nama",
+      "iconTitle": "Ikon penerima",
+      "iconDescription": "Ditampilkan di samping penerima ini pada transaksi Anda.",
+      "iconHelp": "Diambil sekali dan disimpan terenkripsi bersama data Anda. Nama penerima tidak pernah dikirim ke mana pun.",
+      "iconPlaceholder": "Situs web toko, mis. example.com",
+      "setIconName": "Atur ikon untuk {name}"
     },
     "twoFactor": {
       "qrLabel": "Kode QR untuk aplikasi autentikator Anda",
@@ -2658,7 +2663,7 @@
             "desc": "Tambahkan transaksi sendiri, atau minta asisten AI Anda mencatatnya."
           }
         },
-        "demo": "Ingin melihat-lihat dengan data contoh dulu? Keluar, lalu pilih <b>One-click demo</b> di halaman masuk. Demo direset setiap malam."
+        "demo": "Ingin melihat-lihat dengan data contoh dulu? Keluar, lalu pilih <b>Demo sekali klik</b> di halaman masuk. Demo direset setiap malam."
       },
       "mcp": {
         "title": "Hubungkan asisten AI Anda",
@@ -2667,8 +2672,9 @@
         "copy": "Salin",
         "copied": "Disalin!",
         "whereToPaste": "Tempat menempelkannya:",
-        "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
-        "chatgpt": "<b>ChatGPT:</b> Settings → Apps → Advanced settings (aktifkan developer mode), lalu Create app",
+        "claudeList": "<b>Claude:</b> Customize → Connectors → cari Finlynq (tidak perlu menempelkan URL)",
+        "claude": "<b>Claude:</b> Customize → Connectors → Add → Add custom connector",
+        "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Langkah untuk Cursor, Gemini CLI, dan lainnya ada di <link>panduan koneksi</link>. Anda bisa melewati ini dan menghubungkan nanti dari bilah samping."
       },
@@ -2858,8 +2864,12 @@
         "amountPositive": "Nominal harus berupa angka positif",
         "pickSourceHolding": "Pilih kepemilikan sumber — {account} adalah akun investasi.",
         "pickDestHolding": "Pilih kepemilikan tujuan — {account} adalah akun investasi.",
-        "investmentQuantity": "Jumlah (unit) harus berupa angka positif untuk transfer akun investasi"
-      }
+        "investmentQuantity": "Jumlah (unit) harus berupa angka positif untuk transfer akun investasi",
+        "splitsRemoveFailed": "Pembagian tidak dapat dihapus ({status})."
+      },
+      "removeSplits": "Hapus pembagian",
+      "splitsRemovedOnSave": "Pembagian akan dihapus saat Anda menyimpan. Bagi lagi transaksi ini jika ingin mempertahankannya.",
+      "tags": "Tag"
     },
     "table": {
       "splitBadge": "dibagi",
@@ -2887,7 +2897,11 @@
       "duplicate": "Duplikat",
       "duplicateTransaction": "Duplikat transaksi",
       "split": "Bagi",
-      "delete": "Hapus"
+      "delete": "Hapus",
+      "splitCount": "Dibagi ({count})",
+      "splitCountAria": "{count, plural, other {Dibagi menjadi # bagian}}",
+      "splitNoCategory": "Tanpa kategori",
+      "splitPartOf": "dari {total}"
     },
     "splitDialog": {
       "minRows": "Pembagian memerlukan setidaknya 2 baris.",
@@ -3084,7 +3098,8 @@
       "summary": "{count, plural, other {# baris}} masuk melalui sinkronisasi bank, impor, aturan Otomatis{mcp, select, yes {, atau asisten AI} other {}} sejak tinjauan terakhir Anda, terbaru lebih dulu. Mengubah baris juga menandainya sudah ditinjau.",
       "saveSettingError": "Tidak dapat menyimpan pengaturan itu. Silakan coba lagi.",
       "includeMcp": "Sertakan baris yang ditambahkan asisten AI",
-      "markAllReviewed": "Tandai semua sudah ditinjau"
+      "markAllReviewed": "Tandai semua sudah ditinjau",
+      "assistantCount": "{count, plural, other {# dari asisten}}"
     },
     "deleteDialog": {
       "title": "Hapus Transaksi",
@@ -4000,12 +4015,14 @@
         "group": "Grup",
         "groupPlaceholder": "mis. Rumah Tangga",
         "type": "Jenis",
-        "submit": "Tambah Kategori"
+        "submit": "Tambah Kategori",
+        "groupNew": "Grup baru…",
+        "groupNewName": "Nama grup baru"
       },
       "types": {
         "E": "Pengeluaran",
         "I": "Pemasukan",
-        "R": "Rekonsiliasi"
+        "R": "Transfer"
       },
       "aria": {
         "saveName": "Simpan nama kategori",
@@ -4024,6 +4041,17 @@
         "groupRequired": "Grup wajib diisi",
         "createShort": "Gagal membuat",
         "create": "Gagal membuat kategori"
+      },
+      "groupNote": {
+        "one": "Anggaran Anda memuat {group} sebagai satu baris, jadi uang kategori ini masuk ke atau keluar dari baris itu, termasuk di bulan-bulan lalu.",
+        "both": "Anggaran Anda memuat {first} dan {second} masing-masing sebagai satu baris, jadi uang kategori ini berpindah dari yang satu ke yang lain, termasuk di bulan-bulan lalu.",
+        "unknown": "Jika anggaran Anda memuat salah satu grup ini sebagai satu baris, uang kategori ini masuk ke atau keluar dari baris itu, termasuk di bulan-bulan lalu."
+      },
+      "typeNote": {
+        "transactions": "Perubahan kategori ini dari {from} menjadi {to} berlaku untuk {count, plural, other {semua # transaksi yang sudah ada}} ({amount}).",
+        "unknown": "Perubahan kategori ini dari {from} menjadi {to} berlaku untuk semua transaksinya yang sudah ada.",
+        "effect": "{type, select, I {Laporan dan anggaran akan menghitungnya sebagai pemasukan} E {Laporan dan anggaran akan menghitungnya sebagai pengeluaran} other {Laporan dan anggaran tidak akan lagi menghitungnya sebagai pemasukan atau pengeluaran}}, termasuk di bulan-bulan lalu.",
+        "budget": "{type, select, R {Anggarannya tidak lagi dipakai; akan muncul kembali jika jenisnya Anda ubah lagi seperti semula.} other {Nominal anggarannya tetap disimpan.}}"
       }
     },
     "backfill": {
@@ -6571,6 +6599,658 @@
       "additionalTax": "Tambahan Pajak Tahunan",
       "incomeIncrease": "Kenaikan Penghasilan Tahunan",
       "empty": "Masukkan detail penghasilan lalu klik Hitung Dampak"
+    }
+  },
+  "siteShared": {
+    "consent": {
+      "label": "Cookie analitik",
+      "text": "Kami memakai Google Analytics di halaman pemasaran publik untuk mengetahui artikel mana yang membawa pengunjung ke sini. Di dalam aplikasinya sendiri tidak ada analitik sama sekali, dan kami tidak pernah menjual data Anda. Anda bisa menolak di bawah dan halaman ini tetap berfungsi normal. <a>Kebijakan privasi</a>.",
+      "decline": "Tolak",
+      "accept": "Terima"
+    },
+    "stores": {
+      "appleLabel": "Unduh Finlynq di App Store",
+      "appleSmall": "Unduh di",
+      "googleLabel": "Dapatkan Finlynq di Google Play",
+      "googleSmall": "Dapatkan di"
+    }
+  },
+  "site": {
+    "chrome": {
+      "back": "Kembali",
+      "language": "Bahasa",
+      "chooseLanguage": "Pilih bahasa",
+      "englishOnly": "dalam bahasa Inggris",
+      "suggest": "Halaman ini juga tersedia dalam bahasa Indonesia.",
+      "suggestAction": "Lihat dalam bahasa Indonesia",
+      "dismiss": "Tutup"
+    },
+    "meta": {
+      "landing": {
+        "title": "Finlynq: keuangan pribadi open source dengan server MCP",
+        "description": "Aplikasi keuangan pribadi open source (AGPL v3) dengan server MCP bawaan. Catat uang Anda, lalu tanyakan dengan bahasa sehari-hari dari Claude.",
+        "ogTitle": "Finlynq: catat uang Anda di sini, analisis di mana saja",
+        "ogDescription": "Keuangan pribadi open source dengan server MCP bawaan. Hubungkan Claude, Cursor, atau asisten AI apa pun. Enkripsi envelope per pengguna. Hosting sendiri atau cloud gratis.",
+        "twitterTitle": "Finlynq: catat uang Anda di sini, analisis di mana saja",
+        "twitterDescription": "Keuangan pribadi open source dengan server MCP bawaan. Hubungkan asisten AI apa pun. Hosting sendiri atau cloud gratis."
+      },
+      "cloud": {
+        "title": "Finlynq cloud: keuangan pribadi terkelola gratis dengan MCP",
+        "description": "Masuk atau daftar ke cloud terkelola Finlynq yang gratis. Kode yang sama dengan edisi hosting sendiri, plus server MCP dan enkripsi per pengguna.",
+        "ogTitle": "Finlynq cloud: keuangan pribadi terkelola, gratis",
+        "ogDescription": "Finlynq terkelola gratis, tanpa infrastruktur yang perlu diurus. Fiturnya sama dengan hosting sendiri, plus server MCP bawaan.",
+        "twitterTitle": "Finlynq cloud: keuangan pribadi terkelola, gratis",
+        "twitterDescription": "Finlynq terkelola gratis dengan server MCP bawaan dan enkripsi envelope per pengguna."
+      },
+      "selfHosted": {
+        "title": "Hosting Finlynq sendiri: Docker Compose dan server MCP",
+        "description": "Hosting Finlynq sendiri dengan Docker Compose. Kode sama dengan versi cloud: server MCP, enkripsi envelope, PostgreSQL. AGPL v3, tanpa biaya lisensi.",
+        "ogTitle": "Hosting Finlynq sendiri dengan Docker",
+        "ogDescription": "Jalankan aplikasi keuangan pribadi open source yang mengutamakan MCP di perangkat Anda sendiri. Docker Compose + PostgreSQL. Tanpa biaya lisensi.",
+        "twitterTitle": "Hosting Finlynq sendiri dengan Docker",
+        "twitterDescription": "Keuangan pribadi open source yang mengutamakan MCP, di perangkat Anda sendiri. Docker Compose + PostgreSQL."
+      },
+      "guide": {
+        "title": "Panduan MCP Finlynq: hubungkan Claude, Cursor & Windsurf",
+        "description": "Hubungkan server MCP Finlynq ke Claude, Cursor, atau klien MCP apa pun lewat OAuth 2.1, kunci Bearer, atau stdio. {http} alat HTTP / {stdio} alat stdio.",
+        "ogTitle": "Panduan MCP Finlynq: hubungkan asisten AI apa pun ke keuangan Anda",
+        "ogDescription": "Siapkan server MCP Finlynq di Claude, ChatGPT, Gemini, Cursor, Windsurf, dan lainnya. OAuth 2.1, kunci Bearer, atau stdio.",
+        "twitterTitle": "Panduan MCP Finlynq",
+        "twitterDescription": "Hubungkan Claude, ChatGPT, Gemini, Cursor, Windsurf, dan lainnya ke data keuangan Finlynq Anda."
+      }
+    },
+    "landing": {
+      "nav": {
+        "home": "Beranda Finlynq",
+        "primary": "Utama",
+        "features": "Fitur",
+        "how": "Cara kerjanya",
+        "privacy": "Privasi",
+        "roadmap": "Peta jalan",
+        "pricing": "Harga",
+        "compare": "Bandingkan",
+        "guide": "Panduan MCP",
+        "login": "Masuk",
+        "signup": "Daftar"
+      },
+      "hero": {
+        "tools": "{http} alat HTTP / {stdio} alat stdio · Claude · ChatGPT · Gemini · Cursor · Windsurf · Cline",
+        "mobileTag": "SELULER",
+        "mobile": "Kini hadir di iOS dan Android",
+        "title": "Uang Anda,<br></br> <em>dipahami</em> oleh<br></br> AI pilihan Anda.",
+        "lede": "Terenkripsi, privat, dan milik Anda. Hubungkan bank, tambahkan Claude atau Cursor, lalu tanyakan soal keuangan Anda dengan bahasa sehari-hari.",
+        "tagline": "Pakai cloud gratis kami, atau hosting sendiri dengan Docker. Fiturnya sama saja.",
+        "ctaCloud": "Coba versi cloud",
+        "ctaDemo": "Coba demo (1 klik)",
+        "ctaSelfHost": "Hosting sendiri dengan Docker",
+        "metaTools": "Alat MCP (HTTP)",
+        "metaEncryption": "Enkripsi",
+        "metaFormats": "Format impor",
+        "metaOpenSource": "Open source"
+      },
+      "chart": {
+        "netWorth": "KEKAYAAN BERSIH",
+        "portfolio": "PORTOFOLIO",
+        "spendMtd": "BELANJA BULAN INI",
+        "savingsRate": "TINGKAT TABUNGAN",
+        "fireTarget": "TARGET FIRE",
+        "title": "Kekayaan bersih · 12 bulan terakhir",
+        "all": "SEMUA",
+        "paycheck": "Gaji",
+        "cash": "Kas",
+        "investments": "Investasi",
+        "liabilities": "Liabilitas"
+      },
+      "features": {
+        "tag": "Fitur",
+        "title": "Semua yang Anda perlukan<br></br> untuk <em>menguasai</em> keuangan.",
+        "lede": "Perangkat lengkap: anggaran, portofolio, target, pinjaman, dan tanya jawab bertenaga AI. Tidak ada dasbor yang harus dipantau terus, kecuali Anda memang menginginkannya.",
+        "ai": {
+          "idx": "BERBASIS AI",
+          "title": "Ngobrol dengan uang Anda, pakai bahasa sehari-hari.",
+          "desc": "Hubungkan Claude, Cursor, atau klien MCP apa pun. Atau langsung pakai chat AI di dalam aplikasi, tanpa penyiapan sama sekali. Tersedia {http} alat HTTP / {stdio} alat stdio. Ajukan pertanyaan, dapatkan grafik dan jawaban nyata. Tanpa ekspor khusus, tanpa alat BI."
+        },
+        "import": {
+          "idx": "IMPOR",
+          "title": "Hubungkan bank, atau lepaskan file.",
+          "desc": "Hubungkan bank agar transaksi masuk otomatis, atau impor CSV, Excel, OFX, QFX, dan PDF. Finlynq mengingat cara Anda memetakan kolom dan menyimpannya sebagai templat, jadi impor berikutnya cukup satu klik.",
+          "mapped": "terpetakan"
+        },
+        "budgets": {
+          "idx": "ANGGARAN",
+          "title": "Anggaran amplop, sisanya terbawa.",
+          "desc": "Amplop bulanan yang sisanya terbawa ke bulan berikutnya. Ketahui persis sisa untuk Belanja dapur, Makan di luar, atau Liburan sebelum Anda menggesek kartu.",
+          "groceries": "BELANJA DAPUR",
+          "dining": "MAKAN DI LUAR"
+        },
+        "portfolio": {
+          "idx": "PORTOFOLIO",
+          "title": "Kepemilikan, imbal hasil, tolok ukur.",
+          "desc": "Harga langsung, XIRR, perbandingan dengan SPX/QQQ/VTI, harga perolehan per lot dengan keuntungan terealisasi yang memperhitungkan kurs, serta pelacakan sisa ruang kontribusi RRSP/TFSA/RESP. Dibuat untuk orang yang benar-benar mencatat uangnya, bukan sekadar melihatnya."
+        },
+        "fire": {
+          "idx": "FIRE",
+          "title": "Hitung angka kebebasan Anda.",
+          "desc": "Simulasi Monte Carlo, skenario tingkat tabungan, dan target FIRE yang realistis. Lihat kapan Anda bisa berhenti bekerja, dan apa yang benar-benar bisa menggeser tanggalnya.",
+          "year": "TAHUN FI"
+        },
+        "privacy": {
+          "idx": "PRIVASI",
+          "title": "Hosting sendiri. Atau tidak.",
+          "desc": "Jalankan di Mac, di homelab, atau di cloud kami. Fiturnya sama saja. Enkripsi envelope per pengguna (AES-256-GCM, kunci turunan scrypt), dan DEK Anda hanya ada di memori selama Anda masuk."
+        }
+      },
+      "steps": {
+        "tag": "Cara kerjanya",
+        "title": "Tiga langkah dari daftar<br></br> sampai <em>bertanya</em> ke AI.",
+        "lede": "Dari nol sampai “berapa pengeluaran makan di luar saya di Q3?” dalam waktu kurang dari lima menit. Tanpa konfigurasi, tanpa pusing soal integrasi.",
+        "step": "Langkah {n}",
+        "one": {
+          "title": "Masukkan transaksi Anda.",
+          "desc": "Hubungkan bank agar transaksi masuk otomatis, atau unggah CSV atau OFX. Finlynq mengingat kolom Anda, jadi setiap impor setelah yang pertama cukup satu klik."
+        },
+        "two": {
+          "title": "Hubungkan AI Anda.",
+          "desc": "Tambahkan Finlynq sebagai server MCP di Claude Desktop, Cursor, atau klien lain yang kompatibel. Tidak sampai 60 detik."
+        },
+        "three": {
+          "title": "Tanyakan apa saja.",
+          "desc": "“Apakah anggaran saya masih sesuai rencana?” “Berapa kekayaan bersih saya?” “Ada tagihan yang janggal?” Tanyakan saja."
+        }
+      },
+      "mcp": {
+        "tag": "Server MCP · Sudah termasuk",
+        "title": "Asisten Anda bertemu<br></br> <em>keuangan</em> Anda.",
+        "lede": "Server MCP bawaan menyediakan {http} alat keuangan lewat HTTP ({stdio} lewat stdio) untuk klien apa pun yang kompatibel melalui OAuth 2.1 + DCR. Tanpa kode khusus, tanpa ekspor yang mudah rusak, tanpa mengekspor ke spreadsheet lalu menyalinnya ke prompt.",
+        "connected": "terhubung",
+        "askGroceries": "Berapa pengeluaran belanja dapur saya bulan lalu?",
+        "ansGroceries": "<n>$312.40</n> <m>naik</m> <p>8%</p> <m>dari Oktober</m>",
+        "askBudgets": "Apakah anggaran saya bulan ini masih sesuai rencana?",
+        "ansBudgets": "<n>3 dari 8</n> <m>kategori sesuai anggaran</m>",
+        "askNetWorth": "Berapa kekayaan bersih saya sekarang?",
+        "ansNetWorth": "<n>$84,210</n> <m>naik</m> <p>$1,240</p> <m>bulan ini</m>",
+        "askUnusual": "Tampilkan transaksi yang tidak biasa belakangan ini.",
+        "ansUnusual": "<n>2 anomali</n> <m>dalam 30 hari terakhir</m>",
+        "tool1": "Kueri saldo & transaksi, hanya baca",
+        "tool2": "Pembuatan, pengubahan, dan sisa anggaran yang dibawa",
+        "tool3": "Kepemilikan portofolio dengan harga langsung",
+        "tool4": "Aturan kategorisasi transaksi",
+        "tool5": "Deteksi anomali & duplikat",
+        "tool6": "Pelacakan target dan proyeksi",
+        "tool7": "Transport Streamable HTTP + stdio",
+        "tool8": "Menjawab dengan grafik & data terstruktur",
+        "read": "BACA",
+        "write": "TULIS",
+        "proto": "PROTO",
+        "format": "FMT",
+        "ctaStart": "Mulai sekarang",
+        "ctaDemo": "Coba demo langsung (tanpa daftar)",
+        "ctaGuide": "Lihat panduan MCP",
+        "ctaCatalog": "Katalog alat lengkap"
+      },
+      "privacy": {
+        "tag": "Privasi Utama",
+        "title": "Zero-knowledge.<br></br> Privat secara <em>matematis</em>.",
+        "lede": "Data keuangan Anda* dienkripsi dengan kata sandi Anda sebelum menyentuh server mana pun. Kami merancangnya agar kami tidak bisa membacanya. Itu bukan klaim pemasaran, melainkan klaim matematis.",
+        "node1": "Kata sandi Anda",
+        "node2": "Turunkan kunci (scrypt)",
+        "node3": "Bungkus DEK Anda",
+        "node4": "AES-256-GCM saat tersimpan",
+        "tile1": {
+          "title": "Enkripsi AES-256.",
+          "desc": "Standar yang sama dengan yang dipakai bank dan pemerintah. Semuanya dienkripsi sebelum menyentuh penyimpanan, baik saat dikirim maupun saat tersimpan."
+        },
+        "tile2": {
+          "title": "Kata sandi Anda adalah kuncinya.",
+          "desc": "Kunci enkripsi Anda diturunkan dari kata sandi lewat scrypt yang boros memori (PBKDF2 juga membungkus frasa sandi opsional untuk ekspor cadangan). Finlynq tidak pernah melihat frasa sandi maupun data teks polos Anda*."
+        },
+        "tile3": {
+          "title": "Arsitektur zero-knowledge.",
+          "desc": "Kami tidak bisa melihat transaksi, saldo, atau akun Anda.* Secara matematis mustahil membaca data Anda tanpa kata sandi Anda."
+        },
+        "tile4": {
+          "title": "Hosting sendiri gratis, selamanya.",
+          "desc": "Tidak percaya cloud? Jalankan seluruh aplikasi di perangkat Anda sendiri. Fitur sepenuhnya setara, tanpa biaya lisensi, tidak ada data yang keluar."
+        },
+        "disclaimer": "Nominal angka, tanggal, dan ID unik disimpan tanpa enkripsi karena basis data membutuhkannya agar bisa bekerja (total, pengurutan, join, indeks). Selain itu semuanya (nama merchant, nama akun, penerima, catatan, tag, dan kategori) dienkripsi dengan kunci yang hanya diturunkan dari kata sandi Anda. Baca <writeup>penjelasan dengan bahasa sederhana</writeup> atau <design>rancangan enkripsi lengkapnya</design>."
+      },
+      "roadmap": {
+        "tag": "Peta jalan",
+        "title": "Ke mana kami<br></br> <em>melangkah</em> berikutnya.",
+        "lede": "Apa yang sudah aktif, sedang dibangun, dan akan datang. Ini arah, bukan janji. Bagaimanapun, Finlynq itu open source.",
+        "live": {
+          "label": "Sudah aktif",
+          "desc": "Keuangan terenkripsi, server MCP bawaan untuk AI apa pun, aplikasi native iOS dan Android, koneksi bank langsung, portofolio multi-mata uang, anggaran, impor, dan aplikasi dalam {languages} bahasa."
+        },
+        "building": {
+          "label": "Sedang dibangun",
+          "desc": "Koneksi broker otomatis dan asisten AI di dalam aplikasi."
+        },
+        "next": {
+          "label": "Berikutnya",
+          "desc": "OCR struk, kategorisasi yang lebih cerdas, fitur anggaran dan investasi yang lebih dalam, pelunasan utang, perencanaan pensiun, alat pajak, dan dasbor kustom."
+        },
+        "exploring": {
+          "label": "Sedang dijajaki",
+          "desc": "Perencanaan pensiun lengkap, notifikasi, alat untuk pekerja lepas, dan berbagi dalam satu rumah tangga."
+        },
+        "cta": "Lihat peta jalan lengkap"
+      },
+      "pricing": {
+        "tag": "Harga",
+        "title": "<em>Gratis.</em> Semua fitur.<br></br> Tanpa paywall. Selamanya.",
+        "lede": "Finlynq bersifat open source di bawah AGPL v3. Hosting sendiri atau cloud, aplikasinya sama. Kalau bermanfaat, pertimbangkan untuk mensponsori pengembangannya.",
+        "eyebrow": "GRATIS SELAMANYA · SEMUA FITUR",
+        "included": "Semuanya sudah termasuk.",
+        "perMonth": "/ BLN",
+        "feat1": "{http} alat MCP (HTTP) · {stdio} (stdio), baca & tulis",
+        "feat2": "Enkripsi envelope AES-256-GCM per pengguna · operator tidak bisa mendekripsi",
+        "feat3": "Chat AI di dalam aplikasi, tanpa menyiapkan klien MCP",
+        "feat4": "Aplikasi native iOS dan Android, sudah tersedia",
+        "feat5": "Koneksi bank langsung, plus impor CSV, Excel, OFX/QFX, PDF, dan email",
+        "feat6": "Pelacakan ruang kontribusi RRSP, TFSA, RESP (batas CRA)",
+        "feat7": "Harga perolehan portofolio per lot · dividen · memperhitungkan kurs",
+        "feat8": "Proyeksi arus kas · deteksi anomali pengeluaran",
+        "feat9": "Mesin aturan · anggaran · target · pinjaman · langganan",
+        "feat10": "Hosting sendiri atau cloud terkelola, fiturnya sama",
+        "feat11": "REST API + MCP (HTTP dan stdio · OAuth 2.1 + DCR)",
+        "ctaStart": "Mulai gratis",
+        "ctaSelfHost": "Panduan hosting sendiri"
+      },
+      "cta": {
+        "eyebrow": "MULAI HARI INI",
+        "title": "<em>Akhirnya</em>, paham<br></br> keuangan Anda.",
+        "github": "Lihat di GitHub",
+        "fact1": {
+          "title": "BERLISENSI",
+          "desc": "AGPL v3, open source selamanya"
+        },
+        "fact2": {
+          "title": "TERENKRIPSI",
+          "desc": "Enkripsi envelope AES-256-GCM. DEK milik Anda, bukan kami."
+        },
+        "fact3": {
+          "title": "PORTABEL",
+          "desc": "Ekspor seluruh akun Anda sebagai cadangan kapan saja."
+        },
+        "fact4": {
+          "title": "BEBAS PINDAH",
+          "desc": "Hosting sendiri di Docker. Aplikasi sama, fitur sama."
+        }
+      },
+      "footer": {
+        "blurb": "Aplikasi keuangan pribadi untuk era AI. Terenkripsi, privat, dan milik Anda.",
+        "product": "Produk",
+        "about": "Apa itu Finlynq?",
+        "apiGuide": "Panduan MCP & API",
+        "releases": "Rilis",
+        "glossary": "Glosarium",
+        "blog": "Blog",
+        "hosting": "Hosting",
+        "cloud": "Cloud (gratis)",
+        "selfHosted": "Hosting sendiri",
+        "docker": "Image Docker",
+        "allComparisons": "Semua perbandingan",
+        "vs": "Finlynq vs {name}",
+        "community": "Komunitas",
+        "discussions": "Diskusi",
+        "terms": "Ketentuan",
+        "rights": "© {year} Finlynq · Hak cipta dilindungi.",
+        "mcpPowered": "Didukung MCP"
+      }
+    },
+    "selfHosted": {
+      "title": "Penyiapan Hosting Sendiri",
+      "intro": "Jalankan Finlynq di infrastruktur Anda sendiri. Aplikasi dan PostgreSQL sama-sama berjalan di Docker, dan kolom sensitif dienkripsi saat tersimpan dengan kunci per pengguna yang diturunkan dari kata sandi akun Anda.",
+      "quickStart": "Mulai Cepat dengan Docker Compose",
+      "thenOpen": "Lalu buka <c>http://localhost:3000</c> dan daftarkan akun Anda. Satu hal dulu: ganti kata sandi bawaan PostgreSQL dan <c>PF_JWT_SECRET</c> sebelum membuka kontainer ke mana pun selain localhost.",
+      "whatYouGet": "Yang Anda Dapatkan",
+      "get1": "Docker Compose yang mandiri. Hanya aplikasi dan PostgreSQL, tanpa layanan luar",
+      "get2": "Enkripsi envelope pada kolom teks transaksi (penerima, catatan, tag, kepemilikan)",
+      "get3": "Server MCP untuk menghubungkan asisten AI (Claude, dll.)",
+      "get4": "Migrasi skema otomatis saat kontainer dijalankan",
+      "envVars": "Variabel Lingkungan",
+      "envDatabase": "<c>DATABASE_URL</c> adalah string koneksi PostgreSQL Anda (wajib)",
+      "envJwt": "<c>PF_JWT_SECRET</c> adalah rahasia penanda tangan JWT, entropi minimal 32 karakter (wajib)",
+      "envPepper": "<c>PF_PEPPER</c> dipakai sebagai pepper kata sandi scrypt, minimal 32 karakter (wajib di produksi)",
+      "envStaging": "<c>PF_STAGING_KEY</c> membungkus transaksi dari email yang masih di tahap tinjau, minimal 32 karakter (wajib di produksi)",
+      "envPort": "<c>PORT</c> mengatur port server (bawaan <c>3000</c>)",
+      "security": "<b>Catatan keamanan:</b> DEK untuk enkripsi envelope diturunkan dari kata sandi akun Anda lewat scrypt. Jika Anda lupa kata sandi, proses reset akan menghapus data Anda dan membuat DEK baru. Tidak ada pintu belakang. Jadi, cadangkan data Anda secara berkala lewat panel Pengaturan → Privasi & Cadangan."
+    },
+    "signIn": {
+      "titleRegister": "Buat akun Finlynq gratis Anda",
+      "titleForgot": "Reset kata sandi Anda",
+      "titleLogin": "Selamat datang kembali",
+      "introRegister": "Daftar untuk mencatat uang Anda di sini dan menganalisisnya di mana saja. Data Anda mengikuti Anda ke perangkat mana pun.",
+      "introForgot": "Masukkan email akun Anda dan kami akan mengirim tautan untuk mengatur kata sandi baru.",
+      "introLogin": "Masuk ke akun Anda. Data Anda mengikuti Anda ke perangkat mana pun.",
+      "freeForever": "Gratis selamanya. AGPL v3. Dienkripsi dengan kata sandi Anda.",
+      "registrationClosed": "Pendaftaran dinonaktifkan di server ini. Minta akun kepada administratornya.",
+      "resetDone": "Kata sandi Anda sudah direset. Masuk dengan kata sandi baru untuk memulai lagi.",
+      "sessionLocked": "Sesi Anda dikunci setelah tidak ada aktivitas selama beberapa waktu. Masuk lagi untuk membuka kunci data Anda.",
+      "mfaTitle": "Autentikasi Dua Faktor",
+      "mfaRecoveryHelp": "Masukkan salah satu kode pemulihan Anda. Setiap kode hanya berlaku sekali.",
+      "mfaCodeHelp": "Masukkan kode 6 digit dari aplikasi autentikator Anda.",
+      "mfaRecoveryLabel": "Kode pemulihan",
+      "mfaCodeLabel": "Kode autentikator",
+      "mfaUseCode": "Gunakan kode autentikator",
+      "mfaUseRecovery": "Gunakan kode pemulihan saja",
+      "verifying": "Memverifikasi...",
+      "verify": "Verifikasi",
+      "demoPrefilled": "Kredensial demo sudah terisi. Cukup klik <b>Masuk</b> untuk membuka demo publik. Data direset setiap malam.",
+      "signIn": "Masuk",
+      "createAccount": "Buat Akun",
+      "signingIn": "Sedang masuk...",
+      "creatingAccount": "Membuat akun...",
+      "displayName": "Nama Tampilan",
+      "displayNamePlaceholder": "Nama Anda (opsional)",
+      "username": "Nama pengguna",
+      "usernamePlaceholder": "mis. cool-dragon-99 atau anon@madeup.fake",
+      "usernameHelp": "3 hingga 254 karakter. Huruf, angka, dan <c>. @ + _ -</c>. Pilih nama yang menyembunyikan identitas Anda seandainya data Anda bocor.",
+      "checking": "Memeriksa…",
+      "available": "Tersedia",
+      "unavailable": "Tidak tersedia",
+      "identifier": "Nama pengguna atau email",
+      "identifierPlaceholder": "nama pengguna atau anda@example.com",
+      "email": "Email",
+      "optional": "(opsional)",
+      "emailHelp": "Hanya dipakai untuk reset kata sandi. Kosongkan jika ingin zero-knowledge sepenuhnya, tetapi Anda tidak akan punya cara untuk memulihkan kata sandi yang terlupa.",
+      "password": "Kata sandi",
+      "forgot": "Lupa kata sandi?",
+      "passwordPlaceholderNew": "Minimal 12 karakter",
+      "passwordPlaceholder": "Kata sandi Anda",
+      "acknowledge": "Saya mengerti. Finlynq mengenkripsi semuanya dengan kata sandi saya, dan tidak ada kunci pemulihan. Lupa kata sandi berarti kehilangan semua data saya. Tanpa email, saya juga sama sekali tidak bisa mereset kata sandi.",
+      "passkeyButton": "Masuk dengan passkey",
+      "passkeyNeedsPassword": "Passkey Anda sudah cocok. Masukkan kata sandi sekali untuk membuka kunci data Anda di browser ini; setelah itu, passkey saja sudah cukup di sini.",
+      "justLooking": "Cuma ingin lihat-lihat? <demo>Demo sekali klik</demo>. Tanpa daftar, direset setiap malam.",
+      "forgotForm": {
+        "sentTitle": "Periksa email Anda",
+        "sentMessage": "Jika ada akun dengan email tersebut, tautan reset kata sandi sudah dikirim.",
+        "sentHelp": "Tautan berlaku selama satu jam. Jika tidak ada yang masuk, periksa folder spam atau minta tautan baru.",
+        "back": "Kembali ke halaman masuk",
+        "warning": "Finlynq mengenkripsi data Anda dengan kata sandi Anda, jadi tidak seorang pun (termasuk kami) dapat memulihkannya. Mereset kata sandi akan <b>menghapus semua isi akun Anda</b> dan Anda mulai lagi dari awal dengan nama pengguna dan email yang sama. Jika Anda masih bisa masuk, ubah saja kata sandi di Pengaturan.",
+        "emailHelp": "Email yang Anda berikan saat mendaftar. Akun yang dibuat hanya dengan nama pengguna tanpa email tidak bisa direset atau dipulihkan; buatlah akun baru.",
+        "sending": "Mengirim...",
+        "send": "Kirim tautan reset"
+      },
+      "errors": {
+        "generic": "Terjadi kesalahan. Silakan coba lagi.",
+        "loginFailed": "Gagal masuk",
+        "badCredentials": "Nama pengguna atau kata sandi salah.",
+        "tooManyAttempts": "Terlalu banyak percobaan. Silakan coba lagi nanti.",
+        "unlockFailed": "Tidak dapat membuka kunci data terenkripsi Anda. Silakan hubungi dukungan.",
+        "verificationFailed": "Verifikasi gagal",
+        "badCode": "Kode verifikasi tidak valid.",
+        "tooManyCodes": "Terlalu banyak kode verifikasi yang salah. Silakan masuk lagi.",
+        "signInExpired": "Proses masuk ini sudah kedaluwarsa. Silakan masuk lagi.",
+        "registrationFailed": "Pendaftaran gagal",
+        "needAcknowledge": "Tanpa email, Anda tidak punya cara untuk memulihkan kata sandi yang terlupa. Centang kotak pernyataan untuk melanjutkan.",
+        "usernameFormat": "Nama pengguna harus 3–254 karakter dan hanya berisi huruf kecil, angka, '.', '@', '+', '_', atau '-'.",
+        "usernameReserved": "Nama pengguna ini tidak boleh dipakai.",
+        "usernameTaken": "Nama pengguna itu sudah dipakai.",
+        "emailTaken": "Akun dengan email ini sudah ada.",
+        "passkeyCancelled": "Permintaan passkey dibatalkan.",
+        "passkeyFailed": "Masuk dengan passkey tidak berhasil. Coba lagi, atau masuk dengan kata sandi Anda.",
+        "resetFailed": "Tidak dapat mengirim email reset. Silakan coba lagi.",
+        "passwordShort": "Kata sandi minimal 12 karakter",
+        "passwordWeak": "Kata sandi itu terlalu lemah. Gabungkan minimal 3 dari: huruf kecil, huruf besar, angka, simbol.",
+        "invalidEmail": "Alamat email tidak valid"
+      }
+    },
+    "guide": {
+      "title": "Hubungkan AI Anda",
+      "subtitle": "Tanyakan soal keuangan Anda kepada Claude, ChatGPT, Gemini, Cursor, Windsurf, atau klien MCP apa pun.",
+      "status": {
+        "checking": "Memeriksa server MCP…",
+        "connected": "Server MCP berjalan, siap dihubungkan",
+        "disconnected": "Server MCP tidak dapat dijangkau. Apakah aplikasinya berjalan?"
+      },
+      "setup": "Petunjuk Penyiapan",
+      "customTab": "LLM Kustom / Lokal",
+      "clickToCopy": "Klik untuk menyalin",
+      "clickToCopyPrompt": "Klik untuk menyalin prompt",
+      "copyToClipboard": "Salin ke papan klip",
+      "youreConnected": "Anda sudah terhubung!",
+      "fields": {
+        "name": "Nama",
+        "serverUrl": "URL server",
+        "signIn": "Masuk",
+        "signInHelp": "Biarkan sesuai yang dideteksi Claude; OAuth yang mengurusnya",
+        "connectionUrl": "Koneksi (URL server)",
+        "authentication": "Autentikasi",
+        "oauthNoKey": "OAuth, tidak perlu menempelkan kunci API"
+      },
+      "claude": {
+        "easyTitle": "Cara termudah untuk terhubung",
+        "easyText": "Tanpa file konfigurasi, tanpa kunci API yang harus ditempel. Cukup klik, masuk, dan beri izin. Selesai dalam waktu kurang dari satu menit. Hubungkan sekali, dan langsung berfungsi di claude.ai, aplikasi desktop Claude, serta aplikasi Claude untuk iOS / Android.",
+        "openTitle": "Buka daftar konektor Claude",
+        "openText": "Buka <a>claude.ai/customize/connectors</a>, atau pilih <b>Customize → Connectors</b> di aplikasi Claude. Jika bilah samping menampilkan <b>Plugins</b>, buka itu.",
+        "customTitle": "Pilih Add, lalu Add custom connector",
+        "customText": "Entri Finlynq di daftar Claude terhubung ke finlynq.com, jadi server Anda sendiri ditambahkan lewat URL-nya. Claude harus bisa menjangkaunya dari internet melalui HTTPS.",
+        "detailsTitle": "Isi detail konektor",
+        "addConnect": "Klik <b>Add</b>, lalu <b>Connect</b>",
+        "approve": "Finlynq membuka halaman otorisasi. Masuk jika diminta, lalu klik <b>Allow</b> untuk memberikan akses.",
+        "searchTitle": "Cari Finlynq lalu buka",
+        "searchText": "Finlynq ada di daftar konektor Claude, jadi tidak ada URL yang perlu ditempel.",
+        "cantFind": "Tidak menemukannya di daftar?",
+        "cantFindText": "Di halaman yang sama, pilih <b>Add</b>, lalu <b>Add custom connector</b>, dan masukkan:",
+        "connectTitle": "Klik <b>Connect to Claude</b> (atau <b>Add</b>)",
+        "teamNote": "Pada paket Claude Team atau Enterprise, pemilik organisasi harus menambahkan Finlynq terlebih dahulu.",
+        "connectedText": "Alat Finlynq kini tersedia di setiap percakapan Claude. Coba salah satu dari ini:",
+        "tryPerformance": "Tampilkan kinerja portofolio investasi saya",
+        "tryRecord": "Catat transaksi Starbucks $45 kemarin",
+        "tryNetWorth": "Berapa kekayaan bersih saya sekarang?",
+        "privacy": "<b>Catatan privasi:</b> Claude Web memakai OAuth 2.1, jadi frasa sandi Finlynq dan data keuangan Anda tidak pernah dibagikan kepada Anthropic. Hanya respons alat (hasil kueri) yang melewati server Claude."
+      },
+      "desktop": {
+        "introTitle": "Satu baris, lalu OAuth di browser",
+        "introText": "Konektor yang Anda tambahkan lewat langkah Claude Web juga berfungsi di aplikasi desktop, jadi mulailah dari sana. Gunakan file konfigurasi ini untuk server yang tidak bisa dijangkau Claude dari internet, misalnya yang ada di jaringan rumah Anda: aplikasi menjalankan <c>mcp-remote</c>, yang menjembatani ke Finlynq dan membuka jendela browser untuk Anda setujui. <b>Tidak ada kunci API di file konfigurasi</b>: tokennya diterbitkan oleh layar persetujuan. Cara yang sama berlaku untuk klien apa pun yang hanya mendukung stdio.",
+        "openTitle": "Buka file konfigurasi",
+        "openText": "Di Claude Desktop, buka <b>Settings → Developer → Edit Config</b>, yang akan membuka <c>claude_desktop_config.json</c>.",
+        "addTitle": "Tambahkan server Finlynq",
+        "httpNote": "<c>--allow-http</c> disertakan karena instans ini disajikan lewat <c>http://</c> biasa. Hapus setelah Anda memakai HTTPS.",
+        "httpsNote": "Tidak perlu flag tambahan. Anda <b>tidak</b> memerlukan <c>--static-oauth-client-metadata</c> atau <c>--resource</c>, solusi sementara lama yang sudah tidak dibutuhkan.",
+        "restartTitle": "Mulai ulang Claude Desktop, lalu setujui",
+        "restartText": "Keluar dari aplikasi lalu buka lagi (memuat ulang jendela saja tidak cukup). Tab browser akan terbuka ke halaman otorisasi Finlynq. Masuk jika diminta, lalu klik <b>Allow</b>. Token yang disetujui disimpan di <c>~/.mcp-auth</c>, jadi Anda hanya melakukannya sekali.",
+        "connectedText": "Alat Finlynq muncul di bawah ikon alat pada kolom chat. Jika tidak, lihat bagian pemecahan masalah di bawah.",
+        "reconnect": "<b>Menghubungkan ulang setelah pembaruan?</b> Hapus <c>~/.mcp-auth</c> dulu. File itu menyimpan pendaftaran klien dari koneksi sebelumnya, dan entri usang bisa mempertahankan handshake lama yang rusak meskipun servernya sudah diperbaiki."
+      },
+      "chatgpt": {
+        "introTitle": "Server yang sama, tanpa tulis ulang",
+        "introText": "Apps SDK milik ChatGPT dibangun di atas standar MCP yang sama dengan Claude, jadi URL server Finlynq yang sama persis berfungsi di sini. Anda menambahkan Finlynq sebagai server MCP kustom, lewat web. OpenAI menyediakan ini untuk workspace ChatGPT Business, Enterprise, dan Edu, dan mungkin admin yang harus menambahkannya untuk Anda. Jika opsinya tidak terlihat, paket atau workspace Anda mungkin tidak mencakupnya.",
+        "openTitle": "Buka Plugins",
+        "openText": "Di ChatGPT versi web, buka <b>Plugins</b> (<b>chatgpt.com/plugins</b>).",
+        "addTitle": "Tambahkan server MCP kustom",
+        "addText": "Klik <b>tombol plus</b>, lalu <b>Add custom MCP server</b>.",
+        "detailsTitle": "Isi detail server",
+        "createTitle": "Buat plugin, lalu beri izin",
+        "createText": "Setujui pemberitahuan ChatGPT tentang server kustom, lalu klik <b>Create as a plugin</b>. Saat ChatGPT membuka halaman otorisasi Finlynq, masuk jika diminta, lalu klik <b>Allow</b>. Alat Finlynq kini tersedia di chat Anda.",
+        "directory": "<b>Menghubungkan ChatGPT Anda sendiri</b> dengan cara ini berbeda dari <b>menerbitkan</b> Finlynq ke direktori aplikasi ChatGPT (pengajuan yang harus melewati peninjauan). Langkah di atas sudah cukup untuk pemakaian Anda sendiri."
+      },
+      "gemini": {
+        "introTitle": "Server yang sama, dua jalan masuk",
+        "introText": "Aplikasi web Gemini terhubung ke Finlynq sebagai aplikasi kustom, sedangkan Gemini CLI terhubung dari terminal Anda. Keduanya memakai URL server Finlynq yang sama dan masuk dengan OAuth.",
+        "appTitle": "Aplikasi Gemini (di web, lalu juga di ponsel)",
+        "appText": "Saat ini Google hanya menawarkan aplikasi kustom untuk Akun Google pribadi (bukan akun kantor atau sekolah), bagi pengguna berusia 18 tahun ke atas di AS, dalam bahasa Inggris, dengan riwayat Gemini aktif. Anda menambahkan aplikasinya di web; setelah terhubung, aplikasi itu juga berfungsi di aplikasi seluler Gemini.",
+        "openTitle": "Buka Connected Apps",
+        "openText": "Di <b>gemini.google.com</b>, klik <b>Settings</b> di bagian bawah, lalu <b>Connected Apps</b>. Jika tidak terlihat, klik <b>Personal Intelligence</b>, lalu <b>Connected Apps</b>.",
+        "pasteTitle": "Di bawah <b>Custom apps</b>, klik <b>Add a custom app</b> dan tempelkan URL server",
+        "pasteText": "Biarkan <b>Advanced features</b> apa adanya: Finlynq mendaftarkan Gemini secara otomatis, jadi tidak ada client ID atau secret yang perlu dimasukkan.",
+        "nextTitle": "Klik <b>Next</b>, lalu beri izin",
+        "nextText": "Gemini membuka halaman otorisasi Finlynq. Masuk jika diminta, lalu klik <b>Allow</b>.",
+        "cliAddTitle": "Tambahkan Finlynq dari terminal Anda",
+        "cliSignInTitle": "Masuk",
+        "cliSignInText": "Jalankan <c>gemini</c>, lalu ketik <c>/mcp auth finlynq</c>. Jendela browser akan membuka halaman otorisasi Finlynq; klik <b>Allow</b>. Jalankan <c>/mcp</c> untuk melihat alat Finlynq.",
+        "cliKeyTitle": "Atau pakai kunci API: tambahkan ini ke <c>~/.gemini/settings.json</c>",
+        "cliKeyText": "Gunakan <c>httpUrl</c>, bukan <c>url</c>: di Gemini CLI, <c>url</c> adalah transport SSE yang lama."
+      },
+      "cursor": {
+        "intro": "Cursor mendukung MCP lewat pengaturannya. Tambahkan Finlynq sebagai server MCP.",
+        "openTitle": "Buka Cursor Settings",
+        "openText": "Buka Cursor → Settings → Cursor Settings → MCP",
+        "addTitle": "Tambahkan ke <c>~/.cursor/mcp.json</c>",
+        "enableTitle": "Aktifkan server",
+        "enableText": "Aktifkan “finlynq” di panel pengaturan MCP Cursor, lalu muat ulang jendela."
+      },
+      "cline": {
+        "intro": "Cline adalah ekstensi VS Code yang mendukung server MCP. Berfungsi dengan Claude, GPT-4, dan model lokal.",
+        "installTitle": "Pasang Cline dari VS Code Marketplace",
+        "installText": "Cari “Cline” di panel ekstensi VS Code, lalu pasang.",
+        "openTitle": "Buka panel MCP Servers di Cline",
+        "openText": "Klik ikon Cline di bilah samping → “MCP Servers” → “Add Server”.",
+        "urlTitle": "Masukkan URL ini untuk transport HTTP"
+      },
+      "windsurf": {
+        "intro": "Windsurf (dari Codeium) mendukung server MCP lewat file konfigurasinya. Tambahkan Finlynq untuk mulai menanyakan keuangan Anda dari asisten coding AI ini.",
+        "openTitle": "Buka konfigurasi MCP Windsurf Anda",
+        "keyNote": "Ganti <c>YOUR_API_KEY</c> dengan kunci yang dibuat di <a>Pengaturan → Akun & Keamanan</a>.",
+        "reloadTitle": "Muat ulang Windsurf",
+        "reloadText": "Buka Command Palette → <b>Windsurf: Reload MCP Servers</b>. Alat Finlynq akan muncul di Cascade saat Anda memulai percakapan baru."
+      },
+      "custom": {
+        "intro": "Klien apa pun yang kompatibel dengan MCP bisa terhubung lewat HTTP atau stdio. Gunakan ini untuk LLM lokal, agen kustom, atau perkakas developer.",
+        "httpTitle": "Transport HTTP (disarankan)",
+        "httpText": "Berfungsi dengan klien MCP apa pun yang mendukung Streamable HTTP:",
+        "stdioTitle": "Transport stdio (khusus hosting sendiri)",
+        "stdioText": "Untuk instalasi yang di-hosting sendiri. Server MCP harus di-build dulu:",
+        "build": "Build server: <c>npm run build:mcp</c> di direktori pf-app.",
+        "windsurf": "<b>Windsurf:</b> Buka <tab>tab Windsurf</tab> untuk petunjuk penyiapan langkah demi langkah."
+      },
+      "prompts": {
+        "title": "Contoh Prompt",
+        "text": "Klik prompt mana pun untuk menyalinnya, lalu tempelkan ke asisten AI Anda.",
+        "categories": {
+          "spending": "Pengeluaran",
+          "budget": "Anggaran",
+          "netWorth": "Kekayaan Bersih",
+          "goals": "Target",
+          "investments": "Investasi",
+          "insights": "Wawasan",
+          "cashFlow": "Arus Kas"
+        },
+        "groceries": "Berapa pengeluaran belanja dapur saya bulan lalu?",
+        "topCategories": "Apa 5 kategori pengeluaran terbesar saya tahun ini?",
+        "budgetTrack": "Apakah anggaran saya bulan ini masih sesuai rencana?",
+        "budgetOver": "Kategori anggaran mana yang melebihi atau masih di bawah batas?",
+        "netWorthNow": "Berapa kekayaan bersih saya sekarang?",
+        "netWorthChange": "Bagaimana perubahan kekayaan bersih saya selama 6 bulan terakhir?",
+        "emergencyFund": "Seberapa dekat saya dengan target dana darurat?",
+        "goalsFirst": "Target mana yang sebaiknya saya utamakan bulan ini?",
+        "return": "Berapa imbal hasil portofolio saya tahun ini?",
+        "unusual": "Adakah transaksi tidak biasa yang perlu saya tinjau?",
+        "subscriptions": "Langganan mana yang mungkin perlu saya pertimbangkan lagi?",
+        "bills": "Tagihan apa saja yang jatuh tempo dalam 30 hari ke depan?"
+      },
+      "flows": {
+        "title": "Coba alur lengkap",
+        "text": "Tempelkan salah satu ini ke Claude dan lihat alur pratinjau / konfirmasi / eksekusi berjalan dari awal sampai akhir. Claude selalu bertanya sebelum menjalankan tindakan yang merusak data.",
+        "youConfirm": "(Anda mengonfirmasi)",
+        "onePerStrategy": "(satu per strategi)",
+        "import": {
+          "title": "Impor transaksi sebulan dari CSV",
+          "prompt": "Saya baru mengunggah laporan rekening BMO bulan Desember. Tampilkan pratinjaunya, tandai yang duplikat, dan kalau sudah bersih langsung impor."
+        },
+        "subscriptions": {
+          "title": "Temukan dan tambahkan langganan sekaligus",
+          "prompt": "Periksa transaksi saya untuk mencari tagihan rutin yang mungkin belum ada di daftar langganan. Tunjukkan kandidatnya beserta skor keyakinan, lalu tambahkan yang Anda yakini minimal 80%."
+        },
+        "refinance": {
+          "title": "Rencana pelunasan untuk semua pinjaman",
+          "prompt": "Ambil data pinjaman saya, lalu bandingkan rencana pelunasan avalanche vs. snowball dengan asumsi saya bisa menambah $500 per bulan untuk membayar utang. Mana yang lebih cepat membuat saya bebas utang?"
+        },
+        "uber": {
+          "title": "Rapikan transaksi Uber setahun",
+          "prompt": "Semua transaksi Uber sebelum bulan lalu seharusnya masuk kategori Transportasi, bukan Makan di luar. Tampilkan pratinjaunya dulu dan beri tahu berapa baris yang akan berubah."
+        }
+      },
+      "groups": {
+        "title": "Yang bisa dilakukan Claude",
+        "text": "Kelompok kemampuannya ada di bawah; untuk daftar lengkap per nama (dengan kategori, transport, dan cakupan OAuth setiap alat), lihat <a>katalog lengkap alat MCP</a>. Atau gunakan <c>/api-docs</c> / <c>/.well-known/mcp.json</c> untuk tampilan JSON-Schema.",
+        "import": {
+          "title": "Impor transaksi (CSV / OFX)",
+          "blurb": "Masukkan CSV atau OFX ke Finlynq dengan tombol Unggah, lalu minta Claude melanjutkannya. Claude menampilkan daftar unggahan yang tertunda, menunjukkan pratinjau dengan deteksi duplikat, dan baru menyimpan setelah Anda mengonfirmasi.",
+          "example": "Tampilkan pratinjau impor CSV saya yang tertunda dan tunjukkan duplikatnya sebelum disimpan."
+        },
+        "bulk": {
+          "title": "Beres-beres massal",
+          "blurb": "Ubah kategori, ubah tag, atau hapus banyak transaksi sekaligus. Setiap operasi massal berjalan dalam dua langkah: pratinjau yang mengembalikan contoh dan token konfirmasi bertanda tangan, lalu panggilan eksekusi yang menyimpannya. Claude tidak bisa melewati konfirmasi, karena token terikat pada payload yang persis sama.",
+          "example": "Ubah kategori semua transaksi Starbucks dari 90 hari terakhir menjadi Kopi."
+        },
+        "subscriptions": {
+          "title": "Temukan dan kelola langganan",
+          "blurb": "Deteksi tagihan rutin dari riwayat transaksi Anda, lalu tambahkan, perbarui (jeda/lanjutkan/batalkan lewat status), atau hapus langganan tanpa keluar dari chat.",
+          "example": "Temukan langganan saya dan tambahkan yang Anda yakini."
+        },
+        "loans": {
+          "title": "Kelola pinjaman dan rencanakan pelunasan",
+          "blurb": "Pantau saldo, buat jadwal amortisasi, dan bandingkan rencana pelunasan avalanche vs. snowball untuk semua pinjaman Anda.",
+          "example": "Tunjukkan rencana pelunasan avalanche dengan tambahan $300 per bulan."
+        },
+        "fx": {
+          "title": "Konversi mata uang",
+          "blurb": "Tanyakan kurs terkini atau historis, konversikan nominal antar mata uang, atau tetapkan kurs Anda sendiri untuk pembukuan.",
+          "example": "Berapa 1,200 USD dalam CAD pada hari gajian terakhir saya?"
+        },
+        "splits": {
+          "title": "Pembagian transaksi",
+          "blurb": "Bagi satu transaksi ke beberapa kategori. Berguna untuk belanja dapur $200 yang juga berisi perlengkapan rumah, atau belanja di Costco yang mencampur makanan dan elektronik.",
+          "example": "Bagi belanja Costco terakhir saya: $120 belanja dapur, $60 perlengkapan rumah, $40 elektronik."
+        },
+        "rules": {
+          "title": "Pengelolaan aturan",
+          "blurb": "Buat, lihat, urutkan ulang, uji, dan hapus aturan kategorisasi otomatis. Uji coba aturan apa pun pada riwayat Anda sebelum menerapkannya.",
+          "example": "Buat aturan yang memasukkan apa pun yang mengandung “SHELL” ke kategori Bahan bakar, dan tunjukkan dulu transaksi mana yang akan cocok."
+        },
+        "portfolio": {
+          "title": "Kepemilikan portofolio",
+          "blurb": "Buat, ganti nama, pindahkan, atau hapus posisi portofolio secara manual (proses impor membuatnya otomatis dari CSV/ZIP, tetapi untuk kasus satuan inilah yang Anda perlukan). Ditambah alat baca untuk metrik dan kinerja portofolio, telaah mendalam satu posisi, serta wawasan penyeimbangan ulang/tolok ukur. Perubahan nama otomatis berlaku di semua transaksi; penghapusan membiarkan transaksinya tetap ada, hanya tautan kepemilikannya yang dikosongkan.",
+          "example": "Tambahkan “VEQT.TO” sebagai kepemilikan baru di RRSP saya, lalu pindahkan posisi Apple saya ke TFSA."
+        },
+        "accounts": {
+          "title": "Akun dan alias",
+          "blurb": "Tambah atau perbarui akun, termasuk alias pendek (mis. 4 digit terakhir kartu, atau label struk) agar Claude bisa mencocokkan transaksi meskipun dokumen sumbernya tidak memakai nama resminya. Parameter akun di setiap alat tulis mencocokkan nama akun secara longgar dan alias secara persis, jadi keduanya bisa dipakai.",
+          "example": "Kalau saya mengirim struk bertuliskan “Visa ending 4242”, masukkan ke akun Chase Sapphire saya, dan atur aliasnya menjadi “4242”."
+        },
+        "suggest": {
+          "title": "Saran penerima / kategori",
+          "blurb": "Sebelum mencatat transaksi, minta Claude menebak kategori dan tag yang tepat berdasarkan aturan dan riwayat Anda.",
+          "example": "Saya mau memasukkan transaksi dari “TIM HORTONS #4412” sebesar $7.40. Sebaiknya masuk kategori apa?"
+        },
+        "reads": {
+          "title": "Pembacaan & dasbor",
+          "blurb": "Saldo, kekayaan bersih, anggaran, target, tren pengeluaran, laporan laba rugi, skor kesehatan, peringatan sorotan, rekap mingguan, proyeksi arus kas, anomali. Semua dasbor bisa ditanya dengan bahasa sehari-hari. Metrik portofolio ada di kartu Kepemilikan portofolio di atas.",
+          "example": "Ringkas minggu saya: pengeluaran, perubahan kekayaan bersih, dan hal yang tidak biasa."
+        },
+        "safety": "<b>Cara operasi yang merusak data tetap aman:</b> pembaruan massal, penghapusan, impor, dan deteksi langganan semuanya memakai pola pratinjau → konfirmasi → eksekusi. Pratinjau mengembalikan token bertanda tangan yang terikat pada payload yang persis sama; langkah eksekusi ditolak kecuali tokennya cocok. Claude tidak bisa melewati pratinjau, dan tidak bisa mengubah payload di antara kedua langkah tanpa membatalkan tokennya."
+      },
+      "help": {
+        "title": "Pemecahan masalah",
+        "text": "Masalah umum dan solusinya saat menghubungkan asisten AI ke Finlynq. Klik salah satu untuk membukanya.",
+        "stuckQ": "“Failed to connect” atau alur OAuth macet",
+        "stuckA": "Putuskan konektornya (<b>Customize → Connectors → Finlynq → Disconnect</b>), lalu ulangi alur OAuth dari sisi Claude. Penyebab paling umum: sesi Anda berakhir setelah Finlynq merilis versi baru. Kami mengganti <c>DEPLOY_GENERATION</c> di setiap rilis, yang demi keamanan memaksa keluar semua token yang sedang aktif. Ulangi OAuth dan Anda akan terhubung lagi dalam hitungan detik.",
+        "e401Q": "<q>HTTP 401 Unauthorized</q> dari <q>/api/mcp</q>",
+        "e401A": "Token Bearer kedaluwarsa atau tidak ada. Untuk Claude.ai web, hubungkan ulang Finlynq di <b>Customize → Connectors</b>. Untuk Claude Desktop (yang memakai OAuth lewat <c>mcp-remote</c>), hapus <c>~/.mcp-auth</c> dan mulai ulang aplikasi untuk mengulang persetujuan. Untuk Cursor / Windsurf dengan autentikasi kunci API, buat kunci baru di <a>finlynq.com/settings/account</a> dan ganti yang lama di konfigurasi klien Anda.",
+        "loopQ": "Klien terus meminta otorisasi ulang dan tidak pernah terhubung",
+        "loopA1": "Gejala: browser membuka halaman persetujuan berulang kali, setiap kali berhasil, tetapi alatnya tidak pernah muncul. Log <c>mcp-remote</c> menampilkan <c>UnauthorizedError</c> berulang di <c>_startOrAuthSse</c>.",
+        "loopA2": "Ini adalah <b>bug di sisi server</b>, yang sudah diperbaiki pada 2026-07-24 (<a>#318</a>). <c>GET /api/mcp</c> menjawab setiap permintaan dengan 401, yang dibaca klien sebagai “kredensial ditolak” dan dicoba terus tanpa henti. Sekarang jawabannya sudah benar, yaitu <c>405 Method Not Allowed</c>.",
+        "loopA3": "<b>Jika Anda hosting sendiri:</b> perbarui ke image yang di-build setelah tanggal itu, lalu hapus <c>~/.mcp-auth</c> dan mulai ulang klien Anda. Pendaftaran klien yang tersimpan berasal dari sebelum perbaikan dan akan menutupinya. Anda seharusnya tidak memerlukan <c>--static-oauth-client-metadata</c> atau <c>--resource</c>; jika ada panduan yang menyuruh menambahkannya, sekarang bisa dihapus.",
+        "localhostQ": "Hosting sendiri: klien terhubung, tetapi halaman masuk mengarah ke <q>localhost</q>",
+        "localhostA": "Atur <c>APP_URL</c> ke origin publik Anda, lalu mulai ulang. Ini satu-satunya acuan untuk penerbit OAuth, jadi jika tidak diatur, server mengumumkan <c>http://localhost:3000</c> di dokumen discovery-nya, yang berfungsi dari mesin yang sama dan gagal dari tempat lain. Tidak ada setelan di konfigurasi klien yang bisa menutupinya; ini harus diperbaiki di sisi server.",
+        "scopesQ": "Izin apa saja yang didapat klien saya?",
+        "scopesA1": "Ada dua cakupan: <c>mcp:read</c> untuk alat yang hanya membaca dan <c>mcp:write</c> untuk apa pun yang membuat, mengubah, atau menghapus. Izin tulis sudah mencakup izin baca.",
+        "scopesA2": "Klien yang <b>tidak meminta cakupan</b> mendapat keduanya (bawaan), dan layar persetujuan selalu menunjukkan dengan tepat apa yang akan diberikan sebelum Anda menyetujui. Meminta <c>mcp:read</c> saja menghasilkan token hanya baca yang bisa melihat data Anda tetapi tidak pernah bisa mengubahnya, pilihan yang masuk akal jika Anda hanya ingin analisis. Cakupan yang tidak dikenali server diabaikan, bukan ditolak, jadi klien yang mengirim cakupan bawaan OIDC tetap bisa terhubung.",
+        "e403A": "Header <c>Origin</c> pada permintaan tidak ada di daftar yang kami izinkan. Klien MCP kustom sebaiknya mengirim <c>Origin</c> berupa salah satu dari: <c>claude.ai</c>, <c>claude.com</c>, <c>chatgpt.com</c>, <c>cursor.com</c>, <c>windsurf.dev</c>, atau <c>codeium.com</c>. Klien CLI yang sama sekali tidak mengirim header <c>Origin</c> tetap diizinkan.",
+        "e423A": "Kunci enkripsi Anda (DEK) tidak dimuat untuk sesi ini. Ini terjadi setelah lama tidak aktif (lebih dari 2 jam) atau setelah Finlynq merilis versi baru. Keluar dari finlynq.com lalu masuk lagi untuk memuat ulang DEK, kemudian ulangi panggilan alatnya.",
+        "holdingsQ": "“No holdings tracked” saat menjalankan analisis portofolio",
+        "holdingsA": "Jika Anda memakai akun demo publik, data portofolio diisi ulang setiap malam, jadi kueri tepat setelah rilis bisa mengembalikan cache lama. Buka chat baru dan ulangi. Di akun Anda sendiri, pastikan setiap transaksi di akun investasi terikat pada satu kepemilikan: Finlynq mewajibkan <c>portfolio_holding_id</c> pada setiap baris di akun <c>is_investment=true</c>. Kaki kas otomatis diikat ke kantong kas akun tersebut.",
+        "staleQ": "Panggilan alat mengembalikan “data usang” setelah menulis",
+        "staleA": "Cache agregasi transaksi per pengguna otomatis dibatalkan setiap kali ada penulisan lewat MCP. Jika Anda benar-benar melihat data usang di Claude.ai, keluar lalu masuk lagi untuk membersihkan cache tersebut. Percakapan yang panjang tidak menyimpan hasil lama; setiap panggilan alat langsung mengakses basis data.",
+        "stdioQ": "Hosting sendiri: MCP stdio langsung berhenti saat dijalankan",
+        "stdioA": "Atur KEDUANYA: <c>DATABASE_URL</c> dan <c>PF_USER_ID</c> (UUID yang cocok dengan satu baris di <c>users.id</c>). Transport stdio tidak punya lapisan autentikasi HTTP, jadi ia terikat pada satu pengguna saat proses dimulai. Tanpa <c>PF_USER_ID</c>, proses langsung keluar dengan kode 1.",
+        "refusesQ": "Hosting sendiri: stdio menolak membuat / memperbarui akun, kategori, target, pinjaman, langganan, atau kepemilikan",
+        "refusesA": "Sejak peluncuran Stream D Phase 4 (2026-05-03), kolom nama teks polos sudah dihapus secara fisik dari keenam tabel itu, dan nama disimpan terenkripsi dengan DEK Anda. Transport stdio tidak punya DEK, jadi tidak bisa menghitung pasangan nama terenkripsinya saat menulis. Gunakan transport MCP HTTP atau antarmuka web Finlynq untuk membuat/memperbarui data di tabel tersebut. Alat baca untuk keenam tabel tetap berfungsi di stdio (tanpa DEK, nama tampil sebagai tanda hubung kosong).",
+        "notListed": "Masalah Anda tidak ada di sini? Buka issue GitHub di <a>github.com/finlynq/finlynq/issues</a>. Kami memeriksanya setiap hari."
+      }
     }
   }
 }

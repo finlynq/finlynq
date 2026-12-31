@@ -150,13 +150,15 @@ Finlynq's standout feature is its **MCP server**: it lets AI assistants query an
 
 You don't even need an external client to start — the web UI ships a **built-in AI chat** (`/chat`) that runs over the same tools.
 
-To connect an external client, the easiest path is **Claude on the web or mobile**:
+To connect an external client, the easiest path is **Claude**, where Finlynq is in the connector list:
 
-1. In Claude, open **Settings → Integrations → Add custom integration** (or the **+** in the chat input).
-2. Set the **Server URL** to `https://finlynq.com/api/mcp` (or your self-hosted URL + `/api/mcp`).
-3. Click **Add**, then **Connect**, and authorize when Finlynq prompts you. OAuth handles authentication — no keys to paste.
+1. In Claude, open **Customize → Connectors** ([claude.ai/customize/connectors](https://claude.ai/customize/connectors)). If the sidebar shows **Plugins** instead, open that.
+2. Search for **Finlynq** and open it.
+3. Click **Connect to Claude** (or **Add**), then sign in to Finlynq and allow access. OAuth handles authentication, so there is no URL or key to paste.
 
-To connect **ChatGPT** instead, enable developer mode under **Settings → Apps → Advanced settings** (activate), then **Settings → Apps → Create app** and paste the same `https://finlynq.com/api/mcp` URL. ChatGPT's Apps SDK speaks the same MCP standard as Claude, so OAuth handles auth there too. (Developer mode needs a paid ChatGPT plan.)
+**Self-hosting, or can't find it in the list?** The list entry connects to finlynq.com. For your own server choose **Add → Add custom connector** on the same page, set the server URL to your address + `/api/mcp` (`https://finlynq.com/api/mcp` for the hosted service), click **Add**, then **Connect**. Claude has to be able to reach your server from the internet over HTTPS.
+
+To connect **ChatGPT** instead, open **Plugins** on the web (chatgpt.com/plugins), click the plus button, choose **Add custom MCP server**, and paste the same `https://finlynq.com/api/mcp` URL under **Connection**. Then click **Create as a plugin**. ChatGPT's Apps SDK speaks the same MCP standard as Claude, so OAuth handles auth there too. (OpenAI lists custom MCP servers for ChatGPT Business, Enterprise and Edu workspaces, where an admin may have to add it.)
 
 For desktop/CLI clients (Claude Desktop, Cursor, Windsurf, Cline), generate an API key in **Settings → Account → API Key** (shown once — store it safely) and point the client at `/api/mcp` with an `Authorization: Bearer <your-key>` header:
 

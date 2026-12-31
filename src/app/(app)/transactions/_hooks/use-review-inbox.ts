@@ -18,9 +18,13 @@ type ReviewResponse = {
   data?: { count: number; reviewedThrough: string; includeMcp?: boolean; assistantCount?: number };
 };
 
-/** Re-read the New count from anywhere (after an edit, an import...). */
-export function refreshReviewCount() {
-  void globalMutate(KEY);
+/** Re-read the New count from anywhere (after an edit, an import...). Never rejects. */
+export async function refreshReviewCount(): Promise<void> {
+  try {
+    await globalMutate(KEY);
+  } catch {
+    // The last count stays on screen.
+  }
 }
 
 export function useReviewInbox(enabled: boolean) {
@@ -41,7 +45,8 @@ export function useReviewInbox(enabled: boolean) {
       });
       return res.ok;
     } finally {
-      refreshReviewCount();
+      // Resolve with the new count already in (GH #543).
+      await refreshReviewCount();
     }
   }, []);
 

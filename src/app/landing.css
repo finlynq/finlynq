@@ -94,7 +94,7 @@ html:has(.fl-landing) body {
   height: 6px;
   border-radius: 50%;
   background: var(--fl-amber);
-  margin-right: 8px;
+  margin-inline-end: 8px;
   vertical-align: 1px;
   box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.12);
 }
@@ -193,9 +193,9 @@ html:has(.fl-landing) body {
 .fl-landing .nav-inner {
   height: 64px;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 40px;
+  gap: 24px;
 }
 .fl-landing .fl-logo {
   display: inline-flex;
@@ -206,9 +206,15 @@ html:has(.fl-landing) body {
   font-size: 18px;
   color: var(--fl-fg);
 }
+/* One line: a link that doesn't fit in a longer language wraps out of sight. */
 .fl-landing .nav-links {
   display: flex;
-  gap: 32px;
+  flex-wrap: wrap;
+  gap: 24px;
+  height: 20px;
+  line-height: 20px;
+  overflow: hidden;
+  white-space: nowrap;
   font-family: var(--fl-mono);
   font-size: 12px;
   letter-spacing: 0.06em;
@@ -295,7 +301,7 @@ html:has(.fl-landing) body {
   content: "";
   position: absolute;
   top: 7px;
-  left: 14px;
+  inset-inline-start: 14px;
   width: calc(100% + 14px);
   height: 1px;
   background: var(--fl-rule-2);
@@ -306,7 +312,7 @@ html:has(.fl-landing) body {
 .fl-landing .rm-dot {
   position: absolute;
   top: 2px;
-  left: 0;
+  inset-inline-start: 0;
   width: 12px;
   height: 12px;
   border-radius: 999px;
@@ -337,18 +343,18 @@ html:has(.fl-landing) body {
   }
   .fl-landing .rm-node {
     padding-top: 0;
-    padding-left: 28px;
+    padding-inline-start: 28px;
     padding-bottom: 30px;
   }
   .fl-landing .rm-node::after {
     top: 14px;
-    left: 5px;
+    inset-inline-start: 5px;
     width: 1px;
     height: 100%;
   }
   .fl-landing .rm-dot {
     top: 2px;
-    left: 0;
+    inset-inline-start: 0;
   }
 }
 .fl-landing .hero-cta {
@@ -366,12 +372,12 @@ html:has(.fl-landing) body {
   padding-top: 24px;
 }
 .fl-landing .hero-meta .cell {
-  border-left: 1px solid var(--fl-rule);
+  border-inline-start: 1px solid var(--fl-rule);
   padding: 0 16px;
 }
 .fl-landing .hero-meta .cell:first-child {
-  border-left: 0;
-  padding-left: 0;
+  border-inline-start: 0;
+  padding-inline-start: 0;
 }
 .fl-landing .hero-meta .v {
   font-family: var(--fl-sans);
@@ -490,8 +496,8 @@ html:has(.fl-landing) body {
 .fl-landing .ticker {
   position: absolute;
   top: -1px;
-  left: 20px;
-  right: 20px;
+  inset-inline-start: 20px;
+  inset-inline-end: 20px;
   height: 24px;
   display: flex;
   align-items: center;
@@ -663,10 +669,10 @@ html:has(.fl-landing) body {
 }
 .fl-landing .step {
   padding: 40px 32px;
-  border-right: 1px solid var(--fl-rule);
+  border-inline-end: 1px solid var(--fl-rule);
   position: relative;
 }
-.fl-landing .step:last-child { border-right: 0; }
+.fl-landing .step:last-child { border-inline-end: 0; }
 .fl-landing .step-n {
   font-family: var(--fl-serif);
   font-size: 64px;
@@ -690,7 +696,7 @@ html:has(.fl-landing) body {
 .fl-landing .step-tag {
   position: absolute;
   top: 20px;
-  right: 28px;
+  inset-inline-end: 28px;
   font-family: var(--fl-mono);
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -755,7 +761,7 @@ html:has(.fl-landing) body {
 .fl-landing .q-ask::before {
   content: "▸";
   color: var(--fl-amber);
-  margin-right: 8px;
+  margin-inline-end: 8px;
   font-family: var(--fl-mono);
 }
 .fl-landing .q-ans {
@@ -840,7 +846,7 @@ html:has(.fl-landing) body {
 }
 .fl-landing .priv-node .arrow {
   position: absolute;
-  right: -9px;
+  inset-inline-end: -9px;
   top: 50%;
   width: 18px;
   height: 18px;
@@ -918,7 +924,7 @@ html:has(.fl-landing) body {
   color: var(--fl-fg-mute);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   vertical-align: top;
   display: inline-block;
   padding-top: 10px;
@@ -948,7 +954,7 @@ html:has(.fl-landing) body {
 /* ============= CTA BAND ============= */
 .fl-landing .fl-cta {
   padding: 140px 0;
-  text-align: left;
+  text-align: start;
   position: relative;
   border-bottom: 1px solid var(--fl-rule);
   overflow: hidden;
@@ -1029,7 +1035,7 @@ html:has(.fl-landing) body {
 .fl-landing .footer-meta .badges span::before {
   content: "●";
   color: var(--fl-amber);
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 .fl-landing .footer-blurb {
   color: var(--fl-fg-mute);
@@ -1082,7 +1088,7 @@ html:has(.fl-landing) body {
     grid-template-columns: 1fr;
   }
   .fl-landing .step {
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--fl-rule);
   }
   .fl-landing .privacy-diagram { grid-template-columns: 1fr 1fr; }
@@ -1092,8 +1098,8 @@ html:has(.fl-landing) body {
     gap: 16px 0;
   }
   .fl-landing .hero-meta .cell:nth-child(3) {
-    border-left: 0;
-    padding-left: 0;
+    border-inline-start: 0;
+    padding-inline-start: 0;
   }
   .fl-landing .plan-feats { grid-template-columns: 1fr; }
   .fl-landing .footer-grid { grid-template-columns: 1fr 1fr; }
@@ -1107,4 +1113,48 @@ html:has(.fl-landing) body {
   .fl-landing .priv-node .arrow { display: none; }
   .fl-landing .footer-grid { grid-template-columns: 1fr; }
   .fl-landing .plan { padding: 28px 24px; }
+}
+
+/* ============= OTHER LANGUAGES (docs/localization.md, "Public pages") ============= */
+.fl-landing .num { unicode-bidi: isolate; }
+.fl-landing :is(h1, h2, h3, h4) { overflow-wrap: break-word; }
+.fl-landing .nav-cta summary { height: 36px; border-color: var(--fl-rule-2); }
+.fl-landing .nav-cta summary span { display: none; }
+
+/* The language's own UI font (see layout.tsx); English keeps the brand stack. */
+html:not([lang="en"]) .fl-landing {
+  --fl-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --fl-mono: var(--font-geist-mono), var(--fl-sans);
+}
+html[data-locale-font] .fl-landing { --fl-sans: var(--font-geist-sans), var(--font-locale); }
+/* The mono font has none of these letters. */
+html:not([lang="en"]) .fl-landing:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn)) { --fl-mono: var(--font-sans), ui-sans-serif, system-ui, sans-serif; }
+
+/* The English line breaks fit the full size; most other languages need more letters. */
+html:not([lang="en"]) .fl-landing .display-xl { font-size: clamp(40px, 5vw, 74px); text-wrap: balance; }
+html:not([lang="en"]) .fl-landing .display-l { text-wrap: balance; }
+
+/* The display serif has Latin letters only, and these scripts have no italic. */
+.fl-landing:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn), :lang(ru), :lang(zh), :lang(ja), :lang(ko)) em {
+  font-family: var(--fl-sans);
+  font-style: normal;
+}
+
+/* Joined scripts: letter-spacing pulls the letters apart, and their marks need room. */
+.fl-landing.fl-landing:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn)) * { letter-spacing: 0; }
+.fl-landing:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn)) :is(.display-xl, .display-l) { line-height: 1.3; }
+.fl-landing:is(:lang(zh), :lang(ja), :lang(ko)) :is(.display-xl, .display-l) { line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* Arrows point along the reading direction. */
+[dir="rtl"] .fl-landing .arr { display: inline-block; transform: scaleX(-1); }
+
+@media (max-width: 560px) {
+  .fl-landing { --fl-gutter: 20px; }
+  .fl-landing .nav-inner { gap: 12px; }
+  .fl-landing .nav-cta { gap: 8px; }
+  .fl-landing .nav-cta .btn { padding: 0 11px; }
+  .fl-landing .nav-cta .arr { display: none; }
+  html:not([lang="en"]) .fl-landing .fl-nav .logo-word { display: none; }
+  html:not([lang="en"]) .fl-landing .display-xl { font-size: 40px; hyphens: auto; }
+  html:not([lang="en"]) .fl-landing .display-l { font-size: 32px; hyphens: auto; }
 }

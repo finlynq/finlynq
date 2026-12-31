@@ -40,6 +40,15 @@ describe("message catalogs", () => {
     });
   }
 
+  it("flags changed rich-text tags and an apostrophe that would print a tag as text", () => {
+    const problem = (en: string, tr: string) => checkCatalog("fr", { k: tr }, { k: en }).map((p) => p.problem);
+    const en = "Open <b>Settings</b><br></br>now";
+    expect(problem(en, "Ouvrez <b>Réglages</b>")).toEqual([]); // a line break may go
+    expect(problem(en, "Ouvrez Réglages")).toEqual(["tags are [], English has [b]"]);
+    expect(problem(en, "Ouvrez <b>Réglages")[0]).toMatch(/<b> is not closed/);
+    expect(problem(en, "Ouvrez l'<b>app</b>")[0]).toMatch(/apostrophe right before a tag/);
+  });
+
   it("en.json itself has no problems", () => {
     expect(checkCatalog("en", read("en"), read("en"))).toEqual([]);
   });

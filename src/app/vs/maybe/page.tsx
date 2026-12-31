@@ -114,7 +114,7 @@ const content: VsPageContent = {
   migrationSteps: [
     "Export from Maybe or Sure. Use the CSV export of transactions and holdings, or your database export if you're self-hosting.",
     "Import into Finlynq at /import/reconcile. Review and edit each row; multi-currency, transfer pairs, and dedup are handled in staging, and you record holdings via the portfolio flow.",
-    "Connect Claude (or any MCP client) at /mcp. Paste the URL into Claude, then Customize, then Connectors; OAuth handles auth.",
+    "Connect your AI client. In Claude, open Customize, then Connectors, and pick Finlynq from the list; other MCP clients take the URL https://finlynq.com/mcp (or your self-host /mcp URL). OAuth handles auth.",
   ],
   faq: [
     {

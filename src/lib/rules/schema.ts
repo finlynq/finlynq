@@ -17,7 +17,7 @@
  *   carries only the destination account.
  *
  * See plan: pf-app/plan/finlynq-84-rules-v2.md
- * See living doc (post-ship): pf-app/docs/transaction-rules-v2.md
+ * User docs: docs/rules.md
  */
 import { z } from "zod";
 import { StringOp } from "@/lib/schemas/rule-primitives";

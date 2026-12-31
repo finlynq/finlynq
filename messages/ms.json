@@ -618,7 +618,12 @@
       "clash": "Anda sudah mempunyai “<b>{name}</b>”. Menamakan semula akan meletakkan kedua-duanya di bawah satu nama.",
       "addRules": "Juga namakan semula ini pada import akan datang",
       "addRulesHelp": "Menambah peraturan untuk setiap ejaan lama (Tetapan → Peraturan). Peraturan digunakan pada baris yang datang daripada sambungan bank dan penyata.",
-      "rename": "Namakan semula"
+      "rename": "Namakan semula",
+      "iconTitle": "Ikon penerima",
+      "iconDescription": "Dipaparkan di sebelah penerima ini pada transaksi anda.",
+      "iconHelp": "Diambil sekali dan disimpan secara disulitkan bersama data anda. Nama penerima tidak pernah dihantar ke mana-mana.",
+      "iconPlaceholder": "Laman web kedai, cth. example.com",
+      "setIconName": "Tetapkan ikon untuk {name}"
     },
     "twoFactor": {
       "qrLabel": "Kod QR untuk aplikasi pengesah anda",
@@ -2658,7 +2663,7 @@
             "desc": "Tambah transaksi sendiri, atau minta pembantu AI anda merekodkannya."
           }
         },
-        "demo": "Mahu melihat-lihat dengan data contoh dahulu? Log keluar dan pilih <b>One-click demo</b> di halaman log masuk. Demo ditetapkan semula setiap malam."
+        "demo": "Mahu melihat-lihat dengan data contoh dahulu? Log keluar dan pilih <b>Demo satu klik</b> di halaman log masuk. Demo ditetapkan semula setiap malam."
       },
       "mcp": {
         "title": "Sambungkan pembantu AI anda",
@@ -2667,8 +2672,9 @@
         "copy": "Salin",
         "copied": "Disalin!",
         "whereToPaste": "Tempat untuk menampalnya:",
-        "claude": "<b>Claude:</b> Settings → Connectors → Add custom connector",
-        "chatgpt": "<b>ChatGPT:</b> Settings → Apps → Advanced settings (hidupkan developer mode), kemudian Create app",
+        "claudeList": "<b>Claude:</b> Customize → Connectors → cari Finlynq (tidak perlu menampal URL)",
+        "claude": "<b>Claude:</b> Customize → Connectors → Add → Add custom connector",
+        "chatgpt": "<b>ChatGPT:</b> Plugins → + → Add custom MCP server",
         "gemini": "<b>Gemini:</b> Settings → Connected apps → Custom apps",
         "guide": "Langkah untuk Cursor, Gemini CLI dan lain-lain ada dalam <link>panduan sambungan</link>. Anda boleh melangkau ini dan menyambung kemudian dari bar sisi."
       },
@@ -2858,8 +2864,12 @@
         "amountPositive": "Jumlah mestilah nombor positif",
         "pickSourceHolding": "Pilih pegangan sumber — {account} ialah akaun pelaburan.",
         "pickDestHolding": "Pilih pegangan destinasi — {account} ialah akaun pelaburan.",
-        "investmentQuantity": "Kuantiti (unit) mestilah nombor positif untuk pindahan akaun pelaburan"
-      }
+        "investmentQuantity": "Kuantiti (unit) mestilah nombor positif untuk pindahan akaun pelaburan",
+        "splitsRemoveFailed": "Pecahan tidak dapat dibuang ({status})."
+      },
+      "removeSplits": "Buang pecahan",
+      "splitsRemovedOnSave": "Pecahan akan dibuang apabila anda menyimpan. Pecahkan semula transaksi ini untuk mengekalkannya.",
+      "tags": "Tag"
     },
     "table": {
       "splitBadge": "pecahan",
@@ -2887,7 +2897,11 @@
       "duplicate": "Duplikasi",
       "duplicateTransaction": "Duplikasi transaksi",
       "split": "Pecahkan",
-      "delete": "Padam"
+      "delete": "Padam",
+      "splitCount": "Pecahan ({count})",
+      "splitCountAria": "{count, plural, other {Dipecahkan kepada # bahagian}}",
+      "splitNoCategory": "Tiada kategori",
+      "splitPartOf": "daripada {total}"
     },
     "splitDialog": {
       "minRows": "Pecahan memerlukan sekurang-kurangnya 2 baris.",
@@ -3084,7 +3098,8 @@
       "summary": "{count, plural, other {# baris}} tiba melalui sambungan bank, import, peraturan Autopilot{mcp, select, yes { atau pembantu AI} other {}} sejak semakan terakhir anda, yang terbaharu dahulu. Mengedit baris juga menandakannya sebagai disemak.",
       "saveSettingError": "Tidak dapat menyimpan tetapan itu. Sila cuba lagi.",
       "includeMcp": "Sertakan baris yang ditambah oleh pembantu AI",
-      "markAllReviewed": "Tandakan semua disemak"
+      "markAllReviewed": "Tandakan semua disemak",
+      "assistantCount": "{count, plural, other {# daripada pembantu}}"
     },
     "deleteDialog": {
       "title": "Padam Transaksi",
@@ -4000,12 +4015,14 @@
         "group": "Kumpulan",
         "groupPlaceholder": "cth. Perumahan",
         "type": "Jenis",
-        "submit": "Tambah Kategori"
+        "submit": "Tambah Kategori",
+        "groupNew": "Kumpulan baharu…",
+        "groupNewName": "Nama kumpulan baharu"
       },
       "types": {
         "E": "Perbelanjaan",
         "I": "Pendapatan",
-        "R": "Penyesuaian"
+        "R": "Pindahan"
       },
       "aria": {
         "saveName": "Simpan nama kategori",
@@ -4024,6 +4041,17 @@
         "groupRequired": "Kumpulan diperlukan",
         "createShort": "Gagal mencipta",
         "create": "Gagal mencipta kategori"
+      },
+      "groupNote": {
+        "one": "Bajet anda mempunyai {group} sebagai satu baris, jadi wang kategori ini masuk ke dalam atau keluar daripada baris itu, termasuk bagi bulan-bulan lepas.",
+        "both": "Bajet anda mempunyai {first} dan {second} sebagai satu baris setiap satu, jadi wang kategori ini berpindah daripada satu baris ke baris yang lain, termasuk bagi bulan-bulan lepas.",
+        "unknown": "Jika bajet anda mempunyai mana-mana kumpulan ini sebagai satu baris, wang kategori ini masuk ke dalam atau keluar daripada baris itu, termasuk bagi bulan-bulan lepas."
+      },
+      "typeNote": {
+        "transactions": "Menukar kategori ini daripada {from} kepada {to} akan melibatkan {count, plural, other {kesemua # transaksi sedia adanya}} ({amount}).",
+        "unknown": "Menukar kategori ini daripada {from} kepada {to} akan melibatkan semua transaksi sedia adanya.",
+        "effect": "{type, select, I {Laporan dan bajet akan mengiranya sebagai pendapatan} E {Laporan dan bajet akan mengiranya sebagai perbelanjaan} other {Laporan dan bajet tidak lagi mengiranya sebagai pendapatan atau perbelanjaan}}, termasuk bagi bulan-bulan lepas.",
+        "budget": "{type, select, R {Bajetnya tidak lagi digunakan; ia akan kembali jika anda menukar semula jenisnya.} other {Jumlah bajetnya dikekalkan.}}"
       }
     },
     "backfill": {
@@ -6571,6 +6599,658 @@
       "additionalTax": "Tambahan Cukai Tahunan",
       "incomeIncrease": "Kenaikan Pendapatan Tahunan",
       "empty": "Masukkan butiran pendapatan dan klik Kira Kesan"
+    }
+  },
+  "siteShared": {
+    "consent": {
+      "label": "Kuki analitik",
+      "text": "Kami menggunakan Google Analytics pada halaman pemasaran awam untuk mengetahui artikel mana yang membawa pelawat ke sini. Kami tidak menggunakan sebarang analitik di dalam aplikasi itu sendiri, dan kami tidak pernah menjual data anda. Anda boleh menolak di bawah dan halaman ini tetap berfungsi seperti biasa. <a>Dasar privasi</a>.",
+      "decline": "Tolak",
+      "accept": "Terima"
+    },
+    "stores": {
+      "appleLabel": "Muat turun Finlynq di App Store",
+      "appleSmall": "Muat turun di",
+      "googleLabel": "Dapatkan Finlynq di Google Play",
+      "googleSmall": "Dapatkan di"
+    }
+  },
+  "site": {
+    "chrome": {
+      "back": "Kembali",
+      "language": "Bahasa",
+      "chooseLanguage": "Pilih bahasa",
+      "englishOnly": "dalam bahasa Inggeris",
+      "suggest": "Halaman ini juga tersedia dalam Bahasa Melayu.",
+      "suggestAction": "Lihat dalam Bahasa Melayu",
+      "dismiss": "Tutup"
+    },
+    "meta": {
+      "landing": {
+        "title": "Finlynq: kewangan peribadi sumber terbuka, pelayan MCP",
+        "description": "Kewangan peribadi sumber terbuka (AGPL v3) dengan pelayan MCP terbina dalam. Jejaki wang anda, kemudian tanya Claude dalam bahasa harian.",
+        "ogTitle": "Finlynq: jejaki wang di sini, analisis di mana-mana",
+        "ogDescription": "Kewangan peribadi sumber terbuka dengan pelayan MCP terbina dalam. Sambungkan Claude, Cursor atau mana-mana pembantu AI. Penyulitan sampul bagi setiap pengguna. Hos sendiri atau awan percuma.",
+        "twitterTitle": "Finlynq: jejaki wang di sini, analisis di mana-mana",
+        "twitterDescription": "Kewangan peribadi sumber terbuka dengan pelayan MCP terbina dalam. Sambungkan mana-mana pembantu AI. Hos sendiri atau awan percuma."
+      },
+      "cloud": {
+        "title": "Awan Finlynq: kewangan peribadi terurus percuma dengan MCP",
+        "description": "Log masuk atau daftar untuk awan terurus Finlynq yang percuma. Kod sama seperti edisi hos sendiri, dengan pelayan MCP dan penyulitan setiap pengguna.",
+        "ogTitle": "Awan Finlynq: kewangan peribadi terurus percuma",
+        "ogDescription": "Finlynq terurus secara percuma, tiada infrastruktur untuk diuruskan. Cirinya sama seperti versi hos sendiri, serta pelayan MCP terbina dalam.",
+        "twitterTitle": "Awan Finlynq: kewangan peribadi terurus percuma",
+        "twitterDescription": "Finlynq terurus percuma dengan pelayan MCP terbina dalam dan penyulitan sampul bagi setiap pengguna."
+      },
+      "selfHosted": {
+        "title": "Hos sendiri Finlynq: Docker Compose dan pelayan MCP",
+        "description": "Hos sendiri Finlynq dengan Docker Compose. Kod sama seperti versi awan: pelayan MCP, penyulitan sampul, PostgreSQL. AGPL v3, tiada yuran lesen.",
+        "ogTitle": "Hos sendiri Finlynq dengan Docker",
+        "ogDescription": "Jalankan aplikasi kewangan peribadi sumber terbuka yang mengutamakan MCP pada perkakasan anda sendiri. Docker Compose + PostgreSQL. Tiada yuran lesen.",
+        "twitterTitle": "Hos sendiri Finlynq dengan Docker",
+        "twitterDescription": "Kewangan peribadi sumber terbuka yang mengutamakan MCP, pada perkakasan anda sendiri. Docker Compose + PostgreSQL."
+      },
+      "guide": {
+        "title": "Panduan MCP Finlynq: sambung Claude, Cursor & Windsurf",
+        "description": "Sambungkan pelayan MCP Finlynq kepada Claude, Cursor atau mana-mana klien MCP melalui OAuth 2.1, kunci Bearer atau stdio. {http} alat HTTP / {stdio} stdio.",
+        "ogTitle": "Panduan MCP Finlynq: sambungkan mana-mana pembantu AI kepada kewangan anda",
+        "ogDescription": "Sediakan pelayan MCP Finlynq dalam Claude, ChatGPT, Gemini, Cursor, Windsurf dan banyak lagi. OAuth 2.1, kunci Bearer atau stdio.",
+        "twitterTitle": "Panduan MCP Finlynq",
+        "twitterDescription": "Sambungkan Claude, ChatGPT, Gemini, Cursor, Windsurf dan banyak lagi kepada data kewangan Finlynq anda."
+      }
+    },
+    "landing": {
+      "nav": {
+        "home": "Laman utama Finlynq",
+        "primary": "Utama",
+        "features": "Ciri",
+        "how": "Cara ia berfungsi",
+        "privacy": "Privasi",
+        "roadmap": "Hala tuju",
+        "pricing": "Harga",
+        "compare": "Bandingkan",
+        "guide": "Panduan MCP",
+        "login": "Log masuk",
+        "signup": "Daftar"
+      },
+      "hero": {
+        "tools": "{http} alat HTTP / {stdio} alat stdio · Claude · ChatGPT · Gemini · Cursor · Windsurf · Cline",
+        "mobileTag": "MUDAH ALIH",
+        "mobile": "Kini di iOS dan Android",
+        "title": "Wang anda,<br></br> <em>difahami</em> oleh<br></br> AI pilihan anda.",
+        "lede": "Disulitkan, peribadi dan milik anda. Sambungkan bank, tambah Claude atau Cursor, dan tanya tentang kewangan anda dalam bahasa harian.",
+        "tagline": "Guna awan kami secara percuma, atau hos sendiri dengan Docker. Cirinya sama sahaja.",
+        "ctaCloud": "Cuba versi awan",
+        "ctaDemo": "Cuba demo (1 klik)",
+        "ctaSelfHost": "Hos sendiri dengan Docker",
+        "metaTools": "Alat MCP (HTTP)",
+        "metaEncryption": "Penyulitan",
+        "metaFormats": "Format import",
+        "metaOpenSource": "Sumber terbuka"
+      },
+      "chart": {
+        "netWorth": "NILAI BERSIH",
+        "portfolio": "PORTFOLIO",
+        "spendMtd": "BELANJA BULAN INI",
+        "savingsRate": "KADAR SIMPANAN",
+        "fireTarget": "SASARAN FIRE",
+        "title": "Nilai bersih · 12 bulan lepas",
+        "all": "SEMUA",
+        "paycheck": "Gaji",
+        "cash": "Tunai",
+        "investments": "Pelaburan",
+        "liabilities": "Liabiliti"
+      },
+      "features": {
+        "tag": "Ciri",
+        "title": "Semua yang anda perlukan<br></br> untuk <em>menguasai</em> kewangan.",
+        "lede": "Set lengkap: bajet, portfolio, matlamat, pinjaman dan soal jawab berkuasa AI. Tiada papan pemuka yang perlu dijaga setiap masa, melainkan anda memang mahukannya.",
+        "ai": {
+          "idx": "BERTERASKAN AI",
+          "title": "Berbual dengan wang anda dalam bahasa harian.",
+          "desc": "Sambungkan Claude, Cursor atau mana-mana klien MCP. Atau terus guna sembang AI dalam aplikasi, tanpa sebarang persediaan. Semuanya {http} alat HTTP / {stdio} alat stdio. Tanya soalan, dapatkan carta dan jawapan sebenar. Tiada eksport khas, tiada alat BI."
+        },
+        "import": {
+          "idx": "IMPORT",
+          "title": "Sambungkan bank, atau lepaskan fail.",
+          "desc": "Pautkan bank anda supaya transaksi masuk secara automatik, atau import CSV, Excel, OFX, QFX dan PDF. Finlynq mengingati cara anda memetakan lajur dan menyimpannya sebagai templat, jadi import seterusnya hanya satu klik.",
+          "mapped": "dipetakan"
+        },
+        "budgets": {
+          "idx": "BAJET",
+          "title": "Bajet sampul, bakinya dibawa ke hadapan.",
+          "desc": "Sampul bulanan yang bakinya dibawa ke bulan seterusnya. Ketahui dengan tepat baki untuk Barangan dapur, Makan di luar atau Percutian sebelum anda leret kad.",
+          "groceries": "BARANGAN DAPUR",
+          "dining": "MAKAN DI LUAR"
+        },
+        "portfolio": {
+          "idx": "PORTFOLIO",
+          "title": "Pegangan, pulangan, penanda aras.",
+          "desc": "Harga langsung, XIRR, perbandingan dengan SPX/QQQ/VTI, kos asas mengikut lot dengan untung direalisasi yang mengambil kira kadar pertukaran, serta penjejakan ruang caruman RRSP/TFSA/RESP. Dibina untuk orang yang benar-benar menjejaki wang mereka, bukan sekadar memandangnya."
+        },
+        "fire": {
+          "idx": "FIRE",
+          "title": "Unjurkan angka kebebasan anda.",
+          "desc": "Simulasi Monte Carlo, senario kadar simpanan dan sasaran FIRE yang realistik. Lihat bila anda boleh berhenti bekerja, dan apa yang benar-benar mampu mengubah tarikhnya.",
+          "year": "TAHUN FI"
+        },
+        "privacy": {
+          "idx": "PRIVASI",
+          "title": "Hos sendiri. Atau tidak perlu.",
+          "desc": "Jalankan pada Mac, homelab atau awan kami. Cirinya sama sahaja. Penyulitan sampul bagi setiap pengguna (AES-256-GCM, kunci terbitan scrypt), dan DEK anda hanya berada dalam memori semasa anda log masuk."
+        }
+      },
+      "steps": {
+        "tag": "Cara ia berfungsi",
+        "title": "Tiga langkah dari daftar<br></br> hingga <em>bertanya</em> kepada AI.",
+        "lede": "Dari kosong hingga “berapa saya belanja makan di luar pada Q3?” dalam masa kurang lima minit. Tiada konfigurasi, tiada pening kepala soal integrasi.",
+        "step": "Langkah {n}",
+        "one": {
+          "title": "Bawa masuk transaksi anda.",
+          "desc": "Sambungkan bank anda supaya transaksi masuk secara automatik, atau muat naik CSV atau OFX. Finlynq mengingati lajur anda, jadi setiap import selepas yang pertama hanya satu klik."
+        },
+        "two": {
+          "title": "Sambungkan AI anda.",
+          "desc": "Tambah Finlynq sebagai pelayan MCP dalam Claude Desktop, Cursor atau mana-mana klien yang serasi. Tidak sampai 60 saat."
+        },
+        "three": {
+          "title": "Tanya apa sahaja.",
+          "desc": "“Bajet saya masih di landasan?” “Berapa nilai bersih saya?” “Ada caj yang pelik?” Tanya sahaja."
+        }
+      },
+      "mcp": {
+        "tag": "Pelayan MCP · Disertakan",
+        "title": "Pembantu anda bertemu<br></br> <em>kewangan</em> anda.",
+        "lede": "Pelayan MCP terbina dalam menyediakan {http} alat kewangan melalui HTTP ({stdio} melalui stdio) kepada mana-mana klien yang serasi menerusi OAuth 2.1 + DCR. Tiada kod khas, tiada eksport yang mudah rosak, tak perlu eksport ke hamparan dan kemudian salin ke dalam prom.",
+        "connected": "disambungkan",
+        "askGroceries": "Berapa saya belanja untuk barangan dapur bulan lepas?",
+        "ansGroceries": "<n>$312.40</n> <m>naik</m> <p>8%</p> <m>berbanding Oktober</m>",
+        "askBudgets": "Bajet saya bulan ini masih di landasan?",
+        "ansBudgets": "<n>3 daripada 8</n> <m>kategori dalam bajet</m>",
+        "askNetWorth": "Berapa nilai bersih saya sekarang?",
+        "ansNetWorth": "<n>$84,210</n> <m>naik</m> <p>$1,240</p> <m>bulan ini</m>",
+        "askUnusual": "Tunjukkan transaksi luar biasa baru-baru ini.",
+        "ansUnusual": "<n>2 anomali</n> <m>dalam 30 hari lepas</m>",
+        "tool1": "Pertanyaan baki & transaksi, baca sahaja",
+        "tool2": "Cipta, edit dan bawa bajet ke hadapan",
+        "tool3": "Pegangan portfolio dengan harga langsung",
+        "tool4": "Peraturan pengkategorian transaksi",
+        "tool5": "Pengesanan anomali & pendua",
+        "tool6": "Penjejakan matlamat dan unjuran",
+        "tool7": "Pengangkutan Streamable HTTP + stdio",
+        "tool8": "Menjawab dengan carta & data berstruktur",
+        "read": "BACA",
+        "write": "TULIS",
+        "proto": "PROTO",
+        "format": "FMT",
+        "ctaStart": "Mula sekarang",
+        "ctaDemo": "Cuba demo langsung (tanpa daftar)",
+        "ctaGuide": "Lihat panduan MCP",
+        "ctaCatalog": "Katalog alat penuh"
+      },
+      "privacy": {
+        "tag": "Privasi Didahulukan",
+        "title": "Zero-knowledge.<br></br> Peribadi secara <em>matematik</em>.",
+        "lede": "Data kewangan anda* disulitkan dengan kata laluan anda sebelum ia menyentuh mana-mana pelayan. Kami membinanya supaya kami tidak boleh membacanya. Itu bukan dakwaan pemasaran, itu dakwaan matematik.",
+        "node1": "Kata laluan anda",
+        "node2": "Terbitkan kunci (scrypt)",
+        "node3": "Balut DEK anda",
+        "node4": "AES-256-GCM semasa disimpan",
+        "tile1": {
+          "title": "Penyulitan AES-256.",
+          "desc": "Piawaian yang sama digunakan oleh bank dan kerajaan. Semuanya disulitkan sebelum menyentuh storan, semasa dihantar dan semasa disimpan."
+        },
+        "tile2": {
+          "title": "Kata laluan anda ialah kuncinya.",
+          "desc": "Kunci penyulitan anda diterbitkan daripada kata laluan melalui scrypt yang memerlukan banyak memori (PBKDF2 juga membalut frasa laluan pilihan untuk eksport sandaran). Finlynq tidak pernah melihat frasa laluan atau data teks biasa anda*."
+        },
+        "tile3": {
+          "title": "Seni bina zero-knowledge.",
+          "desc": "Kami tidak boleh melihat transaksi, baki atau akaun anda.* Dari segi matematik, mustahil untuk membaca data anda tanpa kata laluan anda."
+        },
+        "tile4": {
+          "title": "Hos sendiri percuma, selamanya.",
+          "desc": "Tak percaya awan? Jalankan keseluruhan aplikasi pada perkakasan anda sendiri. Semua cirinya sama, tiada yuran lesen, tiada data yang keluar."
+        },
+        "disclaimer": "Jumlah angka, tarikh dan ID unik disimpan tanpa penyulitan kerana pangkalan data memerlukannya untuk berfungsi (jumlah, isihan, cantuman, indeks). Yang lain semuanya (nama peniaga, nama akaun, penerima, nota, tag dan kategori) disulitkan dengan kunci yang diterbitkan hanya daripada kata laluan anda. Baca <writeup>penerangan dalam bahasa mudah</writeup> atau <design>reka bentuk penyulitan penuh</design>."
+      },
+      "roadmap": {
+        "tag": "Hala tuju",
+        "title": "Ke mana kami<br></br> <em>menuju</em> selepas ini.",
+        "lede": "Apa yang sudah ada, apa yang sedang dibina dan apa yang akan datang. Ini hala tuju, bukan janji. Lagipun, Finlynq memang sumber terbuka.",
+        "live": {
+          "label": "Sudah ada",
+          "desc": "Kewangan yang disulitkan, pelayan MCP terbina dalam untuk mana-mana AI, aplikasi natif iOS dan Android, sambungan bank terus, portfolio pelbagai mata wang, bajet, import, dan aplikasi dalam {languages} bahasa."
+        },
+        "building": {
+          "label": "Sedang dibina",
+          "desc": "Sambungan broker automatik dan pembantu AI dalam aplikasi."
+        },
+        "next": {
+          "label": "Seterusnya",
+          "desc": "OCR resit, pengkategorian lebih pintar, bajet dan pelaburan yang lebih mendalam, pelunasan hutang, perancangan persaraan, alat cukai dan papan pemuka tersuai."
+        },
+        "exploring": {
+          "label": "Sedang diteroka",
+          "desc": "Perancangan persaraan penuh, pemberitahuan, alat untuk pekerja bebas dan perkongsian isi rumah."
+        },
+        "cta": "Lihat hala tuju penuh"
+      },
+      "pricing": {
+        "tag": "Harga",
+        "title": "<em>Percuma.</em> Semua ciri.<br></br> Tiada paywall. Selamanya.",
+        "lede": "Finlynq ialah sumber terbuka di bawah AGPL v3. Hos sendiri atau awan, aplikasinya sama. Jika ia berguna, pertimbangkan untuk menaja pembangunannya.",
+        "eyebrow": "PERCUMA SELAMANYA · SEMUA CIRI",
+        "included": "Semuanya disertakan.",
+        "perMonth": "/ BLN",
+        "feat1": "{http} alat MCP (HTTP) · {stdio} (stdio), baca & tulis",
+        "feat2": "Penyulitan sampul AES-256-GCM bagi setiap pengguna · pengendali tidak boleh menyahsulit",
+        "feat3": "Sembang AI dalam aplikasi, tanpa perlu menyediakan klien MCP",
+        "feat4": "Aplikasi natif iOS dan Android, tersedia sekarang",
+        "feat5": "Sambungan bank terus, serta import CSV, Excel, OFX/QFX, PDF dan e-mel",
+        "feat6": "Penjejakan ruang caruman RRSP, TFSA, RESP (had CRA)",
+        "feat7": "Kos asas portfolio mengikut lot · dividen · mengambil kira kadar pertukaran",
+        "feat8": "Ramalan aliran tunai · pengesanan anomali perbelanjaan",
+        "feat9": "Enjin peraturan · bajet · matlamat · pinjaman · langganan",
+        "feat10": "Hos sendiri atau awan terurus, cirinya sama sahaja",
+        "feat11": "REST API + MCP (HTTP dan stdio · OAuth 2.1 + DCR)",
+        "ctaStart": "Mula secara percuma",
+        "ctaSelfHost": "Panduan hos sendiri"
+      },
+      "cta": {
+        "eyebrow": "MULA HARI INI",
+        "title": "<em>Akhirnya</em>, faham<br></br> kewangan anda.",
+        "github": "Lihat di GitHub",
+        "fact1": {
+          "title": "BERLESEN",
+          "desc": "AGPL v3, sumber terbuka selamanya"
+        },
+        "fact2": {
+          "title": "DISULITKAN",
+          "desc": "Penyulitan sampul AES-256-GCM. DEK milik anda, bukan kami."
+        },
+        "fact3": {
+          "title": "MUDAH DIBAWA",
+          "desc": "Eksport seluruh akaun anda sebagai sandaran pada bila-bila masa."
+        },
+        "fact4": {
+          "title": "TIADA IKATAN",
+          "desc": "Hos sendiri dalam Docker. Aplikasi sama, ciri sama."
+        }
+      },
+      "footer": {
+        "blurb": "Aplikasi kewangan peribadi yang dibina untuk era AI. Disulitkan, peribadi dan milik anda.",
+        "product": "Produk",
+        "about": "Apa itu Finlynq?",
+        "apiGuide": "Panduan MCP & API",
+        "releases": "Keluaran",
+        "glossary": "Glosari",
+        "blog": "Blog",
+        "hosting": "Pengehosan",
+        "cloud": "Awan (percuma)",
+        "selfHosted": "Hos sendiri",
+        "docker": "Imej Docker",
+        "allComparisons": "Semua perbandingan",
+        "vs": "Finlynq lwn {name}",
+        "community": "Komuniti",
+        "discussions": "Perbincangan",
+        "terms": "Terma",
+        "rights": "© {year} Finlynq · Hak cipta terpelihara.",
+        "mcpPowered": "Dikuasakan oleh MCP"
+      }
+    },
+    "selfHosted": {
+      "title": "Persediaan Hos Sendiri",
+      "intro": "Jalankan Finlynq pada infrastruktur anda sendiri. Aplikasi dan PostgreSQL kedua-duanya berjalan dalam Docker, dan medan sensitif disulitkan semasa disimpan dengan kunci bagi setiap pengguna yang diterbitkan daripada kata laluan akaun anda.",
+      "quickStart": "Mula Pantas dengan Docker Compose",
+      "thenOpen": "Kemudian buka <c>http://localhost:3000</c> dan daftarkan akaun anda. Satu perkara dahulu: tukar kata laluan lalai PostgreSQL dan <c>PF_JWT_SECRET</c> sebelum anda mendedahkan kontena kepada apa-apa selain localhost.",
+      "whatYouGet": "Apa yang Anda Dapat",
+      "get1": "Docker Compose yang serba lengkap. Hanya aplikasi dan PostgreSQL, tiada perkhidmatan luar",
+      "get2": "Penyulitan sampul pada medan teks transaksi (penerima, nota, tag, pegangan)",
+      "get3": "Pelayan MCP untuk menyambungkan pembantu AI (Claude, dsb.)",
+      "get4": "Migrasi skema automatik apabila kontena dimulakan",
+      "envVars": "Pemboleh Ubah Persekitaran",
+      "envDatabase": "<c>DATABASE_URL</c> ialah rentetan sambungan PostgreSQL anda (wajib)",
+      "envJwt": "<c>PF_JWT_SECRET</c> ialah rahsia tandatangan JWT, entropi sekurang-kurangnya 32 aksara (wajib)",
+      "envPepper": "<c>PF_PEPPER</c> digunakan sebagai pepper kata laluan scrypt, sekurang-kurangnya 32 aksara (wajib dalam produksi)",
+      "envStaging": "<c>PF_STAGING_KEY</c> membalut transaksi daripada e-mel yang masih dalam pementasan, sekurang-kurangnya 32 aksara (wajib dalam produksi)",
+      "envPort": "<c>PORT</c> menetapkan port pelayan (lalai <c>3000</c>)",
+      "security": "<b>Nota keselamatan:</b> DEK untuk penyulitan sampul diterbitkan daripada kata laluan akaun anda melalui scrypt. Jika anda lupa kata laluan, proses tetapan semula akan memadamkan data anda dan mencipta DEK baharu. Tiada pintu belakang. Jadi, buat sandaran data anda dari semasa ke semasa melalui panel Tetapan → Privasi & Sandaran."
+    },
+    "signIn": {
+      "titleRegister": "Cipta akaun Finlynq percuma anda",
+      "titleForgot": "Tetapkan semula kata laluan anda",
+      "titleLogin": "Selamat kembali",
+      "introRegister": "Daftar untuk menjejaki wang anda di sini dan menganalisisnya di mana-mana. Data anda mengikuti anda ke mana-mana peranti.",
+      "introForgot": "Masukkan e-mel akaun anda dan kami akan menghantar pautan untuk menetapkan kata laluan baharu.",
+      "introLogin": "Log masuk ke akaun anda. Data anda mengikuti anda ke mana-mana peranti.",
+      "freeForever": "Percuma selamanya. AGPL v3. Disulitkan dengan kata laluan anda.",
+      "registrationClosed": "Pendaftaran dimatikan pada pelayan ini. Minta akaun daripada pentadbirnya.",
+      "resetDone": "Kata laluan anda telah ditetapkan semula. Log masuk dengan kata laluan baharu untuk bermula semula.",
+      "sessionLocked": "Sesi anda dikunci selepas tempoh tidak aktif. Log masuk semula untuk membuka kunci data anda.",
+      "mfaTitle": "Pengesahan Dua Faktor",
+      "mfaRecoveryHelp": "Masukkan salah satu kod pemulihan anda. Setiap kod hanya boleh digunakan sekali.",
+      "mfaCodeHelp": "Masukkan kod 6 digit daripada aplikasi pengesah anda.",
+      "mfaRecoveryLabel": "Kod pemulihan",
+      "mfaCodeLabel": "Kod pengesah",
+      "mfaUseCode": "Gunakan kod pengesah",
+      "mfaUseRecovery": "Gunakan kod pemulihan sebaliknya",
+      "verifying": "Mengesahkan...",
+      "verify": "Sahkan",
+      "demoPrefilled": "Maklumat log masuk demo sudah diisi. Klik sahaja <b>Log masuk</b> untuk masuk ke demo awam. Data ditetapkan semula setiap malam.",
+      "signIn": "Log masuk",
+      "createAccount": "Cipta Akaun",
+      "signingIn": "Sedang log masuk...",
+      "creatingAccount": "Mencipta akaun...",
+      "displayName": "Nama Paparan",
+      "displayNamePlaceholder": "Nama anda (pilihan)",
+      "username": "Nama pengguna",
+      "usernamePlaceholder": "cth. cool-dragon-99 atau anon@madeup.fake",
+      "usernameHelp": "3 hingga 254 aksara. Huruf, digit dan <c>. @ + _ -</c>. Pilih nama yang menyembunyikan identiti anda sekiranya data anda bocor.",
+      "checking": "Menyemak…",
+      "available": "Boleh digunakan",
+      "unavailable": "Tidak boleh digunakan",
+      "identifier": "Nama pengguna atau e-mel",
+      "identifierPlaceholder": "nama pengguna atau anda@example.com",
+      "email": "E-mel",
+      "optional": "(pilihan)",
+      "emailHelp": "Digunakan hanya untuk menetapkan semula kata laluan. Biarkan kosong untuk zero-knowledge sepenuhnya, tetapi anda tidak akan ada cara untuk memulihkan kata laluan yang dilupakan.",
+      "password": "Kata laluan",
+      "forgot": "Lupa kata laluan?",
+      "passwordPlaceholderNew": "Sekurang-kurangnya 12 aksara",
+      "passwordPlaceholder": "Kata laluan anda",
+      "acknowledge": "Saya faham. Finlynq menyulitkan semuanya dengan kata laluan saya, dan tiada kunci pemulihan. Jika saya terlupa kata laluan, saya akan kehilangan semua data saya. Tanpa e-mel, saya juga langsung tidak boleh menetapkan semula kata laluan.",
+      "passkeyButton": "Log masuk dengan kunci laluan",
+      "passkeyNeedsPassword": "Kunci laluan anda telah disahkan. Masukkan kata laluan sekali untuk membuka kunci data anda pada pelayar ini; selepas itu, kunci laluan sahaja sudah memadai di sini.",
+      "justLooking": "Sekadar melihat-lihat? <demo>Demo satu klik</demo>. Tanpa daftar, ditetapkan semula setiap malam.",
+      "forgotForm": {
+        "sentTitle": "Semak e-mel anda",
+        "sentMessage": "Jika akaun dengan e-mel itu wujud, pautan untuk menetapkan semula kata laluan telah dihantar.",
+        "sentHelp": "Pautan ini sah selama satu jam. Jika tiada apa-apa yang tiba, semak folder spam atau minta pautan baharu.",
+        "back": "Kembali ke log masuk",
+        "warning": "Finlynq menyulitkan data anda dengan kata laluan anda, jadi tiada sesiapa pun (termasuk kami) yang boleh memulihkannya. Menetapkan semula kata laluan akan <b>memadamkan semua yang ada dalam akaun anda</b> dan anda bermula semula dengan nama pengguna dan e-mel yang sama. Jika anda masih boleh log masuk, tukar sahaja kata laluan anda dalam Tetapan.",
+        "emailHelp": "E-mel yang anda berikan semasa mendaftar. Akaun yang dicipta dengan nama pengguna sahaja tanpa e-mel tidak boleh ditetapkan semula atau dipulihkan; cipta akaun baharu.",
+        "sending": "Menghantar...",
+        "send": "Hantar pautan tetapan semula"
+      },
+      "errors": {
+        "generic": "Berlaku ralat. Sila cuba lagi.",
+        "loginFailed": "Log masuk gagal",
+        "badCredentials": "Nama pengguna atau kata laluan tidak sah.",
+        "tooManyAttempts": "Terlalu banyak percubaan. Sila cuba lagi kemudian.",
+        "unlockFailed": "Tidak dapat membuka kunci data anda yang disulitkan. Sila hubungi pasukan sokongan.",
+        "verificationFailed": "Pengesahan gagal",
+        "badCode": "Kod pengesahan tidak sah.",
+        "tooManyCodes": "Terlalu banyak kod pengesahan yang salah. Sila log masuk semula.",
+        "signInExpired": "Proses log masuk ini telah tamat tempoh. Sila log masuk semula.",
+        "registrationFailed": "Pendaftaran gagal",
+        "needAcknowledge": "Tanpa e-mel, anda tiada cara untuk memulihkan kata laluan yang dilupakan. Tandakan kotak perakuan untuk meneruskan.",
+        "usernameFormat": "Nama pengguna mestilah 3–254 aksara dan hanya mengandungi huruf kecil, digit, '.', '@', '+', '_' atau '-'.",
+        "usernameReserved": "Nama pengguna ini dikhaskan.",
+        "usernameTaken": "Nama pengguna itu sudah diambil.",
+        "emailTaken": "Akaun dengan e-mel ini sudah wujud.",
+        "passkeyCancelled": "Gesaan kunci laluan dibatalkan.",
+        "passkeyFailed": "Log masuk dengan kunci laluan tidak berjaya. Cuba lagi, atau log masuk dengan kata laluan anda.",
+        "resetFailed": "Tidak dapat menghantar e-mel tetapan semula. Sila cuba lagi.",
+        "passwordShort": "Kata laluan mestilah sekurang-kurangnya 12 aksara",
+        "passwordWeak": "Kata laluan itu terlalu lemah. Gabungkan sekurang-kurangnya 3 daripada: huruf kecil, huruf besar, digit, simbol.",
+        "invalidEmail": "Alamat e-mel tidak sah"
+      }
+    },
+    "guide": {
+      "title": "Sambungkan AI Anda",
+      "subtitle": "Tanya Claude, ChatGPT, Gemini, Cursor, Windsurf atau mana-mana klien MCP tentang kewangan anda.",
+      "status": {
+        "checking": "Menyemak pelayan MCP…",
+        "connected": "Pelayan MCP sedang berjalan, sedia untuk disambungkan",
+        "disconnected": "Pelayan MCP tidak dapat dihubungi. Adakah aplikasi sedang berjalan?"
+      },
+      "setup": "Arahan Persediaan",
+      "customTab": "LLM Tersuai / Setempat",
+      "clickToCopy": "Klik untuk menyalin",
+      "clickToCopyPrompt": "Klik untuk menyalin prom",
+      "copyToClipboard": "Salin ke papan klip",
+      "youreConnected": "Anda sudah disambungkan!",
+      "fields": {
+        "name": "Nama",
+        "serverUrl": "URL pelayan",
+        "signIn": "Log masuk",
+        "signInHelp": "Kekalkan apa yang dikesan oleh Claude; OAuth menguruskannya",
+        "connectionUrl": "Sambungan (URL pelayan)",
+        "authentication": "Pengesahan",
+        "oauthNoKey": "OAuth, tiada kunci API untuk ditampal"
+      },
+      "claude": {
+        "easyTitle": "Cara paling mudah untuk menyambung",
+        "easyText": "Tiada fail konfigurasi, tiada kunci API untuk ditampal. Klik, log masuk dan beri kebenaran sahaja. Siap dalam masa kurang seminit. Sambung sekali dan ia berfungsi di claude.ai, dalam aplikasi desktop Claude serta aplikasi Claude untuk iOS / Android.",
+        "openTitle": "Buka senarai penyambung Claude",
+        "openText": "Pergi ke <a>claude.ai/customize/connectors</a>, atau pilih <b>Customize → Connectors</b> dalam aplikasi Claude. Jika bar sisi menunjukkan <b>Plugins</b>, buka yang itu.",
+        "customTitle": "Pilih Add, kemudian Add custom connector",
+        "customText": "Entri Finlynq dalam senarai Claude bersambung ke finlynq.com, jadi pelayan anda sendiri ditambah melalui URL-nya. Claude mesti boleh menghubunginya dari internet melalui HTTPS.",
+        "detailsTitle": "Isi butiran penyambung",
+        "addConnect": "Klik <b>Add</b>, kemudian <b>Connect</b>",
+        "approve": "Finlynq membuka halaman kebenaran. Log masuk jika diminta, kemudian klik <b>Allow</b> untuk memberikan akses.",
+        "searchTitle": "Cari Finlynq dan buka",
+        "searchText": "Finlynq ada dalam senarai penyambung Claude, jadi tiada URL yang perlu ditampal.",
+        "cantFind": "Tak jumpa dalam senarai?",
+        "cantFindText": "Pada halaman yang sama, pilih <b>Add</b>, kemudian <b>Add custom connector</b>, dan masukkan:",
+        "connectTitle": "Klik <b>Connect to Claude</b> (atau <b>Add</b>)",
+        "teamNote": "Bagi pelan Claude Team atau Enterprise, pemilik organisasi perlu menambah Finlynq terlebih dahulu.",
+        "connectedText": "Alat Finlynq kini tersedia dalam setiap perbualan Claude. Cuba salah satu daripada ini:",
+        "tryPerformance": "Tunjukkan prestasi portfolio pelaburan saya",
+        "tryRecord": "Rekodkan transaksi Starbucks $45 semalam",
+        "tryNetWorth": "Berapa nilai bersih saya sekarang?",
+        "privacy": "<b>Nota privasi:</b> Claude Web menggunakan OAuth 2.1, jadi frasa laluan Finlynq dan data kewangan anda tidak pernah dikongsi dengan Anthropic. Hanya respons alat (hasil pertanyaan) yang melalui pelayan Claude."
+      },
+      "desktop": {
+        "introTitle": "Satu baris, kemudian OAuth dalam pelayar",
+        "introText": "Penyambung yang anda tambah melalui langkah Claude Web turut berfungsi dalam aplikasi desktop, jadi mulakan di situ. Gunakan fail konfigurasi ini untuk pelayan yang tidak dapat dihubungi Claude dari internet, contohnya pelayan dalam rangkaian rumah anda: aplikasi menjalankan <c>mcp-remote</c>, yang menghubungkannya ke Finlynq dan membuka tetingkap pelayar untuk anda luluskan. <b>Tiada kunci API dalam fail konfigurasi</b>: token dikeluarkan oleh skrin persetujuan. Kaedah yang sama berfungsi untuk mana-mana klien yang hanya menyokong stdio.",
+        "openTitle": "Buka fail konfigurasi",
+        "openText": "Dalam Claude Desktop, pergi ke <b>Settings → Developer → Edit Config</b>, yang membuka <c>claude_desktop_config.json</c>.",
+        "addTitle": "Tambah pelayan Finlynq",
+        "httpNote": "<c>--allow-http</c> disertakan kerana tika ini dihidangkan melalui <c>http://</c> biasa. Buang apabila anda sudah menggunakan HTTPS.",
+        "httpsNote": "Tiada flag tambahan diperlukan. Anda <b>tidak</b> memerlukan <c>--static-oauth-client-metadata</c> atau <c>--resource</c>, iaitu jalan penyelesaian lama yang tidak lagi diperlukan.",
+        "restartTitle": "Mulakan semula Claude Desktop, kemudian luluskan",
+        "restartText": "Tutup dan buka semula aplikasi (memuat semula tetingkap sahaja tidak mencukupi). Tab pelayar akan terbuka ke halaman kebenaran Finlynq. Log masuk jika diminta dan klik <b>Allow</b>. Token yang diluluskan disimpan dalam <c>~/.mcp-auth</c>, jadi anda hanya perlu membuatnya sekali.",
+        "connectedText": "Alat Finlynq muncul di bawah ikon alat pada ruang input sembang. Jika tidak, lihat bahagian penyelesaian masalah di bawah.",
+        "reconnect": "<b>Menyambung semula selepas naik taraf?</b> Padam <c>~/.mcp-auth</c> dahulu. Ia menyimpan pendaftaran klien daripada sambungan anda sebelum ini, dan entri lapuk boleh mengekalkan jabat tangan lama yang rosak walaupun selepas pelayan dibaiki."
+      },
+      "chatgpt": {
+        "introTitle": "Pelayan sama, tak perlu tulis semula",
+        "introText": "Apps SDK ChatGPT dibina di atas piawaian MCP yang sama seperti Claude, jadi URL pelayan Finlynq yang sama berfungsi di sini. Anda menambah Finlynq sebagai pelayan MCP tersuai, di web. OpenAI menyenaraikan ciri ini untuk ruang kerja ChatGPT Business, Enterprise dan Edu, dan pentadbir mungkin perlu menambahnya untuk anda. Jika pilihan itu tidak kelihatan, pelan atau ruang kerja anda mungkin tidak merangkuminya.",
+        "openTitle": "Buka Plugins",
+        "openText": "Dalam ChatGPT di web, buka <b>Plugins</b> (<b>chatgpt.com/plugins</b>).",
+        "addTitle": "Tambah pelayan MCP tersuai",
+        "addText": "Klik <b>butang tambah</b>, kemudian <b>Add custom MCP server</b>.",
+        "detailsTitle": "Isi butiran pelayan",
+        "createTitle": "Cipta plugin, kemudian beri kebenaran",
+        "createText": "Terima notis ChatGPT tentang pelayan tersuai dan klik <b>Create as a plugin</b>. Apabila ChatGPT membuka halaman kebenaran Finlynq, log masuk jika diminta, kemudian klik <b>Allow</b>. Alat Finlynq kini tersedia dalam sembang anda.",
+        "directory": "<b>Menyambungkan ChatGPT anda sendiri</b> dengan cara ini berbeza daripada <b>menerbitkan</b> Finlynq ke direktori aplikasi ChatGPT (penyerahan yang perlu melalui semakan). Langkah di atas sudah mencukupi untuk kegunaan anda sendiri."
+      },
+      "gemini": {
+        "introTitle": "Pelayan sama, dua cara masuk",
+        "introText": "Aplikasi web Gemini bersambung ke Finlynq sebagai aplikasi tersuai, manakala Gemini CLI bersambung dari terminal anda. Kedua-duanya menggunakan URL pelayan Finlynq yang sama dan log masuk dengan OAuth.",
+        "appTitle": "Aplikasi Gemini (di web, kemudian di telefon juga)",
+        "appText": "Buat masa ini Google hanya menawarkan aplikasi tersuai untuk Akaun Google peribadi (bukan akaun kerja atau sekolah), kepada pengguna berumur 18 tahun ke atas di AS, dalam bahasa Inggeris, dengan sejarah Gemini dihidupkan. Anda menambah aplikasi itu di web; setelah disambungkan, ia turut berfungsi dalam aplikasi mudah alih Gemini.",
+        "openTitle": "Buka Connected Apps",
+        "openText": "Di <b>gemini.google.com</b>, klik <b>Settings</b> di bahagian bawah, kemudian <b>Connected Apps</b>. Jika tidak kelihatan, klik <b>Personal Intelligence</b>, kemudian <b>Connected Apps</b>.",
+        "pasteTitle": "Di bawah <b>Custom apps</b>, klik <b>Add a custom app</b> dan tampal URL pelayan",
+        "pasteText": "Biarkan <b>Advanced features</b> seperti sedia ada: Finlynq mendaftarkan Gemini secara automatik, jadi tiada client ID atau secret yang perlu dimasukkan.",
+        "nextTitle": "Klik <b>Next</b>, kemudian beri kebenaran",
+        "nextText": "Gemini membuka halaman kebenaran Finlynq. Log masuk jika diminta, kemudian klik <b>Allow</b>.",
+        "cliAddTitle": "Tambah Finlynq dari terminal anda",
+        "cliSignInTitle": "Log masuk",
+        "cliSignInText": "Mulakan <c>gemini</c> dan jalankan <c>/mcp auth finlynq</c>. Tetingkap pelayar membuka halaman kebenaran Finlynq; klik <b>Allow</b>. Jalankan <c>/mcp</c> untuk melihat alat Finlynq.",
+        "cliKeyTitle": "Atau gunakan kunci API: tambah ini pada <c>~/.gemini/settings.json</c>",
+        "cliKeyText": "Gunakan <c>httpUrl</c>, bukan <c>url</c>: dalam Gemini CLI, <c>url</c> ialah pengangkutan SSE yang lama."
+      },
+      "cursor": {
+        "intro": "Cursor menyokong MCP melalui tetapannya. Tambah Finlynq sebagai pelayan MCP.",
+        "openTitle": "Buka Cursor Settings",
+        "openText": "Pergi ke Cursor → Settings → Cursor Settings → MCP",
+        "addTitle": "Tambah pada <c>~/.cursor/mcp.json</c>",
+        "enableTitle": "Hidupkan pelayan",
+        "enableText": "Hidupkan “finlynq” dalam panel tetapan MCP Cursor dan muat semula tetingkap."
+      },
+      "cline": {
+        "intro": "Cline ialah sambungan VS Code yang menyokong pelayan MCP. Berfungsi dengan Claude, GPT-4 dan model setempat.",
+        "installTitle": "Pasang Cline dari VS Code Marketplace",
+        "installText": "Cari “Cline” dalam panel sambungan VS Code dan pasang.",
+        "openTitle": "Buka panel MCP Servers dalam Cline",
+        "openText": "Klik ikon Cline pada bar sisi → “MCP Servers” → “Add Server”.",
+        "urlTitle": "Masukkan URL ini untuk pengangkutan HTTP"
+      },
+      "windsurf": {
+        "intro": "Windsurf (oleh Codeium) menyokong pelayan MCP melalui fail konfigurasinya. Tambah Finlynq untuk mula bertanya tentang kewangan anda dari pembantu pengekodan AI ini.",
+        "openTitle": "Buka konfigurasi MCP Windsurf anda",
+        "keyNote": "Gantikan <c>YOUR_API_KEY</c> dengan kunci yang dijana di <a>Tetapan → Akaun & Keselamatan</a>.",
+        "reloadTitle": "Muat semula Windsurf",
+        "reloadText": "Buka Command Palette → <b>Windsurf: Reload MCP Servers</b>. Alat Finlynq akan muncul dalam Cascade apabila anda memulakan perbualan baharu."
+      },
+      "custom": {
+        "intro": "Mana-mana klien yang serasi dengan MCP boleh bersambung melalui HTTP atau stdio. Gunakan ini untuk LLM setempat, ejen tersuai atau alatan pembangun.",
+        "httpTitle": "Pengangkutan HTTP (disyorkan)",
+        "httpText": "Berfungsi dengan mana-mana klien MCP yang menyokong Streamable HTTP:",
+        "stdioTitle": "Pengangkutan stdio (hos sendiri sahaja)",
+        "stdioText": "Untuk pemasangan hos sendiri. Pelayan MCP perlu dibina dahulu:",
+        "build": "Bina pelayan: <c>npm run build:mcp</c> dalam direktori pf-app.",
+        "windsurf": "<b>Windsurf:</b> Gunakan <tab>tab Windsurf</tab> untuk arahan persediaan langkah demi langkah."
+      },
+      "prompts": {
+        "title": "Contoh Prom",
+        "text": "Klik mana-mana prom untuk menyalinnya, kemudian tampal ke dalam pembantu AI anda.",
+        "categories": {
+          "spending": "Perbelanjaan",
+          "budget": "Bajet",
+          "netWorth": "Nilai Bersih",
+          "goals": "Matlamat",
+          "investments": "Pelaburan",
+          "insights": "Cerapan",
+          "cashFlow": "Aliran Tunai"
+        },
+        "groceries": "Berapa saya belanja untuk barangan dapur bulan lepas?",
+        "topCategories": "Apakah 5 kategori perbelanjaan terbesar saya tahun ini?",
+        "budgetTrack": "Bajet saya bulan ini masih di landasan?",
+        "budgetOver": "Kategori bajet mana yang terlebih atau masih di bawah had?",
+        "netWorthNow": "Berapa nilai bersih saya sekarang?",
+        "netWorthChange": "Bagaimana nilai bersih saya berubah sepanjang 6 bulan lepas?",
+        "emergencyFund": "Berapa hampir saya dengan matlamat dana kecemasan?",
+        "goalsFirst": "Matlamat mana yang patut saya utamakan bulan ini?",
+        "return": "Berapa pulangan portfolio saya tahun ini?",
+        "unusual": "Ada tak transaksi luar biasa yang patut saya semak?",
+        "subscriptions": "Langganan mana yang mungkin patut saya fikirkan semula?",
+        "bills": "Bil apa yang perlu dibayar dalam 30 hari akan datang?"
+      },
+      "flows": {
+        "title": "Cuba aliran penuh",
+        "text": "Tampal mana-mana satu ke dalam Claude dan lihat aliran pratonton / sahkan / laksana berjalan dari mula hingga akhir. Claude sentiasa bertanya sebelum melakukan apa-apa yang boleh memusnahkan data.",
+        "youConfirm": "(anda sahkan)",
+        "onePerStrategy": "(satu bagi setiap strategi)",
+        "import": {
+          "title": "Import transaksi sebulan daripada CSV",
+          "prompt": "Saya baru muat naik penyata BMO bulan Disember. Tunjukkan pratonton, tandakan yang pendua, dan kalau semuanya nampak kemas terus import."
+        },
+        "subscriptions": {
+          "title": "Cari dan tambah langganan sekali gus",
+          "prompt": "Imbas transaksi saya untuk caj berulang yang mungkin tertinggal daripada senarai langganan. Tunjukkan calonnya dengan skor keyakinan dan tambah yang anda sekurang-kurangnya 80% pasti."
+        },
+        "refinance": {
+          "title": "Pelan pelunasan untuk semua pinjaman",
+          "prompt": "Ambil data pinjaman saya, kemudian bandingkan pelan pelunasan avalanche dengan snowball dengan andaian saya boleh tambah $500 sebulan untuk bayar hutang. Yang mana lebih cepat buat saya bebas hutang?"
+        },
+        "uber": {
+          "title": "Kemaskan caj Uber setahun",
+          "prompt": "Semua caj Uber sebelum bulan lepas patut dikategorikan sebagai Pengangkutan, bukan Makan di luar. Tunjukkan pratonton dahulu dan beritahu saya berapa baris yang akan berubah."
+        }
+      },
+      "groups": {
+        "title": "Apa yang Claude boleh buat",
+        "text": "Kumpulan keupayaan ada di bawah; untuk senarai penuh mengikut nama (dengan kategori, pengangkutan dan skop OAuth bagi setiap alat), lihat <a>katalog penuh alat MCP</a>. Atau gunakan <c>/api-docs</c> / <c>/.well-known/mcp.json</c> untuk paparan JSON-Schema.",
+        "import": {
+          "title": "Import transaksi (CSV / OFX)",
+          "blurb": "Masukkan CSV atau OFX ke dalam Finlynq dengan butang Muat naik, kemudian minta Claude uruskan selebihnya. Claude menyenaraikan muat naik yang belum selesai, menunjukkan pratonton dengan pengesanan pendua, dan hanya menyimpannya selepas anda sahkan.",
+          "example": "Tunjukkan pratonton import CSV saya yang belum selesai dan tunjukkan pendua sebelum anda simpan."
+        },
+        "bulk": {
+          "title": "Pengemasan pukal",
+          "blurb": "Tukar kategori, tukar tag atau padam banyak transaksi sekali gus. Setiap operasi pukal berjalan dalam dua langkah: pratonton yang memulangkan sampel dan token pengesahan bertandatangan, kemudian panggilan laksana yang menyimpannya. Claude tidak boleh melangkau pengesahan, kerana token itu terikat pada muatan yang sama tepat.",
+          "example": "Tukar kategori setiap transaksi Starbucks dalam 90 hari lepas kepada Kopi."
+        },
+        "subscriptions": {
+          "title": "Cari dan urus langganan",
+          "blurb": "Kesan caj berulang daripada sejarah transaksi anda, kemudian tambah, kemas kini (jeda/sambung/batal melalui status) atau padam langganan tanpa meninggalkan sembang.",
+          "example": "Cari langganan saya dan tambah yang anda yakin."
+        },
+        "loans": {
+          "title": "Urus pinjaman dan rancang pelunasan",
+          "blurb": "Jejaki baki, jana jadual pelunasan, dan bandingkan pelan avalanche dengan snowball merentas semua pinjaman anda.",
+          "example": "Tunjukkan pelan pelunasan avalanche dengan tambahan $300 sebulan."
+        },
+        "fx": {
+          "title": "Penukaran mata wang",
+          "blurb": "Minta kadar pertukaran semasa atau lampau, tukar jumlah antara mata wang, atau tetapkan kadar anda sendiri untuk simpan kira.",
+          "example": "Berapa 1,200 USD dalam CAD pada hari gaji terakhir saya?"
+        },
+        "splits": {
+          "title": "Pecahan transaksi",
+          "blurb": "Pecahkan satu transaksi kepada beberapa kategori. Berguna untuk belanja dapur $200 yang termasuk barangan rumah, atau belanja di Costco yang bercampur makanan dan elektronik.",
+          "example": "Pecahkan belanja Costco terakhir saya: $120 barangan dapur, $60 barangan rumah, $40 elektronik."
+        },
+        "rules": {
+          "title": "Pengurusan peraturan",
+          "blurb": "Cipta, senaraikan, susun semula, uji dan padam peraturan pengkategorian automatik. Uji mana-mana peraturan pada sejarah anda sebelum menggunakannya.",
+          "example": "Cipta peraturan yang mengkategorikan apa-apa yang mengandungi “SHELL” sebagai Minyak kereta, dan tunjukkan dahulu apa yang akan sepadan."
+        },
+        "portfolio": {
+          "title": "Pegangan portfolio",
+          "blurb": "Cipta, namakan semula, pindahkan atau padam kedudukan portfolio secara manual (proses import menciptanya secara automatik daripada CSV/ZIP, tetapi untuk kes sekali sekala inilah yang anda perlukan). Termasuk juga alat baca untuk metrik dan prestasi portfolio, analisis mendalam satu kedudukan, serta cerapan pengimbangan semula/penanda aras. Nama baharu digunakan pada semua transaksi secara automatik; pemadaman mengekalkan transaksi dengan pautan pegangannya dikosongkan.",
+          "example": "Tambah “VEQT.TO” sebagai pegangan baharu di bawah RRSP saya, kemudian pindahkan kedudukan Apple saya ke TFSA."
+        },
+        "accounts": {
+          "title": "Akaun dan alias",
+          "blurb": "Tambah atau kemas kini akaun, termasuk alias pendek (cth. 4 digit terakhir kad, atau label resit) supaya Claude boleh memadankan transaksi walaupun dokumen sumber tidak menggunakan nama rasminya. Parameter akaun pada setiap alat tulis memadankan nama akaun secara longgar dan alias secara tepat, jadi anda boleh guna mana-mana satu.",
+          "example": "Bila saya hantar resit yang tertulis “Visa ending 4242”, masukkan ke akaun Chase Sapphire saya, dan tetapkan aliasnya kepada “4242”."
+        },
+        "suggest": {
+          "title": "Cadangan penerima / kategori",
+          "blurb": "Sebelum merekodkan transaksi, minta Claude meneka kategori dan tag yang betul berdasarkan peraturan dan sejarah anda.",
+          "example": "Saya nak masukkan caj dari “TIM HORTONS #4412” sebanyak $7.40. Patut masuk kategori apa?"
+        },
+        "reads": {
+          "title": "Bacaan & papan pemuka",
+          "blurb": "Baki, nilai bersih, bajet, matlamat, trend perbelanjaan, penyata pendapatan, skor kesihatan, makluman penting, ringkasan mingguan, ramalan aliran tunai, anomali. Semua papan pemuka, boleh ditanya dalam bahasa biasa. Metrik portfolio ada dalam kad Pegangan portfolio di atas.",
+          "example": "Ringkaskan minggu saya: perbelanjaan, perubahan nilai bersih dan apa-apa yang luar biasa."
+        },
+        "safety": "<b>Bagaimana operasi yang memusnahkan data kekal selamat:</b> kemas kini pukal, pemadaman, import dan pengesanan langganan semuanya menggunakan corak pratonton → sahkan → laksana. Pratonton memulangkan token bertandatangan yang terikat pada muatan yang sama tepat; langkah laksana ditolak melainkan token itu sepadan. Claude tidak boleh melangkau pratonton, dan tidak boleh mengubah muatan antara langkah tanpa membatalkan token tersebut."
+      },
+      "help": {
+        "title": "Penyelesaian masalah",
+        "text": "Masalah biasa dan cara membetulkannya semasa menyambungkan pembantu AI ke Finlynq. Klik mana-mana item untuk mengembangkannya.",
+        "stuckQ": "“Failed to connect” atau aliran OAuth tersekat",
+        "stuckA": "Putuskan penyambung (<b>Customize → Connectors → Finlynq → Disconnect</b>), kemudian mulakan semula aliran OAuth dari pihak Claude. Punca paling biasa: sesi anda tamat selepas Finlynq mengeluarkan versi baharu. Kami menukar <c>DEPLOY_GENERATION</c> pada setiap keluaran, yang memaksa log keluar semua token yang sedang digunakan atas sebab keselamatan. Ulang OAuth dan anda akan bersambung semula dalam beberapa saat.",
+        "e401Q": "<q>HTTP 401 Unauthorized</q> daripada <q>/api/mcp</q>",
+        "e401A": "Token Bearer tamat tempoh atau tiada. Untuk Claude.ai di web, sambungkan semula Finlynq di bawah <b>Customize → Connectors</b>. Untuk Claude Desktop (yang mengesahkan melalui OAuth menerusi <c>mcp-remote</c>), padam <c>~/.mcp-auth</c> dan mulakan semula aplikasi untuk mengulang kelulusan. Untuk Cursor / Windsurf yang menggunakan kunci API, jana kunci baharu di <a>finlynq.com/settings/account</a> dan gantikan yang lama dalam konfigurasi klien anda.",
+        "loopQ": "Klien meminta kebenaran berulang kali dan tidak pernah bersambung",
+        "loopA1": "Simptom: pelayar membuka halaman kelulusan berkali-kali, setiap kali berjaya, tetapi alat tidak pernah muncul. Log <c>mcp-remote</c> menunjukkan <c>UnauthorizedError</c> berulang dalam <c>_startOrAuthSse</c>.",
+        "loopA2": "Ini ialah <b>pepijat di pihak pelayan</b>, dibetulkan pada 2026-07-24 (<a>#318</a>). <c>GET /api/mcp</c> menjawab setiap permintaan dengan 401, yang ditafsirkan oleh klien sebagai “kelayakan ditolak” lalu dicuba tanpa henti. Kini ia memulangkan <c>405 Method Not Allowed</c> dengan betul.",
+        "loopA3": "<b>Jika anda hos sendiri:</b> naik taraf kepada imej yang dibina selepas tarikh itu, kemudian padam <c>~/.mcp-auth</c> dan mulakan semula klien anda. Pendaftaran klien yang disimpan itu dibuat sebelum pembetulan dan akan melindunginya. Anda sepatutnya tidak memerlukan <c>--static-oauth-client-metadata</c> atau <c>--resource</c>; jika ada panduan yang menyuruh anda menambahnya, kini ia boleh dibuang.",
+        "localhostQ": "Hos sendiri: klien bersambung, tetapi halaman log masuk menghala ke <q>localhost</q>",
+        "localhostA": "Tetapkan <c>APP_URL</c> kepada origin awam anda dan mulakan semula. Ia satu-satunya sumber rujukan bagi pengeluar OAuth, jadi apabila tidak ditetapkan, pelayan mengiklankan <c>http://localhost:3000</c> dalam dokumen discovery, yang berfungsi dari mesin yang sama dan gagal dari tempat lain. Tiada apa-apa dalam konfigurasi klien yang boleh mengatasinya; ia perlu dibetulkan di pihak pelayan.",
+        "scopesQ": "Kebenaran apa yang diperoleh klien saya?",
+        "scopesA1": "Dua skop: <c>mcp:read</c> untuk alat baca sahaja dan <c>mcp:write</c> untuk apa-apa yang mencipta, mengedit atau memadam. Kebenaran tulis merangkumi baca.",
+        "scopesA2": "Klien yang <b>tidak meminta sebarang skop</b> mendapat kedua-duanya (lalai), dan skrin persetujuan sentiasa menunjukkan dengan tepat apa yang akan diberikan sebelum anda meluluskannya. Meminta <c>mcp:read</c> sahaja menghasilkan token baca sahaja yang boleh melihat data anda tetapi tidak boleh mengubahnya, pilihan yang munasabah jika anda hanya mahukan analisis. Skop yang tidak dikenali oleh pelayan diabaikan dan bukannya ditolak, jadi klien yang menghantar skop lalai OIDC tetap boleh bersambung.",
+        "e403A": "Pengepala <c>Origin</c> dalam permintaan itu tiada dalam senarai yang kami benarkan. Klien MCP tersuai perlu menghantar <c>Origin</c> sebagai salah satu daripada: <c>claude.ai</c>, <c>claude.com</c>, <c>chatgpt.com</c>, <c>cursor.com</c>, <c>windsurf.dev</c> atau <c>codeium.com</c>. Klien CLI yang langsung tidak menghantar pengepala <c>Origin</c> tetap dibenarkan.",
+        "e423A": "Kunci penyulitan (DEK) anda tidak dimuatkan untuk sesi semasa. Ini berlaku selepas lama tidak aktif (lebih 2 jam) atau selepas Finlynq mengeluarkan versi baharu. Log keluar daripada finlynq.com dan log masuk semula untuk memuatkan DEK, kemudian cuba semula panggilan alat itu.",
+        "holdingsQ": "“No holdings tracked” semasa menjalankan analisis portfolio",
+        "holdingsA": "Jika anda menggunakan akaun demo awam, data portfolio diisi semula setiap malam, jadi pertanyaan sejurus selepas keluaran baharu mungkin memulangkan cache lapuk. Buka sembang baharu dan tanya semula. Pada akaun anda sendiri, pastikan setiap transaksi dalam akaun pelaburan terikat pada satu pegangan: Finlynq memerlukan <c>portfolio_holding_id</c> pada setiap baris dalam akaun <c>is_investment=true</c>. Bahagian tunai diikat secara automatik pada pegangan tunai akaun tersebut.",
+        "staleQ": "Panggilan alat memulangkan “data lapuk” selepas menulis",
+        "staleA": "Cache pengagregatan transaksi bagi setiap pengguna dibatalkan secara automatik pada setiap penulisan melalui MCP. Jika anda benar-benar melihat data lapuk dalam Claude.ai, log keluar dan log masuk semula untuk mengosongkan cache itu. Perbualan yang panjang tidak menyimpan hasil lama; setiap panggilan alat terus mengakses pangkalan data semasa.",
+        "stdioQ": "Hos sendiri: MCP stdio terhenti sebaik sahaja dimulakan",
+        "stdioA": "Tetapkan KEDUA-DUA <c>DATABASE_URL</c> dan <c>PF_USER_ID</c> (UUID yang sepadan dengan satu baris dalam <c>users.id</c>). Pengangkutan stdio tiada lapisan pengesahan HTTP, jadi ia terikat pada satu pengguna semasa proses dimulakan. Tanpa <c>PF_USER_ID</c>, proses terus keluar dengan kod 1.",
+        "refusesQ": "Hos sendiri: stdio enggan mencipta / mengemas kini akaun, kategori, matlamat, pinjaman, langganan atau pegangan",
+        "refusesA": "Mulai pelancaran Stream D Phase 4 (2026-05-03), lajur nama teks biasa telah dibuang secara fizikal daripada enam jadual tersebut, dan nama disimpan dalam bentuk yang disulitkan di bawah DEK anda. Pengangkutan stdio tiada DEK, jadi ia tidak dapat mengira pasangan nama yang disulitkan semasa menulis. Gunakan pengangkutan MCP HTTP atau antara muka web Finlynq untuk mencipta/mengemas kini jadual tersebut. Alat baca bagi keenam-enam jadual masih berfungsi pada stdio (tanpa DEK, nama dipaparkan sebagai tanda sempang kosong).",
+        "notListed": "Masalah anda tiada di sini? Buka isu GitHub di <a>github.com/finlynq/finlynq/issues</a>. Kami menyemaknya setiap hari."
+      }
     }
   }
 }

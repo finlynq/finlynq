@@ -1409,6 +1409,55 @@ export function registerCoreTools(server: McpServer, sqlite: PgCompatDb, opts: C
     }
   );
 
+  // ── update_category ────────────────────────────────────────────────────────
+  // GH #544. `type` and `group` are plaintext columns, so stdio can write them
+  // without a DEK; the name stays out of reach.
+  server.tool(
+    "update_category",
+    "Change an existing category's type (E/I/R) and/or group, by id. A type change applies to every existing transaction in reports and budgets: when any exist the call answers with what it affects and changes nothing until you repeat it with confirm_impact: true. A transfer category ('R') can't become income or expense on stdio.",
+    {
+      id: z.number().int().positive().describe("Category FK (categories.id)."),
+      type: z.enum(["E", "I", "R"]).optional().describe("New type: 'E'=expense, 'I'=income, 'R'=transfer"),
+      group: z.string().max(200).nullable().optional().describe("New group label; null clears it"),
+      confirm_impact: z.boolean().optional().describe("true once the user agreed to the effect on existing transactions and budgets"),
+    },
+    async ({ id, type, group, confirm_impact }) => {
+      if (type === undefined && group === undefined) return sqliteErr("Nothing to update. Pass `type` and/or `group`.");
+      const cat = await sqlite.prepare(
+        `SELECT type, "group" FROM categories WHERE user_id = ? AND id = ?`
+      ).get(userId, id) as { type: string; group: string | null } | undefined;
+      if (!cat) return sqliteErr(`Category #${id} not found or not owned by you.`);
+      const before = { type: cat.type, group: cat.group ?? "" };
+      const after = { type: type ?? before.type, group: group === undefined ? before.group : (group ?? "").trim() };
+
+      try {
+        const change = await import("../src/lib/categories/category-change.js");
+        const typeChanged = type !== undefined && type !== before.type;
+        if (typeChanged) {
+          const refusal = change.categoryTypeChangeRefusal({ type: before.type, nameLookup: null }, type, null);
+          if (refusal) return sqliteErr(refusal);
+        }
+        if (confirm_impact !== true) {
+          const notes = [
+            typeChanged ? change.describeCategoryTypeImpact(await change.loadCategoryTypeImpact(userId, id), type) : null,
+            await change.categoryGroupBudgetImpact(userId, before.group, after.group),
+          ].filter(Boolean);
+          if (notes.length) {
+            return sqliteErr(`Category #${id} was not changed yet. ${notes.join(" ")} Ask the user, then call again with confirm_impact: true.`);
+          }
+        }
+      } catch (e) {
+        return sqliteErr(
+          `Could not check what changing category #${id} affects, so it was not changed: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+
+      await sqlite.prepare(`UPDATE categories SET type = ?, "group" = ? WHERE id = ? AND user_id = ?`).run(after.type, after.group, id, userId);
+      invalidateUserTxCache(userId);
+      return txt({ success: true, data: { id, before, after, message: `Category #${id} updated` } });
+    }
+  );
+
   // ── add_account ────────────────────────────────────────────────────────────
   server.tool(
     "add_account",
@@ -1882,7 +1931,7 @@ export function registerCoreTools(server: McpServer, sqlite: PgCompatDb, opts: C
 
       if (t === "tools") return dataResponse({
         read_tools: ["get_account_balances", "search_transactions", "get_budget_summary", "get_spending_trends", "get_net_worth", "get_categories", "get_loans", "get_goals", "get_recurring_transactions", "get_income_statement", "get_spotlight_items", "get_weekly_recap", "get_transaction_rules"],
-        write_tools: ["record_transaction", "bulk_record_transactions", "update_transaction", "delete_transaction", "set_budget", "delete_budget", "add_account", "update_account", "delete_account", "add_goal", "update_goal", "delete_goal", "create_category", "delete_category", "create_rule", "add_snapshot", "apply_rules_to_uncategorized"],
+        write_tools: ["record_transaction", "bulk_record_transactions", "update_transaction", "delete_transaction", "set_budget", "delete_budget", "add_account", "update_account", "delete_account", "add_goal", "update_goal", "delete_goal", "create_category", "update_category", "delete_category", "create_rule", "add_snapshot", "apply_rules_to_uncategorized"],
         portfolio_tools: ["get_portfolio_analysis", "get_portfolio_performance", "analyze_holding", "trace_holding_quantity", "get_investment_insights"],
         transfer_tools: ["record_transfer"],
         tip: "Finlynq records bookkeeping entries in your own database; it never connects to a brokerage or bank or moves real money. Use tool_name='record_transaction' for usage details. Investment accounts CANNOT use record_transaction / bulk_record_transactions / record_transfer for trades — use the HTTP-MCP portfolio_record_entry (entry_type: buy | sell | swap | transfer | deposit | withdrawal | income_expense | fx_conversion), which is unavailable on stdio (no DEK). record_transfer remains the path for plain cash transfers between non-investment accounts.",
@@ -1930,7 +1979,7 @@ export function registerCoreTools(server: McpServer, sqlite: PgCompatDb, opts: C
         budget: ["set_budget(category, month, amount)", "delete_budget(category, month)"],
         accounts: ["add_account(name, type)", "update_account(account, ...)", "delete_account(account)"],
         goals: ["add_goal(name, type, amount)", "update_goal(goal, ...)", "delete_goal(goal)"],
-        categories: ["create_category(name, type)", "delete_category(id) — refuses if FKs exist", "create_rule(match_payee, assign_category)"],
+        categories: ["create_category(name, type)", "update_category(id, type?, group?, confirm_impact?)", "delete_category(id) — refuses if FKs exist", "create_rule(match_payee, assign_category)"],
         note: "Set category via update_transaction(id, category=...).",
       });
 

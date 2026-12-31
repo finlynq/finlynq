@@ -901,6 +901,7 @@ async function deleteAllUserDataTx(tx: TxClient, userId: string) {
   await tx.delete(s.subscriptionDismissals).where(eq(s.subscriptionDismissals.userId, userId));
   // The payee suggestion list (encrypted names). Its category FK is SET NULL.
   await tx.delete(s.payees).where(eq(s.payees.userId, userId));
+  await tx.delete(s.payeeLogos).where(eq(s.payeeLogos.userId, userId));
   await tx.delete(s.accounts).where(eq(s.accounts.userId, userId));
 
   // ── Portfolio snapshot / lot bookkeeping ──────────────────────────────────

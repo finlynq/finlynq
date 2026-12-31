@@ -114,7 +114,7 @@ const content: VsPageContent = {
   migrationSteps: [
     "Export from Actual. Use the file export, or pull data via the @actual-app/api Node library.",
     "Import into Finlynq at /import/reconcile. Review and edit each row; transfer pairs, multi-currency, and dedup are all handled in staging.",
-    "Connect Claude (or any MCP client) at /mcp. Paste the URL into Claude, then Customize, then Connectors; OAuth handles auth.",
+    "Connect your AI client. In Claude, open Customize, then Connectors, and pick Finlynq from the list; other MCP clients take the URL https://finlynq.com/mcp (or your self-host /mcp URL). OAuth handles auth.",
   ],
   faq: [
     {

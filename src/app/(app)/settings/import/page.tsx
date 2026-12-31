@@ -235,9 +235,9 @@ export default function ImportSettingsPage() {
         <p className="text-sm text-muted-foreground mt-0.5">
           {t.rich("intro", {
             link: (c) => (
-              <a href="/import" className="underline hover:text-foreground">
+              <Link href="/import" className="underline hover:text-foreground">
                 {c}
-              </a>
+              </Link>
             ),
           })}
         </p>
@@ -449,9 +449,9 @@ export default function ImportSettingsPage() {
                       {t.rich("email.step3", {
                         b: (c) => <span className="font-medium">{c}</span>,
                         link: (c) => (
-                          <a href="/import?tab=email" className="underline hover:no-underline">
+                          <Link href="/import?tab=email" className="underline hover:no-underline">
                             {c}
-                          </a>
+                          </Link>
                         ),
                       })}
                     </li>
@@ -523,9 +523,9 @@ export default function ImportSettingsPage() {
                 <p className="text-sm text-muted-foreground">
                   {t.rich("migrate.intro", {
                     link: (c) => (
-                      <a href="/import" className="underline hover:text-foreground">
+                      <Link href="/import" className="underline hover:text-foreground">
                         {c}
-                      </a>
+                      </Link>
                     ),
                   })}
                 </p>

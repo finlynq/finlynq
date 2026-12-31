@@ -192,8 +192,7 @@ const content: VsPageContent = {
     },
     {
       label: "Anthropic Connectors Directory",
-      finlynq:
-        "Not listed. Submitted 2026-05-09 but never reviewed; connect directly instead via the MCP guide.",
+      finlynq: "Listed since 2026-12-17",
       competitor:
         "Press-announced 2026-05-06; visible in directory's Financial services category from 2026-05-11",
     },
@@ -215,10 +214,10 @@ const content: VsPageContent = {
     </>,
     <>
       <strong className="text-foreground">Hook up your AI client.</strong> Open
-      Claude → Customize → Connectors → {`"`}+{`"`} → paste{" "}
-      <code>https://finlynq.com/mcp</code>. OAuth handles the rest. For
-      self-host, point Claude at your own deployment&apos;s <code>/mcp</code>{" "}
-      URL.
+      Claude → Customize → Connectors and pick Finlynq from the list. OAuth
+      handles the rest. Other MCP clients take the URL{" "}
+      <code>https://finlynq.com/mcp</code>. For self-host, add your own
+      deployment&apos;s <code>/mcp</code> URL as a custom connector.
     </>,
   ],
   faq: [

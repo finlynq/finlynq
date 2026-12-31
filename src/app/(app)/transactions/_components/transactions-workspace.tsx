@@ -15,12 +15,13 @@ import { useDropdownOrder } from "@/components/dropdown-order-provider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OnboardingTips } from "@/components/onboarding-tips";
 import { Badge } from "@/components/ui/badge";
-import { Plus, SlidersHorizontal, ChevronDown, Receipt, Search, X, AlertTriangle, ArrowRightLeft, Columns3, TrendingUp, Download, List, CalendarDays, Rows3, Inbox, CheckCheck } from "lucide-react";
+import { Plus, SlidersHorizontal, ChevronDown, Receipt, Search, X, AlertTriangle, ArrowRightLeft, Columns3, TrendingUp, Download, List, CalendarDays, Rows3, Inbox } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { periodRange, shiftAnchor, type CalendarMode } from "@/lib/transactions/calendar";
 import { Pagination } from "@/components/ui/pagination";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { SplitDialog } from "./split-dialog";
+import { ReviewToolbar } from "./review-toolbar";
 import { TransactionDialog, type TransactionDialogInitialState, type DialogLinkedSibling } from "@/components/transactions/transaction-dialog";
 import { loadEditTarget } from "@/lib/transactions/edit-target";
 import { amountInputValue } from "@/lib/currency";
@@ -330,9 +331,13 @@ export function TransactionsWorkspace({
   useEffect(() => {
     if (view === "new") refreshReviewCount();
   }, [view]);
-  // GH #519: the "Include rows added by AI assistants" toggle on the New list.
-  const [savingReviewMcp, setSavingReviewMcp] = useState(false);
-  const [reviewMcpError, setReviewMcpError] = useState("");
+  // A quiet refetch can come back empty on a later page (the last row there was
+  // edited in the New list, or deleted): step back to the last page with rows.
+  useEffect(() => {
+    if (loading || page === 0 || txns.length > 0) return;
+    const lastPage = Math.max(0, Math.ceil(Number(total) / limit) - 1);
+    if (lastPage < page) setPage(lastPage);
+  }, [loading, page, txns.length, total, limit]);
 
   // Post-mutation refresh: reload the list AND notify the embedding page so it
   // can refresh sibling data (e.g. the account balance header). Used after
@@ -1225,68 +1230,28 @@ export function TransactionsWorkspace({
       /* Table — extracted to <TransactionTable> (FINLYNQ-111 Phase 2). */
       <>
       {view === "new" && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-4 py-2.5 text-sm">
-          {txns.length > 0 ? (
-            <span className="text-muted-foreground">
-              {/* `total` can arrive as a string from the route. */}
-              {tr("review.summary", { count: Number(total), mcp: reviewInbox.includeMcp ? "yes" : "no" })}
-            </span>
-          ) : null}
-          {/* GH #533: `ms-auto` pins this group to the end of its line, even when
-              it wraps onto a line of its own, so ticking the box never moves it. */}
-          <div className="ms-auto flex flex-wrap items-center gap-3">
-            {/* GH #519: rows an assistant recorded over MCP; on by default. */}
-            <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-primary"
-                checked={reviewInbox.includeMcp}
-                disabled={savingReviewMcp}
-                onChange={async (e) => {
-                  if (savingReviewMcp) return;
-                  setSavingReviewMcp(true);
-                  setReviewMcpError("");
-                  try {
-                    const ok = await reviewInbox.setIncludeMcp(e.target.checked);
-                    if (!ok) setReviewMcpError(tr("review.saveSettingError"));
-                    setPage(0);
-                    loadTxns();
-                  } catch {
-                    setReviewMcpError(tr("review.saveSettingError"));
-                  } finally {
-                    setSavingReviewMcp(false);
-                  }
-                }}
-              />
-              {tr("review.includeMcp")}
-              {/* GH #533: say assistant rows are waiting, above all while they're hidden. */}
-              {reviewInbox.assistantCount > 0 && (
-                <Badge variant="secondary" className="font-normal">
-                  {tr("review.assistantCount", { count: reviewInbox.assistantCount })}
-                </Badge>
-              )}
-            </label>
-            {reviewMcpError && <span className="text-destructive">{reviewMcpError}</span>}
-            {/* Always rendered (disabled when empty) so the toolbar keeps its shape. */}
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={txns.length === 0}
-              onClick={async () => {
-                // The newest arrival on screen: rows that arrive after the click stay new.
-                const upTo = txns.reduce<string | null>(
-                  (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
-                  null,
-                );
-                await reviewInbox.markAllReviewed(upTo);
-                setPage(0);
-                loadTxns();
-              }}
-            >
-              <CheckCheck className="h-4 w-4" /> {tr("review.markAllReviewed")}
-            </Button>
-          </div>
-        </div>
+        <ReviewToolbar
+          // `total` can arrive as a string from the route.
+          total={Number(total)}
+          hasRows={txns.length > 0}
+          includeMcp={reviewInbox.includeMcp}
+          assistantCount={reviewInbox.assistantCount}
+          setIncludeMcp={reviewInbox.setIncludeMcp}
+          reloadRows={async () => {
+            setPage(0);
+            await loadTxns();
+          }}
+          onMarkAllReviewed={async () => {
+            // The newest arrival on screen: rows that arrive after the click stay new.
+            const upTo = txns.reduce<string | null>(
+              (m, t) => (t.createdAt && (!m || t.createdAt > m) ? t.createdAt : m),
+              null,
+            );
+            await reviewInbox.markAllReviewed(upTo);
+            setPage(0);
+            await loadTxns();
+          }}
+        />
       )}
       <Card>
         <CardContent className="p-0">

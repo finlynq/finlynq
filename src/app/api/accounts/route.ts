@@ -3,7 +3,7 @@ import { getAccounts, getAccountById, createAccount, updateAccount, deleteAccoun
 import { requireAuth } from "@/lib/auth/require-auth";
 import { requireEncryption } from "@/lib/auth/require-encryption";
 import { z } from "zod";
-import { validateBody, safeErrorMessage, logApiError } from "@/lib/validate";
+import { validateBody, nothingToUpdate, safeErrorMessage, logApiError } from "@/lib/validate";
 import {
   buildNameFields,
   decryptNamedRows,
@@ -148,6 +148,8 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const parsed = validateBody(body, putSchema);
     if (parsed.error) return parsed.error;
+    const empty = nothingToUpdate(parsed.data, putSchema);
+    if (empty) return empty;
     const { id, alias, name, note, ...data } = parsed.data;
     // A changed currency must be a real code. An unchanged one is let through,
     // so an account stored with a bad code before this check can still be renamed.

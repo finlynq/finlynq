@@ -25,6 +25,7 @@ import {
   saveAccountLogo,
 } from "@/lib/accounts/logo-store";
 import { normalizeInstitutionDomain } from "@/lib/accounts/logo-fetch";
+import { logoPngResponse } from "@/lib/accounts/logo-response";
 
 export const dynamic = "force-dynamic";
 
@@ -43,17 +44,7 @@ export const GET = apiHandler({ auth: "auth", fallbackMessage: "Failed to load l
   if (accountId == null || !dek) return new NextResponse(null, { status: 404 });
   const logo = await readAccountLogo(userId, dek, accountId);
   if (!logo) return new NextResponse(null, { status: 404 });
-  return new NextResponse(new Uint8Array(logo.png), {
-    status: 200,
-    headers: {
-      "Content-Type": "image/png",
-      // Private: it identifies the user's bank. The ?v= the UI adds changes
-      // whenever the logo does, so a day of caching is safe.
-      "Cache-Control": "private, max-age=86400",
-      "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": "default-src 'none'",
-    },
-  });
+  return logoPngResponse(logo.png);
 });
 
 const putSchema = z.object({

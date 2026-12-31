@@ -140,10 +140,10 @@ const content: VsPageContent = {
     </>,
     <>
       <strong className="text-foreground">
-        You want the Anthropic Connectors Directory pipeline.
+        You want a connector that is in Claude&apos;s own list.
       </strong>{" "}
-      Finlynq submitted on 2026-05-09 and is awaiting review. Alderfi is not in
-      the directory or pipeline as of 2026-05-13.
+      Finlynq has been in the Anthropic Connectors Directory since 2026-12-17.
+      Alderfi was not in it as of 2026-05-13.
     </>,
   ],
   comparisonRows: [
@@ -229,7 +229,7 @@ const content: VsPageContent = {
     },
     {
       label: "Anthropic Connectors Directory",
-      finlynq: "Submitted 2026-05-09, awaiting review",
+      finlynq: "Listed since 2026-12-17",
       competitor: "Not submitted",
     },
     {
@@ -258,7 +258,8 @@ const content: VsPageContent = {
     </>,
     <>
       <strong className="text-foreground">Hooking up your AI client.</strong>{" "}
-      For Finlynq: Claude → Customize → Connectors → {`"`}+{`"`} → paste{" "}
+      For Finlynq: Claude → Customize → Connectors, then pick Finlynq from the
+      list; other MCP clients take the URL{" "}
       <code>https://finlynq.com/mcp</code>. OAuth 2.1 handles the rest. For
       Alderfi: per the repo, use{" "}
       <code>npx @modelcontextprotocol/inspector npm run dev</code> against a

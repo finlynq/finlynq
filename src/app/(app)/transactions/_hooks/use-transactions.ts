@@ -19,7 +19,7 @@
  *     nav-back; keepPreviousData so paging/filtering doesn't blank the table).
  */
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import useSWR from "swr";
 import { buildTransactionQuery } from "@/lib/transactions/build-query";
 import { jsonFetcher, swrListOptions } from "@/lib/swr";
@@ -64,27 +64,28 @@ export function useTransactions(
   if (opts.review) params.set("review", "new");
   const key = `/api/transactions?${params}`;
 
-  const { data, isLoading, isValidating, mutate } = useSWR<TxListResponse>(
+  const { data, isLoading, mutate } = useSWR<TxListResponse>(
     key,
     jsonFetcher,
     swrListOptions,
   );
 
-  // `loading` matches the pre-115 contract: it was set true at the start of
-  // EVERY fetch (mount, dep change, manual loadTxns) and cleared in `finally`.
-  // SWR's isLoading is the first-load-with-no-data signal; isValidating covers
-  // the in-flight refetches (dep change with cached data, manual mutate).
-  //
-  // GH #513 — EXCEPT during `removeRows`' background refetch: the table swaps
-  // to a skeleton whenever `loading` is true, which collapses the page and
-  // throws the reader back to the top. That refetch is quiet.
-  const [quiet, setQuiet] = useState(false);
-  const loading = isLoading || (isValidating && !quiet);
+  // GH #542 / #543 — the table swaps to a skeleton while `loading` is true,
+  // which collapses the page and throws the reader back to the top. So only a
+  // request with nothing to show for it yet (`isLoading`: first load, or a
+  // filter / sort / page not fetched before) counts as loading. A refetch of
+  // rows already on screen is quiet: they stay until the new ones arrive.
+  const loading = isLoading;
 
-  // Same imperative-refetch surface the page calls after create/edit/delete and
-  // from the split dialog's onSaved. Backed by SWR's bound mutate (revalidate).
-  const loadTxns = useCallback(() => {
-    void mutate();
+  // Imperative refetch the page calls after create / edit / delete / split
+  // saves. Resolves once the new rows are in; a failed refetch keeps the
+  // current rows (never rejects).
+  const loadTxns = useCallback(async () => {
+    try {
+      await mutate();
+    } catch {
+      // The rows on screen stay; SWR holds the error.
+    }
   }, [mutate]);
 
   // GH #513 — drop rows from the list in place (e.g. a row just marked
@@ -93,24 +94,19 @@ export function useTransactions(
   const removeRows = useCallback(
     async (ids: number[]) => {
       const drop = new Set(ids);
-      setQuiet(true);
-      try {
-        await mutate(
-          (cur) => {
-            if (!cur?.data) return cur;
-            const kept = cur.data.filter((t) => !drop.has(t.id));
-            // `total` can arrive as a string from the route.
-            const total = Math.max(0, Number(cur.total ?? 0) - (cur.data.length - kept.length));
-            return { ...cur, data: kept, total };
-          },
-          { revalidate: false },
-        );
-        await mutate();
-      } finally {
-        setQuiet(false);
-      }
+      await mutate(
+        (cur) => {
+          if (!cur?.data) return cur;
+          const kept = cur.data.filter((t) => !drop.has(t.id));
+          // `total` can arrive as a string from the route.
+          const total = Math.max(0, Number(cur.total ?? 0) - (cur.data.length - kept.length));
+          return { ...cur, data: kept, total };
+        },
+        { revalidate: false },
+      );
+      await loadTxns();
     },
-    [mutate],
+    [mutate, loadTxns],
   );
 
   return {

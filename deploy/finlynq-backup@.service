@@ -1,0 +1,18 @@
+[Unit]
+Description=Finlynq: back up the %i database
+After=postgresql.service
+
+[Service]
+Type=oneshot
+# Runs as root (it reads the backup key), so it runs a root-owned copy, never
+# the file in the repo checkout, which the app user can write to.
+ExecStart=/usr/local/lib/finlynq/finlynq-backup.sh %i
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths=/opt/finlynq-backups
+# The app's env file, which holds the database URL, lives under /home.
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true

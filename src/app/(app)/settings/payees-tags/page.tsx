@@ -29,11 +29,12 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ErrorState } from "@/components/error-state";
+import { PayeeAvatar, PayeeLogoDialog, usePayeeLogos } from "@/components/payees/payee-logo";
 import { parseSaveError } from "@/lib/save-error";
 import { clearPayeeOptionsCache } from "@/lib/hooks/usePayeeOptions";
 import { clearTagOptionsCache } from "@/lib/hooks/useTagOptions";
 import { isMerchantCodeTag } from "@/lib/transactions/merchant-category-code";
-import { Merge, Pencil, Search, StickyNote, Store, Trash2, X } from "lucide-react";
+import { ImagePlus, Merge, Pencil, Search, StickyNote, Store, Trash2, X } from "lucide-react";
 import { intlTag } from "@/lib/i18n/format-locale";
 
 type Kind = "payees" | "tags";
@@ -123,6 +124,8 @@ function NamesPanel({ kind }: { kind: Kind }) {
   const [rename, setRename] = useState<Item | null>(null);
   const [remove, setRemove] = useState<Item | null>(null);
   const [toNote, setToNote] = useState<Item[] | null>(null);
+  const [iconFor, setIconFor] = useState<Item | null>(null);
+  const { logoFor, reload: reloadLogos } = usePayeeLogos(kind === "payees");
   const [moveCodes, setMoveCodes] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -170,8 +173,10 @@ function NamesPanel({ kind }: { kind: Kind }) {
   const afterChange = async (message: string) => {
     setNotice(message);
     setSelected(new Set());
-    if (kind === "payees") clearPayeeOptionsCache();
-    else clearTagOptionsCache();
+    if (kind === "payees") {
+      clearPayeeOptionsCache();
+      void reloadLogos(); // a merge or rename moves the icon too
+    } else clearTagOptionsCache();
     await load();
   };
 
@@ -323,7 +328,12 @@ function NamesPanel({ kind }: { kind: Kind }) {
                       />
                     </td>
                     <td className="min-w-0 px-2 py-1.5">
-                      <div className="break-words"><bdi>{i.name}</bdi></div>
+                      <div className="flex items-center gap-2">
+                        {kind === "payees" && logoFor(i.name) && (
+                          <PayeeAvatar name={i.name} logo={logoFor(i.name)} className="h-5 w-5 rounded text-[10px]" />
+                        )}
+                        <bdi className="min-w-0 break-words">{i.name}</bdi>
+                      </div>
                       {(i.variants?.length ?? 0) > 0 && (
                         <div className="text-xs text-muted-foreground">
                           {t.rich("alsoWritten", { names: i.variants!.join(", "), b: (c) => <bdi>{c}</bdi> })}
@@ -336,6 +346,17 @@ function NamesPanel({ kind }: { kind: Kind }) {
                     <td className="px-2 py-1.5 text-end tabular-nums">{i.count.toLocaleString(intlTag(null))}</td>
                     <td className="hidden px-2 py-1.5 text-muted-foreground sm:table-cell">{i.lastDate ?? "-"}</td>
                     <td className="whitespace-nowrap px-2 py-1.5 text-end">
+                      {kind === "payees" && (
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={t("setIconName", { name: i.name })}
+                          title={t("iconTitle")}
+                          onClick={() => setIconFor(i)}
+                        >
+                          <ImagePlus className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
                       <Button size="icon-sm" variant="ghost" aria-label={t("renameName", { name: i.name })} onClick={() => setRename(i)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
@@ -374,6 +395,14 @@ function NamesPanel({ kind }: { kind: Kind }) {
         </CardContent>
       </Card>
 
+      {iconFor && (
+        <PayeeLogoDialog
+          payee={iconFor.name}
+          logo={logoFor(iconFor.name)}
+          onClose={() => setIconFor(null)}
+          onChange={() => void reloadLogos()}
+        />
+      )}
       {merge && (
         <MergeDialog
           kind={kind}
