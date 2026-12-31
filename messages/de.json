@@ -618,7 +618,12 @@
       "clash": "„<b>{name}</b>“ gibt es bereits. Beim Umbenennen werden beide unter einem Namen zusammengefasst.",
       "addRules": "Diese auch bei künftigen Importen umbenennen",
       "addRulesHelp": "Legt für jede alte Schreibweise eine Regel an (Einstellungen → Regeln). Regeln gelten für Zeilen aus Bankverbindungen und Kontoauszügen.",
-      "rename": "Umbenennen"
+      "rename": "Umbenennen",
+      "iconTitle": "Symbol des Empfängers",
+      "iconDescription": "Wird bei Ihren Transaktionen neben diesem Empfänger angezeigt.",
+      "iconHelp": "Wird einmal abgerufen und verschlüsselt mit Ihren Daten gespeichert. Der Name des Empfängers wird nirgendwohin gesendet.",
+      "iconPlaceholder": "Website des Geschäfts, z. B. example.com",
+      "setIconName": "Symbol für {name} festlegen"
     },
     "twoFactor": {
       "qrLabel": "QR-Code für Ihre Authenticator-App",

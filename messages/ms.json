@@ -618,7 +618,12 @@
       "clash": "Anda sudah mempunyai “<b>{name}</b>”. Menamakan semula akan meletakkan kedua-duanya di bawah satu nama.",
       "addRules": "Juga namakan semula ini pada import akan datang",
       "addRulesHelp": "Menambah peraturan untuk setiap ejaan lama (Tetapan → Peraturan). Peraturan digunakan pada baris yang datang daripada sambungan bank dan penyata.",
-      "rename": "Namakan semula"
+      "rename": "Namakan semula",
+      "iconTitle": "Ikon penerima",
+      "iconDescription": "Dipaparkan di sebelah penerima ini pada transaksi anda.",
+      "iconHelp": "Diambil sekali dan disimpan secara disulitkan bersama data anda. Nama penerima tidak pernah dihantar ke mana-mana.",
+      "iconPlaceholder": "Laman web kedai, cth. example.com",
+      "setIconName": "Tetapkan ikon untuk {name}"
     },
     "twoFactor": {
       "qrLabel": "Kod QR untuk aplikasi pengesah anda",

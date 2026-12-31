@@ -618,7 +618,12 @@
       "clash": "Masz już „<b>{name}</b>”. Zmiana nazwy połączy oba pod jedną nazwą.",
       "addRules": "Zmieniaj te nazwy także w przyszłych importach",
       "addRulesHelp": "Dodaje regułę dla każdej starej pisowni (Ustawienia → Reguły). Reguły dotyczą wierszy z połączeń z bankiem i wyciągów.",
-      "rename": "Zmień nazwę"
+      "rename": "Zmień nazwę",
+      "iconTitle": "Ikona odbiorcy",
+      "iconDescription": "Wyświetlana obok tego odbiorcy w Twoich transakcjach.",
+      "iconHelp": "Pobierana raz i przechowywana w postaci zaszyfrowanej z Twoimi danymi. Nazwa odbiorcy nigdy nie jest nigdzie wysyłana.",
+      "iconPlaceholder": "Strona sklepu, np. example.com",
+      "setIconName": "Ustaw ikonę dla {name}"
     },
     "twoFactor": {
       "qrLabel": "Kod QR dla aplikacji uwierzytelniającej",

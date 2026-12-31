@@ -618,7 +618,12 @@
       "clash": "You already have “<b>{name}</b>”. Renaming will put both under one name.",
       "addRules": "Also rename these on future imports",
       "addRulesHelp": "Adds a rule for each old spelling (Settings → Rules). Rules apply to rows coming from bank feeds and statements.",
-      "rename": "Rename"
+      "rename": "Rename",
+      "iconTitle": "Payee icon",
+      "iconDescription": "Shown beside this payee on your transactions.",
+      "iconHelp": "Fetched once and stored encrypted with your data. The payee's name is never sent anywhere.",
+      "iconPlaceholder": "Shop's website, e.g. example.com",
+      "setIconName": "Set an icon for {name}"
     },
     "twoFactor": {
       "qrLabel": "QR code for your authenticator app",

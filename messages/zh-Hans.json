@@ -618,7 +618,12 @@
       "clash": "已存在“<b>{name}</b>”。重命名后两者将合并为同一名称。",
       "addRules": "今后导入时也重命名这些",
       "addRulesHelp": "为每个旧写法添加一条规则（设置 → 规则）。规则适用于来自银行同步和对账单的行。",
-      "rename": "重命名"
+      "rename": "重命名",
+      "iconTitle": "收款方图标",
+      "iconDescription": "在交易中显示在该收款方旁边。",
+      "iconHelp": "仅获取一次，并与您的数据一起加密保存。收款方名称绝不会发送到任何地方。",
+      "iconPlaceholder": "商家网站，例如example.com",
+      "setIconName": "为{name}设置图标"
     },
     "twoFactor": {
       "qrLabel": "身份验证器应用的二维码",

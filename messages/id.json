@@ -618,7 +618,12 @@
       "clash": "Anda sudah memiliki “<b>{name}</b>”. Mengganti nama akan menyatukan keduanya di bawah satu nama.",
       "addRules": "Ganti nama ini juga pada impor mendatang",
       "addRulesHelp": "Menambahkan aturan untuk setiap ejaan lama (Pengaturan → Aturan). Aturan berlaku untuk baris dari sinkronisasi bank dan laporan rekening.",
-      "rename": "Ganti nama"
+      "rename": "Ganti nama",
+      "iconTitle": "Ikon penerima",
+      "iconDescription": "Ditampilkan di samping penerima ini pada transaksi Anda.",
+      "iconHelp": "Diambil sekali dan disimpan terenkripsi bersama data Anda. Nama penerima tidak pernah dikirim ke mana pun.",
+      "iconPlaceholder": "Situs web toko, mis. example.com",
+      "setIconName": "Atur ikon untuk {name}"
     },
     "twoFactor": {
       "qrLabel": "Kode QR untuk aplikasi autentikator Anda",

@@ -618,7 +618,12 @@
       "clash": "Você já tem “<b>{name}</b>”. Renomear vai juntar os dois em um só nome.",
       "addRules": "Renomear também em importações futuras",
       "addRulesHelp": "Adiciona uma regra para cada grafia antiga (Configurações → Regras). As regras valem para linhas vindas de conexões bancárias e extratos.",
-      "rename": "Renomear"
+      "rename": "Renomear",
+      "iconTitle": "Ícone do favorecido",
+      "iconDescription": "Exibido ao lado deste favorecido nas suas transações.",
+      "iconHelp": "Obtido uma única vez e armazenado criptografado com seus dados. O nome do favorecido nunca é enviado a lugar nenhum.",
+      "iconPlaceholder": "Site da loja, ex.: example.com",
+      "setIconName": "Definir um ícone para {name}"
     },
     "twoFactor": {
       "qrLabel": "QR code para o seu app autenticador",

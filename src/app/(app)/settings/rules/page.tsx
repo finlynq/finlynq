@@ -253,8 +253,16 @@ export default function RulesSettingsPage() {
         <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           {t.rich("intro", {
-            // eslint-disable-next-line @next/next/no-html-link-for-pages -- not an app page
-            link: (c) => <a href="/docs/transaction-rules-v2" className="underline hover:text-foreground">{c}</a>,
+            link: (c) => (
+              <a
+                href="https://github.com/finlynq/finlynq/blob/main/docs/rules.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-foreground"
+              >
+                {c}
+              </a>
+            ),
           })}
         </p>
       </div>

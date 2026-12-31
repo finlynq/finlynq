@@ -6,6 +6,8 @@
  *   useAccountLogos()   which accounts have a logo (one small request)
  *   <AccountAvatar>     the logo on a neutral tile, or the letter avatar
  *   <AccountLogoEditor> fetch from the bank's website, upload, or remove
+ *   <LogoAvatar>, <LogoEditor>  the same two for any logo (payee icons,
+ *                       components/payees/payee-logo.tsx, GH #539)
  *   toLogoPng()         draws any image onto a square canvas -> PNG data URL
  *
  * Every logo is normalized in the browser to a PNG of at most 128x128 before
@@ -101,21 +103,33 @@ function readTile(img: HTMLImageElement): LogoTile {
 
 export function AccountAvatar({
   accountId,
-  name,
   logoVersion,
-  className,
-  letterClassName,
+  ...rest
 }: {
   accountId: number;
   name: string | null | undefined;
   logoVersion?: number;
+  className?: string;
+  letterClassName?: string;
+}) {
+  return <LogoAvatar src={logoVersion ? `/api/accounts/${accountId}/logo?v=${logoVersion}` : ""} {...rest} />;
+}
+
+export function LogoAvatar({
+  src,
+  name,
+  className,
+  letterClassName,
+}: {
+  /** Same-origin URL of the logo; empty = the letter. */
+  src: string;
+  name: string | null | undefined;
   /** Size + rounding, e.g. "h-7 w-7 rounded-lg". */
   className?: string;
   /** Colours for the letter fallback. */
   letterClassName?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const src = logoVersion ? `/api/accounts/${accountId}/logo?v=${logoVersion}` : "";
   const [tile, setTile] = useState<LogoTile | null>(() => (src ? tileCache.get(src) ?? null : null));
   useEffect(() => {
     setFailed(false);
@@ -174,6 +188,55 @@ export function AccountLogoEditor({
   onChange: () => void;
 }) {
   const t = useTranslations("accounts.logo");
+  const url = `/api/accounts/${accountId}/logo`;
+  return (
+    <LogoEditor
+      avatar={
+        <AccountAvatar
+          accountId={accountId}
+          name={name}
+          logoVersion={logoVersion}
+          className="h-10 w-10 rounded-xl text-sm"
+          letterClassName="bg-muted text-muted-foreground"
+        />
+      }
+      label={t("label")}
+      help={t("help")}
+      domainPlaceholder={t("domainPlaceholder")}
+      hasLogo={!!logoVersion}
+      fetchUrl={`${url}/fetch`}
+      onSave={(logo) =>
+        fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(logo) })
+      }
+      onRemove={() => fetch(url, { method: "DELETE" })}
+      onChange={onChange}
+    />
+  );
+}
+
+export function LogoEditor({
+  avatar,
+  label,
+  help,
+  domainPlaceholder,
+  hasLogo,
+  fetchUrl,
+  onSave,
+  onRemove,
+  onChange,
+}: {
+  avatar: React.ReactNode;
+  label: string;
+  help: string;
+  domainPlaceholder: string;
+  hasLogo: boolean;
+  /** POST { domain } → { data: { dataUrl, domain } }. */
+  fetchUrl: string;
+  onSave: (logo: { image: string; source: "upload" | "domain"; domain: string | null }) => Promise<Response>;
+  onRemove: () => Promise<Response>;
+  onChange: () => void;
+}) {
+  const t = useTranslations("accounts.logo");
   const [domain, setDomain] = useState("");
   const [busy, setBusy] = useState<"fetch" | "upload" | "remove" | null>(null);
   const [error, setError] = useState("");
@@ -181,11 +244,7 @@ export function AccountLogoEditor({
 
   async function save(dataUrl: string, source: "upload" | "domain", fromDomain?: string) {
     const png = await toLogoPng(dataUrl, t("unreadableImage"));
-    const res = await fetch(`/api/accounts/${accountId}/logo`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: png, source, domain: fromDomain ?? null }),
-    });
+    const res = await onSave({ image: png, source, domain: fromDomain ?? null });
     if (!res.ok) throw new Error(await parseSaveError(res, t("saveFailed")));
     onChange();
   }
@@ -194,7 +253,7 @@ export function AccountLogoEditor({
     setError("");
     setBusy("fetch");
     try {
-      const res = await fetch(`/api/accounts/${accountId}/logo/fetch`, {
+      const res = await fetch(fetchUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ domain }),
@@ -233,7 +292,7 @@ export function AccountLogoEditor({
     setError("");
     setBusy("remove");
     try {
-      const res = await fetch(`/api/accounts/${accountId}/logo`, { method: "DELETE" });
+      const res = await onRemove();
       if (!res.ok) throw new Error(await parseSaveError(res, t("removeFailed")));
       onChange();
     } catch (e) {
@@ -246,17 +305,11 @@ export function AccountLogoEditor({
   return (
     <div className="space-y-2 rounded-lg border p-3">
       <div className="flex items-center gap-3">
-        <AccountAvatar
-          accountId={accountId}
-          name={name}
-          logoVersion={logoVersion}
-          className="h-10 w-10 rounded-xl text-sm"
-          letterClassName="bg-muted text-muted-foreground"
-        />
+        {avatar}
         <div className="min-w-0">
-          <Label>{t("label")}</Label>
+          <Label>{label}</Label>
           <p className="text-xs text-muted-foreground">
-            {t("help")}
+            {help}
           </p>
         </div>
       </div>
@@ -264,7 +317,7 @@ export function AccountLogoEditor({
         <Input
           value={domain}
           onChange={(e) => setDomain(e.target.value)}
-          placeholder={t("domainPlaceholder")}
+          placeholder={domainPlaceholder}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -292,7 +345,7 @@ export function AccountLogoEditor({
           {busy === "upload" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
           {t("upload")}
         </Button>
-        {logoVersion ? (
+        {hasLogo ? (
           <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-destructive" disabled={!!busy} onClick={() => void remove()}>
             {busy === "remove" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
             {t("remove")}

@@ -618,7 +618,12 @@
       "clash": "Zaten “<b>{name}</b>” adında bir öğeniz var. Yeniden adlandırma ikisini tek bir ad altında toplar.",
       "addRules": "Bunları gelecekteki içe aktarmalarda da yeniden adlandır",
       "addRulesHelp": "Her eski yazım için bir kural ekler (Ayarlar → Kurallar). Kurallar banka bağlantılarından ve ekstrelerden gelen satırlara uygulanır.",
-      "rename": "Yeniden adlandır"
+      "rename": "Yeniden adlandır",
+      "iconTitle": "Alıcı simgesi",
+      "iconDescription": "İşlemlerinizde bu alıcının yanında gösterilir.",
+      "iconHelp": "Bir kez alınır ve verilerinizle birlikte şifreli olarak saklanır. Alıcının adı hiçbir yere gönderilmez.",
+      "iconPlaceholder": "Mağazanın web sitesi, ör. example.com",
+      "setIconName": "{name} için simge belirle"
     },
     "twoFactor": {
       "qrLabel": "Doğrulama uygulamanız için QR kodu",

@@ -618,7 +618,12 @@
       "clash": "Mayroon ka nang “<b>{name}</b>”. Kapag pinalitan ang pangalan, mapupunta ang dalawa sa iisang pangalan.",
       "addRules": "Palitan din ang pangalan ng mga ito sa mga susunod na import",
       "addRulesHelp": "Magdadagdag ng rule para sa bawat lumang spelling (Settings → Mga Rule). Nalalapat ang mga rule sa mga row mula sa bank feed at statement.",
-      "rename": "Palitan ang pangalan"
+      "rename": "Palitan ang pangalan",
+      "iconTitle": "Icon ng payee",
+      "iconDescription": "Ipinapakita sa tabi ng payee na ito sa iyong mga transaksyon.",
+      "iconHelp": "Isang beses lang kinukuha at iniimbak nang naka-encrypt kasama ng iyong data. Hindi kailanman ipinapadala kahit saan ang pangalan ng payee.",
+      "iconPlaceholder": "Website ng tindahan, hal. example.com",
+      "setIconName": "Magtakda ng icon para sa {name}"
     },
     "twoFactor": {
       "qrLabel": "QR code para sa iyong authenticator app",

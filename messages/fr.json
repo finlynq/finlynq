@@ -618,7 +618,12 @@
       "clash": "Vous avez déjà « <b>{name}</b> ». Le renommage regroupera les deux sous un même nom.",
       "addRules": "Renommer aussi lors des prochains imports",
       "addRulesHelp": "Ajoute une règle pour chaque ancienne orthographe (Paramètres → Règles). Les règles s’appliquent aux lignes issues des flux bancaires et des relevés.",
-      "rename": "Renommer"
+      "rename": "Renommer",
+      "iconTitle": "Icône du bénéficiaire",
+      "iconDescription": "Affichée à côté de ce bénéficiaire dans vos transactions.",
+      "iconHelp": "Récupérée une seule fois et enregistrée chiffrée avec vos données. Le nom du bénéficiaire n'est jamais envoyé.",
+      "iconPlaceholder": "Site web du commerçant, p. ex. example.com",
+      "setIconName": "Choisir une icône pour {name}"
     },
     "twoFactor": {
       "qrLabel": "QR code pour votre application d’authentification",

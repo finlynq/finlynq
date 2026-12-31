@@ -16,8 +16,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/db";
 import { apiHandler } from "@/lib/api-handler";
-import { checkRateLimit } from "@/lib/rate-limit";
-import { fetchInstitutionIcon, LogoFetchError, normalizeInstitutionDomain } from "@/lib/accounts/logo-fetch";
+import { fetchLogoForUser } from "@/lib/accounts/logo-response";
 
 export const dynamic = "force-dynamic";
 
@@ -36,19 +35,9 @@ export const POST = apiHandler(
       .get();
     if (!owned) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 
-    const domain = normalizeInstitutionDomain(body.domain);
-    if (!domain) {
-      return NextResponse.json({ error: "Enter the bank's website, like examplebank.com." }, { status: 400 });
-    }
-    if (!checkRateLimit(`logo-fetch:${userId}`, 10, 60_000).allowed) {
-      return NextResponse.json({ error: "Too many logo lookups. Try again in a minute." }, { status: 429 });
-    }
-    try {
-      const icon = await fetchInstitutionIcon(domain);
-      return { domain, mime: icon.mime, dataUrl: `data:${icon.mime};base64,${icon.bytes.toString("base64")}` };
-    } catch (e) {
-      if (e instanceof LogoFetchError) return NextResponse.json({ error: e.message }, { status: 422 });
-      throw e;
-    }
+    const r = await fetchLogoForUser(userId, body.domain);
+    if (r.ok) return r.logo;
+    const error = r.reason === "domain" ? "Enter the bank's website, like examplebank.com." : r.message;
+    return NextResponse.json({ error }, { status: r.status });
   },
 );

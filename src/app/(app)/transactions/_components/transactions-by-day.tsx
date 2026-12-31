@@ -15,6 +15,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import { AccountAvatar, useAccountLogos } from "@/components/accounts/account-logo";
+import { PayeeAvatar, usePayeeLogos } from "@/components/payees/payee-logo";
 import { formatCurrency } from "@/lib/currency";
 import { formatAccountLabel } from "@/lib/account-label";
 import {
@@ -121,6 +122,7 @@ export function TransactionsByDay({
   onTagClick?: (tag: string) => void;
 }) {
   const { versions: logoVersions } = useAccountLogos();
+  const { logoFor } = usePayeeLogos();
   const tr = useTranslations("transactions");
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const groups = useMemo(() => groupTransactionsByDay(txns), [txns]);
@@ -203,6 +205,7 @@ export function TransactionsByDay({
                   const enteredAmt = t.enteredAmount ?? t.amount;
                   const enteredCcy = t.enteredCurrency ?? t.currency;
                   const accountLabel = formatAccountLabel({ name: t.accountName, alias: t.accountAlias, type: t.accountType });
+                  const payeeLogo = logoFor(t.payee);
                   return (
                     <li key={t.id}>
                       <button
@@ -210,13 +213,27 @@ export function TransactionsByDay({
                         onClick={() => onEdit(t)}
                         className="flex w-full items-center gap-3 px-3 py-2.5 text-start hover:bg-muted/30 focus-visible:bg-muted/40 focus-visible:outline-none sm:px-4"
                       >
-                        <AccountAvatar
-                          accountId={t.accountId}
-                          name={t.accountName}
-                          logoVersion={logoVersions[t.accountId]}
-                          className="h-7 w-7 rounded-md text-xs"
-                          letterClassName="bg-muted text-muted-foreground"
-                        />
+                        {payeeLogo ? (
+                          // GH #539: the payee's icon leads, the account's sits on its corner.
+                          <span className="relative shrink-0">
+                            <PayeeAvatar name={t.payee} logo={payeeLogo} className="h-7 w-7 rounded-md text-xs" />
+                            <AccountAvatar
+                              accountId={t.accountId}
+                              name={t.accountName}
+                              logoVersion={logoVersions[t.accountId]}
+                              className="absolute -bottom-1 -end-1 h-3.5 w-3.5 rounded-sm text-[8px] outline-2 outline-background"
+                              letterClassName="bg-muted text-muted-foreground"
+                            />
+                          </span>
+                        ) : (
+                          <AccountAvatar
+                            accountId={t.accountId}
+                            name={t.accountName}
+                            logoVersion={logoVersions[t.accountId]}
+                            className="h-7 w-7 rounded-md text-xs"
+                            letterClassName="bg-muted text-muted-foreground"
+                          />
+                        )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">
                             {t.payee || t.portfolioHolding || t.note ? <bdi>{t.payee || t.portfolioHolding || t.note}</bdi> : tr("byDay.noPayee")}

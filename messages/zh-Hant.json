@@ -618,7 +618,12 @@
       "clash": "您已經有「<b>{name}</b>」。重新命名會將兩者合併為同一名稱。",
       "addRules": "日後匯入時也重新命名這些項目",
       "addRulesHelp": "為每個舊寫法新增一條規則（設定 → 規則）。規則會套用到來自銀行同步與對帳單的明細。",
-      "rename": "重新命名"
+      "rename": "重新命名",
+      "iconTitle": "收款方圖示",
+      "iconDescription": "在交易中顯示於此收款方旁邊。",
+      "iconHelp": "僅擷取一次，並與您的資料一起加密儲存。收款方名稱絕不會傳送到任何地方。",
+      "iconPlaceholder": "商家網站，例如 example.com",
+      "setIconName": "為 {name} 設定圖示"
     },
     "twoFactor": {
       "qrLabel": "驗證器App的QR碼",

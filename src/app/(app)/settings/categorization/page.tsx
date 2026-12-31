@@ -8,7 +8,7 @@
  * (matchField/matchType/matchValue + assignCategoryId/assignTags/renameTo)
  * is gone — the new editor supports multi-condition rules + 7 action kinds.
  * See `pf-app/src/app/(app)/settings/rules/page.tsx` and
- * `pf-app/docs/transaction-rules-v2.md`.
+ * `docs/rules.md`.
  */
 
 import Link from "next/link";

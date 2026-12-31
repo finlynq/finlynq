@@ -618,7 +618,12 @@
       "clash": "Ya tienes “<b>{name}</b>”. Al cambiar el nombre, ambos quedarán bajo un mismo nombre.",
       "addRules": "Cambiar también el nombre en futuras importaciones",
       "addRulesHelp": "Añade una regla por cada escritura antigua (Ajustes → Reglas). Las reglas se aplican a las filas que llegan de conexiones bancarias y extractos.",
-      "rename": "Cambiar nombre"
+      "rename": "Cambiar nombre",
+      "iconTitle": "Icono del beneficiario",
+      "iconDescription": "Se muestra junto a este beneficiario en tus transacciones.",
+      "iconHelp": "Se obtiene una vez y se guarda cifrado con tus datos. El nombre del beneficiario nunca se envía a ningún sitio.",
+      "iconPlaceholder": "Sitio web de la tienda, p. ej. example.com",
+      "setIconName": "Elegir un icono para {name}"
     },
     "twoFactor": {
       "qrLabel": "Código QR para tu app de autenticación",

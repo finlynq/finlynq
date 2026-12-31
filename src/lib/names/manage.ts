@@ -22,6 +22,7 @@ import { encryptRuleFields } from "@/lib/rules/crypto";
 import { todayISO } from "@/lib/utils/date";
 import { invalidateUser } from "@/lib/mcp/user-tx-cache";
 import { cleanPayeeName } from "@/lib/payees/suggest";
+import { deleteLogosForPayees, moveLogosOnMerge } from "@/lib/payees/logo-store";
 import { splitTags } from "@/lib/transactions/tag-list";
 import { findLikelyDuplicates } from "./likely-duplicates";
 import { noteWithPayee } from "@/lib/transactions/auto-description";
@@ -203,6 +204,8 @@ export async function mergePayees(
       });
     }
 
+    await moveLogosOnMerge(userId, dek, [...sources], target);
+
     let rulesAdded = 0;
     if (addImportRules) {
       const spellings = [...oldSpellings]
@@ -268,6 +271,7 @@ export async function movePayeesToNote(
     await db
       .delete(schema.payees)
       .where(and(eq(schema.payees.userId, userId), inArray(schema.payees.nameLookup, [...sources])));
+    await deleteLogosForPayees(userId, [...sources]);
     return { updated: payeeUpdates.length };
   });
   invalidateUser(userId);

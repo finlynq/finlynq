@@ -618,7 +618,12 @@
       "clash": "이미 “<b>{name}</b>”이(가) 있어요. 이름을 바꾸면 둘이 하나의 이름으로 합쳐져요.",
       "addRules": "이후 가져오기에서도 이 이름으로 바꾸기",
       "addRulesHelp": "이전 표기마다 규칙을 하나씩 추가해요(설정 → 규칙). 규칙은 은행 연동과 명세서에서 들어오는 행에 적용돼요.",
-      "rename": "이름 변경"
+      "rename": "이름 변경",
+      "iconTitle": "수취인 아이콘",
+      "iconDescription": "거래 내역에서 이 수취인 옆에 표시됩니다.",
+      "iconHelp": "한 번만 가져와 데이터와 함께 암호화하여 저장합니다. 수취인 이름은 어디에도 전송되지 않습니다.",
+      "iconPlaceholder": "매장 웹사이트(예: example.com)",
+      "setIconName": "{name} 아이콘 설정"
     },
     "twoFactor": {
       "qrLabel": "인증 앱용 QR 코드",
