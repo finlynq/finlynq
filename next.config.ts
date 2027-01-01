@@ -54,6 +54,12 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   // Standalone output for Docker deployments (produces .next/standalone)
   output: "standalone",
+  experimental: {
+    // Next cuts a request body at 10 MB before the route sees it, so a larger
+    // backup or statement arrived as broken JSON. The upload routes cap
+    // themselves at 20 MB; let that be the limit that answers.
+    proxyClientMaxBodySize: "21mb",
+  },
   typescript: {
     // Strict typecheck enforced on production build (FINLYNQ-11, 2026-05-17).
     // CI also runs `tsc --noEmit`; this is defense in depth.

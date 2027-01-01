@@ -36,7 +36,11 @@ vi.mock("@/lib/auth/require-encryption", async () => {
   };
 });
 // Keep the failure path off the filesystem log; the route still calls it.
-vi.mock("@/lib/server-logger", () => ({ logServerError: vi.fn(async () => {}) }));
+vi.mock("@/lib/server-logger", async (importOriginal) => ({
+  // The rest stays real: a query over 2 s goes through the slow-query logger.
+  ...(await importOriginal<typeof import("@/lib/server-logger")>()),
+  logServerError: vi.fn(async () => {}),
+}));
 
 import {
   TEST_DEK,

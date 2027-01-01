@@ -637,7 +637,7 @@ export function LandingClient({ suggestion }: { suggestion?: ReactNode }) {
               ),
               design: (chunks) => (
                 <a
-                  href="https://github.com/finlynq/finlynq/blob/main/pf-app/docs/architecture/encryption.md"
+                  href="https://github.com/finlynq/finlynq/tree/main/src/lib/crypto"
                   target="_blank"
                   rel="noreferrer"
                   className="amber-link"

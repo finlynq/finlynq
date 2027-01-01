@@ -556,32 +556,16 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
           </h2>
 
           <p>
-            Everything in this post is spelled out in more rigorous detail in
-            the architecture docs, and the code behind it is published under
-            AGPL v3:
+            The code behind everything in this post is published under AGPL v3:
           </p>
 
           <ul className="list-disc ps-6 space-y-1.5">
             <li>
               <a
-                href="https://github.com/finlynq/finlynq/blob/main/pf-app/docs/architecture/encryption.md"
+                href="https://github.com/finlynq/finlynq/tree/main/src/lib/crypto"
                 className="underline underline-offset-2 hover:text-primary"
               >
-                <code>pf-app/docs/architecture/encryption.md</code>
-              </a>{" "}
-              is the authoritative technical reference. It covers Phase 2, Phase
-              3, and the Stream D rollout that finally encrypted display names,
-              plus the auth-tag failure resilience helper that headed off a whole
-              class of regressions, the wipe-account primitive, the
-              backup-restore foreign-key remap, and the grace migration for
-              pre-encryption accounts.
-            </li>
-            <li>
-              <a
-                href="https://github.com/finlynq/finlynq/tree/main/pf-app/src/lib/crypto"
-                className="underline underline-offset-2 hover:text-primary"
-              >
-                <code>pf-app/src/lib/crypto/</code>
+                <code>src/lib/crypto/</code>
               </a>{" "}
               is the implementation. Roughly 1,500 lines across envelope, key
               cache, column helpers, staging envelope, and file envelope. Small
@@ -589,13 +573,12 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
             </li>
             <li>
               <a
-                href="https://github.com/finlynq/finlynq/blob/main/STREAM_D.md"
+                href="https://github.com/finlynq/finlynq/blob/main/src/lib/crypto/encrypted-columns.ts"
                 className="underline underline-offset-2 hover:text-primary"
               >
-                <code>STREAM_D.md</code>
+                <code>encrypted-columns.ts</code>
               </a>{" "}
-              is the design doc for the display-name encryption rollout. Worth a
-              look if you want to understand the parallel{" "}
+              is the file to open if you want to understand the parallel{" "}
               <code>(name_ct, name_lookup)</code> column pattern that lets
               encrypted strings still support exact-match SQL queries and
               per-user unique constraints.

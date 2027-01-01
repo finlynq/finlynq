@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, schema, withDbTransaction } from "@/db";
 import { eq, getTableColumns, inArray, is } from "drizzle-orm";
-import { PgTimestamp, type PgTable } from "drizzle-orm/pg-core";
+import { PgTimestamp, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { requireEncryption } from "@/lib/auth/require-encryption";
 import { replaceNotesFromBackup } from "@/lib/guides/notes-store";
-import { encryptField, isEncrypted } from "@/lib/crypto/envelope";
+import {
+  adoptText,
+  countUnreadable,
+  fromPortableRow,
+  fromPortableRule,
+  fromPortableSetting,
+  type PortableSection,
+  type Unreadable,
+} from "@/lib/backup/portable";
+import { buildLotsForUser } from "@/lib/portfolio/lots/backfill";
 import { invalidateUser as invalidateUserTxCache } from "@/lib/mcp/user-tx-cache";
 import { markAllSnapshotsStale } from "@/lib/portfolio/snapshots/invalidate";
 import { AppError, logApiError } from "@/lib/validate";
@@ -41,6 +50,44 @@ function withDates(table: PgTable, rows: readonly Row[]): Row[] {
   });
 }
 
+/** Postgres accepts at most 65,535 values in one statement, and Drizzle runs out
+ *  of stack building a very long VALUES list (GH #550). */
+const MAX_VALUES_PER_INSERT = 20_000;
+
+/** Split rows into batches one INSERT can take. */
+function batches(table: PgTable, rows: readonly Row[]): Row[][] {
+  const size = Math.max(1, Math.floor(MAX_VALUES_PER_INSERT / Object.keys(getTableColumns(table)).length));
+  const out: Row[][] = [];
+  for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
+  return out;
+}
+
+/** Insert backup rows in batches, all in the caller's transaction. */
+async function insertRows(
+  table: PgTable,
+  rows: readonly Row[],
+  opts: { skipExisting?: boolean } = {},
+): Promise<void> {
+  for (const batch of batches(table, rows)) {
+    const insert = db.insert(table).values(withDates(table, batch));
+    await (opts.skipExisting ? insert.onConflictDoNothing() : insert);
+  }
+}
+
+/** The same, returning each row's new id in the order the rows came in. */
+async function insertRowsReturningIds<Id extends number | string>(
+  table: PgTable & { id: PgColumn },
+  rows: readonly Row[],
+): Promise<Id[]> {
+  const ids: Id[] = [];
+  for (const batch of batches(table, rows)) {
+    const inserted = await db.insert(table).values(withDates(table, batch)).returning({ id: table.id });
+    if (inserted.length !== batch.length) throw new Error("restore: insert returned a different number of rows");
+    for (const row of inserted) ids.push(row.id as Id);
+  }
+  return ids;
+}
+
 /** A backup row the restore refuses (unmapped id, missing goal). Its message
  *  is written for the user and returned as-is. */
 class RestoreDataError extends AppError {}
@@ -60,25 +107,6 @@ function restoreFailureSummary(error: unknown): string {
   const msg = typeof e?.message === "string" ? e.message : String(error);
   return msg.split("\n")[0].slice(0, 200);
 }
-
-/**
- * Encrypt any plaintext on the named fields with the user's DEK. Rows that
- * already carry `v1:` ciphertext pass through (same-account restore). A
- * backup from a different account would be unreadable in both cases.
- */
-function encryptRowFields(dek: Buffer, row: Row, fields: readonly string[]): Row {
-  const out = { ...row };
-  for (const f of fields) {
-    const v = out[f];
-    if (typeof v === "string" && v !== "" && !isEncrypted(v)) {
-      out[f] = encryptField(dek, v);
-    }
-  }
-  return out;
-}
-
-const TX_ENC_FIELDS = ["payee", "note", "tags", "portfolio_holding", "portfolioHolding"] as const;
-const SPLIT_ENC_FIELDS = ["note", "description", "tags"] as const;
 
 interface BackupData {
   version: string;
@@ -316,6 +344,8 @@ export async function POST(request: NextRequest) {
   if (!confirm) {
     return NextResponse.json({
       preview,
+      // Names and notes saved under another account's key. New files have none.
+      unreadable: countUnreadable(dek, d),
       exportedAt: backup.exportedAt,
       version: backup.version,
     });
@@ -329,6 +359,10 @@ export async function POST(request: NextRequest) {
     // 2026-11-07). Nothing in here does network I/O or detached writes
     // (withDbTransaction's two rules).
     await withDbTransaction(async () => {
+      const unreadable: Unreadable = { names: 0, texts: 0 };
+      const adopt = (section: PortableSection, rows: Row[] | undefined): Row[] =>
+        (rows ?? []).map((row) => fromPortableRow(section, dek, row, unreadable));
+
       // Delete existing data in FK-safe order
       await db.delete(schema.notifications).where(eq(schema.notifications.userId, userId));
       await db.delete(schema.subscriptions).where(eq(schema.subscriptions.userId, userId));
@@ -351,16 +385,12 @@ export async function POST(request: NextRequest) {
       await db.delete(schema.transactionRules).where(eq(schema.transactionRules.userId, userId));
       await db.delete(schema.importTemplates).where(eq(schema.importTemplates.userId, userId));
 
-      const existingTxns = await db
-        .select({ id: schema.transactions.id })
-        .from(schema.transactions)
-        .where(eq(schema.transactions.userId, userId));
-      if (existingTxns.length > 0) {
-        await db
-          .delete(schema.transactionSplits)
-          .where(inArray(schema.transactionSplits.transactionId, existingTxns.map((t) => t.id)))
-          ;
-      }
+      await db.delete(schema.transactionSplits).where(
+        inArray(
+          schema.transactionSplits.transactionId,
+          db.select({ id: schema.transactions.id }).from(schema.transactions).where(eq(schema.transactions.userId, userId)),
+        ),
+      );
 
       await db.delete(schema.transactions).where(eq(schema.transactions.userId, userId));
       // Two-ledger refactor (2026-05-22) — delete bank_transactions AFTER
@@ -390,19 +420,14 @@ export async function POST(request: NextRequest) {
         // back to 'manual' so a pre-Phase-1 backup (column absent) or a corrupt
         // value doesn't hit the CHECK constraint on insert.
         const ACCOUNT_MODES = new Set(["auto", "approve", "manual"]);
-        const stripped = strip(d.accounts, userId).map((row) => {
+        const stripped = strip(adopt("accounts", d.accounts), userId).map((row) => {
           const raw = (row as { mode?: unknown }).mode;
           (row as { mode: string }).mode =
             typeof raw === "string" && ACCOUNT_MODES.has(raw) ? raw : "manual";
           return row;
         });
-        const inserted = await db
-          .insert(schema.accounts)
-          .values(withDates(schema.accounts, stripped) as (typeof schema.accounts.$inferInsert)[])
-          .returning({ id: schema.accounts.id });
-        d.accounts.forEach((old, i) => {
-          if (inserted[i]) accountIdMap.set(old.id as number, inserted[i].id);
-        });
+        const inserted = await insertRowsReturningIds<number>(schema.accounts, stripped);
+        d.accounts.forEach((old, i) => accountIdMap.set(old.id as number, inserted[i]));
       }
 
       // Insert categories, build old→new ID map
@@ -413,20 +438,19 @@ export async function POST(request: NextRequest) {
         // written by the old onboarding budgets step). Map it to its code, and
         // fall back to expense for anything unrecognisable, so the insert
         // doesn't trip the CHECK and abort the whole restore.
-        const strippedCats = strip(d.categories, userId).map((row) => {
+        const strippedCats = strip(adopt("categories", d.categories), userId).map((row) => {
           const raw = (row as { type?: unknown }).type;
           (row as { type: string }).type = normalizeCategoryType(raw) ?? "E";
           return row;
         });
-        const inserted = await db
-          .insert(schema.categories)
-          .values(withDates(schema.categories, strippedCats) as (typeof schema.categories.$inferInsert)[])
-          .returning({ id: schema.categories.id });
-        d.categories.forEach((old, i) => {
-          if (inserted[i]) categoryIdMap.set(old.id as number, inserted[i].id);
-        });
+        const inserted = await insertRowsReturningIds<number>(schema.categories, strippedCats);
+        d.categories.forEach((old, i) => categoryIdMap.set(old.id as number, inserted[i]));
       }
 
+      // Transactions and rules point at holdings by id, so the new ids are kept.
+      const holdingIdMap = new Map<number, number>();
+      const mapHolding = (oldId: unknown): number | null =>
+        oldId == null ? null : holdingIdMap.get(oldId as number) ?? null;
       if (d.portfolioHoldings?.length) {
         // Issue #205 — capture inserted ids so we can dual-write the matching
         // holding_accounts pairings. Every aggregator (issue #25) JOINs through
@@ -438,14 +462,14 @@ export async function POST(request: NextRequest) {
         // was a cross-tenant link (prod, 2026-11-07). Drop it: an unlinked holding
         // falls back to the legacy grouping, and the login backfill
         // (`backfillSecuritiesForUser`) links it to this user's own security.
-        const stripped = strip(d.portfolioHoldings, userId, { accountIdMap }).map((row) => ({
+        const stripped = strip(adopt("portfolioHoldings", d.portfolioHoldings), userId, { accountIdMap }).map((row) => ({
           ...row,
+          accountId: (row.accountId ?? null) as number | null,
           securityId: null,
-        })) as (typeof schema.portfolioHoldings.$inferInsert)[];
-        const insertedHoldings = await db
-          .insert(schema.portfolioHoldings)
-          .values(withDates(schema.portfolioHoldings, stripped) as typeof stripped)
-          .returning({ id: schema.portfolioHoldings.id, accountId: schema.portfolioHoldings.accountId });
+        }));
+        const insertedIds = await insertRowsReturningIds<number>(schema.portfolioHoldings, stripped);
+        d.portfolioHoldings.forEach((old, i) => holdingIdMap.set(old.id as number, insertedIds[i]));
+        const insertedHoldings = insertedIds.map((id, i) => ({ id, accountId: stripped[i].accountId }));
 
         // Bulk-insert holding_accounts using the freshly-RETURNING-ed ids and
         // the already-remapped accountIds. Skip rows where accountId is null
@@ -462,9 +486,7 @@ export async function POST(request: NextRequest) {
             costBasis: 0,
             isPrimary: true,
           }));
-        if (haRows.length > 0) {
-          await db.insert(schema.holdingAccounts).values(haRows).onConflictDoNothing();
-        }
+        await insertRows(schema.holdingAccounts, haRows, { skipExisting: true });
         // Re-arm the login backfill so the next sign-in links the restored
         // holdings (it short-circuits once this marker is set).
         await db
@@ -502,7 +524,7 @@ export async function POST(request: NextRequest) {
               // decrypts it). Re-encrypt under the restoring user's DEK and force
               // user-tier, mirroring the bank_transactions restore below.
               filename:
-                typeof rawFilename === "string" ? encryptField(dek, rawFilename) : null,
+                typeof rawFilename === "string" ? adoptText(dek, rawFilename, unreadable) || null : null,
               encryptionTier: "user",
               // template_id + staged_import_id are SET NULL on delete; we
               // drop them entirely on restore since template ids drift and
@@ -513,15 +535,12 @@ export async function POST(request: NextRequest) {
           })
           .filter((r): r is NonNullable<typeof r> => r !== null);
         if (remappedBatches.length > 0) {
-          const inserted = await db
-            .insert(schema.bankUploadBatches)
-            .values(withDates(schema.bankUploadBatches, remappedBatches) as (typeof schema.bankUploadBatches.$inferInsert)[])
-            .returning({ id: schema.bankUploadBatches.id });
+          const inserted = await insertRowsReturningIds<string>(schema.bankUploadBatches, remappedBatches);
           let outIdx = 0;
           for (const old of d.bankUploadBatches) {
             if (old.accountId == null) continue;
             if (inserted[outIdx]) {
-              bankUploadBatchIdMap.set(String(old.id), inserted[outIdx].id as string);
+              bankUploadBatchIdMap.set(String(old.id), inserted[outIdx]);
             }
             outIdx++;
           }
@@ -575,11 +594,11 @@ export async function POST(request: NextRequest) {
             const reEncFilenames: string[] = Array.isArray(rawFilenames)
               ? rawFilenames.flatMap((el) => {
                   if (typeof el !== "string" || el === "") return [];
-                  const ct = isEncrypted(el) ? el : encryptField(dek, el);
-                  return ct ? [ct] : [];
+                  const ct = adoptText(dek, el, unreadable);
+                  return typeof ct === "string" && ct !== "" ? [ct] : [];
                 })
               : [];
-            const withFks = {
+            const withFks: Row = {
               ...rest,
               userId,
               accountId: newAccountId,
@@ -592,21 +611,19 @@ export async function POST(request: NextRequest) {
               sourceFilenames: reEncFilenames,
               uploadBatchId: newBatchId,
             };
-            return encryptRowFields(dek, withFks, BANK_TX_ENC_FIELDS);
+            for (const f of BANK_TX_ENC_FIELDS) withFks[f] = adoptText(dek, withFks[f], unreadable);
+            return withFks;
           })
           .filter((r): r is NonNullable<typeof r> => r !== null);
         if (remapped.length > 0) {
-          const inserted = await db
-            .insert(schema.bankTransactions)
-            .values(withDates(schema.bankTransactions, remapped) as (typeof schema.bankTransactions.$inferInsert)[])
-            .returning({ id: schema.bankTransactions.id });
+          const inserted = await insertRowsReturningIds<string>(schema.bankTransactions, remapped);
           // Walk parallel arrays — `remapped` skipped null-accountId rows so we
           // need an index that tracks the same skipping pattern on the source.
           let outIdx = 0;
           for (const old of d.bankTransactions) {
             if (old.accountId == null) continue;
             if (inserted[outIdx]) {
-              bankTxIdMap.set(String(old.id), inserted[outIdx].id as string);
+              bankTxIdMap.set(String(old.id), inserted[outIdx]);
             }
             outIdx++;
           }
@@ -624,7 +641,7 @@ export async function POST(request: NextRequest) {
       // happened to match.
       const txnIdMap = new Map<number, number>();
       if (d.transactions?.length) {
-        const remapped = d.transactions.map(({ id: _id, userId: _uid, accountId, categoryId, bankTransactionId: rawBankTxId, source: rawSource, ...rest }) => {
+        const remapped = d.transactions.map(({ id: _id, userId: _uid, accountId, categoryId, bankTransactionId: rawBankTxId, portfolioHoldingId, relatedHoldingId, source: rawSource, ...rest }) => {
           // Issue #28: a backup that pre-dates the audit-fields migration has
           // no `source` per row — fall back to 'backup_restore'. Newer
           // backups round-trip the original surface (CSV-imported stays
@@ -672,16 +689,28 @@ export async function POST(request: NextRequest) {
             categoryId: mappedCategoryId,
             source: coerceSourceForRestore(rawSource),
             bankTransactionId: mappedBankTxId,
+            // The source account's holding ids: passed through raw, every
+            // restore of an account with investments failed on the foreign key
+            // (or, on a shared server, pointed at someone else's holding).
+            portfolioHoldingId: mapHolding(portfolioHoldingId),
+            relatedHoldingId: mapHolding(relatedHoldingId),
           };
-          return encryptRowFields(dek, withFks, TX_ENC_FIELDS);
+          return fromPortableRow("transactions", dek, withFks, unreadable);
         });
-        const inserted = await db
-          .insert(schema.transactions)
-          .values(withDates(schema.transactions, remapped) as (typeof schema.transactions.$inferInsert)[])
-          .returning({ id: schema.transactions.id });
-        d.transactions.forEach((old, i) => {
-          if (inserted[i]) txnIdMap.set(old.id as number, inserted[i].id);
-        });
+        const inserted = await insertRowsReturningIds<number>(schema.transactions, remapped);
+        d.transactions.forEach((old, i) => txnIdMap.set(old.id as number, inserted[i]));
+
+        // A position can be held in more accounts than the one on its own row.
+        // Those pairings aren't in the file, but the trades show them, and a
+        // holding without one is invisible in that account.
+        const pairs = new Map<string, Row>();
+        for (const t of remapped) {
+          if (t.portfolioHoldingId == null || t.accountId == null) continue;
+          pairs.set(`${t.portfolioHoldingId}:${t.accountId}`, {
+            holdingId: t.portfolioHoldingId, accountId: t.accountId, userId, qty: 0, costBasis: 0, isPrimary: false,
+          });
+        }
+        await insertRows(schema.holdingAccounts, [...pairs.values()], { skipExisting: true });
 
         // Dual-write retrofit (Phase 5, 2026-05-23) — every restored tx
         // whose `bank_transaction_id` FK was just set gets a matching
@@ -690,32 +719,22 @@ export async function POST(request: NextRequest) {
         // the explicit `transactionBankLinks[]` section below for post-
         // Phase-5 backups (ON CONFLICT dedupes the primary rows).
         const primaryLinkRows = inserted
-          .map((row, i) => ({
-            row,
+          .map((id, i) => ({
+            id,
             bankId: (remapped[i] as { bankTransactionId?: string | null })
               .bankTransactionId,
           }))
-          .filter((r): r is { row: { id: number }; bankId: string } =>
+          .filter((r): r is { id: number; bankId: string } =>
             typeof r.bankId === "string" && r.bankId.length > 0,
           )
-          .map(({ row, bankId }) => ({
+          .map(({ id, bankId }) => ({
             userId,
-            transactionId: row.id,
+            transactionId: id,
             bankTransactionId: bankId,
             linkType: "primary" as const,
             source: "backup_restore" as const,
           }));
-        if (primaryLinkRows.length > 0) {
-          await db
-            .insert(schema.transactionBankLinks)
-            .values(primaryLinkRows)
-            .onConflictDoNothing({
-              target: [
-                schema.transactionBankLinks.transactionId,
-                schema.transactionBankLinks.bankTransactionId,
-              ],
-            });
-        }
+        await insertRows(schema.transactionBankLinks, primaryLinkRows, { skipExisting: true });
       }
 
       // Insert explicit transaction_bank_links from the backup (Phase 5,
@@ -754,17 +773,7 @@ export async function POST(request: NextRequest) {
               source: "backup_restore";
             } => r != null,
           );
-        if (remappedLinks.length > 0) {
-          await db
-            .insert(schema.transactionBankLinks)
-            .values(remappedLinks)
-            .onConflictDoNothing({
-              target: [
-                schema.transactionBankLinks.transactionId,
-                schema.transactionBankLinks.bankTransactionId,
-              ],
-            });
-        }
+        await insertRows(schema.transactionBankLinks, remappedLinks, { skipExisting: true });
       }
 
       // ─── Bank balance anchors (2026-05-24) ─────────────────────────────
@@ -814,18 +823,7 @@ export async function POST(request: NextRequest) {
             };
           })
           .filter((r): r is NonNullable<typeof r> => r != null);
-        if (remappedAnchors.length > 0) {
-          await db
-            .insert(schema.bankDailyBalances)
-            .values(remappedAnchors)
-            .onConflictDoNothing({
-              target: [
-                schema.bankDailyBalances.userId,
-                schema.bankDailyBalances.accountId,
-                schema.bankDailyBalances.date,
-              ],
-            });
-        }
+        await insertRows(schema.bankDailyBalances, remappedAnchors, { skipExisting: true });
       }
 
       // Insert transaction splits with remapped IDs (also encrypting text fields)
@@ -872,59 +870,56 @@ export async function POST(request: NextRequest) {
               accountId: mappedAccountId,
               categoryId: mappedCategoryId,
             };
-            return encryptRowFields(dek, withFks, SPLIT_ENC_FIELDS);
+            return fromPortableRow("transactionSplits", dek, withFks, unreadable);
           })
           .filter((s): s is Row => s !== null);
-        if (remapped.length) {
-          await db
-            .insert(schema.transactionSplits)
-            .values(withDates(schema.transactionSplits, remapped) as (typeof schema.transactionSplits.$inferInsert)[])
-            ;
-        }
+        await insertRows(schema.transactionSplits, remapped);
       }
 
       // FK-bearing tables MUST receive the IdMaps so cross-tenant references
       // can't sneak through (see strip()'s docblock for the failure mode).
       // Tables without accountId/categoryId pass an empty remap.
       if (d.budgets?.length) {
-        await db.insert(schema.budgets).values(withDates(schema.budgets, strip(d.budgets, userId, { categoryIdMap })) as (typeof schema.budgets.$inferInsert)[]);
+        await insertRows(schema.budgets, strip(d.budgets, userId, { categoryIdMap }));
       }
       if (d.budgetTemplates?.length) {
-        await db.insert(schema.budgetTemplates).values(withDates(schema.budgetTemplates, strip(d.budgetTemplates, userId, { categoryIdMap })) as (typeof schema.budgetTemplates.$inferInsert)[]);
+        await insertRows(schema.budgetTemplates, strip(d.budgetTemplates, userId, { categoryIdMap }));
       }
       if (d.loans?.length) {
-        await db.insert(schema.loans).values(withDates(schema.loans, strip(d.loans, userId, { accountIdMap })) as (typeof schema.loans.$inferInsert)[]);
+        const rows = strip(adopt("loans", d.loans), userId, { accountIdMap }).map((row) => ({
+          ...row,
+          interestCategoryId:
+            row.interestCategoryId == null ? null : categoryIdMap.get(row.interestCategoryId as number) ?? null,
+        }));
+        await insertRows(schema.loans, rows);
       }
       // Insert goals, capture old→new id map for `goal_accounts` restore.
       const goalIdMap = new Map<number, number>();
       if (d.goals?.length) {
-        const inserted = await db
-          .insert(schema.goals)
-          .values(withDates(schema.goals, strip(d.goals, userId, { accountIdMap })) as (typeof schema.goals.$inferInsert)[])
-          .returning({ id: schema.goals.id });
-        d.goals.forEach((old, i) => {
-          if (inserted[i]) goalIdMap.set(old.id as number, inserted[i].id);
-        });
+        const inserted = await insertRowsReturningIds<number>(
+          schema.goals,
+          strip(adopt("goals", d.goals), userId, { accountIdMap }),
+        );
+        d.goals.forEach((old, i) => goalIdMap.set(old.id as number, inserted[i]));
       }
       // Issue #130 — multi-account goal links. Insert AFTER goals so goalIdMap
       // is populated. accountIdMap remap handles cross-tenant FK safety.
       if (d.goalAccounts?.length) {
-        await db
-          .insert(schema.goalAccounts)
-          .values(withDates(schema.goalAccounts, strip(d.goalAccounts, userId, { accountIdMap, goalIdMap })) as (typeof schema.goalAccounts.$inferInsert)[]);
+        await insertRows(schema.goalAccounts, strip(d.goalAccounts, userId, { accountIdMap, goalIdMap }));
       }
       if (d.snapshots?.length) {
-        await db.insert(schema.snapshots).values(withDates(schema.snapshots, strip(d.snapshots, userId, { accountIdMap })) as (typeof schema.snapshots.$inferInsert)[]);
+        await insertRows(schema.snapshots, strip(adopt("snapshots", d.snapshots), userId, { accountIdMap }));
       }
       if (d.targetAllocations?.length) {
-        await db.insert(schema.targetAllocations).values(withDates(schema.targetAllocations, strip(d.targetAllocations, userId)) as (typeof schema.targetAllocations.$inferInsert)[]);
+        await insertRows(schema.targetAllocations, strip(d.targetAllocations, userId));
       }
       if (d.recurringTransactions?.length) {
-        await db.insert(schema.recurringTransactions).values(withDates(schema.recurringTransactions, strip(d.recurringTransactions, userId, { accountIdMap, categoryIdMap })) as (typeof schema.recurringTransactions.$inferInsert)[]);
+        await insertRows(schema.recurringTransactions, strip(adopt("recurringTransactions", d.recurringTransactions), userId, { accountIdMap, categoryIdMap }));
       }
       if (d.subscriptions?.length) {
-        await db.insert(schema.subscriptions).values(withDates(schema.subscriptions, strip(d.subscriptions, userId, { accountIdMap, categoryIdMap })) as (typeof schema.subscriptions.$inferInsert)[]);
+        await insertRows(schema.subscriptions, strip(adopt("subscriptions", d.subscriptions), userId, { accountIdMap, categoryIdMap }));
       }
+      const idMaps = { accounts: accountIdMap, categories: categoryIdMap, holdings: holdingIdMap };
       if (d.transactionRules?.length) {
         // FINLYNQ-12 — pre-migration backups carry `isActive` as 0/1 (INTEGER);
         // post-migration the column is BOOLEAN. Coerce numeric values on import
@@ -934,18 +929,18 @@ export async function POST(request: NextRequest) {
           if (Object.prototype.hasOwnProperty.call(row, "isActive")) {
             (row as { isActive: unknown }).isActive = Boolean((row as { isActive: unknown }).isActive);
           }
-          return row;
+          return fromPortableRule(dek, row, idMaps, unreadable);
         });
-        await db.insert(schema.transactionRules).values(withDates(schema.transactionRules, stripped) as (typeof schema.transactionRules.$inferInsert)[]);
+        await insertRows(schema.transactionRules, stripped);
       }
       if (d.importTemplates?.length) {
-        await db.insert(schema.importTemplates).values(withDates(schema.importTemplates, strip(d.importTemplates, userId)) as (typeof schema.importTemplates.$inferInsert)[]);
+        await insertRows(schema.importTemplates, strip(d.importTemplates, userId));
       }
       // Restore per-user FX overrides. Both `fxOverrides` (current shape) and
       // legacy `fxRates` (pre-2026-04-27 backups carrying user-pinned rate pairs)
       // are accepted. Legacy rows are converted to USD-anchored fx_overrides.
       if (d.fxOverrides?.length) {
-        await db.insert(schema.fxOverrides).values(withDates(schema.fxOverrides, strip(d.fxOverrides, userId)) as (typeof schema.fxOverrides.$inferInsert)[]);
+        await insertRows(schema.fxOverrides, strip(adopt("fxOverrides", d.fxOverrides), userId));
       } else if (d.fxRates?.length) {
         const overrides: Array<{
           userId: string;
@@ -974,7 +969,7 @@ export async function POST(request: NextRequest) {
         }
       }
       if (d.contributionRoom?.length) {
-        await db.insert(schema.contributionRoom).values(withDates(schema.contributionRoom, strip(d.contributionRoom, userId)) as (typeof schema.contributionRoom.$inferInsert)[]);
+        await insertRows(schema.contributionRoom, strip(adopt("contributionRoom", d.contributionRoom), userId));
       }
 
       // FINLYNQ-219: AI guidance notes replace the account's own, but only when
@@ -987,10 +982,12 @@ export async function POST(request: NextRequest) {
       // Settings: upsert by key
       if (d.settings?.length) {
         for (const row of d.settings) {
-          const { id: _id, userId: _uid, key, value } = row;
+          const key = String(row.key);
+          const value = fromPortableSetting(dek, key, String(row.value), idMaps);
+          if (value === null) continue;
           await db
             .insert(schema.settings)
-            .values({ key: key as string, value: value as string, userId })
+            .values({ key, value, userId })
             // `settings` has exactly ONE unique constraint: the composite PK
             // `settings_pkey (key, user_id)`. A key-only target matches no
             // constraint, so Postgres raises 42P10 on EVERY database — and this
@@ -1000,7 +997,7 @@ export async function POST(request: NextRequest) {
             // `userId` is part of the conflict key, never something to overwrite.
             .onConflictDoUpdate({
               target: [schema.settings.key, schema.settings.userId],
-              set: { value: value as string },
+              set: { value },
             })
             ;
         }
@@ -1012,6 +1009,14 @@ export async function POST(request: NextRequest) {
     // A full invalidation, not per-account markers: leftover markers would
     // scope the rebuild to a few accounts and leave the rest on old data.
     await markAllSnapshotsStale(userId);
+    // Purchase lots aren't in the file; they are worked out from the trades.
+    // The data is already saved, so a failure here must not read as a failed
+    // restore: the Lot inspector can rebuild a position later.
+    try {
+      await buildLotsForUser(userId, dek);
+    } catch (error) {
+      await logApiError("POST", "/api/data/import", new Error(`lot rebuild after restore: ${restoreFailureSummary(error)}`), userId);
+    }
     return NextResponse.json({ success: true, preview });
   } catch (error: unknown) {
     if (error instanceof RestoreDataError) {
