@@ -362,6 +362,14 @@ export async function POST(request: NextRequest) {
       const unreadable: Unreadable = { names: 0, texts: 0 };
       const adopt = (section: PortableSection, rows: Row[] | undefined): Row[] =>
         (rows ?? []).map((row) => fromPortableRow(section, dek, row, unreadable));
+      // FINLYNQ-132: statement file names, readable in the file and encrypted
+      // one by one. One that can't be read here is dropped.
+      const adoptFilenames = (names: unknown): string[] =>
+        (Array.isArray(names) ? names : []).flatMap((el) => {
+          if (typeof el !== "string" || el.startsWith("sv1:")) return [];
+          const ct = adoptText(dek, el, unreadable);
+          return typeof ct === "string" && ct !== "" ? [ct] : [];
+        });
 
       // Delete existing data in FK-safe order
       await db.delete(schema.notifications).where(eq(schema.notifications.userId, userId));
@@ -584,20 +592,6 @@ export async function POST(request: NextRequest) {
               typeof rawBatchId === "string" && bankUploadBatchIdMap.has(rawBatchId)
                 ? bankUploadBatchIdMap.get(rawBatchId)!
                 : null;
-            // FINLYNQ-132 — source_filenames ships as PLAINTEXT in the portable
-            // export (decrypted by the export route for cross-DEK portability).
-            // Re-encrypt each element under the local user DEK so it lands at
-            // rest as v1: ciphertext, matching the forced encryption_tier='user'.
-            // A same-account backup may already carry v1: ciphertext; isEncrypted
-            // guards against double-wrapping. Null/non-string elements are dropped.
-            const rawFilenames = (rest as { sourceFilenames?: unknown }).sourceFilenames;
-            const reEncFilenames: string[] = Array.isArray(rawFilenames)
-              ? rawFilenames.flatMap((el) => {
-                  if (typeof el !== "string" || el === "") return [];
-                  const ct = adoptText(dek, el, unreadable);
-                  return typeof ct === "string" && ct !== "" ? [ct] : [];
-                })
-              : [];
             const withFks: Row = {
               ...rest,
               userId,
@@ -608,8 +602,11 @@ export async function POST(request: NextRequest) {
               // and the original-tier may have been mid-upgrade in the
               // source DB. Re-encrypt under the local user DEK below.
               encryptionTier: "user",
-              sourceFilenames: reEncFilenames,
+              sourceFilenames: adoptFilenames((rest as Row).sourceFilenames),
               uploadBatchId: newBatchId,
+              // Staged imports aren't in the backup and were just deleted, so
+              // the old id broke every restore with an imported statement.
+              originalStagedImportId: null,
             };
             for (const f of BANK_TX_ENC_FIELDS) withFks[f] = adoptText(dek, withFks[f], unreadable);
             return withFks;
@@ -816,9 +813,7 @@ export async function POST(request: NextRequest) {
               source: typeof a.source === "string" && a.source.length > 0
                 ? a.source
                 : "backup_restore",
-              sourceFilenames: Array.isArray(a.sourceFilenames)
-                ? a.sourceFilenames
-                : [],
+              sourceFilenames: adoptFilenames(a.sourceFilenames),
               uploadBatchId: newBatchId,
             };
           })

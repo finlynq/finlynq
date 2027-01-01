@@ -55,6 +55,33 @@ function wrapBackupWithPassphrase(jsonBody: string, passphrase: string): string 
 const BANK_TX_FIELDS = ["payee", "note", "tags", "accountName", "ticker", "securityName"] as const;
 
 /**
+ * FINLYNQ-132 — source_filenames (TEXT[]) is encrypted per element, on bank
+ * rows and on balance anchors. Anchors have no `encryption_tier` column, so the
+ * envelope itself says which key opens it. A name that won't open is dropped
+ * and counted, never written to the file as ciphertext.
+ */
+function readableFilenames(dek: Buffer | null, filenames: unknown[], failures: { count: number }): string[] {
+  const out: string[] = [];
+  for (const el of filenames) {
+    if (typeof el !== "string") continue;
+    const tier = el.startsWith("sv1:") ? "service" : el.startsWith("v1:") ? "user" : null;
+    if (tier === null) {
+      out.push(el);
+      continue;
+    }
+    try {
+      // The service tier THROWS on a bad envelope; one must not abort the export.
+      const plain = decryptStagingMeta(el, tier, dek);
+      if (plain == null) failures.count++;
+      else out.push(plain);
+    } catch {
+      failures.count++;
+    }
+  }
+  return out;
+}
+
+/**
  * Tier-aware row decrypt for bank_transactions. `encryption_tier` column
  * selects v1: (user DEK) vs sv1: (PF_STAGING_KEY) decryption. Mirrors the
  * tier-branching read paths in src/app/api/import/staged/[id]/route.ts.
@@ -86,34 +113,7 @@ function decryptBankLedgerRow(
       }
     }
   }
-  // FINLYNQ-132 — source_filenames (TEXT[]) is encrypted per-element at the
-  // row's tier. Decrypt each element to plaintext for backup portability,
-  // branching on encryption_tier like the scalar fields above. decryptStagingMeta
-  // returns null on auth-tag failure / missing DEK (never leaks ciphertext);
-  // a decrypt miss drops that element and bumps the failure counter rather
-  // than embedding a v1:/sv1: envelope in the portable backup.
-  const filenames = out.sourceFilenames;
-  if (Array.isArray(filenames)) {
-    const decrypted: string[] = [];
-    for (const el of filenames) {
-      if (typeof el !== "string") continue;
-      try {
-        // decryptStagingMeta delegates to decryptStaged for service-tier,
-        // which THROWS on malformed sv1: ciphertext — guard so one bad
-        // element never aborts the whole export.
-        const pt = decryptStagingMeta(el, tier, dek);
-        if (pt == null) {
-          // Auth-tag failure or no DEK on a real envelope — drop + count.
-          if (el.startsWith("v1:") || el.startsWith("sv1:")) failures.count++;
-          continue;
-        }
-        decrypted.push(pt);
-      } catch {
-        failures.count++;
-      }
-    }
-    out.sourceFilenames = decrypted;
-  }
+  if (Array.isArray(out.sourceFilenames)) out.sourceFilenames = readableFilenames(dek, out.sourceFilenames, failures);
   return out;
 }
 
@@ -166,7 +166,7 @@ async function handleExport(request: NextRequest) {
       db.select().from(schema.bankTransactions).where(eq(schema.bankTransactions.userId, userId)),
       // M:N reconcile join (2026-05-23). No encrypted fields — straight pass-through.
       db.select().from(schema.transactionBankLinks).where(eq(schema.transactionBankLinks.userId, userId)),
-      // Bank balance anchors (2026-05-24). No encrypted fields — straight pass-through.
+      // Bank balance anchors (2026-05-24). Only source_filenames is encrypted.
       db.select().from(schema.bankDailyBalances).where(eq(schema.bankDailyBalances.userId, userId)),
       // Bank upload batches (Phase 4 of import-modes refactor, 2026-05-25).
       // No encrypted fields — straight pass-through. FKs from
@@ -240,7 +240,10 @@ async function handleExport(request: NextRequest) {
       portfolioHoldings: portable("portfolioHoldings", portfolioHoldings),
       bankTransactions: decryptedBankTransactions,
       transactionBankLinks,
-      bankDailyBalances,
+      bankDailyBalances: bankDailyBalances.map((a) => ({
+        ...a,
+        sourceFilenames: readableFilenames(dek, a.sourceFilenames ?? [], failures),
+      })),
       bankUploadBatches: decryptedBankUploadBatches,
       budgets,
       budgetTemplates,

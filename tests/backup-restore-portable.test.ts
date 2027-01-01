@@ -23,6 +23,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 
 const auth = vi.hoisted(() => ({ userId: "", dek: null as Buffer | null }));
@@ -145,6 +146,21 @@ async function seedSource(userId: string) {
     { userId, key: `auto_sweep_cursor:${chequing}`, value: "2026-01-05|x" },
     { userId, key: "display_currency", value: "CAD" },
   ]);
+  // A statement that came through the import queue: a batch, a bank row that
+  // remembers the staged import, and the balance it reported.
+  const staged = randomUUID();
+  await db.insert(schema.stagedImports).values({ id: staged, userId, source: "upload", boundAccountId: chequing, expiresAt: new Date("2030-01-01") } as typeof schema.stagedImports.$inferInsert);
+  const [batch] = await db
+    .insert(schema.bankUploadBatches)
+    .values({ userId, accountId: chequing, source: "upload", mode: "detailed", stagedImportId: staged, filename: enc("jan.csv"), encryptionTier: "user" } as typeof schema.bankUploadBatches.$inferInsert)
+    .returning({ id: schema.bankUploadBatches.id });
+  await db.insert(schema.bankTransactions).values({
+    userId, accountId: chequing, date: "2026-01-05", amount: -12.5, currency: "CAD", payee: enc("Grocer"), importHash: "h1", source: "import",
+    encryptionTier: "user", sourceFilenames: [enc("jan.csv")!], uploadBatchId: batch.id, originalStagedImportId: staged,
+  } as unknown as typeof schema.bankTransactions.$inferInsert);
+  await db.insert(schema.bankDailyBalances).values({
+    userId, accountId: chequing, date: "2026-01-31", balance: 87.5, currency: "CAD", source: "csv_column", sourceFilenames: [enc("jan.csv")!], uploadBatchId: batch.id,
+  } as unknown as typeof schema.bankDailyBalances.$inferInsert);
   return { chequing, broker, broker2, groceries, interest, fund, cash };
 }
 
@@ -161,6 +177,10 @@ async function readable(userId: string, dek: Buffer) {
   const subs = await db.select().from(schema.subscriptions).where(own(schema.subscriptions));
   const rules = await db.select().from(schema.transactionRules).where(own(schema.transactionRules));
   const txs = await db.select().from(schema.transactions).where(own(schema.transactions)).orderBy(asc(schema.transactions.date));
+  const bankRows = await db.select().from(schema.bankTransactions).where(own(schema.bankTransactions));
+  const balances = await db.select().from(schema.bankDailyBalances).where(own(schema.bankDailyBalances));
+  const batches = await db.select().from(schema.bankUploadBatches).where(own(schema.bankUploadBatches));
+  const batchFile = new Map(batches.map((b) => [b.id, text(b.filename)]));
   const pairs = await db.select().from(schema.holdingAccounts).where(own(schema.holdingAccounts));
   const settings = await db.select().from(schema.settings).where(own(schema.settings));
   const acctName = new Map(accounts.map((a) => [a.id, name(a)]));
@@ -182,6 +202,8 @@ async function readable(userId: string, dek: Buffer) {
       account: acctName.get(t.accountId ?? -1), payee: t.payee ? text(t.payee) : "",
       holding: holdName.get(t.portfolioHoldingId ?? -1) ?? null, related: holdName.get(t.relatedHoldingId ?? -1) ?? null,
     })),
+    bank: bankRows.map((b) => ({ account: acctName.get(b.accountId ?? -1), payee: text(b.payee), files: b.sourceFilenames?.map(text), batch: batchFile.get(b.uploadBatchId ?? "") })),
+    balances: balances.map((b) => ({ account: acctName.get(b.accountId), balance: b.balance, files: b.sourceFilenames?.map(text), batch: batchFile.get(b.uploadBatchId ?? "") })),
     pairs: pairs.map((p) => `${holdName.get(p.holdingId)} @ ${acctName.get(p.accountId)}`).sort(),
     settings: Object.fromEntries(settings.map((s) => [s.key, s.value])),
   };
@@ -210,6 +232,37 @@ describeDb("a backup restores into any account (GH #551)", () => {
     ids = await seedSource(source);
   });
 
+  // Each link below is renumbered or cleared in the restore route. A new one
+  // passed through as it is in the file breaks every restore, or points at
+  // somebody else's row. Handle it there first, then add it here.
+  it("knows every link between restored tables", async () => {
+    const res = await db.execute(sql`
+      SELECT c.conrelid::regclass::text || '.' || a.attname AS link
+      FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+      WHERE c.contype = 'f' AND c.confrelid <> 'users'::regclass`);
+    const restored = new Set([
+      ...Object.keys((await exportBackup(source, DEK_A)).data).map((s) => s.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}`)),
+      "holding_accounts",
+    ]);
+    const links = (res.rows as { link: string }[]).map((r) => r.link).filter((l) => restored.has(l.split(".")[0]));
+    expect([...new Set(links)].sort()).toEqual([
+      "bank_daily_balances.account_id", "bank_daily_balances.upload_batch_id",
+      "bank_transactions.account_id", "bank_transactions.original_staged_import_id", "bank_transactions.upload_batch_id",
+      "bank_upload_batches.account_id", "bank_upload_batches.staged_import_id", "bank_upload_batches.template_id",
+      "budget_templates.category_id", "budgets.category_id",
+      "goal_accounts.account_id", "goal_accounts.goal_id", "goals.account_id",
+      "holding_accounts.account_id", "holding_accounts.holding_id",
+      "loans.account_id", "loans.interest_category_id",
+      "portfolio_holdings.account_id", "portfolio_holdings.security_id",
+      "recurring_transactions.account_id", "recurring_transactions.category_id",
+      "snapshots.account_id", "subscriptions.account_id", "subscriptions.category_id",
+      "transaction_bank_links.bank_transaction_id", "transaction_bank_links.transaction_id",
+      "transaction_splits.account_id", "transaction_splits.category_id", "transaction_splits.transaction_id",
+      "transactions.account_id", "transactions.bank_transaction_id", "transactions.category_id",
+      "transactions.portfolio_holding_id", "transactions.related_holding_id",
+    ]);
+  });
+
   it("the file holds readable names and no ciphertext outside saved credentials", async () => {
     const backup = await exportBackup(source, DEK_A);
     expect(backup.data.accounts.map((a) => a.name)).toContain("Example checking");
@@ -231,11 +284,13 @@ describeDb("a backup restores into any account (GH #551)", () => {
     expect(res.body).toMatchObject({ success: true });
 
     const after = await readable(target, dekB);
-    for (const part of ["accounts", "categories", "holdings", "loans", "goals", "subs", "txs", "pairs"] as const) {
+    for (const part of ["accounts", "categories", "holdings", "loans", "goals", "subs", "txs", "pairs", "bank", "balances"] as const) {
       expect(after[part], part).toEqual(before[part]);
     }
     expect(after.accounts[0]).toEqual({ name: "Example checking", alias: "1234", note: "joint account" });
     expect(after.pairs).toContain("Example fund @ Second broker");
+    expect(after.bank).toEqual([{ account: "Example checking", payee: "Grocer", files: ["jan.csv"], batch: "jan.csv" }]);
+    expect(after.balances).toEqual([{ account: "Example checking", balance: 87.5, files: ["jan.csv"], batch: "jan.csv" }]);
 
     // Lookups are rebuilt under the new key, so search and "already exists" work.
     const chequing = after.raw.accounts.find((a) => decryptName(a.nameCt, dekB, null) === "Example checking")!;
