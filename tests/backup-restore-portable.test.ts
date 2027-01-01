@@ -710,6 +710,28 @@ describeDb("a backup holds everything beyond the ledger too", () => {
     expect((report.config as { accountIds: number[] }).accountIds).toEqual([2147483647, 2147483647]);
   });
 
+  it("keeps a manual price when nobody can read the security's name", async () => {
+    // Seen in real files: names encrypted under a key that no longer exists,
+    // next to a holding that still has to be linked to a security.
+    const lost = encryptField(generateDEK(), "EXF");
+    await db.update(schema.portfolioHoldings).set({ nameCt: lost, symbolCt: lost }).where(eq(schema.portfolioHoldings.id, ids.fund));
+    await db.update(schema.portfolioHoldings).set({ securityId: null }).where(eq(schema.portfolioHoldings.symbolLookup, nameLookup(DEK_A, "EXB")));
+    await db
+      .update(schema.securities)
+      .set({ nameCt: lost, symbolCt: lost, isinCt: null, isinLookup: null })
+      .where(and(eq(schema.securities.userId, source), eq(schema.securities.priceSource, "manual")));
+    const file = await exportBackup(source, DEK_A);
+    expect(file.data.securities.filter((s) => s.name === null)).toHaveLength(1);
+    const target = await createTestUser();
+    expect((await restore(target, generateDEK(), file)).body).toMatchObject({ success: true });
+    const priced = await db
+      .select({ holding: schema.portfolioHoldings.id, price: schema.customSecurityPrices.price })
+      .from(schema.customSecurityPrices)
+      .innerJoin(schema.portfolioHoldings, eq(schema.portfolioHoldings.securityId, schema.customSecurityPrices.securityId))
+      .where(eq(schema.customSecurityPrices.userId, target));
+    expect(priced).toMatchObject([{ price: 11.5 }]);
+  });
+
   it("works the lots out from the trades when the file's don't fit them", async () => {
     const file = await exportBackup(source, DEK_A);
     file.data.holdingLots[0].openTxId = 987654321;

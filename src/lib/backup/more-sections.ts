@@ -292,13 +292,23 @@ const seal = (ctx: RestoreContext, section: PortableSection, row: Row): Row =>
  */
 export async function restoreSecurities(ctx: RestoreContext): Promise<void> {
   const byKey = new Map<string, { row: Row; oldIds: number[] }>();
+  const used = new Set(
+    [ctx.data.portfolioHoldings, ctx.data.customSecurityPrices].flatMap((rows) =>
+      (Array.isArray(rows) ? (rows as Row[]) : []).map((row) => Number(row.securityId)),
+    ),
+  );
   for (const old of source(ctx, "securities").rows) {
     const row = seal(ctx, "securities", old);
     const kind = clusterKind(old.clusterKey);
     const lookup = kind === "custom" ? row.nameLookup : row.symbolLookup;
-    const clusterKey = kind.startsWith("cash#") ? kind : lookup ? `${kind}:${String(lookup)}` : null;
-    // Nothing to recognise it by: its holdings get a new one by themselves.
-    if (!clusterKey) continue;
+    let clusterKey = kind.startsWith("cash#") ? kind : lookup ? `${kind}:${String(lookup)}` : null;
+    if (!clusterKey) {
+      // Its name can't be read, not even by the account it came from (seen in
+      // the dev demo files). Holdings and manual prices still hang off it, so
+      // it stays, under a key nothing else can match.
+      if (!used.has(Number(old.id))) continue;
+      clusterKey = `${kind}:unreadable-${String(old.id)}`;
+    }
     const same = byKey.get(clusterKey);
     if (same) same.oldIds.push(Number(old.id));
     else byKey.set(clusterKey, { row: { ...row, clusterKey }, oldIds: [Number(old.id)] });
