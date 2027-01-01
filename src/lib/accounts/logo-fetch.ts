@@ -9,8 +9,8 @@
  * The URL comes from user input, so every request is guarded against SSRF:
  *   - https only, a real hostname (no IP literals, no localhost);
  *   - every DNS answer must be a public address, checked INSIDE the socket's
- *     own lookup so the address connected to is the one checked (no
- *     check-then-resolve-again rebinding gap);
+ *     own lookup (`guardedLookup`, lib/net/public-fetch.ts) so the address
+ *     connected to is the one checked (no check-then-resolve-again gap);
  *   - redirects are followed by hand (at most 3), each hop re-checked;
  *   - 6 s timeout, response capped at 512 KB, and only real image formats
  *     (PNG, JPEG, GIF, WebP, ICO by their magic bytes) are returned. SVG is
@@ -20,6 +20,7 @@
 import https from "node:https";
 import dns from "node:dns";
 import net from "node:net";
+import { guardedLookup } from "@/lib/net/public-fetch";
 
 const MAX_ICON_BYTES = 512 * 1024;
 const MAX_HTML_BYTES = 256 * 1024;
@@ -51,41 +52,6 @@ export function normalizeInstitutionDomain(input: string): string | null {
   if (!/^[a-z]{2,63}$/.test(labels[labels.length - 1]) && !/^xn--[a-z0-9-]+$/.test(labels[labels.length - 1])) return null;
   if (v === "localhost" || v.endsWith(".localhost") || v.endsWith(".local") || v.endsWith(".internal")) return null;
   return v;
-}
-
-function ipv4ToInt(ip: string): number {
-  return ip.split(".").reduce((acc, p) => (acc << 8) + Number(p), 0) >>> 0;
-}
-
-function inV4(ip: string, base: string, bits: number): boolean {
-  const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
-  return (ipv4ToInt(ip) & mask) === (ipv4ToInt(base) & mask);
-}
-
-const BLOCKED_V4: Array<[string, number]> = [
-  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
-  ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
-  ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24],
-  ["203.0.113.0", 24], ["224.0.0.0", 4], ["240.0.0.0", 4],
-];
-
-/** True only for a globally routable unicast address. Pure. */
-export function isPublicAddress(ip: string): boolean {
-  const family = net.isIP(ip);
-  if (family === 4) return !BLOCKED_V4.some(([b, n]) => inV4(ip, b, n));
-  if (family !== 6) return false;
-  const v = ip.toLowerCase();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
-  if (mapped) return isPublicAddress(mapped[1]);
-  if (v === "::" || v === "::1") return false;
-  const first = parseInt(v.split(":")[0] || "0", 16);
-  if ((first & 0xfe00) === 0xfc00) return false; // fc00::/7 unique local
-  if ((first & 0xffc0) === 0xfe80) return false; // fe80::/10 link local
-  if ((first & 0xff00) === 0xff00) return false; // ff00::/8 multicast
-  if (v.startsWith("2001:db8:") || v.startsWith("2001:0db8:")) return false; // documentation
-  if (v.startsWith("64:ff9b:")) return false; // NAT64, maps to v4 we can't see
-  if (v.startsWith("100::") || v.startsWith("0100:")) return false; // discard
-  return true;
 }
 
 /** Which image format these bytes are, by magic number. SVG/HTML -> null. Pure. */
@@ -122,24 +88,6 @@ export function iconLinksFromHtml(html: string, base: string): string[] {
     found.push({ href: url.toString(), score });
   }
   return found.sort((a, b) => b.score - a.score).map((f) => f.href);
-}
-
-type LookupCb = (err: NodeJS.ErrnoException | null, address: string | dns.LookupAddress[], family?: number) => void;
-
-/** A dns lookup that refuses any non-public answer; used as the socket's own lookup. */
-function guardedLookup(hostname: string, options: dns.LookupOptions | number | undefined, cb: LookupCb): void {
-  const opts = typeof options === "object" && options ? options : {};
-  dns.lookup(hostname, { all: true, verbatim: true }, (err, addresses) => {
-    if (err) return cb(err, "");
-    const list = addresses as dns.LookupAddress[];
-    if (list.length === 0 || list.some((a) => !isPublicAddress(a.address))) {
-      const e = new Error("That address is not a public website.") as NodeJS.ErrnoException;
-      e.code = "EPRIVATE";
-      return cb(e, "");
-    }
-    if (opts.all) return cb(null, list);
-    cb(null, list[0].address, list[0].family);
-  });
 }
 
 interface FetchResult {

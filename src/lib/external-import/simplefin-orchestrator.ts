@@ -38,6 +38,7 @@ import {
   deleteConnectorCredentials,
 } from "./credentials";
 import { replacePendingTransactions } from "./simplefin-pending";
+import { assertSimplefinUrl, simplefinFetch } from "./simplefin-fetch";
 import { saveHoldingSnapshot } from "./simplefin-holdings";
 import { todayISO } from "@/lib/utils/date";
 import { simplefin } from "@finlynq/import-connectors";
@@ -166,14 +167,16 @@ interface AccountInfo {
 
 /**
  * Exchange a one-time setup token for an access URL and persist it (encrypted
- * under the DEK). Throws SimpleFinSetupTokenError on a bad/expired token.
+ * under the DEK). Throws SimpleFinSetupTokenError on a bad/expired token and
+ * SimpleFinApiError when the access URL is one we would never ask.
  */
 export async function connectSimpleFin(
   userId: string,
   dek: Buffer,
   setupToken: string,
 ): Promise<SimplefinConnectResult> {
-  const accessUrl = await simplefin.exchangeSetupToken(setupToken);
+  const accessUrl = await simplefin.exchangeSetupToken(setupToken, { fetchImpl: simplefinFetch });
+  assertSimplefinUrl(accessUrl);
   await saveConnectorCredentials(userId, CONNECTOR_ID, dek, { accessUrl });
   return { connected: true };
 }
@@ -187,7 +190,7 @@ async function fetchAndTransform(userId: string, dek: Buffer) {
     dek,
   );
   if (!creds?.accessUrl) throw new SimplefinNotConnectedError();
-  const client = new simplefin.SimpleFINClient(creds.accessUrl);
+  const client = new simplefin.SimpleFINClient(creds.accessUrl, { fetchImpl: simplefinFetch });
   // 44 days normally (SimpleFIN's recommended range, no warning); 89 on a first
   // sync or after a long gap (see simplefinWindowDays).
   const windowDays = simplefinWindowDays(lastFetchAt(await getSyncStatus(userId)));
