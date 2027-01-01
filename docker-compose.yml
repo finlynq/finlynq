@@ -40,6 +40,8 @@ services:
       # What's New checks GitHub for a newer release (at most every 6 hours).
       # Set PF_UPDATE_CHECK=false in .env for an offline server.
       PF_UPDATE_CHECK: ${PF_UPDATE_CHECK:-true}
+      # The most payee icons one user can save.
+      PF_PAYEE_LOGO_LIMIT: ${PF_PAYEE_LOGO_LIMIT:-2000}
       NODE_ENV: production
     depends_on:
       db:

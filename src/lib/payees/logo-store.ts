@@ -18,8 +18,18 @@ import { AccountLogoError, type LogoSource } from "@/lib/accounts/logo-store";
 import { cleanPayeeName } from "./suggest";
 import { payeeLogoKey } from "./logo-key";
 
-/** The most icons one user can store. */
-export const MAX_PAYEE_LOGOS = 500;
+const DEFAULT_PAYEE_LOGO_LIMIT = 2000;
+
+/**
+ * The most icons one user can store. Self-hosters change it with
+ * PF_PAYEE_LOGO_LIMIT (GH #547); anything but a whole number above 0 means the
+ * default.
+ */
+export function payeeLogoLimit(env: Record<string, string | undefined> = process.env): number {
+  const raw = (env.PF_PAYEE_LOGO_LIMIT ?? "").trim();
+  const n = /^\d+$/.test(raw) ? Number(raw) : 0;
+  return Number.isSafeInteger(n) && n > 0 ? n : DEFAULT_PAYEE_LOGO_LIMIT;
+}
 
 export interface PayeeLogoRef {
   id: number;
@@ -46,8 +56,9 @@ export async function savePayeeLogo(
     .from(l)
     .where(and(eq(l.userId, userId), sql`${l.nameLookup} <> ${lookup}`))
     .get();
-  if (Number(others?.n ?? 0) >= MAX_PAYEE_LOGOS) {
-    throw new AccountLogoError("invalid", `You can have icons for at most ${MAX_PAYEE_LOGOS} payees.`);
+  const limit = payeeLogoLimit();
+  if (Number(others?.n ?? 0) >= limit) {
+    throw new AccountLogoError("invalid", `You can have icons for at most ${limit} payees.`);
   }
   const nameCt = encryptField(dek, name);
   const imageCt = encryptField(dek, png.toString("base64"));

@@ -5,12 +5,12 @@ import { MCP_TOOL_COUNTS } from "@/lib/mcp/tool-counts";
 export const metadata: Metadata = {
   title: "YNAB MCP server & Linux alternative: Finlynq vs YNAB",
   description:
-    "Does YNAB have an MCP server, and does YNAB run on Linux? Finlynq is the open-source, self-hostable YNAB alternative with a first-party MCP server and investments.",
+    "YNAB has its own MCP server and runs on Linux in a browser. Finlynq is the open-source, self-hostable alternative with investments and multi-currency.",
   alternates: { canonical: "/vs/ynab" },
   openGraph: {
     title: "YNAB MCP server & Linux alternative: Finlynq vs YNAB",
     description:
-      "Open-source self-hostable PFM with investments, multi-currency, encryption, and a first-party MCP server, compared with YNAB's zero-based budgeting SaaS.",
+      "Open-source self-hostable PFM with investments, multi-currency, and per-user encryption, compared with YNAB's zero-based budgeting SaaS. Both have their own MCP server.",
     url: "/vs/ynab",
     siteName: "Finlynq",
     type: "article",
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Finlynq vs YNAB",
     description:
-      "Open-source, self-hostable, investments + multi-currency + first-party MCP, compared with YNAB.",
+      "Open-source, self-hostable, investments + multi-currency + per-user encryption, compared with YNAB.",
   },
 };
 
@@ -27,21 +27,21 @@ const content: VsPageContent = {
   competitorName: "YNAB",
   slug: "ynab",
   tagline:
-    "YNAB (You Need A Budget) is the gold-standard closed-source budgeting SaaS, built on a strict zero-based, give-every-dollar-a-job method. Finlynq is the open-source, self-hostable alternative for people who also want investment tracking, multi-currency, encryption that the operator can't read, and a first-party MCP server, all with no subscription.",
+    "YNAB (You Need A Budget) is the gold-standard closed-source budgeting SaaS, built on a strict zero-based, give-every-dollar-a-job method. Finlynq is the open-source, self-hostable alternative for people who also want investment tracking, multi-currency, and encryption of names, payees, and notes, all with no subscription. Both have their own MCP server.",
   whenCompetitor: [
     "You want a proven, opinionated budgeting method with 20 years of content, books, and a strong community behind it. YNAB owns zero-based and envelope budgeting as a category; Finlynq doesn't push any one method.",
-    "You want the broadest possible bank coverage out of the box: YNAB's Plaid (US/Canada, and now UK/EU Direct Import) reaches thousands of institutions. Finlynq now offers direct bank connections too, but with narrower institution coverage than Plaid-based sync.",
+    "You want wider bank coverage out of the box: YNAB's Direct Import supports select US, Canadian, UK, and EU banks. Finlynq now offers direct bank connections too, but with narrower institution coverage.",
     "You want a polished native iOS / Android app with best-in-class quick-entry at the register. YNAB's mobile apps are mature and battle-tested.",
-    "You want shared household budgeting baked right in, with multiple people on one subscription. Finlynq is single-user.",
+    "You want shared household budgeting baked right in, with up to six people on one subscription. Finlynq is single-user.",
     "You want a long-stable, well-documented public REST API that a whole community of tools already builds on.",
   ],
   whenFinlynq: [
     "You want the source code (AGPL v3, on GitHub) and the option to self-host. YNAB is closed-source, SaaS-only, with no self-host path at all.",
-    "You want to stop paying a subscription. YNAB runs roughly $14.99/mo or $109/yr; Finlynq is donation-funded, with the same features on self-host and managed cloud.",
+    "You want to stop paying a subscription. YNAB is $14.99/mo or $109/yr; Finlynq is donation-funded, with the same features on self-host and managed cloud.",
     "You want native investment and portfolio tracking: holdings, lot-tracked cost basis, dividends, performance. YNAB tracks investment account balances for net worth only, by design.",
     "You want multi-currency in one place. YNAB is single-currency per budget, so international and expat users end up running separate budgets and tracking FX on the side.",
-    "You want per-user encryption where even the operator can't read your payees, notes, or names. YNAB is a hosted SaaS that holds your data in a form it can read.",
-    "You want a first-party MCP server. YNAB has shipped no official AI or MCP; community MCPs only exist because YNAB has a public API, and they proxy an all-or-nothing personal access token.",
+    "You want per-user encryption where even the operator can't read your payees, notes, or names from the database. (Amounts and dates are not encrypted.) YNAB is a hosted SaaS that holds your data in a form it can read.",
+    "You want an MCP server you can read, self-host, and connect to any client. YNAB runs its own official server too, with OAuth and a read-only option, but it is closed source and supports only Claude, ChatGPT, and Gemini today.",
   ],
   comparisonRows: [
     { label: "License", finlynq: "AGPL v3", competitor: "Closed source" },
@@ -54,12 +54,12 @@ const content: VsPageContent = {
       label: "First-party MCP",
       finlynq: `Yes, ${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tools`,
       competitor:
-        "No, but a public REST API has spawned community MCPs (calebl/ynab-mcp-server and others)",
+        "Yes, an official server for Claude, ChatGPT, and Gemini",
     },
     {
       label: "MCP auth",
       finlynq: "OAuth 2.1 + DCR, Bearer API key, or stdio",
-      competitor: "Community MCPs proxy a YNAB personal access token (no scoping)",
+      competitor: "OAuth 2.0; you choose read-only or read and write",
     },
     {
       label: "REST / HTTP API",
@@ -69,13 +69,14 @@ const content: VsPageContent = {
     {
       label: "Bank sync",
       finlynq:
-        "Direct bank connections (auto-sync), plus file / CSV / OFX / QFX import and a connector framework. Narrower institution coverage than Plaid.",
-      competitor: "Plaid (US/Canada, and UK/EU Direct Import); CSV/OFX/QFX elsewhere",
+        "Direct bank connections (auto-sync), plus file / CSV / OFX / QFX import and a connector framework. Narrower institution coverage.",
+      competitor:
+        "Direct Import for select US, Canadian, UK, and EU banks; file import elsewhere",
     },
     {
       label: "Encryption at rest",
       finlynq:
-        "Per-user envelope encryption (AES-256-GCM, scrypt-derived KEK). Operator cannot decrypt.",
+        "Per-user envelope encryption (AES-256-GCM, scrypt-derived KEK). Names, payees, notes, and tags are encrypted; amounts and dates are not.",
       competitor: "Operator-held (hosted SaaS); no per-user / zero-knowledge model",
     },
     {
@@ -86,7 +87,7 @@ const content: VsPageContent = {
     {
       label: "Investment / portfolio",
       finlynq:
-        "Lot-tracked cost basis, dividends, FX-aware aggregation; RRSP/TFSA/RESP",
+        "Lot-tracked cost basis, dividends, FX-aware aggregation",
       competitor: "Balance-only for net worth; no holdings/cost-basis/dividends",
     },
     {
@@ -97,17 +98,17 @@ const content: VsPageContent = {
     {
       label: "Multi-user / household",
       finlynq: "No (single-user)",
-      competitor: "Yes: multiple people on one subscription",
+      competitor: "Yes: up to six people on one subscription",
     },
     {
       label: "Pricing",
       finlynq: "Donation-based; same features on self-host and managed cloud",
-      competitor: "~$14.99/mo or ~$109/yr; 34-day trial; free year for students",
+      competitor: "$14.99/mo or $109/yr, plus tax; 34-day trial; free year for college students",
     },
     {
       label: "Funding / revenue model",
       finlynq: "Bootstrapped, donations",
-      competitor: "Bootstrapped (no outside VC), founder-led; subscription revenue",
+      competitor: "Subscription revenue; describes itself as bootstrapped",
     },
   ],
   migrationSteps: [
@@ -126,11 +127,11 @@ const content: VsPageContent = {
     },
     {
       q: "Why compare a free app to a paid one?",
-      a: "The comparison isn't really about price. It's about source availability, self-hosting, who can read your data, and whether you get investments, multi-currency, and MCP at all. Finlynq's argument is structural.",
+      a: "The comparison isn't really about price. It's about source availability, self-hosting, who can read your data, and whether you get investments and multi-currency at all. Finlynq's argument is structural.",
     },
     {
       q: "Does Finlynq track investments? YNAB does not.",
-      a: "Yes: holdings, lot-tracked cost basis, dividends, and FX-aware aggregation across accounts, including Canadian RRSP/TFSA/RESP accounts. This is one of the clearest gaps in YNAB.",
+      a: "Yes: holdings, lot-tracked cost basis, dividends, and FX-aware aggregation across accounts. This is one of the clearest gaps in YNAB.",
     },
     {
       q: "Can my household share a Finlynq budget like YNAB's family plan?",
@@ -138,7 +139,7 @@ const content: VsPageContent = {
     },
     {
       q: "Does YNAB have an MCP server?",
-      a: `Not a first-party one. YNAB has a well-documented official REST API, and community-built MCP servers (like calebl/ynab-mcp-server) wrap it so Claude and other AI assistants can reach your budget with a personal access token, subject to the API's 200-requests-per-hour rate limit. Finlynq's MCP server is first-party: ${MCP_TOOL_COUNTS.http} HTTP tools with OAuth 2.1, maintained in the same repo as the app, with no third-party wrapper in the loop.`,
+      a: `Yes. YNAB runs an official MCP server for Claude, ChatGPT, and Gemini. You sign in with OAuth and choose read-only or read and write access, so you no longer need a community server and a personal access token. Finlynq's MCP server is first-party too: ${MCP_TOOL_COUNTS.http} HTTP tools with OAuth 2.1, open source, in the same repo as the app, and you can host it yourself.`,
     },
     {
       q: "Does YNAB run on Linux?",
@@ -149,17 +150,17 @@ const content: VsPageContent = {
     {
       label: "YNAB pricing",
       href: "https://www.ynab.com/pricing",
-      note: "fetched 2026-05-29",
+      note: "prices, trial, sharing, supported regions, one currency per plan, fetched 2026-12-31",
     },
     {
       label: "YNAB API documentation",
       href: "https://api.ynab.com/",
-      note: "official PAT + OAuth 2.0 surface, fetched 2026-05-29",
+      note: "official PAT + OAuth 2.0 surface, fetched 2026-12-31",
     },
     {
-      label: "calebl/ynab-mcp-server",
-      href: "https://github.com/calebl/ynab-mcp-server",
-      note: "community (not official) MCP",
+      label: "YNAB help: YNAB's MCP Server",
+      href: "https://support.ynab.com/en_us/mcp-S1wvNaXAMe",
+      note: "official MCP server, fetched 2026-12-31",
     },
     {
       label: "Finlynq on GitHub",
@@ -167,7 +168,7 @@ const content: VsPageContent = {
       note: "AGPL v3 source",
     },
   ],
-  lastUpdated: "2026-07-29",
+  lastUpdated: "2026-12-31",
 };
 
 export default function VsYnabPage() {

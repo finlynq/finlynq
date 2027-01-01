@@ -101,6 +101,10 @@ Remove the line, or set it to `true`, to open sign-up again.
 
 The **What's New** page lists the release notes for the version your server runs. To tell you when a newer version is out, the server asks GitHub for the latest release at most every 6 hours; nothing about your install is sent. On an offline server, set `PF_UPDATE_CHECK=false` in `.env` and restart to skip that check. To update, run `docker compose pull` and `docker compose up -d`.
 
+### Payee icon limit
+
+Each user can save up to 2,000 payee icons (**Settings › Payees & tags**). To change that, set `PF_PAYEE_LOGO_LIMIT` in `.env` and restart.
+
 ### Important: your password protects your data
 
 Finlynq encrypts your sensitive fields (payees, notes, account and category names, and more) with a key derived from your password. That key never leaves your session — the operator can't see it.
@@ -147,8 +151,6 @@ Every import lands in a **review queue** before anything is committed. You previ
 ## Connecting an AI assistant (optional)
 
 Finlynq's standout feature is its **MCP server**: it lets AI assistants query and manage your finances in natural language — "how much did I spend on groceries last month?", "record a $45 coffee from yesterday", "show an avalanche debt-payoff plan". The server exposes **102 tools over HTTP and 93 over stdio** (server v3.2.0) covering accounts, transactions, transfers, budgets, portfolio holdings, goals, loans, subscriptions, rules, and imports.
-
-You don't even need an external client to start — the web UI ships a **built-in AI chat** (`/chat`) that runs over the same tools.
 
 To connect an external client, the easiest path is **Claude**, where Finlynq is in the connector list:
 

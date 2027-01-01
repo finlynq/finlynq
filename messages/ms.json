@@ -6708,7 +6708,7 @@
         "ai": {
           "idx": "BERTERASKAN AI",
           "title": "Berbual dengan wang anda dalam bahasa harian.",
-          "desc": "Sambungkan Claude, Cursor atau mana-mana klien MCP. Atau terus guna sembang AI dalam aplikasi, tanpa sebarang persediaan. Semuanya {http} alat HTTP / {stdio} alat stdio. Tanya soalan, dapatkan carta dan jawapan sebenar. Tiada eksport khas, tiada alat BI."
+          "desc": "Sambungkan Claude, Cursor atau mana-mana klien MCP. Semuanya {http} alat HTTP / {stdio} alat stdio. Tanya soalan, dapatkan carta dan jawapan sebenar. Tiada eksport khas, tiada alat BI."
         },
         "import": {
           "idx": "IMPORT",
@@ -6726,7 +6726,7 @@
         "portfolio": {
           "idx": "PORTFOLIO",
           "title": "Pegangan, pulangan, penanda aras.",
-          "desc": "Harga langsung, XIRR, perbandingan dengan SPX/QQQ/VTI, kos asas mengikut lot dengan untung direalisasi yang mengambil kira kadar pertukaran, serta penjejakan ruang caruman RRSP/TFSA/RESP. Dibina untuk orang yang benar-benar menjejaki wang mereka, bukan sekadar memandangnya."
+          "desc": "Harga langsung, XIRR, perbandingan dengan SPX/QQQ/VTI, serta kos asas mengikut lot dengan untung direalisasi yang mengambil kira kadar pertukaran. Dibina untuk orang yang benar-benar menjejaki wang mereka, bukan sekadar memandangnya."
         },
         "fire": {
           "idx": "FIRE",
@@ -6791,22 +6791,22 @@
       "privacy": {
         "tag": "Privasi Didahulukan",
         "title": "Zero-knowledge.<br></br> Peribadi secara <em>matematik</em>.",
-        "lede": "Data kewangan anda* disulitkan dengan kata laluan anda sebelum ia menyentuh mana-mana pelayan. Kami membinanya supaya kami tidak boleh membacanya. Itu bukan dakwaan pemasaran, itu dakwaan matematik.",
+        "lede": "Nama akaun, penerima, nota dan tag anda* disulitkan sebelum disimpan, dengan kunci yang dilindungi oleh kata laluan anda. Tanpa kata laluan anda, kami tidak boleh membacanya daripada pangkalan data. Itu bukan dakwaan pemasaran, itu dakwaan matematik.",
         "node1": "Kata laluan anda",
         "node2": "Terbitkan kunci (scrypt)",
         "node3": "Balut DEK anda",
         "node4": "AES-256-GCM semasa disimpan",
         "tile1": {
           "title": "Penyulitan AES-256.",
-          "desc": "Piawaian yang sama digunakan oleh bank dan kerajaan. Semuanya disulitkan sebelum menyentuh storan, semasa dihantar dan semasa disimpan."
+          "desc": "Piawaian yang sama digunakan oleh bank dan kerajaan. Nama, penerima, nota, tag dan kategori disulitkan sebelum disimpan."
         },
         "tile2": {
           "title": "Kata laluan anda ialah kuncinya.",
-          "desc": "Kunci penyulitan anda diterbitkan daripada kata laluan melalui scrypt yang memerlukan banyak memori (PBKDF2 juga membalut frasa laluan pilihan untuk eksport sandaran). Finlynq tidak pernah melihat frasa laluan atau data teks biasa anda*."
+          "desc": "Kata laluan anda melindungi kunci penyulitan melalui scrypt yang memerlukan banyak memori (PBKDF2 juga membalut frasa laluan pilihan untuk eksport sandaran). Kami tidak pernah menyimpan kata laluan anda."
         },
         "tile3": {
           "title": "Seni bina zero-knowledge.",
-          "desc": "Kami tidak boleh melihat transaksi, baki atau akaun anda.* Dari segi matematik, mustahil untuk membaca data anda tanpa kata laluan anda."
+          "desc": "Pangkalan data kami menyimpan jumlah dan tarikh anda*, tetapi tidak menunjukkan siapa yang anda bayar atau apa nama akaun anda. Nama-nama itu tidak boleh dibaca daripadanya tanpa kata laluan anda."
         },
         "tile4": {
           "title": "Hos sendiri percuma, selamanya.",
@@ -6844,11 +6844,9 @@
         "included": "Semuanya disertakan.",
         "perMonth": "/ BLN",
         "feat1": "{http} alat MCP (HTTP) · {stdio} (stdio), baca & tulis",
-        "feat2": "Penyulitan sampul AES-256-GCM bagi setiap pengguna · pengendali tidak boleh menyahsulit",
-        "feat3": "Sembang AI dalam aplikasi, tanpa perlu menyediakan klien MCP",
+        "feat2": "Penyulitan sampul AES-256-GCM bagi setiap pengguna untuk nama, penerima dan nota",
         "feat4": "Aplikasi natif iOS dan Android, tersedia sekarang",
         "feat5": "Sambungan bank terus, serta import CSV, Excel, OFX/QFX, PDF dan e-mel",
-        "feat6": "Penjejakan ruang caruman RRSP, TFSA, RESP (had CRA)",
         "feat7": "Kos asas portfolio mengikut lot · dividen · mengambil kira kadar pertukaran",
         "feat8": "Ramalan aliran tunai · pengesanan anomali perbelanjaan",
         "feat9": "Enjin peraturan · bajet · matlamat · pinjaman · langganan",

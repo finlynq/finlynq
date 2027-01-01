@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Finlynq vs other personal finance apps",
     description:
-      "Side-by-side comparisons of Finlynq against Monarch, Era, Firefly III, and Alderfi.",
+      "Side-by-side comparisons of Finlynq against Monarch, YNAB, Era, Firefly III, and more.",
     url: "/vs",
     type: "website",
     siteName: "Finlynq",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Finlynq vs other personal finance apps",
     description:
-      "Open-source, self-hostable, MCP-first PFM compared with Monarch, Era, Firefly III, and Alderfi.",
+      "Open-source, self-hostable, MCP-first PFM compared with Monarch, YNAB, Era, Firefly III, and more.",
   },
 };
 
@@ -52,9 +52,8 @@ export default function VsIndexPage() {
           </h1>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">
             Honest, sourced side-by-side comparisons. Finlynq is open-source
-            (AGPL v3) and self-hostable, and it&apos;s the only personal finance
-            manager we know of that ships a first-party MCP server plus per-user
-            envelope encryption.
+            (AGPL v3) and self-hostable, and it combines a first-party MCP
+            server with per-user envelope encryption.
           </p>
         </header>
 

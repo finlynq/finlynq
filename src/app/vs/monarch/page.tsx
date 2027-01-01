@@ -4,13 +4,13 @@ import { MCP_TOOL_COUNTS, MCP_SERVER_VERSION } from "@/lib/mcp/tool-counts";
 
 export const metadata: Metadata = {
   title: "Monarch Money MCP & open-source alternative: Finlynq vs Monarch",
-  description: `Does Monarch Money have an MCP server or public API? Not an official one. Finlynq is the open-source Monarch alternative with a first-party MCP server (${MCP_TOOL_COUNTS.http} tools).`,
+  description: `Does Monarch Money have an MCP server? Yes, an official one for the US and Canada. Finlynq is the open-source, self-hostable alternative with ${MCP_TOOL_COUNTS.http} MCP tools.`,
   alternates: {
     canonical: "/vs/monarch",
   },
   openGraph: {
     title: "Monarch Money MCP & open-source alternative: Finlynq vs Monarch",
-    description: `Two AI-native PFMs, compared. Monarch: closed-source SaaS, $99/yr, Plaid bank sync, household plan. Finlynq: AGPL v3, self-hostable, ${MCP_TOOL_COUNTS.http} MCP tools, per-user envelope encryption, direct bank connections (auto-sync) plus file/CSV/OFX import, RRSP/TFSA tracking.`,
+    description: `Two AI-native PFMs, compared. Monarch: closed-source SaaS, from $99.99/yr, broad US bank sync, household sharing. Finlynq: AGPL v3, self-hostable, ${MCP_TOOL_COUNTS.http} MCP tools, per-user envelope encryption, direct bank connections (auto-sync) plus file/CSV/OFX import, multi-currency investments.`,
     url: "/vs/monarch",
     siteName: "Finlynq",
     type: "article",
@@ -29,9 +29,9 @@ const content: VsPageContent = {
     <>
       Monarch is the polished hosted SaaS that picked up most of Mint&apos;s
       audience after the 2024 shutdown. Finlynq is the open-source,
-      self-hostable, AI-native alternative. You get the same MCP-driven
-      workflows Monarch is now building, but with your data on your own
-      hardware and your encryption keys derived from your password.
+      self-hostable, AI-native alternative. Both have their own MCP server;
+      Finlynq adds the option to keep your data on your own hardware, with
+      encryption keys derived from your password.
     </>
   ),
   whenCompetitor: [
@@ -39,18 +39,18 @@ const content: VsPageContent = {
       <strong className="text-foreground">
         You want zero-config bank sync across thousands of US institutions.
       </strong>{" "}
-      Monarch&apos;s Plaid + MX + Finicity aggregator coverage is the category
-      benchmark. Finlynq now supports direct bank connections (auto-sync) in
-      addition to file / email / CSV / OFX import, but with narrower institution
-      coverage than Plaid, and with SnapTrade brokerage integration on the
-      roadmap.
+      Monarch connects through Plaid, MX, and Finicity, and says it reaches more
+      than 13,000 institutions. Finlynq now supports direct bank connections
+      (auto-sync) in addition to file / email / CSV / OFX import, but with
+      narrower institution coverage, and with SnapTrade brokerage integration
+      on the roadmap.
     </>,
     <>
       <strong className="text-foreground">
         You want a polished native iOS and Android app.
       </strong>{" "}
-      Monarch&apos;s mobile apps are mature with receipt scanning, push
-      notifications, and quick add. Finlynq ships native iOS and Android
+      Monarch&apos;s iOS and Android apps are mature and stay in sync with the
+      web app. Finlynq ships native iOS and Android
       apps (App Store and Google Play) for Dashboard, Transactions, Import,
       Budgets, and Settings.
     </>,
@@ -58,15 +58,15 @@ const content: VsPageContent = {
       <strong className="text-foreground">
         You want shared household / couples finances built in.
       </strong>{" "}
-      Monarch&apos;s two-person household plan with collaborative budgets,
-      shared net worth, and partner-level visibility is a category-leading
-      feature. Finlynq is single-user today.
+      One Monarch subscription covers your household at no extra cost. Each
+      member has their own login and sees the shared budgets, goals, and net
+      worth. Finlynq is single-user today.
     </>,
     <>
       <strong className="text-foreground">
-        You want a fully-staffed support team.
+        You want a paid support team.
       </strong>{" "}
-      Monarch has live chat and a dedicated customer-success org. Finlynq is
+      Monarch answers support tickets from inside the app. Finlynq is
       community-supported via GitHub issues and a Discord.
     </>,
     <>
@@ -98,31 +98,36 @@ const content: VsPageContent = {
       </strong>{" "}
       Finlynq&apos;s envelope encryption (AES-256-GCM with scrypt-derived KEK)
       means even the operator cannot read your transaction notes, payees, tags,
-      or display names on the 6 in-scope tables. Monarch&apos;s {`"`}AES-256 at
+      or display names from the database. Amounts and dates are not encrypted.
+      Monarch&apos;s {`"`}AES-256 at
       rest{`"`} is a blanket infrastructure claim; the operator holds the keys.
     </>,
     <>
       <strong className="text-foreground">
-        You want a first-party MCP server with {MCP_TOOL_COUNTS.http} HTTP / {MCP_TOOL_COUNTS.stdio} stdio tools.
+        You want an MCP server you can read, run yourself, and use anywhere.
       </strong>{" "}
-      Finlynq ships MCP as a core feature, not a bolt-on: OAuth 2.1 + DCR,
-      Bearer API keys, stdio, all the transports. Monarch did add an MCP server
-      in 2026, but Finlynq&apos;s surface is 3× larger and was built from day one
-      for AI assistants instead of retrofitted onto a consumer SaaS.
+      Finlynq&apos;s {MCP_TOOL_COUNTS.http} HTTP / {MCP_TOOL_COUNTS.stdio} stdio
+      tools are in the public repo, and they work with OAuth 2.1 + DCR, a Bearer
+      API key, or stdio. Monarch has its own official connector too, with OAuth
+      and optional write access. It is closed source, and Monarch says it is
+      available in the US and Canada only.
     </>,
     <>
       <strong className="text-foreground">
-        You want Canadian tax accounts done right.
+        You hold Canadian investments.
       </strong>{" "}
-      Finlynq&apos;s <code>tax-optimizer.ts</code> ships RRSP / TFSA / RESP
-      contribution-room tracking with CRA-published limits and asset-location
-      advice (bonds in RRSP, stocks in TFSA). Monarch is US-tax-account-centric.
+      Finlynq prices securities listed on Canadian exchanges and keeps CAD and
+      USD holdings side by side, in an RRSP, a TFSA, or any other account. It
+      does not track contribution room. Monarch works in Canada, but it does
+      not price securities listed on Canadian exchanges, and we found nothing
+      about TFSAs in its help center.
     </>,
     <>
       <strong className="text-foreground">
-        You&apos;re paying ~$100/year and would rather not.
+        You&apos;re paying $100 a year or more and would rather not.
       </strong>{" "}
-      Monarch is $14.99/month or $99.99/year. Finlynq is donation-based, and
+      Monarch Core is $14.99/month or $99.99/year, and Monarch Plus is
+      $199.99/year. Finlynq is donation-based, and
       you get the same features whether you self-host for free or use the hosted
       cloud.
     </>,
@@ -132,6 +137,14 @@ const content: VsPageContent = {
         or shuts down.
       </strong>{" "}
       With Finlynq, you do.
+    </>,
+    <>
+      <strong className="text-foreground">
+        You hold money in more than one currency.
+      </strong>{" "}
+      Monarch does no currency conversion. Its help center says 10,000 CAD plus
+      10,000 USD shows as $20,000, and that there are no plans to add other
+      currencies. Finlynq converts every account at real exchange rates.
     </>,
   ],
   comparisonRows: [
@@ -148,7 +161,7 @@ const content: VsPageContent = {
     {
       label: "Pricing",
       finlynq: "Donation-based; same features either way",
-      competitor: "$14.99/mo or $99.99/yr (after 7-day trial)",
+      competitor: "Core: $14.99/mo or $99.99/yr. Plus: $199.99/yr. 7-day trial",
     },
     {
       label: "First-party MCP",
@@ -159,29 +172,31 @@ const content: VsPageContent = {
           v{MCP_SERVER_VERSION}
         </>
       ),
-      competitor: "Yes, Monarch MCP server (added 2026, smaller surface)",
+      competitor:
+        "Yes, the official Monarch MCP Connector. Read-only by default, write access if you approve it. US and Canada only.",
     },
     {
       label: "MCP auth",
       finlynq: "OAuth 2.1 + DCR, Bearer API key, or stdio",
-      competitor: "OAuth-scoped permissions",
+      competitor: "OAuth, with separate read and write scopes",
     },
     {
       label: "REST / HTTP API",
       finlynq: "Yes, the full surface is mirrored from MCP",
-      competitor: "Limited public API",
+      competitor: "No public API in its help center",
     },
     {
       label: "Bank sync (US)",
       finlynq:
-        "Direct bank connections (auto-sync), plus file / CSV / OFX import. Narrower institution coverage than Plaid.",
-      competitor: "Plaid + MX + Finicity, full aggregator coverage",
+        "Direct bank connections (auto-sync), plus file / CSV / OFX import. Narrower institution coverage.",
+      competitor: "Plaid, MX, and Finicity; 13,000+ institutions by its own count",
     },
     {
       label: "Bank sync (Canada)",
       finlynq:
-        "Direct bank connections (auto-sync), plus file / CSV / OFX import. Narrower institution coverage than Plaid; SnapTrade brokerage on roadmap.",
-      competitor: "Limited; Plaid Canada coverage is partial",
+        "Direct bank connections (auto-sync), plus file / CSV / OFX import. SnapTrade brokerage on roadmap.",
+      competitor:
+        "Yes. Monarch suggests using the trial to confirm your institutions connect",
     },
     {
       label: "Native mobile app",
@@ -193,28 +208,30 @@ const content: VsPageContent = {
       label: "Multi-user / household",
       finlynq: "No (single-user)",
       competitor:
-        "Yes, two-person household plan with shared budgets + net worth",
+        "Yes, household members share one subscription, each with their own login",
     },
     {
       label: "In-app AI chat",
-      finlynq: "Yes, built into the UI, no MCP client setup required",
-      competitor: "Yes, AI assistant added in 2025",
+      finlynq:
+        "Not yet. An early version that answers set questions, without an AI model, is behind Dev Mode in Settings. For real AI, connect your own assistant over MCP",
+      competitor: "Yes, an assistant called Goldi. It can make changes after you approve them",
     },
     {
       label: "Encryption at rest",
       finlynq:
-        "Per-user envelope encryption: AES-256-GCM with scrypt-derived KEK. Operator cannot decrypt user-scoped fields.",
+        "Per-user envelope encryption: AES-256-GCM with scrypt-derived KEK. Names, payees, notes, and tags are encrypted; amounts and dates are not.",
       competitor: `"AES-256 at rest", but Monarch holds the keys`,
     },
     {
       label: "Cash-flow forecasting",
-      finlynq: "Yes, projects 30/60/90 days from recurring transactions",
-      competitor: "Yes, a flagship feature",
+      finlynq: "Yes, month by month for up to 50 years, with scenarios you can compare",
+      competitor: "Yes, in the Plus plan (web only)",
     },
     {
       label: "Spending anomaly detection",
       finlynq: "Yes, flags categories 30%+ above the 3-month average",
-      competitor: "Yes, weekly recap",
+      competitor:
+        "Yes, Goldi points out categories that are up a lot on last month",
     },
     {
       label: "Net-worth tracking",
@@ -224,26 +241,27 @@ const content: VsPageContent = {
     {
       label: "Investment / portfolio",
       finlynq:
-        "Cost basis (lot-tracked), dividends, FX-aware aggregation, RRSP/TFSA/RESP contribution-room tracking",
+        "Cost basis (lot-tracked), dividends, FX-aware aggregation; prices Canadian-listed securities",
       competitor:
-        "Holdings + performance via aggregators; US-centric tax accounts",
+        "Holdings, allocation, and performance; cost basis and gains need Plus. US-listed securities only",
     },
     {
       label: "Canadian tax accounts",
       finlynq:
-        "RRSP, TFSA, RESP via contribution_room table + tax-optimizer.ts with CRA limits",
-      competitor: "Limited; US-centric",
+        "Track them like any other account; no contribution-room tracking",
+      competitor:
+        "None found in its help center for TFSA or contribution room",
     },
     {
       label: "Multi-currency",
       finlynq:
         "Native, with per-currency cost-basis bucketing and historical FX lookups",
-      competitor: "Limited multi-currency support",
+      competitor: "No. Amounts are not converted, and Monarch advises against mixing currencies",
     },
     {
       label: "Funding",
       finlynq: "Bootstrapped, donations",
-      competitor: "$9.4M Series A (Accel, ~2023)",
+      competitor: "Venture-backed; $75M Series B in 2025 (FPV Ventures and Forerunner)",
     },
     {
       label: "Revenue model",
@@ -256,19 +274,20 @@ const content: VsPageContent = {
       <strong className="text-foreground">
         Export your Monarch transactions.
       </strong>{" "}
-      Monarch supports CSV export from the web app (Settings → Data → Export).
-      Multi-account exports are one CSV per account.
+      On the web, go to Settings → Data and choose Download transactions. You get
+      one CSV for all accounts, or you can download a single account from its
+      own page.
     </>,
     <>
-      <strong className="text-foreground">Import into Finlynq.</strong> Upload
-      each CSV at <code>/import/reconcile</code>. The staging-review pipeline
+      <strong className="text-foreground">Import into Finlynq.</strong> Upload the
+      CSV at <code>/import/reconcile</code>. The staging-review pipeline
       handles multi-currency, transfer-pair detection, and dedup. Approve once
       you&apos;ve reviewed.
     </>,
     <>
       <strong className="text-foreground">Re-create your budgets.</strong>{" "}
       Monarch&apos;s budget categories don&apos;t auto-import. Use
-      Finlynq&apos;s budget UI (or the <code>set_budget</code> MCP tool) to
+      Finlynq&apos;s budget UI (or the <code>manage_budgets</code> MCP tool) to
       re-author your most-used categories.
     </>,
     <>
@@ -276,7 +295,7 @@ const content: VsPageContent = {
         Re-create your auto-categorize rules.
       </strong>{" "}
       Same story here: re-author them via the rules UI at{" "}
-      <code>/settings/rules</code> or via the <code>create_rule</code> MCP tool.
+      <code>/settings/rules</code> or via the <code>manage_rules</code> MCP tool.
     </>,
     <>
       <strong className="text-foreground">Hook up your AI client.</strong> Open
@@ -292,12 +311,12 @@ const content: VsPageContent = {
       a: (
         <>
           Finlynq now has direct bank connections with auto-sync (plus native
-          mobile apps), but Monarch&apos;s Plaid-based coverage is still broader
-          across US institutions, and its two-person household plan has no
-          Finlynq equivalent yet. If those are your top priorities, Monarch is
+          mobile apps), but Monarch&apos;s coverage is still broader across US
+          institutions, and its household sharing has no Finlynq equivalent
+          yet. If those are your top priorities, Monarch is
           the better default. Finlynq&apos;s audience is the people who
-          specifically want open source, self-hosting, per-user encryption that
-          excludes the operator, and a deeper MCP surface. Either way, when you
+          specifically want open source, self-hosting, per-user encryption of
+          names, payees, and notes, and a deeper MCP surface. Either way, when you
           connect a bank the login and credentials stay with a third-party
           aggregator, never Finlynq&apos;s servers, and manual import is always
           available.
@@ -308,15 +327,16 @@ const content: VsPageContent = {
       q: "Does Monarch Money have an MCP server?",
       a: (
         <>
-          Not an official one. As of mid-2026 Monarch has shipped no
-          first-party MCP server and no official developer API to build one
-          on. What exists is a handful of community-built MCP servers layered
-          on an unofficial, reverse-engineered client library; they work, but
-          they need your actual Monarch email, password, and MFA secret, and
-          the unofficial path can break without notice. Finlynq&apos;s MCP is
-          first-party: {MCP_TOOL_COUNTS.http} HTTP / {MCP_TOOL_COUNTS.stdio}{" "}
-          stdio tools at v{MCP_SERVER_VERSION}, with OAuth 2.1 + DCR instead
-          of handing an AI tool your login credentials.
+          Yes. Monarch runs an official MCP connector for Claude, ChatGPT,
+          and other clients. You sign in with OAuth, access is read-only by
+          default, and you can approve write access when you connect. Monarch
+          says it is available in the US and Canada only, and that accounts
+          connected through Finicity are not available over MCP yet. Avoid the
+          older community servers that ask for your Monarch email, password,
+          and MFA secret: you no longer need them. Finlynq&apos;s MCP server is
+          first-party too, with {MCP_TOOL_COUNTS.http} HTTP /{" "}
+          {MCP_TOOL_COUNTS.stdio} stdio tools at v{MCP_SERVER_VERSION}, and it
+          is open source and self-hostable.
         </>
       ),
     },
@@ -324,10 +344,11 @@ const content: VsPageContent = {
       q: "Does Monarch Money have a public API?",
       a: (
         <>
-          No. Monarch publishes no official public API; the community
-          libraries that exist reverse-engineer the private one, which is why
-          every unofficial integration wants your real credentials and can
-          break when Monarch changes something. Finlynq&apos;s full surface is
+          We found none in its help center. The official way to reach your
+          data from another tool is Monarch&apos;s MCP connector. The community
+          libraries that exist reverse-engineer the private API, so they want
+          your real credentials and can break when Monarch changes something.
+          Finlynq&apos;s full surface is
           available over REST with a Bearer API key, and mirrored over MCP.
         </>
       ),
@@ -338,7 +359,8 @@ const content: VsPageContent = {
         <>
           That&apos;s the right question. Finlynq&apos;s answer: structural
           (AGPL means you can leave with all your code and data; encryption
-          means even we can&apos;t read your transactions if you self-host;
+          means the names, payees, and notes in the database can&apos;t be read
+          without your password, though amounts and dates can;
           donation model means we can&apos;t be acquired and pivoted) rather
           than reputational. Monarch&apos;s answer is brand and capital. Pick
           the one whose argument you trust more.
@@ -360,10 +382,13 @@ const content: VsPageContent = {
       q: "How does the AI experience compare?",
       a: (
         <>
-          Both have in-app AI chat. The differentiation: Finlynq&apos;s MCP is
-          exposed to <em>any</em> MCP-compatible client (Claude, Cursor,
-          Windsurf, custom agents), so you can run the same queries from your
-          preferred AI workflow. Monarch&apos;s AI is in-app only.
+          Monarch has the better in-app assistant: Goldi is ready to use, while
+          Finlynq&apos;s own chat is an early version behind Dev Mode, and it
+          doesn&apos;t use an AI model yet. Both have an MCP server for outside
+          assistants such as Claude and ChatGPT. The differences there:
+          Finlynq&apos;s server is open source, runs on your own hardware if you
+          want it to, and accepts an API key or stdio as well as OAuth.
+          Monarch&apos;s is hosted by Monarch and signs in with OAuth.
         </>
       ),
     },
@@ -371,9 +396,9 @@ const content: VsPageContent = {
       q: "Can I run both?",
       a: (
         <>
-          Yes, plenty of people do: Monarch for its broader bank sync and
-          household features, Finlynq as a parallel system with encryption and
-          MCP. Export from Monarch to CSV, then import into Finlynq for the data
+          Yes. Keep Monarch for its broader bank sync and
+          household features, and run Finlynq alongside it for per-user
+          encryption. Export from Monarch to CSV, then import into Finlynq for the data
           you want under your own control.
         </>
       ),
@@ -382,13 +407,38 @@ const content: VsPageContent = {
   sources: [
     {
       label: "Monarch Money homepage",
-      href: "https://www.monarchmoney.com/",
-      note: "fetched 2026-05-27",
+      href: "https://www.monarch.com/",
+      note: "fetched 2026-12-31",
     },
     {
       label: "Monarch pricing",
-      href: "https://www.monarchmoney.com/pricing",
-      note: "$14.99/mo or $99.99/yr",
+      href: "https://www.monarch.com/pricing",
+      note: "Core $14.99/mo or $99.99/yr, Plus $199.99/yr, fetched 2026-12-31",
+    },
+    {
+      label: "Monarch help: International Accounts and Currency",
+      href: "https://help.monarch.com/hc/en-us/articles/360048393552-International-Accounts-and-Currency",
+      note: "no currency conversion, fetched 2026-12-31",
+    },
+    {
+      label: "Monarch help: Investments in Monarch",
+      href: "https://help.monarch.com/hc/en-us/articles/41855507661076-Investments-in-Monarch",
+      note: "supported securities, Plus features, fetched 2026-12-31",
+    },
+    {
+      label: "Monarch help: About Goldi, Monarch's AI Assistant",
+      href: "https://help.monarch.com/hc/en-us/articles/16116906962452-About-Goldi-Monarch-s-AI-Assistant",
+      note: "in-app assistant, fetched 2026-12-31",
+    },
+    {
+      label: "Monarch: Series B announcement",
+      href: "https://www.monarch.com/blog/series-b",
+      note: "$75M, fetched 2026-12-31",
+    },
+    {
+      label: "Monarch help: Monarch MCP Connector",
+      href: "https://help.monarch.com/hc/en-us/articles/50207234679956-Monarch-MCP-Connector",
+      note: "official connector, OAuth, US and Canada, fetched 2026-12-31",
     },
     {
       label: "Finlynq on GitHub",
@@ -401,7 +451,7 @@ const content: VsPageContent = {
       note: "current tool counts + connect-to-Claude instructions",
     },
   ],
-  lastUpdated: "2026-07-29",
+  lastUpdated: "2026-12-31",
 };
 
 export default function VsMonarchPage() {

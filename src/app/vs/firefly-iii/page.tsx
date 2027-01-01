@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   openGraph: {
     title:
       "Finlynq vs Firefly III: open-source personal finance with first-party MCP",
-    description: `Two AGPL v3 self-hostable PFMs, compared. Firefly III: 11-year-old double-entry, PSD2 bank sync, no first-party MCP. Finlynq: first-party MCP server with ${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tools, per-user envelope encryption, native investment tracking, direct bank connections, and native iOS + Android apps.`,
+    description: `Two AGPL v3 self-hostable PFMs, compared. Firefly III: long-running double-entry, bank sync through outside providers, no first-party MCP. Finlynq: first-party MCP server with ${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tools, per-user envelope encryption, native investment tracking, direct bank connections, and native iOS + Android apps.`,
     url: "/vs/firefly-iii",
     siteName: "Finlynq",
     type: "article",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title:
       "Finlynq vs Firefly III: open-source personal finance with first-party MCP",
-    description: `AGPL v3 self-hostable PFMs compared. Firefly III's double-entry rigor + PSD2 vs Finlynq's first-party MCP (${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio), per-user envelope encryption, direct bank connections, and native iOS + Android apps.`,
+    description: `AGPL v3 self-hostable PFMs compared. Firefly III's double-entry model and rule engine vs Finlynq's first-party MCP (${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio), per-user envelope encryption, direct bank connections, and native iOS + Android apps.`,
   },
 };
 
@@ -29,20 +29,22 @@ const content: VsPageContent = {
   slug: "firefly-iii",
   tagline: (
     <>
-      Firefly III is the canonical open-source self-hosted PFM: eleven years
-      old, AGPL v3, 23k+ stars, 10M+ Docker pulls, and a deep double-entry
+      Firefly III is the canonical open-source self-hosted PFM: on
+      GitHub since 2014, AGPL v3, 25k+ stars, 34M+ Docker pulls, and a deep double-entry
       accounting model. Finlynq is also AGPL v3 and self-hostable, but it&apos;s
       built around a first-party MCP server and per-user encryption rather than a
-      strict double-entry ledger. They serve overlapping but distinct audiences.
+      double-entry ledger. They serve overlapping but distinct audiences.
     </>
   ),
   whenCompetitor: [
     <>
       <strong className="text-foreground">
-        You want a true double-entry accounting model.
+        You want a double-entry model.
       </strong>{" "}
       Every Firefly III transaction is a transfer between two accounts (asset /
-      expense / revenue / liability), which is accountant-grade rigor. Finlynq is
+      expense / revenue / liability), so money always comes from somewhere and goes
+      somewhere. Its own docs warn that it doesn&apos;t follow every accounting
+      convention. Finlynq is
       single-entry with derived transfer pairs (<code>link_id</code>), which is
       lighter but doesn&apos;t enforce balance.
     </>,
@@ -56,32 +58,35 @@ const content: VsPageContent = {
     </>,
     <>
       <strong className="text-foreground">
-        You&apos;re in the EU/UK and want first-party PSD2 bank aggregation.
+        You&apos;re in Europe and want open-banking sync.
       </strong>{" "}
-      Firefly III&apos;s Data Importer ships GoCardless / Nordigen (free PSD2
-      access) and Salt Edge integrations. Finlynq now offers direct bank
-      connections (auto-sync) too, but its institution coverage is narrower than
-      PSD2-based sync across the EU/UK.
+      Firefly III&apos;s Data Importer works with Enable Banking, which covers
+      2,500+ banks in 29 European countries and has a free mode for your own
+      accounts. It also supports SimpleFIN and Lunch Flow. GoCardless still
+      works for people who already have an account there. Finlynq now offers
+      direct bank connections (auto-sync) too, but its institution coverage in
+      Europe is narrower.
     </>,
     <>
       <strong className="text-foreground">
         You want the largest, longest-running OSS PFM community.
       </strong>{" "}
-      ~23.2k GitHub stars, 10M+ Docker pulls, hundreds of contributors since
-      2015. Finlynq is brand new by comparison.
+      25k+ GitHub stars, 34M+ Docker pulls, and more than 180 code
+      contributors. Finlynq is brand new by comparison.
     </>,
     <>
       <strong className="text-foreground">
         You want multi-user on one instance.
       </strong>{" "}
-      Firefly III supports admin / demo / regular roles on a single deployment.
-      Finlynq is single-user.
+      Firefly III supports any number of users on one deployment, each with
+      fully separate books. Finlynq is built for one person per account, with
+      nothing shared between them.
     </>,
     <>
       <strong className="text-foreground">
         You prefer PHP/Laravel + LAMP hosting.
       </strong>{" "}
-      Firefly III runs on any shared host with PHP 8.x. Finlynq&apos;s Node +
+      Firefly III runs on a regular PHP server (PHP 8.5 or later). Finlynq&apos;s Node +
       PostgreSQL stack is heavier.
     </>,
   ],
@@ -104,10 +109,10 @@ const content: VsPageContent = {
         issue #9753
       </a>{" "}
       ({`"`}LLM integration for auto-categorization & advanced reporting{`"`})
-      with no plan to add one. Two community-built MCP wrappers exist that call
-      Firefly III&apos;s REST API with a Personal Access Token; they aren&apos;t
-      blessed by the project, aren&apos;t integrated into the UI, and depend on
-      whatever access the user&apos;s REST token has.
+      with no plan to add one, and the project&apos;s FAQ answers {`"`}Will you
+      add AI to Firefly III?{`"`} with a short no. Several community-built MCP
+      servers call Firefly III&apos;s REST API, and its docs list some of them.
+      They are third-party projects and aren&apos;t part of the app.
     </>,
     <>
       <strong className="text-foreground">
@@ -117,25 +122,25 @@ const content: VsPageContent = {
       Finlynq wraps a per-user DEK with a scrypt-derived KEK keyed off your
       password (AES-256-GCM with a <code>v1:</code> envelope). Even the operator
       can&apos;t read your transaction notes, payees, tags, or display names.
-      Firefly III stores those fields plaintext in the database; row-level
-      encryption is the operator&apos;s responsibility.
+      Firefly III&apos;s docs say its database is not encrypted and suggest
+      disk encryption instead.
     </>,
     <>
       <strong className="text-foreground">
         You want native investment / portfolio tracking.
       </strong>{" "}
       Finlynq has cost basis, dividends, FX-aware aggregation across accounts,
-      and per-currency cost-basis bucketing. Firefly III has no native concept
-      of holdings, prices, or portfolio P/L, which is a long-standing community
-      gap.
+      and per-currency cost-basis bucketing. Firefly III&apos;s docs say you can&apos;t manage stocks or a portfolio
+      with it, and point to Portfolio Performance.
     </>,
     <>
       <strong className="text-foreground">
         You want a managed cloud option.
       </strong>{" "}
       Finlynq has both a free Docker self-host path and{" "}
-      <code>finlynq.com/cloud</code> (same features). Firefly III is self-host
-      only by design.
+      <code>finlynq.com/cloud</code> (same features). The Firefly III project
+      runs no hosted version, though its docs list companies that will host it
+      for you.
     </>,
     <>
       <strong className="text-foreground">
@@ -146,12 +151,12 @@ const content: VsPageContent = {
       boring-stable, but visibly older.
     </>,
     <>
-      <strong className="text-foreground">You&apos;re North American.</strong>{" "}
-      Firefly III&apos;s bank-aggregation story is EU-PSD2 centric; NA users
-      almost always CSV import. Finlynq offers direct bank connections
-      (auto-sync) alongside its connector framework + file / email import, which
-      is more flexible for NA institutions today. In the EU/UK, Firefly III&apos;s
-      PSD2 coverage is still broader.
+      <strong className="text-foreground">
+        You want phone apps from the project itself.
+      </strong>{" "}
+      Finlynq ships its own iOS and Android apps. Firefly III has no official
+      app, but its docs list several made by other people, for both iPhone and
+      Android.
     </>,
   ],
   comparisonRows: [
@@ -161,28 +166,28 @@ const content: VsPageContent = {
       competitor: "AGPL v3",
     },
     {
-      label: "Founded",
+      label: "Started",
       finlynq: "2026",
-      competitor: "2015",
+      competitor: "On GitHub since 2014",
     },
     {
       label: "GitHub stars",
       finlynq: "New project",
-      competitor: "~23.2k",
+      competitor: "25k+",
     },
     {
       label: "Docker pulls",
       finlynq: "New project",
       competitor: (
         <>
-          10M+ on <code>fireflyiii/core</code>
+          34M+ on <code>fireflyiii/core</code>
         </>
       ),
     },
     {
       label: "Hosting",
       finlynq: "Self-host (Docker + PostgreSQL) or managed cloud",
-      competitor: "Self-host only (Docker + LAMP)",
+      competitor: "Self-host (Docker or a PHP server); third-party hosting available, none run by the project",
     },
     {
       label: "Pricing",
@@ -218,8 +223,9 @@ const content: VsPageContent = {
       finlynq: "n/a (first-party)",
       competitor: (
         <>
-          Two unofficial: <code>etnperlong/firefly-iii-mcp</code> (TS, ~69★) and{" "}
-          <code>horsfallnathan/firefly-iii-mcp-server</code> (Python, ~7★)
+          Several, all unofficial, including{" "}
+          <code>etnperlong/firefly-iii-mcp</code> and{" "}
+          <code>daften/fireflyiii-mcp</code>
         </>
       ),
     },
@@ -230,7 +236,7 @@ const content: VsPageContent = {
           OAuth 2.1 + DCR, Bearer API key (<code>pf_*</code>), or stdio
         </>
       ),
-      competitor: "Community wrappers proxy a Firefly Personal Access Token",
+      competitor: "Community servers use a Firefly Personal Access Token; some support OAuth 2.0",
     },
     {
       label: "REST / HTTP API",
@@ -262,9 +268,9 @@ const content: VsPageContent = {
     {
       label: "Bank sync",
       finlynq:
-        "Direct bank connections (auto-sync), plus file / CSV / OFX / QFX import and a connector framework. Narrower institution coverage than PSD2-based sync.",
+        "Direct bank connections (auto-sync), plus file / CSV / OFX / QFX import and a connector framework. Narrower institution coverage in Europe.",
       competitor:
-        "Data Importer: CSV, OFX, camt.053, GoCardless / Nordigen (PSD2 EU), Salt Edge, Spectre",
+        "Data Importer: CSV and CAMT.052/053 files, Enable Banking (Europe), SimpleFIN, Lunch Flow; GoCardless for existing accounts only",
     },
     {
       label: "Rule engine",
@@ -275,30 +281,30 @@ const content: VsPageContent = {
     {
       label: "Encryption at rest",
       finlynq:
-        "Per-user envelope encryption (AES-256-GCM, scrypt-derived KEK from password); operator cannot decrypt",
+        "Per-user envelope encryption (AES-256-GCM, scrypt-derived KEK from password). Names, payees, notes, and tags are encrypted; amounts and dates are not.",
       competitor:
-        "Plaintext at the application layer; row encryption is the operator's responsibility",
+        "None in the app; its docs recommend disk encryption",
     },
     {
       label: "Multi-user / household",
       finlynq: "No (single-user)",
-      competitor: "Yes: admin / demo / regular roles on one instance",
+      competitor: "Yes: unlimited users with separate books; sharing one set of books is not supported yet",
     },
     {
       label: "Native mobile app",
       finlynq: "Yes, native iOS and Android apps (App Store, Google Play)",
-      competitor: "No (mobile web UI only)",
+      competitor: "No official app; third-party iPhone and Android apps exist",
     },
     {
       label: "Localization",
-      finlynq: "English only at launch",
+      finlynq: "19 languages (18 of them in beta)",
       competitor: "Widely translated; strong i18n (EU origin)",
     },
     {
       label: "Stack",
       finlynq: "Next.js 16, TypeScript, Drizzle, PostgreSQL",
       competitor:
-        "Laravel (PHP 8.x), Blade + Vue 3, MySQL/MariaDB/PostgreSQL/SQLite",
+        "Laravel (PHP 8.5), Blade + Vue 3, MySQL/MariaDB/PostgreSQL/SQLite",
     },
     {
       label: "Anthropic Connectors Directory",
@@ -308,9 +314,9 @@ const content: VsPageContent = {
   ],
   migrationSteps: [
     <>
-      <strong className="text-foreground">Export transactions.</strong> Use
-      Firefly III&apos;s built-in CSV export from{" "}
-      <code>Profile → Export data</code>, or hit the{" "}
+      <strong className="text-foreground">Export transactions.</strong> Open{" "}
+      <code>/export</code> in your Firefly III and download the CSV of all your
+      transactions, or hit the{" "}
       <code>/api/v1/transactions</code> endpoint with a Personal Access Token
       and a paginated date range.
     </>,
@@ -333,9 +339,9 @@ const content: VsPageContent = {
     <>
       <strong className="text-foreground">Re-create your rules.</strong>{" "}
       Firefly III&apos;s rule groups don&apos;t auto-import. Use Finlynq&apos;s{" "}
-      <code>create_rule</code> (web UI or MCP tool) to re-author your most-used
-      rules; {`"`}match field / match type / match value{`"`} maps cleanly to
-      Firefly III&apos;s simpler triggers.
+      rules page or the <code>manage_rules</code> MCP tool to re-author your
+      most-used rules. Conditions and actions map well to Firefly III&apos;s
+      simpler triggers and actions.
     </>,
     <>
       <strong className="text-foreground">Hook up your AI client.</strong> Open
@@ -348,17 +354,17 @@ const content: VsPageContent = {
   faq: [
     {
       q: "Does Firefly III have an MCP server?",
-      a: `Not a first-party one. The feature request was closed without plans to ship, so AI access comes from community wrappers (etnperlong/firefly-iii-mcp, horsfallnathan/firefly-iii-mcp-server, and others) that sit on Firefly's REST API as third-party projects. Finlynq's MCP server is first-party: ${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tools maintained in the same repo as the app.`,
+      a: `Not a first-party one. The feature request was closed without plans to ship, so AI access comes from community wrappers (etnperlong/firefly-iii-mcp, daften/fireflyiii-mcp, and others) that sit on Firefly's REST API as third-party projects. Finlynq's MCP server is first-party: ${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tools maintained in the same repo as the app.`,
     },
     {
       q: "Isn't Firefly III strictly better since it's older and more popular?",
       a: (
         <>
-          For traditional double-entry budgeting workflows on EU/UK banking
-          infrastructure, often yes. Firefly III has eleven years of polish, a
-          deep rule engine, PSD2 bank aggregation, and multi-user support.
+          For double-entry budgeting with European banks, often yes. Firefly III
+          has more than a decade of polish, a deep rule engine, bank sync
+          through several providers, and multi-user support.
           Finlynq is built for a different slot: AI-native users who want a
-          first-party MCP server, encryption the operator can&apos;t read, and
+          first-party MCP server, encrypted names, payees, and notes, and
           native investment tracking. We pick different fights.
         </>
       ),
@@ -378,10 +384,8 @@ const content: VsPageContent = {
             issue #9753
           </a>
           ). That&apos;s a legitimate product call. Firefly III&apos;s identity
-          is opinionated double-entry accounting, not AI. Two community wrappers
-          exist that proxy the REST API; they work, but they aren&apos;t
-          blessed, aren&apos;t in-UI, and they expose whatever a Firefly III
-          Personal Access Token can access.
+          is opinionated double-entry accounting, not AI. The REST API is open to anyone, so several community MCP servers exist.
+          They are separate projects that you install and run yourself.
         </>
       ),
     },
@@ -389,12 +393,10 @@ const content: VsPageContent = {
       q: "Are the community MCP wrappers for Firefly III as good as Finlynq's MCP?",
       a: (
         <>
-          They cover a useful slice (accounts, bills, categories, tags,
-          transactions, search, budgets), but they&apos;re external Node /
-          Python processes calling Firefly III&apos;s REST API with a Personal
-          Access Token. There&apos;s no per-user envelope encryption, no
-          confirmation-token preview/execute pattern for destructive ops, no
-          OAuth 2.1 + DCR, and no first-party support. Finlynq&apos;s MCP is
+          Some are thorough. One listed in Firefly III&apos;s docs has more than
+          130 tools, and another can preview every write before it runs. The difference is who maintains them: they are external
+          programs calling Firefly III&apos;s REST API, not part of the project,
+          and they can&apos;t add encryption that Firefly III doesn&apos;t have. Finlynq&apos;s MCP is
           part of the project ({MCP_TOOL_COUNTS.http} HTTP / {MCP_TOOL_COUNTS.stdio} stdio tools at v{MCP_SERVER_VERSION}, the canonical{" "}
           <code>{`{ success: true, data: <T> }`}</code> envelope, tool
           annotations for the Anthropic Connectors Directory, per-user
@@ -406,12 +408,13 @@ const content: VsPageContent = {
       q: "Does Firefly III have better bank-sync than Finlynq?",
       a: (
         <>
-          In the EU/UK, Firefly III&apos;s PSD2 coverage is still broader:
-          its Data Importer ships GoCardless / Nordigen (free PSD2 access) and
-          Salt Edge. Finlynq now offers direct bank connections (auto-sync) of
+          In Europe, yes: its Data Importer works with Enable Banking, which
+          covers 2,500+ banks in 29 countries. It also supports SimpleFIN and
+          Lunch Flow. GoCardless, long the usual choice, now works only for
+          people who already have an account. Finlynq now offers direct bank connections (auto-sync) of
           its own, in addition to file / CSV / OFX / QFX and email import, so
-          transactions can flow in automatically, but its institution coverage
-          is narrower than PSD2-based sync. Connecting a bank keeps your
+          transactions can flow in automatically, but its
+          institution coverage in Europe is narrower. Connecting a bank keeps your
           credentials with a third-party aggregator, never Finlynq&apos;s
           servers, and manual import is always available.
         </>
@@ -427,8 +430,8 @@ const content: VsPageContent = {
           (link_id present, sole sibling, both <code>type=&apos;R&apos;</code>,
           different accounts). That&apos;s enough for the workflows Finlynq
           targets, but it&apos;s not accountant-grade. If you want a
-          balance-enforcing ledger, Firefly III (or hledger / Beancount /
-          Actual) is the better tool.
+          balance-enforcing ledger, hledger or Beancount is the better tool, and
+          Firefly III gets you closer than Finlynq does.
         </>
       ),
     },
@@ -442,7 +445,8 @@ const content: VsPageContent = {
           the application layer with a per-user DEK that&apos;s wrapped by a
           scrypt-derived KEK keyed off the user&apos;s password (peppered with{" "}
           <code>PF_PEPPER</code>). Even with full DB access, the operator
-          can&apos;t read user-scoped fields. The trade-off: lose your Finlynq
+          can&apos;t read those fields. Amounts and dates are not encrypted.
+          The trade-off: lose your Finlynq
           password without a backup → those fields are unrecoverable. Firefly
           III is simpler operationally, Finlynq is stronger structurally.
         </>
@@ -456,8 +460,8 @@ const content: VsPageContent = {
           Finlynq can be a parallel system for users who want an MCP-driven
           copy of their data in a Postgres they control, with envelope
           encryption and native investment tracking. Finlynq now has direct
-          bank connections of its own, though Firefly III&apos;s PSD2 coverage is
-          broader in the EU/UK, so this remains a reasonable hybrid.
+          bank connections of its own, though Firefly III&apos;s coverage is
+          broader in Europe, so this remains a reasonable hybrid.
         </>
       ),
     },
@@ -466,17 +470,37 @@ const content: VsPageContent = {
     {
       label: "Firefly III on GitHub",
       href: "https://github.com/firefly-iii/firefly-iii",
-      note: "~23.2k stars, AGPL v3",
+      note: "25.6k stars, AGPL v3, checked 2026-12-31",
     },
     {
       label: "Firefly III Docker image",
       href: "https://hub.docker.com/r/fireflyiii/core",
-      note: "10M+ pulls",
+      note: "34M+ pulls, checked 2026-12-31",
     },
     {
-      label: "Firefly III docs",
-      href: "https://docs.firefly-iii.org",
-      note: "official docs, REST API + Data Importer",
+      label: "Firefly III docs: data providers",
+      href: "https://docs.firefly-iii.org/how-to/data-importer/import/third-party-providers/",
+      note: "bank sync options and GoCardless status, fetched 2026-12-31",
+    },
+    {
+      label: "Firefly III docs: security",
+      href: "https://docs.firefly-iii.org/explanation/more-information/security/",
+      note: "no encryption at rest, fetched 2026-12-31",
+    },
+    {
+      label: "Firefly III docs: what Firefly III isn't",
+      href: "https://docs.firefly-iii.org/explanation/more-information/what-its-not/",
+      note: "no portfolio management, fetched 2026-12-31",
+    },
+    {
+      label: "Firefly III docs: general FAQ",
+      href: "https://docs.firefly-iii.org/references/faq/firefly-iii/general/",
+      note: "AI and double-entry answers, fetched 2026-12-31",
+    },
+    {
+      label: "Firefly III docs: third-party apps",
+      href: "https://docs.firefly-iii.org/references/firefly-iii/third-parties/apps/",
+      note: "community mobile apps and MCP servers, fetched 2026-12-31",
     },
     {
       label: "Firefly III #9753: LLM integration request",
@@ -489,9 +513,9 @@ const content: VsPageContent = {
       note: "community MCP wrapper (TypeScript)",
     },
     {
-      label: "horsfallnathan/firefly-iii-mcp-server",
-      href: "https://github.com/horsfallnathan/firefly-iii-mcp-server",
-      note: "community MCP wrapper (Python)",
+      label: "daften/fireflyiii-mcp",
+      href: "https://github.com/daften/fireflyiii-mcp",
+      note: "community MCP server (TypeScript)",
     },
     {
       label: "Finlynq on GitHub",
@@ -504,7 +528,7 @@ const content: VsPageContent = {
       note: "current tool counts + connect-to-Claude instructions",
     },
   ],
-  lastUpdated: "2026-07-29",
+  lastUpdated: "2026-12-31",
 };
 
 export default function VsFireflyIiiPage() {

@@ -6708,7 +6708,7 @@
         "ai": {
           "idx": "BERBASIS AI",
           "title": "Ngobrol dengan uang Anda, pakai bahasa sehari-hari.",
-          "desc": "Hubungkan Claude, Cursor, atau klien MCP apa pun. Atau langsung pakai chat AI di dalam aplikasi, tanpa penyiapan sama sekali. Tersedia {http} alat HTTP / {stdio} alat stdio. Ajukan pertanyaan, dapatkan grafik dan jawaban nyata. Tanpa ekspor khusus, tanpa alat BI."
+          "desc": "Hubungkan Claude, Cursor, atau klien MCP apa pun. Tersedia {http} alat HTTP / {stdio} alat stdio. Ajukan pertanyaan, dapatkan grafik dan jawaban nyata. Tanpa ekspor khusus, tanpa alat BI."
         },
         "import": {
           "idx": "IMPOR",
@@ -6726,7 +6726,7 @@
         "portfolio": {
           "idx": "PORTOFOLIO",
           "title": "Kepemilikan, imbal hasil, tolok ukur.",
-          "desc": "Harga langsung, XIRR, perbandingan dengan SPX/QQQ/VTI, harga perolehan per lot dengan keuntungan terealisasi yang memperhitungkan kurs, serta pelacakan sisa ruang kontribusi RRSP/TFSA/RESP. Dibuat untuk orang yang benar-benar mencatat uangnya, bukan sekadar melihatnya."
+          "desc": "Harga langsung, XIRR, perbandingan dengan SPX/QQQ/VTI, serta harga perolehan per lot dengan keuntungan terealisasi yang memperhitungkan kurs. Dibuat untuk orang yang benar-benar mencatat uangnya, bukan sekadar melihatnya."
         },
         "fire": {
           "idx": "FIRE",
@@ -6791,22 +6791,22 @@
       "privacy": {
         "tag": "Privasi Utama",
         "title": "Zero-knowledge.<br></br> Privat secara <em>matematis</em>.",
-        "lede": "Data keuangan Anda* dienkripsi dengan kata sandi Anda sebelum menyentuh server mana pun. Kami merancangnya agar kami tidak bisa membacanya. Itu bukan klaim pemasaran, melainkan klaim matematis.",
+        "lede": "Nama akun, penerima, catatan, dan tag Anda* dienkripsi sebelum disimpan, dengan kunci yang dilindungi kata sandi Anda. Tanpa kata sandi Anda, kami tidak bisa membacanya dari basis data. Itu bukan klaim pemasaran, melainkan klaim matematis.",
         "node1": "Kata sandi Anda",
         "node2": "Turunkan kunci (scrypt)",
         "node3": "Bungkus DEK Anda",
         "node4": "AES-256-GCM saat tersimpan",
         "tile1": {
           "title": "Enkripsi AES-256.",
-          "desc": "Standar yang sama dengan yang dipakai bank dan pemerintah. Semuanya dienkripsi sebelum menyentuh penyimpanan, baik saat dikirim maupun saat tersimpan."
+          "desc": "Standar yang sama dengan yang dipakai bank dan pemerintah. Nama, penerima, catatan, tag, dan kategori dienkripsi sebelum disimpan."
         },
         "tile2": {
           "title": "Kata sandi Anda adalah kuncinya.",
-          "desc": "Kunci enkripsi Anda diturunkan dari kata sandi lewat scrypt yang boros memori (PBKDF2 juga membungkus frasa sandi opsional untuk ekspor cadangan). Finlynq tidak pernah melihat frasa sandi maupun data teks polos Anda*."
+          "desc": "Kata sandi Anda melindungi kunci enkripsi lewat scrypt yang boros memori (PBKDF2 juga membungkus frasa sandi opsional untuk ekspor cadangan). Kami tidak pernah menyimpan kata sandi Anda."
         },
         "tile3": {
           "title": "Arsitektur zero-knowledge.",
-          "desc": "Kami tidak bisa melihat transaksi, saldo, atau akun Anda.* Secara matematis mustahil membaca data Anda tanpa kata sandi Anda."
+          "desc": "Basis data kami menyimpan nominal dan tanggal Anda*, tetapi tidak menunjukkan siapa yang Anda bayar atau apa nama akun Anda. Nama-nama itu tidak bisa dibaca dari sana tanpa kata sandi Anda."
         },
         "tile4": {
           "title": "Hosting sendiri gratis, selamanya.",
@@ -6844,11 +6844,9 @@
         "included": "Semuanya sudah termasuk.",
         "perMonth": "/ BLN",
         "feat1": "{http} alat MCP (HTTP) · {stdio} (stdio), baca & tulis",
-        "feat2": "Enkripsi envelope AES-256-GCM per pengguna · operator tidak bisa mendekripsi",
-        "feat3": "Chat AI di dalam aplikasi, tanpa menyiapkan klien MCP",
+        "feat2": "Enkripsi envelope AES-256-GCM per pengguna untuk nama, penerima, dan catatan",
         "feat4": "Aplikasi native iOS dan Android, sudah tersedia",
         "feat5": "Koneksi bank langsung, plus impor CSV, Excel, OFX/QFX, PDF, dan email",
-        "feat6": "Pelacakan ruang kontribusi RRSP, TFSA, RESP (batas CRA)",
         "feat7": "Harga perolehan portofolio per lot · dividen · memperhitungkan kurs",
         "feat8": "Proyeksi arus kas · deteksi anomali pengeluaran",
         "feat9": "Mesin aturan · anggaran · target · pinjaman · langganan",

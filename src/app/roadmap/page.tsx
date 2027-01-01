@@ -64,7 +64,7 @@ const SECTIONS: Section[] = [
       },
       {
         title: "Private by design",
-        desc: "Per-user encryption means even we can't read your account names, payees, or notes.",
+        desc: "Per-user encryption means even we can't read your account names, payees, or notes from the database.",
         href: "/blog/how-finlynq-encrypts-your-money",
         hrefLabel: "How encryption works",
       },
@@ -118,7 +118,7 @@ const SECTIONS: Section[] = [
     items: [
       {
         title: "In-app AI chat",
-        desc: "Ask questions about your finances in plain English, no external MCP client required. In active development behind a feature flag.",
+        desc: "Ask questions about your finances in plain English, no external MCP client required. An early version that answers set questions is behind Dev Mode in Settings.",
       },
       {
         title: "Automatic brokerage connections",

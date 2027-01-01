@@ -6708,7 +6708,7 @@
         "ai": {
           "idx": "AI OD PODSTAW",
           "title": "Rozmawiaj z pieniędzmi zwykłym językiem.",
-          "desc": "Połącz Claude, Cursor lub dowolnego klienta MCP. Albo po prostu użyj czatu AI w aplikacji, bez żadnej konfiguracji. Narzędzia: {http} przez HTTP / {stdio} przez stdio. Zadajesz pytanie, dostajesz wykresy i konkretne odpowiedzi. Bez ręcznych eksportów i narzędzi BI."
+          "desc": "Połącz Claude, Cursor lub dowolnego klienta MCP. Narzędzia: {http} przez HTTP / {stdio} przez stdio. Zadajesz pytanie, dostajesz wykresy i konkretne odpowiedzi. Bez ręcznych eksportów i narzędzi BI."
         },
         "import": {
           "idx": "IMPORT",
@@ -6726,7 +6726,7 @@
         "portfolio": {
           "idx": "PORTFEL",
           "title": "Pozycje, zwroty, benchmarki.",
-          "desc": "Bieżące ceny, XIRR, porównanie z SPX/QQQ/VTI, koszt nabycia według partii ze zrealizowanymi zyskami uwzględniającymi kursy walut oraz śledzenie limitów wpłat RRSP/TFSA/RESP. Dla ludzi, którzy naprawdę śledzą swoje pieniądze, a nie tylko na nie patrzą."
+          "desc": "Bieżące ceny, XIRR, porównanie z SPX/QQQ/VTI oraz koszt nabycia według partii ze zrealizowanymi zyskami uwzględniającymi kursy walut. Dla ludzi, którzy naprawdę śledzą swoje pieniądze, a nie tylko na nie patrzą."
         },
         "fire": {
           "idx": "FIRE",
@@ -6791,22 +6791,22 @@
       "privacy": {
         "tag": "Prywatność przede wszystkim",
         "title": "Zero-knowledge.<br></br> <em>Matematycznie</em> prywatne.",
-        "lede": "Twoje dane finansowe* są szyfrowane Twoim hasłem, zanim w ogóle trafią na serwer. Zbudowaliśmy to tak, żebyśmy nie mogli ich odczytać. To nie hasło reklamowe, tylko matematyka.",
+        "lede": "Nazwy kont, odbiorcy, notatki i tagi* są szyfrowane przed zapisaniem kluczem chronionym Twoim hasłem. Bez Twojego hasła nie możemy odczytać ich z bazy danych. To nie hasło reklamowe, tylko matematyka.",
         "node1": "Twoje hasło",
         "node2": "Wyprowadzenie klucza (scrypt)",
         "node3": "Zaszyfrowanie Twojego DEK",
         "node4": "AES-256-GCM w spoczynku",
         "tile1": {
           "title": "Szyfrowanie AES-256.",
-          "desc": "Ten sam standard, którego używają banki i instytucje rządowe. Wszystko jest szyfrowane, zanim trafi do pamięci masowej, podczas przesyłania i w spoczynku."
+          "desc": "Ten sam standard, którego używają banki i instytucje rządowe. Nazwy, odbiorcy, notatki, tagi i kategorie są szyfrowane przed zapisaniem."
         },
         "tile2": {
           "title": "Twoje hasło jest kluczem.",
-          "desc": "Klucz szyfrowania jest wyprowadzany z Twojego hasła przez wymagający pamięciowo scrypt (PBKDF2 zabezpiecza też opcjonalne hasła do eksportu kopii zapasowych). Finlynq nigdy nie widzi Twojego hasła ani Twoich danych w postaci jawnej*."
+          "desc": "Twoje hasło chroni klucz szyfrowania przez wymagający pamięciowo scrypt (PBKDF2 zabezpiecza też opcjonalne hasła do eksportu kopii zapasowych). Hasła nigdy nie przechowujemy."
         },
         "tile3": {
           "title": "Architektura zero-knowledge.",
-          "desc": "Nie widzimy Twoich transakcji, sald ani kont.* Odczytanie Twoich danych bez Twojego hasła jest matematycznie niemożliwe."
+          "desc": "Nasza baza danych zawiera Twoje kwoty i daty*, ale nie to, komu płacisz ani jak nazywają się Twoje konta. Tych nazw nie da się z niej odczytać bez Twojego hasła."
         },
         "tile4": {
           "title": "Własny serwer, zawsze za darmo.",
@@ -6844,11 +6844,9 @@
         "included": "Wszystko w zestawie.",
         "perMonth": "/ MIES.",
         "feat1": "Narzędzia MCP: {http} (HTTP) · {stdio} (stdio), odczyt i zapis",
-        "feat2": "Szyfrowanie kopertowe AES-256-GCM dla każdego użytkownika · operator nie może odszyfrować",
-        "feat3": "Czat AI w aplikacji, bez konfigurowania klienta MCP",
+        "feat2": "Szyfrowanie kopertowe AES-256-GCM dla każdego użytkownika: nazwy, odbiorcy i notatki",
         "feat4": "Natywne aplikacje na iOS i Androida, już dostępne",
         "feat5": "Bezpośrednie połączenia z bankami oraz import CSV, Excel, OFX/QFX, PDF i z e-maila",
-        "feat6": "Śledzenie limitów wpłat RRSP, TFSA, RESP (limity CRA)",
         "feat7": "Koszt nabycia według partii · dywidendy · kursy walut",
         "feat8": "Prognoza przepływów pieniężnych · wykrywanie nietypowych wydatków",
         "feat9": "Reguły · budżety · cele · kredyty · subskrypcje",

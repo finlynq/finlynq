@@ -29,26 +29,27 @@ const content: VsPageContent = {
     <>
       Era is a hosted, AI-first personal finance SaaS with a closed-source MCP
       server. Finlynq is the open-source, self-hostable alternative. You get the
-      same MCP-driven feel, but on your own infrastructure, with your own
-      encryption keys, and no aggregator holding your data hostage.
+      same MCP-driven feel, but on your own infrastructure if you want it, with encryption
+      keys derived from your password.
     </>
   ),
   whenCompetitor: [
     <>
-      You want the broadest bank coverage out of the box. Era ships
-      aggregator-grade automatic transactions across thousands of US
-      institutions. Finlynq now connects directly to your bank too, but
+      You want the broadest bank coverage out of the box. Era
+      connects to thousands of institutions in the US, UK, Canada, France,
+      Germany, Spain, and more than 40 countries in all, on its paid plans.
+      Finlynq now connects directly to your bank too, but
       Era&apos;s institution coverage is wider today.
     </>,
     <>
-      You want the most polished native mobile experience. Era&apos;s Agency is
-      a mature native app. Finlynq ships native iOS and Android apps too, on the
-      App Store and Google Play.
+      You want an assistant that has your documents as well as your accounts.
+      Era stores statements, receipts, and bills in a document library that
+      your assistant can read.
     </>,
     <>
-      You want regulated investment advisory or brokerage. Era&apos;s Thesis
-      (private beta) is an SEC-registered investment adviser with brokerage
-      through Alpaca. Finlynq isn&apos;t, and it never will be.
+      You want regulated investment advisory or brokerage. Thesis, in
+      private beta for US residents, comes from Era&apos;s SEC-registered
+      investment adviser, with brokerage through Alpaca. Finlynq isn&apos;t, and it never will be.
     </>,
     <>
       You&apos;d rather not think about Postgres, Docker, encryption keys, or
@@ -56,8 +57,8 @@ const content: VsPageContent = {
       pitch.
     </>,
     <>
-      You want shared household finances baked in. Era&apos;s multi-user shared
-      views are first-class.
+      You want shared workspaces and don&apos;t mind waiting. Era has them in
+      early access, with a waitlist. Finlynq is single-user today.
     </>,
   ],
   whenFinlynq: [
@@ -78,7 +79,8 @@ const content: VsPageContent = {
       </strong>{" "}
       Finlynq&apos;s envelope encryption (AES-256-GCM with a scrypt-derived KEK)
       means even the operator can&apos;t read your transaction notes, payees,
-      tags, or display names. Era&apos;s {`"`}AES-256 at rest{`"`} is a blanket
+      tags, or display names from the database. Amounts and dates are not
+      encrypted. Era&apos;s {`"`}AES-256 at rest{`"`} is a blanket
       claim about Era&apos;s infra, and the operator still holds the keys.
     </>,
     <>
@@ -100,6 +102,22 @@ const content: VsPageContent = {
         shuts down.
       </strong>{" "}
       With Finlynq, you do.
+    </>,
+    <>
+      <strong className="text-foreground">
+        You want a phone app today.
+      </strong>{" "}
+      Finlynq has native iOS and Android apps on the App Store and Google Play.
+      Era&apos;s mobile app, Agency, is in private waitlist.
+    </>,
+    <>
+      <strong className="text-foreground">
+        You want cheaper bank connections.
+      </strong>{" "}
+      Era&apos;s free plan covers accounts you add by hand; live connections
+      start at $12.99/month, or $9.09/month billed yearly. Finlynq has no paid
+      tiers; its bank connections run through SimpleFIN, which charges you
+      $1.50/month or $15/year directly.
     </>,
   ],
   comparisonRows: [
@@ -137,53 +155,54 @@ const content: VsPageContent = {
     {
       label: "REST / HTTP API",
       finlynq: "Yes, the full surface is mirrored from MCP",
-      competitor: "Not publicly documented outside MCP",
+      competitor: "Yes, a REST API in beta",
     },
     {
       label: "Bank sync",
       finlynq:
         "Direct bank connections (auto-sync), plus file / email import and a connector framework. Narrower institution coverage than Plaid-based sync.",
       competitor:
-        "Aggregator-based auto-sync (partner not publicly named); credential storage delegated to a SOC 2 Type II aggregator",
+        "Auto-sync through several regulated aggregators, on paid plans; 40+ countries. Era says it never stores bank credentials",
     },
     {
       label: "Encryption at rest",
       finlynq:
-        "Per-user envelope encryption: AES-256-GCM with scrypt-derived KEK. The operator cannot decrypt user data.",
+        "Per-user envelope encryption: AES-256-GCM with scrypt-derived KEK. Names, payees, notes, and tags are encrypted; amounts and dates are not.",
       competitor: `"AES-256 at rest", but Era holds the keys`,
     },
     {
       label: "Multi-currency",
       finlynq: "Native, with per-currency cost-basis bucketing",
-      competitor: "US-bank-feed centric (no public multi-currency claim)",
+      competitor:
+        "Connects accounts in 40+ countries; we found no statement on how it converts currencies",
     },
     {
       label: "Investment / portfolio",
       finlynq:
         "Cost basis, dividends, FX-aware aggregation across accounts; not advisory",
       competitor:
-        "Thesis (private beta): SEC-RIA portfolio analysis + brokerage via Alpaca",
+        "Tracks connected investment accounts and holdings. Thesis (private beta, US residents): portfolio analysis and brokerage via Alpaca",
     },
     {
       label: "Native mobile app",
       finlynq: "Yes, native iOS and Android apps (App Store, Google Play)",
-      competitor: "Yes, Agency",
+      competitor: "Not yet: Agency is in private waitlist",
     },
     {
       label: "Multi-user / household",
       finlynq: "No (single-user)",
-      competitor: "Yes, shared views",
+      competitor: "Shared workspaces in early access (waitlist)",
     },
     {
       label: "Pricing",
       finlynq: "Donation-based; same features on self-host and managed cloud",
       competitor:
-        "Freemium with paid tiers (specific amounts not disclosed publicly)",
+        "Free plan with manual accounts. Paid: $12.99, $24.99, or $99.99/mo; $9.09, $17.49, or $69.99/mo billed yearly",
     },
     {
       label: "Funding",
       finlynq: "Bootstrapped, donations",
-      competitor: "$3M+ seed (Northzone et al.)",
+      competitor: "Venture-backed; $3.1M seed in 2023 (Northzone), then a reported $6.2M in 2024",
     },
     {
       label: "Revenue model",
@@ -248,8 +267,8 @@ const content: VsPageContent = {
       a: (
         <>
           It isn&apos;t. Era ships real things: first-party MCP, OAuth-scoped
-          tools, native mobile, and an investment-advisory product Finlynq
-          legally can&apos;t offer. The honest difference is that Era is hosted
+          tools, bank connections in 40+ countries, and an investment-advisory
+          product Finlynq legally can&apos;t offer. The honest difference is that Era is hosted
           convenience for people who trust an operator with their financial
           life, and Finlynq is the substrate for people who&apos;d rather not.
         </>
@@ -271,15 +290,16 @@ const content: VsPageContent = {
       a: (
         <>
           By conventional SaaS standards, yes: Era Context uses OAuth 2.1 with
-          scoped permissions, and bank credentials are delegated to a SOC 2
-          Type II aggregator rather than stored by Era. The honest caveat is
+          scoped permissions, and Era says bank credentials stay
+          with its regulated aggregators and are never stored by Era. The honest caveat is
           that it is closed source, so you cannot audit what the MCP tools
           actually send to your AI assistant, and Era&apos;s operators hold the
           encryption keys to your data. Whether that counts as safe depends on
           how much you trust the operator. Finlynq&apos;s answer to the same
           question is structural: the code is public, and per-user envelope
-          encryption means the operator cannot read your data even if it
-          wanted to.
+          encryption means the names, payees, and notes in the database
+          can&apos;t be read without your password. Amounts and dates are not
+          encrypted.
         </>
       ),
     },
@@ -300,7 +320,27 @@ const content: VsPageContent = {
     {
       label: "Era homepage",
       href: "https://era.app/",
-      note: "fetched 2026-05-07",
+      note: "fetched 2026-12-31",
+    },
+    {
+      label: "Era pricing",
+      href: "https://era.app/pricing/",
+      note: "US dollar prices, fetched 2026-12-31",
+    },
+    {
+      label: "Era FAQ",
+      href: "https://era.app/faq/",
+      note: "countries, Agency, Thesis, shared workspaces, encryption, fetched 2026-12-31",
+    },
+    {
+      label: "Era seed round (Business Wire)",
+      href: "https://www.businesswire.com/news/home/20231109554269/en",
+      note: "$3.1M led by Northzone, 2023-11-09",
+    },
+    {
+      label: "Era raises $6 million (Coverager)",
+      href: "https://coverager.com/era-raises-6-million/",
+      note: "press report, not confirmed by Era",
     },
     {
       label: "Era Context explainer",
@@ -328,7 +368,7 @@ const content: VsPageContent = {
       note: "connect Claude, Cursor, Windsurf and more",
     },
   ],
-  lastUpdated: "2026-07-29",
+  lastUpdated: "2026-12-31",
 };
 
 export default function VsEraPage() {

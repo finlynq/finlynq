@@ -39,7 +39,7 @@ const MCP_TOOLS = [
 ] as const;
 
 const PLAN_FEATS = [
-  "feat1", "feat2", "feat3", "feat4", "feat5", "feat6", "feat7", "feat8", "feat9", "feat10", "feat11",
+  "feat1", "feat2", "feat4", "feat5", "feat7", "feat8", "feat9", "feat10", "feat11",
 ] as const;
 
 const ROADMAP_POINTS = ["live", "building", "next", "exploring"] as const;

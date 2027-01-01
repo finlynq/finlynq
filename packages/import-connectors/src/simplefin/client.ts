@@ -41,6 +41,22 @@ type FetchImpl = (input: string, init?: RequestInit) => Promise<Response>;
 // cached result quickly. 120s tolerates the cold pull; the caller can retry.
 const DEFAULT_TIMEOUT_MS = 120_000;
 
+// While the Bridge gathers a large answer it redirects, often back to the very
+// same URL, and expects the client to keep following. Node's fetch gives up
+// after 20 redirects, so we follow them ourselves (GH #549). The request
+// timeout stays the overall time limit.
+const MAX_REDIRECTS = 100;
+/** Pause before asking the same URL again, so waiting is not a tight loop. */
+const SAME_URL_PAUSE_MS = 1_000;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+interface RequestOptions {
+  fetchImpl?: FetchImpl;
+  timeoutMs?: number;
+  /** For tests. */
+  redirectPauseMs?: number;
+}
+
 /**
  * Exchange a one-time SimpleFIN setup token for a long-lived access URL.
  * The setup token is base64 of the claim URL; POSTing to it returns the
@@ -48,7 +64,7 @@ const DEFAULT_TIMEOUT_MS = 120_000;
  */
 export async function exchangeSetupToken(
   setupToken: string,
-  opts: { fetchImpl?: FetchImpl; timeoutMs?: number } = {},
+  opts: RequestOptions = {},
 ): Promise<string> {
   const fetchImpl = opts.fetchImpl ?? (fetch as unknown as FetchImpl);
   const token = (setupToken || "").trim();
@@ -66,15 +82,25 @@ export async function exchangeSetupToken(
     );
   }
 
-  const res = await withTimeout(
-    (signal) =>
-      fetchImpl(claimUrl, {
-        method: "POST",
-        headers: { "Content-Length": "0" },
-        signal,
-      }),
-    opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-  );
+  let res: Response;
+  try {
+    res = await withTimeout(
+      (signal) =>
+        fetchFollowingRedirects(
+          fetchImpl,
+          claimUrl,
+          { method: "POST", headers: { "Content-Length": "0" }, signal },
+          opts.redirectPauseMs,
+        ),
+      opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    );
+  } catch (err) {
+    if (err instanceof SimpleFinApiError) throw new SimpleFinSetupTokenError(err.message);
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new SimpleFinSetupTokenError("SimpleFIN took too long to respond. Try again in a moment.");
+    }
+    throw err;
+  }
 
   const body = (await res.text()).trim();
   if (!res.ok) {
@@ -104,11 +130,9 @@ export class SimpleFINClient {
   private readonly authHeader: string;
   private readonly fetchImpl: FetchImpl;
   private readonly timeoutMs: number;
+  private readonly redirectPauseMs: number | undefined;
 
-  constructor(
-    accessUrl: string,
-    opts: { fetchImpl?: FetchImpl; timeoutMs?: number } = {},
-  ) {
+  constructor(accessUrl: string, opts: RequestOptions = {}) {
     let parsed: URL;
     try {
       parsed = new URL(accessUrl);
@@ -125,6 +149,7 @@ export class SimpleFINClient {
     this.baseUrl = parsed.toString().replace(/\/+$/, "");
     this.fetchImpl = opts.fetchImpl ?? (fetch as unknown as FetchImpl);
     this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.redirectPauseMs = opts.redirectPauseMs;
   }
 
   async fetchAccounts(
@@ -141,11 +166,16 @@ export class SimpleFINClient {
     try {
       res = await withTimeout(
         (signal) =>
-          this.fetchImpl(url, {
-            method: "GET",
-            headers: { Authorization: this.authHeader, Accept: "application/json" },
-            signal,
-          }),
+          fetchFollowingRedirects(
+            this.fetchImpl,
+            url,
+            {
+              method: "GET",
+              headers: { Authorization: this.authHeader, Accept: "application/json" },
+              signal,
+            },
+            this.redirectPauseMs,
+          ),
         this.timeoutMs,
       );
     } catch (err) {
@@ -179,6 +209,91 @@ export class SimpleFINClient {
     }
     return body;
   }
+}
+
+type RedirectableInit = {
+  method: "GET" | "POST";
+  headers: Record<string, string>;
+  signal: AbortSignal;
+};
+
+/**
+ * `fetch` that follows up to MAX_REDIRECTS redirects itself. The Authorization
+ * header goes only to the origin of the first request, and a redirect may not
+ * leave https. Running out of redirects is a 504, the same "try again in a
+ * moment" as a timeout.
+ */
+async function fetchFollowingRedirects(
+  fetchImpl: FetchImpl,
+  startUrl: string,
+  init: RedirectableInit,
+  pauseMs: number = SAME_URL_PAUSE_MS,
+): Promise<Response> {
+  const origin = new URL(startUrl).origin;
+  let url = startUrl;
+  let method = init.method;
+  for (let hops = 0; ; hops++) {
+    const headers = { ...init.headers };
+    if (new URL(url).origin !== origin) delete headers.Authorization;
+    if (method === "GET") delete headers["Content-Length"];
+    const res = await fetchImpl(url, {
+      method,
+      headers,
+      signal: init.signal,
+      redirect: "manual",
+      cache: "no-store",
+    });
+    const location = REDIRECT_STATUSES.has(res.status) ? res.headers.get("location") : null;
+    if (!location) return res;
+    // Free the connection; the body of a redirect is never read.
+    await res.body?.cancel().catch(() => {});
+    if (hops >= MAX_REDIRECTS) {
+      throw new SimpleFinApiError(
+        "SimpleFIN is still preparing your data. Try again in a moment.",
+        504,
+      );
+    }
+    const next = redirectTarget(location, url);
+    // As browsers and fetch do: 303 always becomes a GET, 301/302 when it was a POST.
+    if (res.status === 303 || ((res.status === 301 || res.status === 302) && method === "POST")) {
+      method = "GET";
+    }
+    if (next === new URL(url).toString()) await pause(pauseMs, init.signal);
+    url = next;
+  }
+}
+
+function redirectTarget(location: string, from: string): string {
+  let next: URL;
+  try {
+    next = new URL(location, from);
+  } catch {
+    throw new SimpleFinApiError("SimpleFIN sent a redirect that can't be followed", 502);
+  }
+  const allowed =
+    next.protocol === "https:" || (next.protocol === "http:" && new URL(from).protocol === "http:");
+  if (!allowed) throw new SimpleFinApiError("SimpleFIN sent a redirect that can't be followed", 502);
+  // fetch refuses a URL with credentials in it; ours travel in the header.
+  next.username = "";
+  next.password = "";
+  next.hash = "";
+  return next.toString();
+}
+
+/** Wait, unless the overall timeout ends first (then reject like fetch does). */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 /** Run a fetch with an AbortSignal timeout. */
