@@ -151,7 +151,7 @@ describeDb("POST /api/data/import — a restore is all-or-nothing", () => {
 
   it("never links a restored holding to another account's security", async () => {
     // The backup came from another account: its holding points at THAT
-    // account's security row (securities are not in the backup).
+    // account's security row, which the file doesn't hold (none did before 2027-01).
     const otherUser = await createTestUser();
     const [foreign] = await db
       .insert(schema.securities)
@@ -165,18 +165,13 @@ describeDb("POST /api/data/import — a restore is all-or-nothing", () => {
 
     const res = await POST(restoreRequest(backup));
     expect(res.status).toBe(200);
-    const holdings = await db
-      .select({ securityId: schema.portfolioHoldings.securityId })
+    // Linked to a security of this account's own instead.
+    const owners = await db
+      .select({ owner: schema.securities.userId })
       .from(schema.portfolioHoldings)
+      .leftJoin(schema.securities, eq(schema.securities.id, schema.portfolioHoldings.securityId))
       .where(eq(schema.portfolioHoldings.userId, userId));
-    expect(holdings).toEqual([{ securityId: null }]);
-    // The login backfill is re-armed so the next sign-in links it to this
-    // account's own security.
-    const [u] = await db
-      .select({ at: schema.users.securitiesBackfilledAt })
-      .from(schema.users)
-      .where(eq(schema.users.id, userId));
-    expect(u.at).toBeNull();
+    expect(owners).toEqual([{ owner: userId }]);
   });
 
   it("restores AI guidance notes when the backup has them, keeps them when it doesn't", async () => {

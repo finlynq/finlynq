@@ -8,6 +8,8 @@ import { decryptStaged } from "@/lib/crypto/staging-envelope";
 import { exportNotes } from "@/lib/guides/notes-store";
 import { decryptStagingMeta } from "@/lib/crypto/staging-metadata";
 import { toPortableRow, toPortableRule, type PortableSection } from "@/lib/backup/portable";
+import { exportMoreSections, exportSettings } from "@/lib/backup/more-sections";
+import { fitToLimit } from "@/lib/backup/limits";
 import { safeErrorMessage } from "@/lib/validate";
 import { validatePasswordStrength } from "@/lib/auth/password-policy";
 
@@ -231,8 +233,10 @@ async function handleExport(request: NextRequest) {
     // key is left out and a restore keeps whatever notes the account has.
     const guidanceNotes = dek ? await exportNotes(userId, dek) : undefined;
 
+    const more = await exportMoreSections(userId, dek, failures);
+
     // Built first: every section adds to `failures`.
-    const data = {
+    const data: Record<string, unknown> = {
       accounts: portable("accounts", accounts),
       categories: portable("categories", categories),
       transactions: portable("transactions", transactions),
@@ -258,10 +262,13 @@ async function handleExport(request: NextRequest) {
       importTemplates,
       // fxRates is now a global cache (not user-scoped) â€” exported as fxOverrides for the user's pinned rates only.
       fxOverrides: portable("fxOverrides", fxOverrides),
-      settings: settingsRows,
+      settings: exportSettings(settingsRows, categories),
       contributionRoom: portable("contributionRoom", contributionRoom),
       ...(guidanceNotes ? { guidanceNotes } : {}),
+      ...more.sections,
     };
+    // A file the restore would refuse for its size is no backup.
+    const leftOut = [...more.leftOut, ...fitToLimit(data)];
 
     const dateStr = new Date().toISOString().slice(0, 10);
     const backup = {
@@ -269,6 +276,7 @@ async function handleExport(request: NextRequest) {
       exportedAt: new Date().toISOString(),
       appVersion: "3.0",
       decryptFailures: failures.count,
+      ...(leftOut.length > 0 ? { leftOut } : {}),
       data,
     };
 
@@ -320,6 +328,7 @@ async function handleExport(request: NextRequest) {
       headers: {
         "Content-Type": contentType,
         "Content-Disposition": `attachment; filename="${filename}"`,
+        ...(leftOut.length > 0 ? { "X-Backup-Left-Out": leftOut.join(",") } : {}),
       },
     });
   } catch (error: unknown) {

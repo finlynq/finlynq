@@ -64,6 +64,7 @@
       "apiKeyRegenKeyFailed": "Failed to regenerate key",
       "backupPreparing": "Preparing backup…",
       "backupDownloaded": "Backup downloaded successfully",
+      "backupDownloadedPartial": "Backup downloaded without icons or saved forecast results: with them the file would be too large to restore. Restoring it into this account keeps the ones you have.",
       "backupFailed": "Backup failed — please try again",
       "restoreInvalidFile": "Invalid backup file",
       "restoreParseFailed": "Could not parse backup file — is it a valid Finlynq backup?",

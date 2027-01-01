@@ -180,7 +180,9 @@ export default function AccountSettingsPage() {
       a.download = `finlynq-backup-${date}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setBackupStatus(t("backupDownloaded"));
+      // Pictures and saved forecast results give way when the file would be too
+      // large to restore (`lib/backup/limits.ts`).
+      setBackupStatus(t(res.headers.get("X-Backup-Left-Out") ? "backupDownloadedPartial" : "backupDownloaded"));
     } catch {
       setBackupStatus(t("backupFailed"));
     }

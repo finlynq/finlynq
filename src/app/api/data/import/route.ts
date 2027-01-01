@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, schema, withDbTransaction } from "@/db";
-import { eq, getTableColumns, inArray, is } from "drizzle-orm";
-import { PgTimestamp, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
+import { eq, inArray } from "drizzle-orm";
 import { requireEncryption } from "@/lib/auth/require-encryption";
 import { replaceNotesFromBackup } from "@/lib/guides/notes-store";
 import {
@@ -9,84 +8,29 @@ import {
   countUnreadable,
   fromPortableRow,
   fromPortableRule,
-  fromPortableSetting,
   type PortableSection,
   type Unreadable,
 } from "@/lib/backup/portable";
+import { insertRows, insertRowsReturningIds, type Row } from "@/lib/backup/insert-rows";
+import { MAX_BACKUP_BYTES } from "@/lib/backup/limits";
+import {
+  countMoreSections,
+  deleteMoreSections,
+  restoreMoreSections,
+  restoreSecurities,
+  restoreSettings,
+  restoreTradeDetails,
+  startRestore,
+} from "@/lib/backup/more-sections";
+import { buildMissingLots } from "@/lib/portfolio/lots/allocation-mode";
+import { clearLotsEnabledCache } from "@/lib/portfolio/lots/read";
+import { backfillSecuritiesForUser } from "@/lib/securities/backfill";
 import { buildLotsForUser } from "@/lib/portfolio/lots/backfill";
 import { invalidateUser as invalidateUserTxCache } from "@/lib/mcp/user-tx-cache";
 import { markAllSnapshotsStale } from "@/lib/portfolio/snapshots/invalidate";
 import { AppError, logApiError } from "@/lib/validate";
 import { coerceSourceForRestore } from "@/lib/tx-source";
 import { normalizeCategoryType } from "@/lib/categories/category-type";
-
-type Row = Record<string, unknown>;
-
-/**
- * A backup is JSON, so every timestamp arrives as an ISO string, while a
- * Drizzle `timestamp()` column (Date mode, all 76 in this schema) calls
- * `.toISOString()` on whatever it is given. Inserting a backup row as-is threw
- * "e.toISOString is not a function" before a single row reached Postgres, so
- * every restore of a backup carrying `transactions.createdAt` failed
- * (feedback #33, 2026-11-07). Turn the table's timestamp columns back into
- * Dates; an unparseable value is dropped so the column default applies.
- */
-function withDates(table: PgTable, rows: readonly Row[]): Row[] {
-  const keys = Object.entries(getTableColumns(table))
-    .filter(([, col]) => is(col, PgTimestamp))
-    .map(([key]) => key);
-  if (keys.length === 0) return [...rows];
-  return rows.map((row) => {
-    const out = { ...row };
-    for (const key of keys) {
-      const v = out[key];
-      if (typeof v === "string" || typeof v === "number") {
-        const d = new Date(v);
-        if (Number.isNaN(d.getTime())) delete out[key];
-        else out[key] = d;
-      }
-    }
-    return out;
-  });
-}
-
-/** Postgres accepts at most 65,535 values in one statement, and Drizzle runs out
- *  of stack building a very long VALUES list (GH #550). */
-const MAX_VALUES_PER_INSERT = 20_000;
-
-/** Split rows into batches one INSERT can take. */
-function batches(table: PgTable, rows: readonly Row[]): Row[][] {
-  const size = Math.max(1, Math.floor(MAX_VALUES_PER_INSERT / Object.keys(getTableColumns(table)).length));
-  const out: Row[][] = [];
-  for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
-  return out;
-}
-
-/** Insert backup rows in batches, all in the caller's transaction. */
-async function insertRows(
-  table: PgTable,
-  rows: readonly Row[],
-  opts: { skipExisting?: boolean } = {},
-): Promise<void> {
-  for (const batch of batches(table, rows)) {
-    const insert = db.insert(table).values(withDates(table, batch));
-    await (opts.skipExisting ? insert.onConflictDoNothing() : insert);
-  }
-}
-
-/** The same, returning each row's new id in the order the rows came in. */
-async function insertRowsReturningIds<Id extends number | string>(
-  table: PgTable & { id: PgColumn },
-  rows: readonly Row[],
-): Promise<Id[]> {
-  const ids: Id[] = [];
-  for (const batch of batches(table, rows)) {
-    const inserted = await db.insert(table).values(withDates(table, batch)).returning({ id: table.id });
-    if (inserted.length !== batch.length) throw new Error("restore: insert returned a different number of rows");
-    for (const row of inserted) ids.push(row.id as Id);
-  }
-  return ids;
-}
 
 /** A backup row the restore refuses (unmapped id, missing goal). Its message
  *  is written for the user and returned as-is. */
@@ -142,6 +86,9 @@ interface BackupData {
     /** FINLYNQ-219: AI guidance notes, plain text. Absent in older backups
      *  (and in exports made without a key): then the account's notes are kept. */
     guidanceNotes?: Row[];
+    /** Budget extras, attributes, scenarios, views, payees, icons, securities,
+     *  lots and email rules: `MORE_SECTIONS`. Absent in files before 2027-01. */
+    [section: string]: Row[] | undefined;
   };
 }
 
@@ -268,7 +215,15 @@ function strip(
   });
 }
 
-const MAX_BODY_BYTES = 20 * 1024 * 1024; // 20 MB
+/** Rows in the order they were recorded. A file lists them as the database
+ *  stored them, and trades of the same day are matched to lots by id. */
+function inRecordedOrder(data: Record<string, unknown>): void {
+  for (const rows of Object.values(data)) {
+    if (!Array.isArray(rows) || !rows.every((r) => typeof (r as Row | null)?.id === "number")) continue;
+    (rows as { id: number }[]).sort((a, b) => a.id - b.id);
+  }
+}
+
 const MAX_TRANSACTIONS = 50_000;
 
 export async function POST(request: NextRequest) {
@@ -278,9 +233,9 @@ export async function POST(request: NextRequest) {
 
   // Reject oversized bodies early based on advertised Content-Length.
   const contentLength = request.headers.get("content-length");
-  if (contentLength && Number(contentLength) > MAX_BODY_BYTES) {
+  if (contentLength && Number(contentLength) > MAX_BACKUP_BYTES) {
     return NextResponse.json(
-      { error: `Request body exceeds ${MAX_BODY_BYTES} byte limit` },
+      { error: `Request body exceeds ${MAX_BACKUP_BYTES} byte limit` },
       { status: 413 }
     );
   }
@@ -302,6 +257,7 @@ export async function POST(request: NextRequest) {
   }
 
   const d = backup.data;
+  inRecordedOrder(d);
 
   // Cap per-import row counts on the table that grows fastest.
   const txCount = d.transactions?.length ?? 0;
@@ -339,6 +295,7 @@ export async function POST(request: NextRequest) {
     settings: d.settings?.length ?? 0,
     contributionRoom: d.contributionRoom?.length ?? 0,
     guidanceNotes: d.guidanceNotes?.length ?? 0,
+    ...countMoreSections(d),
   };
 
   if (!confirm) {
@@ -351,6 +308,8 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  let lotsRestored = false;
+  let linkSecurities = false;
   try {
     // ONE transaction from the first delete to the last insert. The restore
     // used to run every statement on its own, so any failure after the
@@ -371,7 +330,17 @@ export async function POST(request: NextRequest) {
           return typeof ct === "string" && ct !== "" ? [ct] : [];
         });
 
+      const ctx = await startRestore(userId, dek, d, unreadable);
+      const { accounts: accountIdMap, categories: categoryIdMap, holdings: holdingIdMap, transactions: txnIdMap } = ctx.maps;
+
       // Delete existing data in FK-safe order
+      await deleteMoreSections(ctx);
+      // Both describe the rows being replaced: undoing an old repair would
+      // change whichever restored trade got the old id.
+      await db.delete(schema.backfillRuns).where(eq(schema.backfillRuns.userId, userId));
+      await db
+        .delete(schema.portfolioLegacyRealizedGainSnapshot)
+        .where(eq(schema.portfolioLegacyRealizedGainSnapshot.userId, userId));
       await db.delete(schema.notifications).where(eq(schema.notifications.userId, userId));
       await db.delete(schema.subscriptions).where(eq(schema.subscriptions.userId, userId));
       await db.delete(schema.recurringTransactions).where(eq(schema.recurringTransactions.userId, userId));
@@ -422,7 +391,6 @@ export async function POST(request: NextRequest) {
       await db.delete(schema.accounts).where(eq(schema.accounts.userId, userId));
 
       // Insert accounts, build old→new ID map
-      const accountIdMap = new Map<number, number>();
       if (d.accounts?.length) {
         // Reconcile v4 Phase 1 (2026-05-27) — coerce unknown/missing `mode` values
         // back to 'manual' so a pre-Phase-1 backup (column absent) or a corrupt
@@ -439,7 +407,6 @@ export async function POST(request: NextRequest) {
       }
 
       // Insert categories, build old→new ID map
-      const categoryIdMap = new Map<number, number>();
       if (d.categories?.length) {
         // Same idea as accounts.mode above: a backup taken before
         // categories_type_check existed can carry a word-form type ("expense",
@@ -455,8 +422,9 @@ export async function POST(request: NextRequest) {
         d.categories.forEach((old, i) => categoryIdMap.set(old.id as number, inserted[i]));
       }
 
+      await restoreSecurities(ctx);
+
       // Transactions and rules point at holdings by id, so the new ids are kept.
-      const holdingIdMap = new Map<number, number>();
       const mapHolding = (oldId: unknown): number | null =>
         oldId == null ? null : holdingIdMap.get(oldId as number) ?? null;
       if (d.portfolioHoldings?.length) {
@@ -465,15 +433,14 @@ export async function POST(request: NextRequest) {
         // holding_accounts on (holding_id, account_id, user_id); an inserted
         // holding without that pairing is silently invisible to the portfolio
         // page, get_portfolio_analysis, etc.
-        // `securities` is not in the backup, so a backup's `securityId` points at
-        // the SOURCE account's security rows. Restored into another account that
-        // was a cross-tenant link (prod, 2026-11-07). Drop it: an unlinked holding
-        // falls back to the legacy grouping, and the login backfill
-        // (`backfillSecuritiesForUser`) links it to this user's own security.
+        // `securityId` points at the SOURCE account's security: written as it
+        // is, that was a cross-tenant link (prod, 2026-11-07). One the file
+        // doesn't hold (all of them, before 2027-01) is left empty and linked
+        // by name after the restore.
         const stripped = strip(adopt("portfolioHoldings", d.portfolioHoldings), userId, { accountIdMap }).map((row) => ({
           ...row,
           accountId: (row.accountId ?? null) as number | null,
-          securityId: null,
+          securityId: ctx.maps.securities.get(Number(row.securityId)) ?? null,
         }));
         const insertedIds = await insertRowsReturningIds<number>(schema.portfolioHoldings, stripped);
         d.portfolioHoldings.forEach((old, i) => holdingIdMap.set(old.id as number, insertedIds[i]));
@@ -495,12 +462,15 @@ export async function POST(request: NextRequest) {
             isPrimary: true,
           }));
         await insertRows(schema.holdingAccounts, haRows, { skipExisting: true });
-        // Re-arm the login backfill so the next sign-in links the restored
-        // holdings (it short-circuits once this marker is set).
-        await db
-          .update(schema.users)
-          .set({ securitiesBackfilledAt: null })
-          .where(eq(schema.users.id, userId));
+        // Re-arm the backfill that links holdings to securities (it
+        // short-circuits once this marker is set).
+        linkSecurities = stripped.some((row) => row.securityId == null);
+        if (linkSecurities) {
+          await db
+            .update(schema.users)
+            .set({ securitiesBackfilledAt: null })
+            .where(eq(schema.users.id, userId));
+        }
       }
 
       // Phase 4 of import-modes refactor (2026-05-25) — restore
@@ -636,7 +606,6 @@ export async function POST(request: NextRequest) {
       // — silently writing the source DB's integer id risked attaching the
       // restored row to another tenant's account/category whose serial PK
       // happened to match.
-      const txnIdMap = new Map<number, number>();
       if (d.transactions?.length) {
         const remapped = d.transactions.map(({ id: _id, userId: _uid, accountId, categoryId, bankTransactionId: rawBankTxId, portfolioHoldingId, relatedHoldingId, source: rawSource, ...rest }) => {
           // Issue #28: a backup that pre-dates the audit-fields migration has
@@ -871,6 +840,8 @@ export async function POST(request: NextRequest) {
         await insertRows(schema.transactionSplits, remapped);
       }
 
+      lotsRestored = await restoreTradeDetails(ctx);
+
       // FK-bearing tables MUST receive the IdMaps so cross-tenant references
       // can't sneak through (see strip()'s docblock for the failure mode).
       // Tables without accountId/categoryId pass an empty remap.
@@ -914,7 +885,6 @@ export async function POST(request: NextRequest) {
       if (d.subscriptions?.length) {
         await insertRows(schema.subscriptions, strip(adopt("subscriptions", d.subscriptions), userId, { accountIdMap, categoryIdMap }));
       }
-      const idMaps = { accounts: accountIdMap, categories: categoryIdMap, holdings: holdingIdMap };
       if (d.transactionRules?.length) {
         // FINLYNQ-12 — pre-migration backups carry `isActive` as 0/1 (INTEGER);
         // post-migration the column is BOOLEAN. Coerce numeric values on import
@@ -924,7 +894,7 @@ export async function POST(request: NextRequest) {
           if (Object.prototype.hasOwnProperty.call(row, "isActive")) {
             (row as { isActive: unknown }).isActive = Boolean((row as { isActive: unknown }).isActive);
           }
-          return fromPortableRule(dek, row, idMaps, unreadable);
+          return fromPortableRule(dek, row, ctx.maps, unreadable);
         });
         await insertRows(schema.transactionRules, stripped);
       }
@@ -974,29 +944,8 @@ export async function POST(request: NextRequest) {
         if (!notesResult.ok) throw new RestoreDataError(notesResult.error);
       }
 
-      // Settings: upsert by key
-      if (d.settings?.length) {
-        for (const row of d.settings) {
-          const key = String(row.key);
-          const value = fromPortableSetting(dek, key, String(row.value), idMaps);
-          if (value === null) continue;
-          await db
-            .insert(schema.settings)
-            .values({ key, value, userId })
-            // `settings` has exactly ONE unique constraint: the composite PK
-            // `settings_pkey (key, user_id)`. A key-only target matches no
-            // constraint, so Postgres raises 42P10 on EVERY database — and this
-            // was the LAST step of the restore, so the whole request 500'd (back
-            // when the restore ran untransacted, that left every other table
-            // already replaced).
-            // `userId` is part of the conflict key, never something to overwrite.
-            .onConflictDoUpdate({
-              target: [schema.settings.key, schema.settings.userId],
-              set: { value },
-            })
-            ;
-        }
-      }
+      await restoreMoreSections(ctx);
+      await restoreSettings(ctx);
     });
 
     invalidateUserTxCache(userId);
@@ -1004,14 +953,21 @@ export async function POST(request: NextRequest) {
     // A full invalidation, not per-account markers: leftover markers would
     // scope the rebuild to a few accounts and leave the rest on old data.
     await markAllSnapshotsStale(userId);
-    // Purchase lots aren't in the file; they are worked out from the trades.
-    // The data is already saved, so a failure here must not read as a failed
-    // restore: the Lot inspector can rebuild a position later.
-    try {
-      await buildLotsForUser(userId, dek);
-    } catch (error) {
-      await logApiError("POST", "/api/data/import", new Error(`lot rebuild after restore: ${restoreFailureSummary(error)}`), userId);
-    }
+    clearLotsEnabledCache(userId);
+    // The data is already saved, so a failure in either step must not read as a
+    // failed restore: securities are linked at the next sign-in, and the Lot
+    // inspector can rebuild a position later.
+    const afterwards = async (what: string, step: () => Promise<unknown>) => {
+      try {
+        await step();
+      } catch (error) {
+        await logApiError("POST", "/api/data/import", new Error(`${what} after restore: ${restoreFailureSummary(error)}`), userId);
+      }
+    };
+    if (linkSecurities) await afterwards("securities link", () => backfillSecuritiesForUser(userId, dek));
+    // Lots from the file keep the purchases a user picked for a sale. Without
+    // them, they are worked out from the trades, first in first out.
+    await afterwards("lot rebuild", () => (lotsRestored ? buildMissingLots(userId, dek) : buildLotsForUser(userId, dek)));
     return NextResponse.json({ success: true, preview });
   } catch (error: unknown) {
     if (error instanceof RestoreDataError) {

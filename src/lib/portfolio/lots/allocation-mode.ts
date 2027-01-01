@@ -94,6 +94,22 @@ export async function getLotAllocationStatus(userId: string): Promise<LotAllocat
   return summarize(enabled, rows);
 }
 
+/** Build lots for every position that has trades but none, leaving the others
+ *  exactly as they are. Returns how many were built. Also run after a restore. */
+export async function buildMissingLots(userId: string, dek: Buffer | null): Promise<number> {
+  let built = 0;
+  const done = new Set<number>();
+  for (const row of (await coverage(userId)).filter((r) => r.noLots)) {
+    if (done.has(row.holdingId)) continue;
+    const scope = await resolvePositionScope(userId, row.holdingId);
+    if (!scope) continue;
+    await rebuildLotsForPosition(userId, dek, scope);
+    for (const id of scope.holdingIds) done.add(id);
+    built++;
+  }
+  return built;
+}
+
 /**
  * Switch a user between the two methods.
  *
@@ -113,18 +129,7 @@ export async function setLotAllocationEnabled(
   dek: Buffer | null,
   enabled: boolean,
 ): Promise<LotAllocationStatus & { rebuilt: number }> {
-  let rebuilt = 0;
-  if (enabled) {
-    const done = new Set<number>();
-    for (const row of (await coverage(userId)).filter((r) => r.noLots)) {
-      if (done.has(row.holdingId)) continue;
-      const scope = await resolvePositionScope(userId, row.holdingId);
-      if (!scope) continue;
-      await rebuildLotsForPosition(userId, dek, scope);
-      for (const id of scope.holdingIds) done.add(id);
-      rebuilt++;
-    }
-  }
+  const rebuilt = enabled ? await buildMissingLots(userId, dek) : 0;
 
   await db
     .insert(schema.portfolioLotsStatus)
