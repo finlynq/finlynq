@@ -38,7 +38,6 @@ export const VS_SLUGS = [
   "actual",
   "ghostfolio",
   "maybe",
-  "alderfi",
 ] as const;
 export type VsSlug = (typeof VS_SLUGS)[number];
 
@@ -57,7 +56,7 @@ export const VS_META: Record<VsSlug, { name: string; blurb: string }> = {
   ynab: {
     name: "YNAB",
     blurb:
-      "Open-source with investments, multi-currency, and a first-party MCP vs closed zero-based budgeting SaaS.",
+      "Open-source with investments, multi-currency, and per-user encryption vs closed zero-based budgeting SaaS.",
   },
   era: {
     name: "Era",
@@ -77,16 +76,12 @@ export const VS_META: Record<VsSlug, { name: string; blurb: string }> = {
   ghostfolio: {
     name: "Ghostfolio",
     blurb:
-      "A full personal-finance app with a first-party MCP vs a dedicated open-source portfolio tracker.",
+      "A full personal-finance app vs a dedicated open-source portfolio tracker, both with their own MCP server.",
   },
   maybe: {
     name: "Maybe / Sure",
     blurb:
-      "Actively-built, encrypted, MCP-first vs the open-sourced-after-shutdown Maybe and its Sure fork.",
-  },
-  alderfi: {
-    name: "Alderfi",
-    blurb: "Shipped, encrypted, MCP-first Finlynq compared with Alderfi.",
+      "Per-user encryption and full mobile apps vs the archived Maybe and its active community fork, Sure.",
   },
 };
 

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Finlynq vs Mint: the open-source Mint alternative",
-    description: `Intuit shut Mint down in March 2024 and moved users to Credit Karma, which isn't a budgeting tool. Finlynq is the open-source, self-hostable, ad-free alternative: AGPL v3, per-user envelope encryption, ${MCP_TOOL_COUNTS.http} MCP tools, and a real import pipeline for your old Mint CSV.`,
+    description: `Intuit shut Mint down in March 2024 and moved users to Credit Karma, which doesn't have Mint's budgets. Finlynq is the open-source, self-hostable, ad-free alternative: AGPL v3, per-user envelope encryption, ${MCP_TOOL_COUNTS.http} MCP tools, and a real import pipeline for your old Mint CSV.`,
     url: "/vs/mint",
     siteName: "Finlynq",
     type: "article",
@@ -29,8 +29,8 @@ const content: VsPageContent = {
   tagline: (
     <>
       Intuit shut Mint down on March 23, 2024 and pushed users to Credit Karma,
-      which shows balances and a credit score but is not a budgeting,
-      net-worth, or portfolio tool. So the real question is not
+      which shows your transactions, monthly spending by category, net worth,
+      and credit score, but does not have Mint&apos;s budgets. So the real question is not
       &quot;Finlynq vs Mint&quot; but &quot;what do I replace Mint with?&quot;
       Finlynq is the open-source, self-hostable, ad-free answer: your data on
       your own hardware, encryption keys derived from your password, and a
@@ -100,8 +100,8 @@ const content: VsPageContent = {
       Mint&apos;s business model was selling you financial products and using
       your data to do it. Finlynq has no ads, no affiliate cross-sell, and
       per-user envelope encryption (AES-256-GCM with a scrypt-derived key) so
-      that if you self-host, even the operator can&apos;t read your payees,
-      notes, tags, or account names.
+      that even the operator can&apos;t read your payees, notes, tags, or
+      account names from the database. Amounts and dates are not encrypted.
     </>,
     <>
       <strong className="text-foreground">
@@ -124,8 +124,8 @@ const content: VsPageContent = {
         You want investments and multi-currency done properly.
       </strong>{" "}
       Mint&apos;s investment tracking was thin and US-centric. Finlynq ships
-      lot-tracked cost basis, dividends, FX-aware aggregation, and RRSP / TFSA /
-      RESP contribution-room tracking for Canadian accounts.
+      lot-tracked cost basis, dividends, and FX-aware aggregation, and it
+      prices securities listed outside the US too.
     </>,
     <>
       <strong className="text-foreground">
@@ -134,8 +134,7 @@ const content: VsPageContent = {
       </strong>{" "}
       Mint had no AI story at all. Finlynq ships MCP as a core feature (OAuth
       2.1 + DCR, Bearer API keys, stdio), so Claude, Cursor, or any MCP client
-      can read and manage your finances, plus an in-app AI chat with no client
-      setup required.
+      can read and manage your finances.
     </>,
   ],
   comparisonRows: [
@@ -147,7 +146,7 @@ const content: VsPageContent = {
     {
       label: "Successor",
       finlynq: "n/a",
-      competitor: "Credit Karma (balances + credit score, not a PFM)",
+      competitor: "Credit Karma (spending, net worth, and credit score; no Mint-style budgets)",
     },
     {
       label: "License",
@@ -172,13 +171,13 @@ const content: VsPageContent = {
     {
       label: "Data ownership",
       finlynq:
-        "Your database; per-user envelope encryption excludes the operator (self-host)",
+        "Your own database if you self-host; names, payees, and notes encrypted per user",
       competitor: "Intuit-owned; used for ad targeting and cross-sell",
     },
     {
       label: "Encryption at rest",
       finlynq:
-        "Per-user envelope encryption: AES-256-GCM with scrypt-derived KEK",
+        "Per-user envelope encryption: AES-256-GCM with scrypt-derived KEK. Names, payees, notes, and tags are encrypted; amounts and dates are not.",
       competitor: "Infrastructure-level only; Intuit held the keys",
     },
     {
@@ -195,15 +194,10 @@ const content: VsPageContent = {
       competitor: "None",
     },
     {
-      label: "In-app AI chat",
-      finlynq: "Yes, built into the UI",
-      competitor: "None",
-    },
-    {
       label: "Bank sync",
       finlynq:
         "Direct bank connections (auto-sync) plus file / CSV / OFX import",
-      competitor: "Intuit aggregation (broad US coverage, now gone)",
+      competitor: "Yes, broad US coverage (now gone)",
     },
     {
       label: "Import your old data",
@@ -213,13 +207,13 @@ const content: VsPageContent = {
     {
       label: "Investments / portfolio",
       finlynq:
-        "Lot-tracked cost basis, dividends, FX-aware aggregation, contribution-room tracking",
+        "Lot-tracked cost basis, dividends, FX-aware aggregation",
       competitor: "Basic, US-centric",
     },
     {
       label: "Multi-currency",
       finlynq: "Native, with per-currency cost basis and historical FX",
-      competitor: "Weak; US-only in practice",
+      competitor: "Served the US and Canada only",
     },
     {
       label: "Native mobile app",
@@ -254,7 +248,7 @@ const content: VsPageContent = {
     </>,
     <>
       <strong className="text-foreground">Set up your budgets.</strong> Use the
-      budget UI (or the <code>set_budget</code> MCP tool) to re-author your
+      budget UI (or the <code>manage_budgets</code> MCP tool) to re-author your
       most-used categories.
     </>,
     <>
@@ -271,10 +265,9 @@ const content: VsPageContent = {
       a: (
         <>
           No. Intuit discontinued Mint on March 23, 2024 and directed users to
-          Credit Karma (also owned by Intuit). Credit Karma shows account
-          balances and a credit score, but it doesn&apos;t do budgeting,
-          net-worth tracking, or portfolio tracking the way Mint did, so most
-          former Mint users are still looking for a real replacement.
+          Credit Karma (also owned by Intuit). Credit Karma shows your
+          transactions, spending by category, net worth, and credit score, but
+          Intuit says it does not offer budgeting the way Mint did.
         </>
       ),
     },
@@ -295,11 +288,12 @@ const content: VsPageContent = {
       q: "Is Credit Karma a good Mint replacement?",
       a: (
         <>
-          Not for budgeting. Credit Karma is built around credit scores and
-          product recommendations, not budgets, net worth, or investment
-          tracking. If you liked Mint for seeing all your accounts, categorizing
-          spending, and tracking net worth over time, Credit Karma won&apos;t
-          feel like a replacement. A dedicated PFM like Finlynq will.
+          It depends on what you used Mint for. Credit Karma links your US
+          accounts, sorts spending into categories month by month, and tracks
+          net worth, all for free. It does not have Mint&apos;s budgeting tools,
+          and it makes money by recommending credit cards and loans. If you want
+          budgets, investment detail such as holdings and cost basis, or your
+          data on your own hardware, look at a dedicated app like Finlynq.
         </>
       ),
     },
@@ -346,14 +340,19 @@ const content: VsPageContent = {
   ],
   sources: [
     {
-      label: "Intuit Mint shutdown notice",
-      href: "https://www.mint.com/",
-      note: "Mint discontinued March 23, 2024",
+      label: "Mint: reimagined on Credit Karma",
+      href: "https://mint.intuit.com/",
+      note: "transactions, spending, and net worth moved to Credit Karma, fetched 2026-12-31",
     },
     {
-      label: "Credit Karma (Mint's successor)",
-      href: "https://www.creditkarma.com/",
-      note: "credit + balances, not a budgeting tool",
+      label: "Credit Karma help: Intuit Mint and Credit Karma",
+      href: "https://support.creditkarma.com/s/article/Intuit-Mint-and-Credit-Karma",
+      note: "what Credit Karma does and does not offer, fetched 2026-12-31",
+    },
+    {
+      label: "NerdWallet: Mint app closing",
+      href: "https://www.nerdwallet.com/article/finance/mint-app-closing-what-it-means-how-to-pick-a-new-budget-service",
+      note: "shutdown date, March 23, 2024",
     },
     {
       label: "Finlynq on GitHub",
@@ -366,7 +365,7 @@ const content: VsPageContent = {
       note: "current tool counts + connect-to-Claude instructions",
     },
   ],
-  lastUpdated: "2026-07-05",
+  lastUpdated: "2026-12-31",
 };
 
 export default function VsMintPage() {

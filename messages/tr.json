@@ -6708,7 +6708,7 @@
         "ai": {
           "idx": "YAPAY ZEKÂYA HAZIR",
           "title": "Paranızla gündelik dille konuşun.",
-          "desc": "Claude, Cursor veya herhangi bir MCP istemcisini bağlayın. Ya da hiçbir kurulum yapmadan uygulama içi yapay zekâ sohbetini kullanın. Toplam {http} HTTP / {stdio} stdio aracı. Bir soru sorun, grafikler ve gerçek yanıtlar alın. Özel dışa aktarma yok, BI aracı yok."
+          "desc": "Claude, Cursor veya herhangi bir MCP istemcisini bağlayın. Toplam {http} HTTP / {stdio} stdio aracı. Bir soru sorun, grafikler ve gerçek yanıtlar alın. Özel dışa aktarma yok, BI aracı yok."
         },
         "import": {
           "idx": "İÇE AKTARMA",
@@ -6726,7 +6726,7 @@
         "portfolio": {
           "idx": "PORTFÖY",
           "title": "Pozisyonlar, getiriler, endeksler.",
-          "desc": "Canlı fiyatlar, XIRR, SPX/QQQ/VTI ile karşılaştırma, lot bazında takip edilen maliyet, kur etkisini hesaba katan gerçekleşmiş kârlar ve RRSP/TFSA/RESP katkı payı limiti takibi. Parasını yalnızca izleyenler için değil, gerçekten takip edenler için."
+          "desc": "Canlı fiyatlar, XIRR, SPX/QQQ/VTI ile karşılaştırma, lot bazında takip edilen maliyet ve kur etkisini hesaba katan gerçekleşmiş kârlar. Parasını yalnızca izleyenler için değil, gerçekten takip edenler için."
         },
         "fire": {
           "idx": "FIRE",
@@ -6791,22 +6791,22 @@
       "privacy": {
         "tag": "Önce gizlilik",
         "title": "Sıfır bilgi.<br></br> <em>Matematiksel</em> gizlilik.",
-        "lede": "Finansal verileriniz* herhangi bir sunucuya ulaşmadan önce şifrenizle şifrelenir. Sistemi, verilerinizi okuyamayacağımız şekilde kurduk. Bu bir pazarlama iddiası değil, matematiksel bir iddia.",
+        "lede": "Hesap adlarınız, alıcılarınız, notlarınız ve etiketleriniz* saklanmadan önce, şifrenizin koruduğu bir anahtarla şifrelenir. Şifreniz olmadan bunları veritabanından okuyamayız. Bu bir pazarlama iddiası değil, matematiksel bir iddia.",
         "node1": "Şifreniz",
         "node2": "Anahtar türetme (scrypt)",
         "node3": "DEK’inizi sarma",
         "node4": "Depolamada AES-256-GCM",
         "tile1": {
           "title": "AES-256 şifreleme.",
-          "desc": "Bankaların ve devletlerin kullandığı standardın aynısı. Her şey depolamaya ulaşmadan önce, hem aktarımda hem depolamada şifrelenir."
+          "desc": "Bankaların ve devletlerin kullandığı standardın aynısı. Adlar, alıcılar, notlar, etiketler ve kategoriler saklanmadan önce şifrelenir."
         },
         "tile2": {
           "title": "Anahtar, şifrenizin kendisi.",
-          "desc": "Şifreleme anahtarınız, bellek yoğun scrypt ile şifrenizden türetilir (PBKDF2 ayrıca isteğe bağlı yedek dışa aktarma parolalarını sarar). Finlynq parolanızı da şifrelenmemiş verilerinizi* de asla görmez."
+          "desc": "Şifreleme anahtarınızı, bellek yoğun scrypt aracılığıyla şifreniz korur (PBKDF2 ayrıca isteğe bağlı yedek dışa aktarma parolalarını sarar). Şifrenizi asla saklamayız."
         },
         "tile3": {
           "title": "Sıfır bilgi mimarisi.",
-          "desc": "İşlemlerinizi, bakiyelerinizi veya hesaplarınızı göremeyiz.* Şifreniz olmadan verilerinizi okumak matematiksel olarak imkânsızdır."
+          "desc": "Veritabanımızda tutarlarınız ve tarihleriniz* bulunur, ancak kime ödeme yaptığınız veya hesaplarınızın adları görünmez. Bu adlar şifreniz olmadan oradan okunamaz."
         },
         "tile4": {
           "title": "Kendiniz barındırın, sonsuza dek ücretsiz.",
@@ -6844,11 +6844,9 @@
         "included": "Her şey dahil.",
         "perMonth": "/ AY",
         "feat1": "{http} MCP aracı (HTTP) · {stdio} (stdio), okuma ve yazma",
-        "feat2": "Kullanıcıya özel AES-256-GCM zarf şifreleme · işletmeci şifreyi çözemez",
-        "feat3": "Uygulama içi yapay zekâ sohbeti, MCP istemcisi kurulumu gerekmez",
+        "feat2": "Adlar, alıcılar ve notlar için kullanıcıya özel AES-256-GCM zarf şifreleme",
         "feat4": "Yerel iOS ve Android uygulamaları, şimdi yayında",
         "feat5": "Doğrudan banka bağlantıları; ayrıca CSV, Excel, OFX/QFX, PDF ve e-posta ile içe aktarma",
-        "feat6": "RRSP, TFSA, RESP katkı payı limiti takibi (CRA limitleri)",
         "feat7": "Lot bazında takip edilen portföy maliyeti · temettüler · kur etkisi dahil",
         "feat8": "Nakit akışı tahmini · olağan dışı harcama tespiti",
         "feat9": "Kural motoru · bütçeler · hedefler · krediler · abonelikler",

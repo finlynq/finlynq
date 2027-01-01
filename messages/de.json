@@ -6708,7 +6708,7 @@
         "ai": {
           "idx": "KI-NATIV",
           "title": "Reden Sie mit Ihrem Geld, ganz normal.",
-          "desc": "Verbinden Sie Claude, Cursor oder jeden anderen MCP-Client. Oder nutzen Sie einfach den KI-Chat in der App, ganz ohne Einrichtung. Das sind {http} HTTP- / {stdio} stdio-Tools. Sie stellen eine Frage und bekommen Diagramme und echte Antworten. Keine eigenen Exporte, kein BI-Tool."
+          "desc": "Verbinden Sie Claude, Cursor oder jeden anderen MCP-Client. Das sind {http} HTTP- / {stdio} stdio-Tools. Sie stellen eine Frage und bekommen Diagramme und echte Antworten. Keine eigenen Exporte, kein BI-Tool."
         },
         "import": {
           "idx": "IMPORT",
@@ -6726,7 +6726,7 @@
         "portfolio": {
           "idx": "PORTFOLIO",
           "title": "Positionen, Renditen, Benchmarks.",
-          "desc": "Live-Kurse, XIRR, Vergleich mit SPX/QQQ/VTI, Einstandswerte nach Tranchen mit währungsbereinigten realisierten Gewinnen und Überblick über den Einzahlungsspielraum für RRSP/TFSA/RESP. Gemacht für Menschen, die ihr Geld wirklich verfolgen und nicht nur zusehen."
+          "desc": "Live-Kurse, XIRR, Vergleich mit SPX/QQQ/VTI und Einstandswerte nach Tranchen mit währungsbereinigten realisierten Gewinnen. Gemacht für Menschen, die ihr Geld wirklich verfolgen und nicht nur zusehen."
         },
         "fire": {
           "idx": "FIRE",
@@ -6791,22 +6791,22 @@
       "privacy": {
         "tag": "Datenschutz zuerst",
         "title": "Zero-Knowledge.<br></br> <em>Mathematisch</em> privat.",
-        "lede": "Ihre Finanzdaten* werden mit Ihrem Passwort verschlüsselt, bevor sie je einen Server berühren. Wir haben es so gebaut, dass wir sie nicht lesen können. Das ist kein Werbeversprechen, sondern Mathematik.",
+        "lede": "Ihre Kontonamen, Empfänger, Notizen und Tags* werden vor dem Speichern verschlüsselt, mit einem Schlüssel, den Ihr Passwort schützt. Ohne Ihr Passwort können wir sie nicht aus der Datenbank lesen. Das ist kein Werbeversprechen, sondern Mathematik.",
         "node1": "Ihr Passwort",
         "node2": "Schlüssel ableiten (scrypt)",
         "node3": "Ihren DEK verpacken",
         "node4": "AES-256-GCM im Speicher",
         "tile1": {
           "title": "AES-256-Verschlüsselung.",
-          "desc": "Derselbe Standard, den Banken und Behörden nutzen. Alles wird verschlüsselt, bevor es gespeichert wird, bei der Übertragung und im Ruhezustand."
+          "desc": "Derselbe Standard, den Banken und Behörden nutzen. Namen, Empfänger, Notizen, Tags und Kategorien werden vor dem Speichern verschlüsselt."
         },
         "tile2": {
           "title": "Ihr Passwort ist der Schlüssel.",
-          "desc": "Ihr Schlüssel wird mit dem speicherintensiven Verfahren scrypt aus Ihrem Passwort abgeleitet (optionale Passphrasen für den Backup-Export werden zusätzlich mit PBKDF2 geschützt). Finlynq sieht weder Ihre Passphrase noch Ihre Daten im Klartext*."
+          "desc": "Ihr Passwort schützt Ihren Schlüssel mit dem speicherintensiven Verfahren scrypt (optionale Passphrasen für den Backup-Export werden zusätzlich mit PBKDF2 geschützt). Wir speichern Ihr Passwort nie."
         },
         "tile3": {
           "title": "Zero-Knowledge-Architektur.",
-          "desc": "Wir können Ihre Buchungen, Salden und Konten nicht sehen.* Es ist mathematisch unmöglich, Ihre Daten ohne Ihr Passwort zu lesen."
+          "desc": "Unsere Datenbank enthält Ihre Beträge und Datumsangaben*, aber nicht, wen Sie bezahlt haben oder wie Ihre Konten heißen. Diese Namen lassen sich ohne Ihr Passwort nicht daraus lesen."
         },
         "tile4": {
           "title": "Selbst hosten, für immer kostenlos.",
@@ -6844,11 +6844,9 @@
         "included": "Alles inklusive.",
         "perMonth": "/ MONAT",
         "feat1": "{http} MCP-Tools (HTTP) · {stdio} (stdio), lesen & schreiben",
-        "feat2": "Envelope-Verschlüsselung mit AES-256-GCM pro Nutzer · Betreiber kann nicht entschlüsseln",
-        "feat3": "KI-Chat in der App, kein MCP-Client nötig",
+        "feat2": "Envelope-Verschlüsselung mit AES-256-GCM pro Nutzer für Namen, Empfänger und Notizen",
         "feat4": "Native Apps für iOS und Android, jetzt verfügbar",
         "feat5": "Direkte Bankverbindungen sowie Import per CSV, Excel, OFX/QFX, PDF und E-Mail",
-        "feat6": "Einzahlungsspielraum für RRSP, TFSA, RESP (Limits der CRA)",
         "feat7": "Einstandswert nach Tranchen · Dividenden · mit Wechselkursen",
         "feat8": "Cashflow-Prognose · Erkennung auffälliger Ausgaben",
         "feat9": "Regeln · Budgets · Ziele · Kredite · Abos",

@@ -33,7 +33,7 @@ Before the first `up`, create a sibling `.env` file with three secrets, each gen
 - AES-256-GCM envelope encryption · scrypt-derived KEK
 - CSV, Excel, OFX/QFX, PDF import
 - Budgets, portfolio, goals, loans
-- Natural-language AI chat
+- Question-and-answer chat in the app (experimental: turn on Dev Mode in Settings; no AI model yet)
 - FIRE calculator & Monte Carlo sim
 - Rules & auto-categorize
 - Self-host or managed cloud

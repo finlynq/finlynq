@@ -6708,7 +6708,7 @@
         "ai": {
           "idx": "IA NATIVA",
           "title": "Converse com seu dinheiro do seu jeito.",
-          "desc": "Conecte o Claude, o Cursor ou qualquer cliente MCP. Ou use o chat de IA do próprio app, sem configurar nada. São {http} ferramentas HTTP / {stdio} stdio. Faça uma pergunta em linguagem simples e receba gráficos e respostas de verdade. Sem exportações sob medida, sem ferramenta de BI."
+          "desc": "Conecte o Claude, o Cursor ou qualquer cliente MCP. São {http} ferramentas HTTP / {stdio} stdio. Faça uma pergunta em linguagem simples e receba gráficos e respostas de verdade. Sem exportações sob medida, sem ferramenta de BI."
         },
         "import": {
           "idx": "IMPORTAÇÃO",
@@ -6726,7 +6726,7 @@
         "portfolio": {
           "idx": "CARTEIRA",
           "title": "Ativos, retornos, índices.",
-          "desc": "Preços ao vivo, XIRR, comparação com SPX/QQQ/VTI, custo médio controlado por lote com ganhos realizados que consideram o câmbio, e acompanhamento do limite de contribuição de RRSP/TFSA/RESP. Feito para quem realmente controla o próprio dinheiro, não só observa."
+          "desc": "Preços ao vivo, XIRR, comparação com SPX/QQQ/VTI e custo médio controlado por lote com ganhos realizados que consideram o câmbio. Feito para quem realmente controla o próprio dinheiro, não só observa."
         },
         "fire": {
           "idx": "FIRE",
@@ -6791,22 +6791,22 @@
       "privacy": {
         "tag": "Privacidade em primeiro lugar",
         "title": "Conhecimento zero.<br></br> <em>Matematicamente</em> privado.",
-        "lede": "Seus dados financeiros* são criptografados com a sua senha antes mesmo de chegarem a um servidor. Criamos assim para que não possamos lê-los. Não é uma afirmação de marketing, é uma afirmação matemática.",
+        "lede": "Os nomes das suas contas, os favorecidos, as notas e as etiquetas* são criptografados antes de serem armazenados, com uma chave protegida pela sua senha. Sem a sua senha, não conseguimos lê-los no banco de dados. Não é uma afirmação de marketing, é uma afirmação matemática.",
         "node1": "Sua senha",
         "node2": "Derivar a chave (scrypt)",
         "node3": "Envolver sua DEK",
         "node4": "AES-256-GCM em repouso",
         "tile1": {
           "title": "Criptografia AES-256.",
-          "desc": "O mesmo padrão usado por bancos e governos. Tudo é criptografado antes de chegar ao armazenamento, em trânsito e em repouso."
+          "desc": "O mesmo padrão usado por bancos e governos. Nomes, favorecidos, notas, etiquetas e categorias são criptografados antes de serem armazenados."
         },
         "tile2": {
           "title": "Sua senha é a chave.",
-          "desc": "Sua chave de criptografia é derivada da sua senha por meio do scrypt, um algoritmo que exige muita memória (o PBKDF2 também envolve as frases secretas opcionais dos backups exportados). O Finlynq nunca vê sua frase secreta nem seus dados em texto simples*."
+          "desc": "Sua senha protege sua chave de criptografia por meio do scrypt, um algoritmo que exige muita memória (o PBKDF2 também envolve as frases secretas opcionais dos backups exportados). Nunca armazenamos sua senha."
         },
         "tile3": {
           "title": "Arquitetura de conhecimento zero.",
-          "desc": "Não podemos ver suas transações, seus saldos nem suas contas.* É matematicamente impossível ler seus dados sem a sua senha."
+          "desc": "Nosso banco de dados guarda seus valores e datas*, mas não quem você pagou nem como se chamam suas contas. Esses nomes não podem ser lidos nele sem a sua senha."
         },
         "tile4": {
           "title": "Hospede você mesmo, grátis para sempre.",
@@ -6844,11 +6844,9 @@
         "included": "Tudo, incluído.",
         "perMonth": "/ MÊS",
         "feat1": "{http} ferramentas MCP (HTTP) · {stdio} (stdio), leitura e escrita",
-        "feat2": "Criptografia de envelope AES-256-GCM por usuário · o operador não consegue descriptografar",
-        "feat3": "Chat de IA no app, sem precisar configurar um cliente MCP",
+        "feat2": "Criptografia de envelope AES-256-GCM por usuário para nomes, favorecidos e notas",
         "feat4": "Apps nativos para iOS e Android, já disponíveis",
         "feat5": "Conexões bancárias diretas, além de importação por CSV, Excel, OFX/QFX, PDF e e-mail",
-        "feat6": "Acompanhamento do limite de contribuição de RRSP, TFSA e RESP (limites da CRA)",
         "feat7": "Custo médio da carteira controlado por lote · dividendos · com câmbio",
         "feat8": "Previsão de fluxo de caixa · detecção de gastos anômalos",
         "feat9": "Motor de regras · orçamentos · metas · empréstimos · assinaturas",

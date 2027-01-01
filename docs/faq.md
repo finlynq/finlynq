@@ -41,7 +41,7 @@ Yes. Go to **Settings → Account** to re-key. The flow decrypts your DEK with t
 
 ### Does Finlynq have a built-in AI assistant?
 
-Yes. The web UI ships a built-in AI chat that runs natural-language queries over your financial data using the same MCP tool surface external clients use — you don't need to wire up an outside AI client to ask "how much did I spend on groceries last month?". The chat is opt-in and runs against your own session, so the same encryption rules apply.
+Not yet. An experimental chat page answers set questions such as "how much did I spend this month?" by matching keywords; it doesn't use an AI model. Turn on Dev Mode under **Settings → Developer** to see it. For a real AI assistant, connect your own over MCP (next question).
 
 ### How do I connect an external AI client?
 

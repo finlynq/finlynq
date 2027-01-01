@@ -103,6 +103,9 @@ const nextConfig: NextConfig = {
       // Subscriptions + Bill Calendar merged into one page (2026-10); the
       // calendar is now a view of /subscriptions.
       { source: "/calendar", destination: "/subscriptions?view=calendar", permanent: false },
+      // The Alderfi comparison was removed (2026-12): it has not released
+      // anything to compare with. Old links land on the comparison index.
+      { source: "/vs/alderfi", destination: "/vs", permanent: true },
     ];
   },
   async headers() {

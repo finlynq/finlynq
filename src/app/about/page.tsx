@@ -50,15 +50,15 @@ const faqItems: { q: string; a: string }[] = [
   },
   {
     q: "How is Finlynq different from Monarch Money, YNAB, or Simplifi?",
-    a: `Monarch, YNAB, and Simplifi are polished closed-source hosted SaaS products with mature US bank-aggregation via Plaid. Finlynq is open-source and self-hostable, with a first-party MCP server (${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tools) and per-user envelope encryption that keeps even the operator from reading your data. Finlynq now connects directly to your bank so transactions flow in automatically, and also imports from CSV, OFX, QFX, and email, with brokerage connections (SnapTrade) on the roadmap. Monarch's Plaid-based coverage spans more institutions today. There's a side-by-side comparison at finlynq.com/vs/monarch.`,
+    a: `Monarch, YNAB, and Simplifi are polished closed-source hosted SaaS products with mature US bank sync. Finlynq is open-source and self-hostable, with per-user envelope encryption for your account names, payees, notes, and tags (amounts and dates are not encrypted). Monarch and YNAB have their own MCP servers now; Finlynq's (${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tools) is open source and you can host it yourself. Finlynq now connects directly to your bank so transactions flow in automatically, and also imports from CSV, OFX, QFX, and email, with brokerage connections (SnapTrade) on the roadmap. Monarch's coverage spans more institutions today. There's a side-by-side comparison at finlynq.com/vs/monarch.`,
   },
   {
     q: "How is Finlynq different from Firefly III or Actual Budget?",
-    a: "Firefly III and Actual Budget are both open-source self-hostable PFMs. Firefly III is mature double-entry accounting with PSD2 bank sync for EU/UK users. Actual Budget is local-first envelope budgeting. So what sets Finlynq apart? A first-party MCP server (the others rely on community wrappers or have none), per-user envelope encryption that locks out the operator, native multi-currency investment tracking with lot-tracked cost basis, and Canadian tax-account support (RRSP / TFSA / RESP). There's a side-by-side comparison at finlynq.com/vs/firefly-iii.",
+    a: "Firefly III and Actual Budget are both open-source self-hostable PFMs. Firefly III is a mature double-entry app that syncs banks through outside providers, with its best coverage in Europe. Actual Budget is local-first envelope budgeting. So what sets Finlynq apart? A first-party MCP server (the others rely on community wrappers or have none), per-user envelope encryption of names, payees, and notes that is on by default, and native multi-currency investment tracking with lot-tracked cost basis. There's a side-by-side comparison at finlynq.com/vs/firefly-iii.",
   },
   {
     q: "How is Finlynq different from Era?",
-    a: `Era is a closed-source hosted AI-native PFM that launched with first-party MCP in May 2026. Here's where Finlynq parts ways: AGPL v3 open source (Era is closed), self-hostable on your own infrastructure (Era is hosted-only), per-user envelope encryption with keys derived from your password (Era holds the keys for its AES-256-at-rest), and a ${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tool MCP surface (v${MCP_SERVER_VERSION}) against Era's 27. To be fair, Era has broader, more established bank coverage and shared household features. There's a side-by-side comparison at finlynq.com/vs/era.`,
+    a: `Era is a closed-source hosted AI-native PFM that launched with first-party MCP in May 2026. Here's where Finlynq parts ways: AGPL v3 open source (Era is closed), self-hostable on your own infrastructure (Era is hosted-only), per-user envelope encryption with keys derived from your password (Era holds the keys for its AES-256-at-rest), and a ${MCP_TOOL_COUNTS.http} HTTP / ${MCP_TOOL_COUNTS.stdio} stdio tool MCP surface (v${MCP_SERVER_VERSION}) against Era's 27. To be fair, Era has broader bank coverage, across 40+ countries on its paid plans. There's a side-by-side comparison at finlynq.com/vs/era.`,
   },
   {
     q: "Does Finlynq sync with my bank automatically?",
@@ -70,7 +70,7 @@ const faqItems: { q: string; a: string }[] = [
   },
   {
     q: "What AI assistants does Finlynq work with?",
-    a: "Any AI assistant that speaks the Model Context Protocol (MCP). We've tested Claude (Claude.ai web, Claude Desktop, Claude Code), Cursor, Windsurf, and custom Anthropic SDK agents. Finlynq's MCP server supports three transports: Streamable HTTP with OAuth 2.1 + Dynamic Client Registration, HTTP with a Bearer API key, and stdio. And if you'd rather not set up an external MCP client at all, there's a built-in AI chat UI right in the app.",
+    a: "Any AI assistant that speaks the Model Context Protocol (MCP). We've tested Claude (Claude.ai web, Claude Desktop, Claude Code), Cursor, Windsurf, and custom Anthropic SDK agents. Finlynq's MCP server supports three transports: Streamable HTTP with OAuth 2.1 + Dynamic Client Registration, HTTP with a Bearer API key, and stdio. An in-app AI chat is on the roadmap; the early version behind Dev Mode in Settings answers set questions and doesn't use an AI model yet.",
   },
   {
     q: "Is Finlynq free?",
@@ -78,11 +78,11 @@ const faqItems: { q: string; a: string }[] = [
   },
   {
     q: "How does Finlynq protect my data?",
-    a: "Finlynq uses per-user envelope encryption (AES-256-GCM with a scrypt-derived KEK) on six tables that hold user-named data: transaction payees, notes, tags, account names, category names, and budget names. The KEK comes from your password plus a server-side pepper, so even the operator can't decrypt those fields without your password. There's a trade-off to be honest about: lose your password without a recovery backup and the encrypted fields are gone for good. Full details at finlynq.com/privacy.",
+    a: "Finlynq uses per-user envelope encryption (AES-256-GCM with a scrypt-derived KEK) for the text that identifies your data: transaction payees, notes, and tags, plus account, category, goal, loan, subscription, and holding names. Amounts and dates are not encrypted, because the server needs them for totals and reports. The KEK comes from your password plus a server-side pepper, so even the operator can't decrypt those fields without your password. There's a trade-off to be honest about: lose your password without a recovery backup and the encrypted fields are gone for good. Full details at finlynq.com/privacy.",
   },
   {
     q: "Does Finlynq support Canadian tax accounts?",
-    a: "Yes. Finlynq tracks RRSP, TFSA, and RESP contribution room against CRA-published limits, and it offers asset-location advice (bonds in RRSP, stocks in TFSA, growth assets in TFSA). FHSA and RRIF support are on the roadmap.",
+    a: "You can track RRSP, TFSA, RESP, and other registered accounts like any other account, with Canadian-listed securities priced in CAD. Finlynq does not track contribution room today.",
   },
 ];
 
@@ -123,7 +123,7 @@ export default function AboutPage() {
             MCP-compatible AI assistant.
           </p>
           <p className="mt-3 text-xs text-muted-foreground">
-            Last updated: 2026-07-01
+            Last updated: 2026-12-31
           </p>
         </header>
 
@@ -189,7 +189,8 @@ export default function AboutPage() {
               </strong>{" "}
               AES-256-GCM with a scrypt-derived KEK. Even the operator
               can&apos;t read your transaction notes, payees, tags, or display
-              names. Details at{" "}
+              names from the database. Amounts and dates are not encrypted.
+              Details at{" "}
               <Link href="/privacy" className="underline underline-offset-2 hover:text-primary">
                 /privacy
               </Link>
@@ -203,10 +204,9 @@ export default function AboutPage() {
               per-currency cost-basis bucketing, and historical FX lookups.
             </li>
             <li>
-              <strong className="text-foreground">Canadian tax accounts.</strong>{" "}
-              RRSP, TFSA, and RESP contribution-room tracking against
-              CRA-published limits, plus asset-location advice (bonds in RRSP,
-              stocks in TFSA).
+              <strong className="text-foreground">Canadian investments.</strong>{" "}
+              Securities listed on Canadian exchanges are priced in CAD, next to
+              your US holdings, in an RRSP, a TFSA, or any other account.
             </li>
             <li>
               <strong className="text-foreground">
@@ -216,11 +216,6 @@ export default function AboutPage() {
               reconcile step before anything lands. Your bank login stays with
               the aggregator, never Finlynq&apos;s servers. CSV, OFX, QFX, PDF,
               and email import all still work too.
-            </li>
-            <li>
-              <strong className="text-foreground">In-app AI chat.</strong> Built
-              right into the UI, so you can use Finlynq&apos;s AI features
-              without setting up Claude or another external MCP client.
             </li>
             <li>
               <strong className="text-foreground">Mobile app.</strong> React
@@ -262,11 +257,6 @@ export default function AboutPage() {
             <li>
               <Link href="/vs/firefly-iii" className="underline underline-offset-2 hover:text-primary">
                 Finlynq vs Firefly III
-              </Link>
-            </li>
-            <li>
-              <Link href="/vs/alderfi" className="underline underline-offset-2 hover:text-primary">
-                Finlynq vs Alderfi
               </Link>
             </li>
           </ul>

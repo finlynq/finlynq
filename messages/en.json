@@ -6708,7 +6708,7 @@
         "ai": {
           "idx": "AI NATIVE",
           "title": "Talk to your money in plain English.",
-          "desc": "Connect Claude, Cursor, or any MCP client. Or just use the in-app AI chat, no setup at all. That's {http} HTTP / {stdio} stdio tools. Ask a question, get charts and real answers back. No custom exports, no BI tool."
+          "desc": "Connect Claude, Cursor, or any MCP client. That's {http} HTTP / {stdio} stdio tools. Ask a question, get charts and real answers back. No custom exports, no BI tool."
         },
         "import": {
           "idx": "IMPORT",
@@ -6726,7 +6726,7 @@
         "portfolio": {
           "idx": "PORTFOLIO",
           "title": "Holdings, returns, benchmarks.",
-          "desc": "Live prices, XIRR, benchmarks vs SPX/QQQ/VTI, lot-tracked cost basis with FX-aware realized gains, and RRSP/TFSA/RESP contribution-room tracking. Built for people who actually track their money, not just watch it."
+          "desc": "Live prices, XIRR, benchmarks vs SPX/QQQ/VTI, and lot-tracked cost basis with FX-aware realized gains. Built for people who actually track their money, not just watch it."
         },
         "fire": {
           "idx": "FIRE",
@@ -6791,22 +6791,22 @@
       "privacy": {
         "tag": "Privacy First",
         "title": "Zero-knowledge.<br></br> <em>Mathematically</em> private.",
-        "lede": "Your financial data* is encrypted with your password before it ever touches a server. We built it so we can't read it. That's not a marketing claim, it's a math one.",
+        "lede": "Your account names, payees, notes, and tags* are encrypted before they're stored, with a key protected by your password. Without your password, we can't read them from the database. That's not a marketing claim, it's a math one.",
         "node1": "Your password",
         "node2": "Derive key (scrypt)",
         "node3": "Wrap your DEK",
         "node4": "AES-256-GCM at rest",
         "tile1": {
           "title": "AES-256 encryption.",
-          "desc": "The same standard banks and governments use. Everything is encrypted before it touches storage, in transit and at rest."
+          "desc": "The same standard banks and governments use. Names, payees, notes, tags, and categories are encrypted before they're stored."
         },
         "tile2": {
           "title": "Your password is the key.",
-          "desc": "Your encryption key is derived from your password via memory-hard scrypt (PBKDF2 also wraps optional backup-export passphrases). Finlynq never sees your passphrase or your plaintext data*."
+          "desc": "Your encryption key is protected by your password via memory-hard scrypt (PBKDF2 also wraps optional backup-export passphrases). We never store your password."
         },
         "tile3": {
           "title": "Zero-knowledge architecture.",
-          "desc": "We cannot see your transactions, balances, or accounts.* It is mathematically impossible to read your data without your password."
+          "desc": "Our database holds your amounts and dates*, but not who you paid or what your accounts are called. Those names can't be read from it without your password."
         },
         "tile4": {
           "title": "Self-host free, forever.",
@@ -6844,11 +6844,9 @@
         "included": "Everything, included.",
         "perMonth": "/ MO",
         "feat1": "{http} MCP tools (HTTP) · {stdio} (stdio), read & write",
-        "feat2": "Per-user AES-256-GCM envelope encryption · operator can't decrypt",
-        "feat3": "In-app AI chat, no MCP client setup required",
+        "feat2": "Per-user AES-256-GCM envelope encryption for names, payees, and notes",
         "feat4": "Native iOS and Android apps, available now",
         "feat5": "Direct bank connections, plus CSV, Excel, OFX/QFX, PDF, email import",
-        "feat6": "RRSP, TFSA, RESP contribution-room tracking (CRA limits)",
         "feat7": "Lot-tracked portfolio cost basis · dividends · FX-aware",
         "feat8": "Cash-flow forecasting · spending anomaly detection",
         "feat9": "Rules engine · budgets · goals · loans · subscriptions",

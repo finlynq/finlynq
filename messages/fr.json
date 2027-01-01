@@ -6708,7 +6708,7 @@
         "ai": {
           "idx": "IA NATIVE",
           "title": "Parlez à votre argent, tout simplement.",
-          "desc": "Connectez Claude, Cursor ou n’importe quel client MCP. Ou utilisez simplement le chat IA intégré, sans aucune configuration. Soit {http} outils HTTP / {stdio} stdio. Posez une question, obtenez des graphiques et de vraies réponses, en langage courant. Pas d’export sur mesure, pas d’outil de BI."
+          "desc": "Connectez Claude, Cursor ou n’importe quel client MCP. Soit {http} outils HTTP / {stdio} stdio. Posez une question, obtenez des graphiques et de vraies réponses, en langage courant. Pas d’export sur mesure, pas d’outil de BI."
         },
         "import": {
           "idx": "IMPORT",
@@ -6726,7 +6726,7 @@
         "portfolio": {
           "idx": "PORTEFEUILLE",
           "title": "Positions, rendements, indices.",
-          "desc": "Cours en direct, XIRR, comparaison avec SPX/QQQ/VTI, prix de revient suivi par lot avec plus-values réalisées tenant compte du change, et suivi des droits de cotisation REER/CELI/REEE (RRSP/TFSA/RESP). Conçu pour ceux qui suivent vraiment leur argent, pas pour ceux qui se contentent de le regarder."
+          "desc": "Cours en direct, XIRR, comparaison avec SPX/QQQ/VTI, et prix de revient suivi par lot avec plus-values réalisées tenant compte du change. Conçu pour ceux qui suivent vraiment leur argent, pas pour ceux qui se contentent de le regarder."
         },
         "fire": {
           "idx": "FIRE",
@@ -6791,22 +6791,22 @@
       "privacy": {
         "tag": "La confidentialité d’abord",
         "title": "Zéro connaissance.<br></br> <em>Mathématiquement</em> privé.",
-        "lede": "Vos données financières* sont chiffrées avec votre mot de passe avant même d’atteindre un serveur. Nous l’avons conçu pour ne pas pouvoir les lire. Ce n’est pas un argument marketing, c’est un argument mathématique.",
+        "lede": "Les noms de vos comptes, vos bénéficiaires, vos notes et vos étiquettes* sont chiffrés avant d’être stockés, avec une clé protégée par votre mot de passe. Sans votre mot de passe, nous ne pouvons pas les lire dans la base de données. Ce n’est pas un argument marketing, c’est un argument mathématique.",
         "node1": "Votre mot de passe",
         "node2": "Dériver la clé (scrypt)",
         "node3": "Envelopper votre DEK",
         "node4": "AES-256-GCM au repos",
         "tile1": {
           "title": "Chiffrement AES-256.",
-          "desc": "Le même standard que les banques et les États. Tout est chiffré avant d’atteindre le stockage, en transit comme au repos."
+          "desc": "Le même standard que les banques et les États. Les noms, bénéficiaires, notes, étiquettes et catégories sont chiffrés avant d’être stockés."
         },
         "tile2": {
           "title": "Votre mot de passe est la clé.",
-          "desc": "Votre clé de chiffrement est dérivée de votre mot de passe via scrypt, un algorithme gourmand en mémoire (PBKDF2 enveloppe aussi les phrases secrètes facultatives des exports de sauvegarde). Finlynq ne voit jamais votre phrase secrète ni vos données en clair*."
+          "desc": "Votre clé de chiffrement est protégée par votre mot de passe via scrypt, un algorithme gourmand en mémoire (PBKDF2 enveloppe aussi les phrases secrètes facultatives des exports de sauvegarde). Nous ne stockons jamais votre mot de passe."
         },
         "tile3": {
           "title": "Architecture zéro connaissance.",
-          "desc": "Nous ne pouvons pas voir vos opérations, vos soldes ni vos comptes.* Il est mathématiquement impossible de lire vos données sans votre mot de passe."
+          "desc": "Notre base de données contient vos montants et vos dates*, mais pas qui vous avez payé ni comment s’appellent vos comptes. Ces noms ne peuvent pas y être lus sans votre mot de passe."
         },
         "tile4": {
           "title": "Auto-hébergement gratuit, pour toujours.",
@@ -6844,11 +6844,9 @@
         "included": "Tout est inclus.",
         "perMonth": "/ MOIS",
         "feat1": "{http} outils MCP (HTTP) · {stdio} (stdio), lecture et écriture",
-        "feat2": "Chiffrement par enveloppe AES-256-GCM propre à chaque utilisateur · l’opérateur ne peut pas déchiffrer",
-        "feat3": "Chat IA dans l’application, sans client MCP à configurer",
+        "feat2": "Chiffrement par enveloppe AES-256-GCM propre à chaque utilisateur pour les noms, les bénéficiaires et les notes",
         "feat4": "Applications natives iOS et Android, déjà disponibles",
         "feat5": "Connexions bancaires directes, plus import CSV, Excel, OFX/QFX, PDF et e-mail",
-        "feat6": "Suivi des droits de cotisation REER, CELI, REEE (RRSP, TFSA, RESP ; plafonds de l’ARC)",
         "feat7": "Prix de revient du portefeuille suivi par lot · dividendes · change pris en compte",
         "feat8": "Prévision des flux de trésorerie · détection des dépenses anormales",
         "feat9": "Moteur de règles · budgets · objectifs · prêts · abonnements",
