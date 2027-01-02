@@ -154,7 +154,7 @@ export default function ToolCatalogPage() {
               ← How to connect
             </Link>
             <a
-              href="https://github.com/finlynq/finlynq/blob/main/pf-app/mcp-server/register-tools-pg.ts"
+              href="https://github.com/finlynq/finlynq/blob/main/mcp-server/register-tools-pg.ts"
               target="_blank"
               rel="noreferrer noopener"
               className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors"
@@ -268,11 +268,11 @@ export default function ToolCatalogPage() {
           <p>
             Tools are registered in{" "}
             <code className="bg-muted px-1 py-0.5 rounded">
-              pf-app/mcp-server/register-tools-pg.ts
+              mcp-server/register-tools-pg.ts
             </code>{" "}
             (HTTP) and{" "}
             <code className="bg-muted px-1 py-0.5 rounded">
-              pf-app/mcp-server/register-core-tools.ts
+              mcp-server/register-core-tools.ts
             </code>{" "}
             (stdio). Annotations (<code className="bg-muted px-1 py-0.5 rounded">readOnlyHint</code>,{" "}
             <code className="bg-muted px-1 py-0.5 rounded">destructiveHint</code>,{" "}

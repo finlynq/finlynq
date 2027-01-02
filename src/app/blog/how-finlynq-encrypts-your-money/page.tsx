@@ -319,10 +319,10 @@ export default function HowFinlynqEncryptsYourMoneyPage() {
           <p>
             The full key-derivation code is at{" "}
             <a
-              href="https://github.com/finlynq/finlynq/blob/main/pf-app/src/lib/crypto/envelope.ts"
+              href="https://github.com/finlynq/finlynq/blob/main/src/lib/crypto/envelope.ts"
               className="underline underline-offset-2 hover:text-primary"
             >
-              <code>pf-app/src/lib/crypto/envelope.ts</code>
+              <code>src/lib/crypto/envelope.ts</code>
             </a>
             . It&apos;s about 280 lines, comments and all. AGPL v3, so go read it
             yourself. Please do.
