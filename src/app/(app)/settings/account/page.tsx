@@ -32,6 +32,8 @@ export default function AccountSettingsPage() {
   const [backupStatus, setBackupStatus] = useState("");
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [restorePreview, setRestorePreview] = useState<Record<string, number> | null>(null);
+  // Names and notes saved under another account's key (older files only).
+  const [restoreUnreadable, setRestoreUnreadable] = useState(0);
   const [restoreBackup, setRestoreBackup] = useState<unknown>(null);
   const [restoreConfirm, setRestoreConfirm] = useState("");
   const [restoreStep, setRestoreStep] = useState(0); // 0=idle, 1=preview, 2=type RESTORE
@@ -178,7 +180,9 @@ export default function AccountSettingsPage() {
       a.download = `finlynq-backup-${date}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setBackupStatus(t("backupDownloaded"));
+      // Pictures and saved forecast results give way when the file would be too
+      // large to restore (`lib/backup/limits.ts`).
+      setBackupStatus(t(res.headers.get("X-Backup-Left-Out") ? "backupDownloadedPartial" : "backupDownloaded"));
     } catch {
       setBackupStatus(t("backupFailed"));
     }
@@ -211,6 +215,7 @@ export default function AccountSettingsPage() {
       }
       const data = await res.json();
       setRestorePreview(data.preview);
+      setRestoreUnreadable((data.unreadable?.names ?? 0) + (data.unreadable?.texts ?? 0));
       setRestoreStep(1);
     } catch {
       setRestoreStatus(t("restoreParseFailed"));
@@ -487,6 +492,13 @@ export default function AccountSettingsPage() {
                       </div>
                     ))}
                 </div>
+
+                {restoreUnreadable > 0 && (
+                  <div role="alert" className="rounded-lg border border-rose-300/60 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/8 px-3 py-2.5 flex items-start gap-2 text-xs text-rose-800 dark:text-rose-300">
+                    <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                    <span>{t("restoreUnreadable", { count: restoreUnreadable })}</span>
+                  </div>
+                )}
 
                 <div className="rounded-lg border border-amber-300/60 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/8 px-3 py-2.5 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
                   <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />

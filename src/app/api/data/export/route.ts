@@ -7,6 +7,9 @@ import { tryDecryptField } from "@/lib/crypto/envelope";
 import { decryptStaged } from "@/lib/crypto/staging-envelope";
 import { exportNotes } from "@/lib/guides/notes-store";
 import { decryptStagingMeta } from "@/lib/crypto/staging-metadata";
+import { toPortableRow, toPortableRule, type PortableSection } from "@/lib/backup/portable";
+import { exportMoreSections, exportSettings } from "@/lib/backup/more-sections";
+import { fitToLimit } from "@/lib/backup/limits";
 import { safeErrorMessage } from "@/lib/validate";
 import { validatePasswordStrength } from "@/lib/auth/password-policy";
 
@@ -45,46 +48,6 @@ function wrapBackupWithPassphrase(jsonBody: string, passphrase: string): string 
   );
 }
 
-/**
- * Decrypt a row's listed text fields in place.
- *
- * Mutates a `decryptFailures` counter on the caller. We intentionally write
- * `null` to the field on auth-tag failure rather than the raw `v1:` ciphertext
- * (the previous `?? v` fallback) — embedding ciphertext in a backup leaks
- * it past the user's session and would trip the "tryDecryptField returns
- * null on failure" invariant from CLAUDE.md.
- */
-// Exported for regression test in tests/api/export-decrypt-failures.test.ts.
-export function decryptRowFields(
-  dek: Buffer | null,
-  row: Record<string, unknown>,
-  fields: readonly string[],
-  failures: { count: number }
-): Record<string, unknown> {
-  if (!dek) return row;
-  const out: Record<string, unknown> = { ...row };
-  for (const f of fields) {
-    const v = out[f];
-    if (typeof v === "string") {
-      const dec = tryDecryptField(dek, v, `export.${f}`);
-      if (dec === null && v.startsWith("v1:")) {
-        // Auth-tag failure on a real envelope — preserve the row but mark
-        // the field null and bump the counter so the caller can surface
-        // a partial-export warning.
-        out[f] = null;
-        failures.count++;
-      } else {
-        out[f] = dec ?? v;
-      }
-    }
-  }
-  return out;
-}
-
-// `portfolioHolding` was dropped in transactions Phase 5 (2026-04-29); leaving
-// it in this list ran `tryDecryptField` over `undefined` strings forever.
-const TX_FIELDS = ["payee", "note", "tags"] as const;
-const SPLIT_FIELDS = ["note", "description", "tags"] as const;
 // Two-ledger refactor (2026-05-22) — bank-ledger rows are encrypted-in-place
 // under either the user DEK ('user' tier, v1: envelope) or PF_STAGING_KEY
 // ('service' tier, sv1: envelope from the email-webhook ingest path). The
@@ -92,6 +55,33 @@ const SPLIT_FIELDS = ["note", "description", "tags"] as const;
 // FINLYNQ-195 — ticker + securityName are investment-import capture columns,
 // encrypted-in-place like payee/note/tags/accountName. Decrypt for portability.
 const BANK_TX_FIELDS = ["payee", "note", "tags", "accountName", "ticker", "securityName"] as const;
+
+/**
+ * FINLYNQ-132 — source_filenames (TEXT[]) is encrypted per element, on bank
+ * rows and on balance anchors. Anchors have no `encryption_tier` column, so the
+ * envelope itself says which key opens it. A name that won't open is dropped
+ * and counted, never written to the file as ciphertext.
+ */
+function readableFilenames(dek: Buffer | null, filenames: unknown[], failures: { count: number }): string[] {
+  const out: string[] = [];
+  for (const el of filenames) {
+    if (typeof el !== "string") continue;
+    const tier = el.startsWith("sv1:") ? "service" : el.startsWith("v1:") ? "user" : null;
+    if (tier === null) {
+      out.push(el);
+      continue;
+    }
+    try {
+      // The service tier THROWS on a bad envelope; one must not abort the export.
+      const plain = decryptStagingMeta(el, tier, dek);
+      if (plain == null) failures.count++;
+      else out.push(plain);
+    } catch {
+      failures.count++;
+    }
+  }
+  return out;
+}
 
 /**
  * Tier-aware row decrypt for bank_transactions. `encryption_tier` column
@@ -125,34 +115,7 @@ function decryptBankLedgerRow(
       }
     }
   }
-  // FINLYNQ-132 — source_filenames (TEXT[]) is encrypted per-element at the
-  // row's tier. Decrypt each element to plaintext for backup portability,
-  // branching on encryption_tier like the scalar fields above. decryptStagingMeta
-  // returns null on auth-tag failure / missing DEK (never leaks ciphertext);
-  // a decrypt miss drops that element and bumps the failure counter rather
-  // than embedding a v1:/sv1: envelope in the portable backup.
-  const filenames = out.sourceFilenames;
-  if (Array.isArray(filenames)) {
-    const decrypted: string[] = [];
-    for (const el of filenames) {
-      if (typeof el !== "string") continue;
-      try {
-        // decryptStagingMeta delegates to decryptStaged for service-tier,
-        // which THROWS on malformed sv1: ciphertext — guard so one bad
-        // element never aborts the whole export.
-        const pt = decryptStagingMeta(el, tier, dek);
-        if (pt == null) {
-          // Auth-tag failure or no DEK on a real envelope — drop + count.
-          if (el.startsWith("v1:") || el.startsWith("sv1:")) failures.count++;
-          continue;
-        }
-        decrypted.push(pt);
-      } catch {
-        failures.count++;
-      }
-    }
-    out.sourceFilenames = decrypted;
-  }
+  if (Array.isArray(out.sourceFilenames)) out.sourceFilenames = readableFilenames(dek, out.sourceFilenames, failures);
   return out;
 }
 
@@ -205,7 +168,7 @@ async function handleExport(request: NextRequest) {
       db.select().from(schema.bankTransactions).where(eq(schema.bankTransactions.userId, userId)),
       // M:N reconcile join (2026-05-23). No encrypted fields — straight pass-through.
       db.select().from(schema.transactionBankLinks).where(eq(schema.transactionBankLinks.userId, userId)),
-      // Bank balance anchors (2026-05-24). No encrypted fields — straight pass-through.
+      // Bank balance anchors (2026-05-24). Only source_filenames is encrypted.
       db.select().from(schema.bankDailyBalances).where(eq(schema.bankDailyBalances.userId, userId)),
       // Bank upload batches (Phase 4 of import-modes refactor, 2026-05-25).
       // No encrypted fields — straight pass-through. FKs from
@@ -229,22 +192,23 @@ async function handleExport(request: NextRequest) {
     ]);
 
     // Transaction splits have no userId â€” filter by user's transaction IDs
-    const txIds = transactions.map((t) => t.id);
-    const transactionSplits =
-      txIds.length > 0
-        ? await db.select().from(schema.transactionSplits).where(inArray(schema.transactionSplits.transactionId, txIds))
-        : [];
+    // through a subquery: a list of ids hits Postgres's 65,535-value limit.
+    const transactionSplits = await db
+      .select()
+      .from(schema.transactionSplits)
+      .where(
+        inArray(
+          schema.transactionSplits.transactionId,
+          db.select({ id: schema.transactions.id }).from(schema.transactions).where(eq(schema.transactions.userId, userId)),
+        ),
+      );
 
     // Decrypt text fields so the backup is portable (user can restore into
     // a fresh account with a different DEK). Backup files are downloaded to
     // the user's device; they're responsible for securing them at rest.
     const failures = { count: 0 };
-    const decryptedTransactions = transactions.map((t) =>
-      decryptRowFields(dek, t, TX_FIELDS, failures)
-    );
-    const decryptedSplits = transactionSplits.map((s) =>
-      decryptRowFields(dek, s, SPLIT_FIELDS, failures)
-    );
+    const portable = (section: PortableSection, rows: Record<string, unknown>[]) =>
+      rows.map((row) => toPortableRow(section, dek, row, failures));
     const decryptedBankTransactions = bankTransactions.map((b) =>
       decryptBankLedgerRow(dek, b as Record<string, unknown>, failures)
     );
@@ -269,39 +233,51 @@ async function handleExport(request: NextRequest) {
     // key is left out and a restore keeps whatever notes the account has.
     const guidanceNotes = dek ? await exportNotes(userId, dek) : undefined;
 
+    const more = await exportMoreSections(userId, dek, failures);
+
+    // Built first: every section adds to `failures`.
+    const data: Record<string, unknown> = {
+      accounts: portable("accounts", accounts),
+      categories: portable("categories", categories),
+      transactions: portable("transactions", transactions),
+      transactionSplits: portable("transactionSplits", transactionSplits),
+      portfolioHoldings: portable("portfolioHoldings", portfolioHoldings),
+      bankTransactions: decryptedBankTransactions,
+      transactionBankLinks,
+      bankDailyBalances: bankDailyBalances.map((a) => ({
+        ...a,
+        sourceFilenames: readableFilenames(dek, a.sourceFilenames ?? [], failures),
+      })),
+      bankUploadBatches: decryptedBankUploadBatches,
+      budgets,
+      budgetTemplates,
+      loans: portable("loans", loans),
+      goals: portable("goals", goals),
+      goalAccounts,
+      snapshots: portable("snapshots", snapshots),
+      targetAllocations,
+      recurringTransactions: portable("recurringTransactions", recurringTransactions),
+      subscriptions: portable("subscriptions", subscriptions),
+      transactionRules: transactionRules.map((r) => toPortableRule(dek, r as Record<string, unknown>)),
+      importTemplates,
+      // fxRates is now a global cache (not user-scoped) â€” exported as fxOverrides for the user's pinned rates only.
+      fxOverrides: portable("fxOverrides", fxOverrides),
+      settings: exportSettings(settingsRows, categories),
+      contributionRoom: portable("contributionRoom", contributionRoom),
+      ...(guidanceNotes ? { guidanceNotes } : {}),
+      ...more.sections,
+    };
+    // A file the restore would refuse for its size is no backup.
+    const leftOut = [...more.leftOut, ...fitToLimit(data)];
+
     const dateStr = new Date().toISOString().slice(0, 10);
     const backup = {
       version: "1.0",
       exportedAt: new Date().toISOString(),
       appVersion: "3.0",
       decryptFailures: failures.count,
-      data: {
-        accounts,
-        categories,
-        transactions: decryptedTransactions,
-        transactionSplits: decryptedSplits,
-        portfolioHoldings,
-        bankTransactions: decryptedBankTransactions,
-        transactionBankLinks,
-        bankDailyBalances,
-        bankUploadBatches: decryptedBankUploadBatches,
-        budgets,
-        budgetTemplates,
-        loans,
-        goals,
-        goalAccounts,
-        snapshots,
-        targetAllocations,
-        recurringTransactions,
-        subscriptions,
-        transactionRules,
-        importTemplates,
-        // fxRates is now a global cache (not user-scoped) â€” exported as fxOverrides for the user's pinned rates only.
-        fxOverrides,
-        settings: settingsRows,
-        contributionRoom,
-        ...(guidanceNotes ? { guidanceNotes } : {}),
-      },
+      ...(leftOut.length > 0 ? { leftOut } : {}),
+      data,
     };
 
     const jsonBody = JSON.stringify(backup, null, 2);
@@ -352,6 +328,7 @@ async function handleExport(request: NextRequest) {
       headers: {
         "Content-Type": contentType,
         "Content-Disposition": `attachment; filename="${filename}"`,
+        ...(leftOut.length > 0 ? { "X-Backup-Left-Out": leftOut.join(",") } : {}),
       },
     });
   } catch (error: unknown) {

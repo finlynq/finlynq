@@ -104,6 +104,7 @@ export async function backfillSecuritiesForUser(
     .where(eq(schema.securities.userId, userId));
   const byClusterKey = new Map<string, number>();
   for (const s of existingSecurities) byClusterKey.set(s.clusterKey, s.id);
+  const ownSecurityIds = new Set(existingSecurities.map((s) => s.id));
 
   // Anomaly tracking (logged, not blocking): currency mismatch within a cluster
   // + duplicate (same account) positions sharing a cluster.
@@ -117,6 +118,9 @@ export async function backfillSecuritiesForUser(
     for (const r of rows) {
       const symbol = decryptName(r.symbolCt, dek, null);
       const name = decryptName(r.nameCt, dek, null);
+      // Nothing readable to sort it by, and already linked to one of this
+      // user's securities: sorting would call it cash and lose its manual price.
+      if (!symbol && !name && r.securityId != null && ownSecurityIds.has(r.securityId)) continue;
       const cluster = classifyHoldingForSecurity({
         symbol,
         name,

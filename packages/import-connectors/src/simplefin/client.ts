@@ -26,13 +26,17 @@ export class SimpleFinApiError extends Error {
 
 /** Thrown when a setup token can't be decoded/exchanged (bad or expired). */
 export class SimpleFinSetupTokenError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
     this.name = "SimpleFinSetupTokenError";
   }
 }
 
-/** Injectable for tests. Defaults to the global fetch. */
+/**
+ * Called once per request, redirects included, with `redirect: "manual"`. The
+ * app passes a fetch that only reaches public https addresses (the URLs here
+ * come from the user); the default is the global fetch.
+ */
 type FetchImpl = (input: string, init?: RequestInit) => Promise<Response>;
 
 // A real SimpleFIN `/accounts` pull aggregates from the user's banks (MX behind
@@ -99,15 +103,20 @@ export async function exchangeSetupToken(
     if (err instanceof Error && err.name === "AbortError") {
       throw new SimpleFinSetupTokenError("SimpleFIN took too long to respond. Try again in a moment.");
     }
-    throw err;
-  }
-
-  const body = (await res.text()).trim();
-  if (!res.ok) {
+    // One answer for every reason the address can't be reached.
     throw new SimpleFinSetupTokenError(
-      `Claim failed (HTTP ${res.status})${body ? `: ${body.slice(0, 200)}` : ""}`,
+      "Couldn't reach the SimpleFIN address in this setup token. Check the token and try again.",
+      { cause: err },
     );
   }
+
+  // The answer's text never goes into a message: only its status does.
+  if (!res.ok) {
+    throw new SimpleFinSetupTokenError(
+      `SimpleFIN did not accept this setup token (HTTP ${res.status}). Setup tokens work once; create a new one and try again.`,
+    );
+  }
+  const body = (await res.text()).trim();
   if (!/^https?:\/\//i.test(body)) {
     throw new SimpleFinSetupTokenError(
       "Claim did not return a valid access URL",
@@ -191,11 +200,7 @@ export class SimpleFINClient {
     }
 
     if (!res.ok) {
-      const text = (await res.text().catch(() => "")).slice(0, 200);
-      throw new SimpleFinApiError(
-        `SimpleFIN /accounts failed (HTTP ${res.status})${text ? `: ${text}` : ""}`,
-        res.status,
-      );
+      throw new SimpleFinApiError(`SimpleFIN /accounts failed (HTTP ${res.status})`, res.status);
     }
 
     let body: SimpleFinAccountsResponse;

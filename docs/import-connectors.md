@@ -154,7 +154,12 @@ two deliberate ways.
   Both follow redirects themselves, up to 100 within the 120-second limit: the
   Bridge redirects to the same URL while it gathers the data, and Node's `fetch`
   stops at 20 (GH #549). The `Authorization` header goes only to the first
-  request's origin, and a redirect from https to http is refused.
+  request's origin, and a redirect from https to http is refused. The app passes
+  [`simplefinFetch`](../src/lib/external-import/simplefin-fetch.ts) as `fetchImpl`:
+  public https addresses only, checked on every request and redirect (`publicFetch`
+  in `lib/net/public-fetch.ts`, shared with the logo fetch). A self-hosted server
+  can set `PF_SIMPLEFIN_ALLOW_PRIVATE=true`. Error messages carry the HTTP status,
+  never the answer's text.
 - `transform.ts` — `simplefinToRawTransactions(resp)` flattens the response into
   **per-account** `RawTransaction[]` (`SimplefinAccountRows[]`): `date` from `posted`
   epoch (→ `YYYY-MM-DD`), signed `amount` (SimpleFIN outflow negative — matches

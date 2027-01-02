@@ -30,7 +30,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     // Bad / expired setup token — a user-fixable input error, never a 500.
-    if (err instanceof simplefin.SimpleFinSetupTokenError) {
+    if (err instanceof simplefin.SimpleFinSetupTokenError || err instanceof simplefin.SimpleFinApiError) {
+      // The answer doesn't say why an address can't be reached; the log does.
+      if (err.cause) console.warn("[simplefin/connect] unreachable:", err.cause);
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     console.error("[simplefin/connect] failed", err);

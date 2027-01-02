@@ -66,11 +66,12 @@ describe("the cost-basis switch", () => {
   it("turning it on builds lots only for positions that have none", () => {
     const start = mode.indexOf("export async function setLotAllocationEnabled");
     const body = mode.slice(start);
-    expect(body).toContain(".filter((r) => r.noLots)");
-    expect(body).not.toContain("buildLotsForUser(");
-    const rebuild = body.indexOf("rebuildLotsForPosition(");
-    expect(rebuild).toBeGreaterThan(-1);
-    expect(body.slice(0, rebuild)).toContain("if (enabled)");
+    expect(body).toContain("enabled ? await buildMissingLots(userId, dek) : 0");
+    expect(body).not.toMatch(/buildLotsForUser\(|rebuildLotsForPosition\(/);
+    const builder = mode.slice(mode.indexOf("export async function buildMissingLots"), start);
+    expect(builder).toContain(".filter((r) => r.noLots)");
+    expect(builder).not.toContain("buildLotsForUser(");
+    expect(builder).toContain("rebuildLotsForPosition(");
   });
 
   // The flag is cached per process for 30 seconds; without a bust the next

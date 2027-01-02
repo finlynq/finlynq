@@ -6,10 +6,10 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { sql } from "drizzle-orm";
 import {
   iconLinksFromHtml,
-  isPublicAddress,
   normalizeInstitutionDomain,
   sniffImageMime,
 } from "../src/lib/accounts/logo-fetch";
+import { isPublicAddress } from "../src/lib/net/public-fetch";
 import {
   AccountLogoError,
   decodeLogoDataUrl,

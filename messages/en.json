@@ -64,6 +64,7 @@
       "apiKeyRegenKeyFailed": "Failed to regenerate key",
       "backupPreparing": "Preparing backup…",
       "backupDownloaded": "Backup downloaded successfully",
+      "backupDownloadedPartial": "Backup downloaded without icons or saved forecast results: with them the file would be too large to restore. Restoring it into this account keeps the ones you have.",
       "backupFailed": "Backup failed — please try again",
       "restoreInvalidFile": "Invalid backup file",
       "restoreParseFailed": "Could not parse backup file — is it a valid Finlynq backup?",
@@ -109,6 +110,7 @@
       "chooseFile": "Choose Backup File",
       "backupContents": "Backup contents:",
       "restoreWarning": "<strong>This will replace all your current data.</strong> This cannot be undone. Download a fresh backup first if you want to keep your current data.",
+      "restoreUnreadable": "{count, plural, one {# name or note in this file was} other {# names or notes in this file were}} saved by a different account and can't be read here. Names will come back as numbers, like \"Account 12\", and notes will be empty. If you can still sign in to the original account, download a new backup there and use that file instead.",
       "restore": "Restore"
     },
     "activeCurrencies": {

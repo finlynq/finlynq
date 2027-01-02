@@ -354,17 +354,15 @@ export default function PrivacyPage() {
             >
               How Finlynq encrypts your money
             </Link>
-            . The full encryption design, including the key-derivation
-            parameters and threat model, is published at{" "}
+            . The code that implements it, including the key-derivation
+            parameters, is published at{" "}
             <a
-              href="https://github.com/finlynq/finlynq/blob/main/pf-app/docs/architecture/encryption.md"
+              href="https://github.com/finlynq/finlynq/tree/main/src/lib/crypto"
               className="underline underline-offset-2 hover:text-primary"
             >
-              pf-app/docs/architecture/encryption.md
-            </a>
-            . The code that implements it is in{" "}
-            <code>pf-app/src/lib/crypto/</code>. Both are AGPL v3, so read the
-            code, audit it, fork it.
+              <code>src/lib/crypto/</code>
+            </a>{" "}
+            under AGPL v3, so read it, audit it, fork it.
           </p>
         </section>
       </div>

@@ -29,7 +29,7 @@ Before the first `up`, create a sibling `.env` file with three secrets, each gen
 
 ## Features
 
-- 100+ MCP tools (HTTP & stdio) — read & write
+- 60 HTTP / 90 stdio MCP tools, read and write
 - AES-256-GCM envelope encryption · scrypt-derived KEK
 - CSV, Excel, OFX/QFX, PDF import
 - Budgets, portfolio, goals, loans
